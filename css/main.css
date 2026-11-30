@@ -10913,3 +10913,76 @@ body.in-battle #global-settings-fab {
     height: 35px !important;
   }
 }
+
+/* ============================================================================
+   DCARD V76 — ХУДОЖНІ ІЛЮСТРАЦІЇ КАРТ (.card-art-img)
+   ============================================================================ */
+.card .ic:has(.card-art-img) {
+  padding: 0;
+  background: #050609;
+}
+.card .ic:has(.card-art-img):not(:has(.bdg)) {
+  overflow: hidden;
+}
+.card .ic:has(.card-art-img)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  z-index: 1;
+}
+.card .ic .card-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+.card:hover .ic .card-art-img {
+  transform: scale(1.06);
+  filter: brightness(1.08) contrast(1.04);
+}
+.fxs .card-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 16px;
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.85), 0 0 18px rgba(250, 204, 21, 0.35);
+}
+.cf-dc-wpn .card-art-img {
+  width: 17px;
+  height: 17px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.ds-fav .card-art-img {
+  width: 18px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card .ic .card-art-img {
+    transition: none !important;
+  }
+  .card:hover .ic .card-art-img {
+    transform: none !important;
+  }
+}
