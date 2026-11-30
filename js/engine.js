@@ -4822,6 +4822,15 @@ function pick(p, seen) {
 
 
 async function fight(a, d, pl) {
+ const myGame = gameId;
+ const isOnline = () => !!(window.NET && NET.active && window.DCARD_NET);
+ const syncRng = async (actIdx, tag, maxVal) => {
+  if (maxVal <= 1) return 0;
+  if (!isOnline()) return rnd(maxVal);
+  const seat = P[actIdx] ? (P[actIdx].netSeat ?? actIdx) : actIdx;
+  const v = await DCARD_NET.syncRngInt(`t${turn}_${seat}_${tag}`, maxVal, myGame);
+  return Math.max(0, Math.min(maxVal - 1, Number.isFinite(v) ? v : 0));
+ };
  const ev = [];
  let stunned = { [a]: false, [d]: false };
  const shown = {};
@@ -4930,7 +4939,8 @@ async function fight(a, d, pl) {
   if (zeusStrippedCols.length) ev.push(`${P[act].name}: Длань Зевса розсіює всі бафи й щити ${P[def].name}!`);
  }
  if (c.t === "e") {
- const sIdx = (window.NET && NET.active && window.DCARD_NET) ? await DCARD_NET.syncRngInt(`t${turn}_${P[act].netSeat}_suit`, 4, gameId) : rnd(4);
+ const sIdx = await syncRng(act, "suit", 4);
+ if (myGame !== gameId) return;
  const S = SUITS[sIdx % 4]; suit = S.k; sc = S.c; await suitFx(S);
  if (suit === "spade" && (opp.t === "s" || opp.t === "m")) { opp = { t: "_", r: opp.r }; pop(def, "ЩИТ ПРОБИТО", "#a78bfa"); }
  ev.push(`${P[act].name}: Преферанс ${S.k} ${S.n}`);
@@ -5214,10 +5224,14 @@ async function fight(a, d, pl) {
 
  // 7. КОЛЕСО ФОРТУНИ (Π): оновлює руку новими картами + дає +15 до першої атаки або лікування
  if (c.t === "Π") {
+  const count = Math.max(1, P[act].hand.length);
+  const dealFresh = () => dealPool(act, CUR_ARENA).filter(x => x.t !== "Π").slice(0, count);
+  const nextHand = isOnline()
+   ? await DCARD_NET.syncRefillHand(`fw_t${turn}_s${P[act].netSeat ?? act}`, dealFresh, myGame)
+   : dealFresh();
+  if (myGame !== gameId) return;
   await fortuneWheelFx(act, () => {
-   const count = Math.max(1, P[act].hand.length);
-   const fresh = dealPool(act, CUR_ARENA).filter(x => x.t !== "Π");
-   P[act].hand = fresh.slice(0, count);
+   P[act].hand = nextHand.slice(0, count);
    P[act].fortuneBonus = 15;
    P[act].fortuneKeep = 1;
    pop(act, "НОВА РУКА · +15!", "#facc15");
@@ -5276,7 +5290,10 @@ async function fight(a, d, pl) {
 
  if (c._colHex || ["d", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω"].includes(c.t)) {
  if (c.t !== "e" || suit !== "heart") P[act].attackedThisRound = true;
- if (c.t === "C") c.rolled = rnd(31) + 5;
+ if (c.t === "C") {
+  c.rolled = (await syncRng(act, "chaos", 31)) + 5;
+  if (myGame !== gameId) return;
+ }
  dmg = c._colHex ? c._colHexDmg : val(c, P[act].hp);
  const secondActor = steps[1].act;
  if (c.t === "j" && act === secondActor) dmg += 7; // Ікло Фафніра: 18 базово / 25 у захисті (+7)
@@ -5519,15 +5536,21 @@ async function fight(a, d, pl) {
  });
  else if (c.t === "ν") await fireWrathFx(act, def, fireWrathBonus, strike);
  else if (c.t === "ξ") await zeusHandFx(act, def, zeusBoosted, zeusStrippedCols, strike);
- else if (c.t === "ω") await charonWrathFx(act, def, charonExec, strike, () => {
-  if (!P[def] || P[def].hp <= 0 || !P[def].hand.length || P[act].hand.length >= 12) return null;
-  const stolen = P[def].hand.splice(rnd(P[def].hand.length), 1)[0];
-  stolen.pz = 0;
-  P[act].hand.push(stolen);
-  ev.push(`${P[act].name}: Кара Харона забирає «${cardName(stolen)}» з руки ${P[def].name}!`);
-  upd();
-  return stolen;
- });
+ else if (c.t === "ω") {
+  const canSteal = !charonExec && P[def] && (P[def].hp - dmg) > 0 && P[def].hand.length > 0 && P[act].hand.length < 12;
+  const stealIdx = canSteal ? await syncRng(act, "charon", P[def].hand.length) : 0;
+  if (myGame !== gameId) return;
+  await charonWrathFx(act, def, charonExec, strike, () => {
+   if (!P[def] || P[def].hp <= 0 || !P[def].hand.length || P[act].hand.length >= 12) return null;
+   const safeIdx = Math.max(0, Math.min(P[def].hand.length - 1, stealIdx));
+   const stolen = P[def].hand.splice(safeIdx, 1)[0];
+   stolen.pz = 0;
+   P[act].hand.push(stolen);
+   ev.push(`${P[act].name}: Кара Харона забирає «${cardName(stolen)}» з руки ${P[def].name}!`);
+   upd();
+   return stolen;
+  });
+ }
  else if (c.t === "d" && c.r === 2) await tridentVortexFx(act, def, strike);
  else if (c.t === "d" && c.r === 4) await titanSwordFx(act, def, strike);
  else { strikeArrow(act, def, c._colHex ? "#fb7185" : orbCol); await orb(act, def, c._colHex ? "#fb7185" : orbCol); strike(); }
@@ -5603,7 +5626,9 @@ async function fight(a, d, pl) {
  if (c.t === "q" && P[def].hp > 0) {
  const free = P[def].hand.map((x, ii) => ii).filter(ii => !(P[def].hand[ii].pz > 0));
  if (free.length >= 2) {
- const idx = free[rnd(free.length)], tc = P[def].hand[idx];
+ const freePos = await syncRng(act, "medusa", free.length);
+ if (myGame !== gameId) return;
+ const idx = free[freePos], tc = P[def].hand[idx];
  tc.pz = 2;
  pop(def, "СКАМ'ЯНІННЯ", "#34d399"); burst(def, "#34d399"); snd("shatter");
  ev.push(`${P[act].name}: Око Медузи скам'янює «${cardName(tc)}» в руці ${P[def].name} на 2 кола`);
@@ -5767,7 +5792,9 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "K" && P[act].alive) {
  let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
  const atkCards = P[act].hand.map((x, idx) => idx).filter(idx => "dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξω".includes(P[act].hand[idx].t));
- const pickIdx = atkCards.length ? atkCards[rnd(atkCards.length)] : -1;
+ const atkPos = atkCards.length ? await syncRng(act, "titan", atkCards.length) : -1;
+ if (myGame !== gameId) return;
+ const pickIdx = atkPos >= 0 ? atkCards[atkPos] : -1;
  if (pickIdx >= 0) P[act].hand[pickIdx].b = (P[act].hand[pickIdx].b || 0) + 8;
  await titanBloodFx(act, pickIdx, () => {
  P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
@@ -5813,7 +5840,9 @@ async function fight(a, d, pl) {
  pop(act, "+10 АТАКА", "#fbbf24"); burst(act, "#fbbf24"); snd("heal");
  }
  if (suit === "club" && P[def].alive && P[def].hand.length) {
- const dc = P[def].hand.splice(rnd(P[def].hand.length), 1)[0];
+ const clubIdx = await syncRng(act, "club", P[def].hand.length);
+ if (myGame !== gameId) return;
+ const dc = P[def].hand.splice(clubIdx, 1)[0];
  ashFx(def, cardName(dc));
  }
  upd();
