@@ -7,8 +7,8 @@
 // ==========================================
 
 function snd(t, v) {
- if (mute) return;
- try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) { return; }
+ if (mute || document.hidden) return;
+ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); window.AC = AC; if (AC.state === "suspended") AC.resume(); } catch (e) { return; }
  if (!AC.bus) {
  const m = AC.createGain(); m.gain.value = VOL.s * .9; m.connect(AC.destination); AC.master = m;
  const cv = AC.createConvolver(), len = AC.sampleRate * 1.8, buf = AC.createBuffer(2, len, AC.sampleRate);
@@ -57,6 +57,10 @@ function snd(t, v) {
  shatter: () => { N(.22, .3, 8000, 1500, "highpass"); [3520, 2794, 4186].forEach((f, i) => O(f, .16, "square", .035, f * .5, i * .03)); O(120, .2, "triangle", .12, 60); },
  win: () => [523, 659, 784, 1047].forEach((f, i) => O(f, .5, "triangle", .14, f, i * .13)),
  lose: () => [392, 330, 262, 196].forEach((f, i) => O(f, .5, "sawtooth", .1, f * .9, i * .15)),
+ draftPick: () => { O(784, .22, "triangle", .11, 1047); O(1568, .28, "sine", .06, 1580, .03); },
+ draftPass: () => { N(.22, .12, 600, 2200, "bandpass", 0, 1.5); O(440, .18, "triangle", .07, 294, .02); },
+ draftBurn: () => { N(.32, .18, 2800, 420, "bandpass", 0, 1.1); O(210, .28, "sawtooth", .07, 78); O(620, .2, "sine", .05, 190, .05); },
+ draftDone: () => [523, 659, 784, 988, 1319].forEach((f, i) => { O(f, .65, "triangle", .09, f * 1.01, i * .06); O(f * 2, .45, "sine", .03, f * 2, i * .06); }),
  tartarus: () => { N(.22, .26, 4400, 950, "bandpass", 0, 1.5); O(170, .28, "triangle", .22, 54, 0); O(94, .58, "sine", .42, 34, .22); N(.48, .24, 680, 110, "lowpass", .22, .85); O(64, 2.6, "sine", .36, 32, .05); O(48, 2.4, "triangle", .16, 30, .14); O(96, 1.9, "sawtooth", .045, 56, .2); N(2.5, .22, 240, 52, "lowpass", .08, .85); }
  };
  if (E[t]) E[t]();
@@ -87,13 +91,18 @@ function musicStart() {
  };
  let ci = 0, st = 0;
  const tick = () => {
+ if (!MU) return;
+ if (document.hidden || mute || (AC && AC.state === "suspended")) {
+  MU._tm = setTimeout(tick, 450);
+  return;
+ }
  const ch = prog[ci % 4], tn = MU.tense;
  if (st % 8 === 0) { ch.forEach((f, k) => voice(f, k ? "triangle" : "sine", .07, .8, 4.2, 2200)); voice(ch[0] / 2, "sine", .12, .3, 4, 400); ci++; }
  voice(ch[[0, 1, 2, 1][st % 4]] * (tn ? 4 : 2), "sine", .045, .01, 1.1, 4000);
  if (st % 8 === 6) voice(ch[2] * 4, "triangle", .03, .02, 1.6, 5000);
  if (tn && st % 2 === 0) kick();
  st++;
- setTimeout(tick, tn ? 300 : 460);
+ MU._tm = setTimeout(tick, tn ? 300 : 460);
  };
  tick();
 }
@@ -103,9 +112,9 @@ const isDesktopHand = () => matchMedia("(min-width: 768px)").matches;
 
 
 function bell() {
- if (mute) return;
+ if (mute || document.hidden) return;
  try {
- AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume();
+ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); window.AC = AC; if (AC.state === "suspended") AC.resume();
  const t = AC.currentTime;
  [[1, .18], [2.76, .08], [5.4, .04]].forEach(([m, g]) => {
  const o = AC.createOscillator(), G = AC.createGain();

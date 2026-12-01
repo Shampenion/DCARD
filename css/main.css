@@ -11263,3 +11263,1595 @@ body.in-battle #global-settings-fab {
   box-shadow: 0 0 26px #fde047, 0 0 42px #4ade80;
   border-color: #ffffff;
 }
+
+/* ============================================================================
+   DCARD V82 — «ВИБІР МОЙР» (4-КАРТКОВЕ ВІЯЛО, МОДАЛКА ФОРМАТУ, 100dvh ДРАФТ)
+   ============================================================================ */
+
+/* Картка «ВИБІР МОЙР» у віялі головного меню (смарагдово-бірюзовий + обсидіаново-золотий) */
+.moirai-artifact {
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(45, 212, 191, 0.36) 0%, rgba(250, 204, 21, 0.14) 38%, transparent 66%),
+    linear-gradient(165deg, #064e3b 0%, #0d2b35 44%, #090d14 100%);
+  border: 2px solid #eab308;
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.9),
+    0 0 32px rgba(45, 212, 191, 0.34),
+    0 0 18px rgba(234, 179, 8, 0.24),
+    inset 0 1.5px 1px rgba(254, 240, 138, 0.68);
+}
+.moirai-artifact:hover {
+  border-color: #fef08a;
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.94),
+    0 0 48px rgba(45, 212, 191, 0.65),
+    0 0 26px rgba(250, 204, 21, 0.52),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.9);
+}
+.moirai-artifact .fac-inner-frame {
+  border-color: rgba(250, 204, 21, 0.34);
+  box-shadow: inset 0 0 24px rgba(20, 184, 166, 0.28);
+}
+.moirai-artifact .fac-corner-rune {
+  color: #fde047;
+}
+.moirai-artifact .sc-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(105deg, transparent 25%, rgba(254, 240, 138, 0.34) 50%, transparent 75%);
+  transform: translateX(-140%) skewX(-22deg);
+}
+.moirai-artifact:hover .sc-sheen {
+  animation: metalSheenSweep 0.95s ease-out forwards;
+}
+.moirai-fx-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.moirai-fx-bg .mfx-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(20px);
+  opacity: 0.45;
+  animation: moiraiFloat 5.5s ease-in-out infinite alternate;
+}
+.moirai-fx-bg .mfx-orb.o1 {
+  width: 110px; height: 110px; top: -18px; left: -16px;
+  background: radial-gradient(circle, #2dd4bf, transparent 70%);
+}
+.moirai-fx-bg .mfx-orb.o2 {
+  width: 120px; height: 120px; bottom: -20px; right: -18px;
+  background: radial-gradient(circle, #f59e0b, transparent 70%);
+  animation-delay: -2.4s;
+}
+@keyframes moiraiFloat {
+  0% { transform: translate(0, 0) scale(0.95); opacity: 0.36; }
+  100% { transform: translate(8px, -10px) scale(1.12); opacity: 0.62; }
+}
+.moirai-badge {
+  background: linear-gradient(90deg, rgba(13, 148, 136, 0.42), rgba(202, 138, 4, 0.38));
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  color: #fef08a;
+}
+.moirai-emblem {
+  background: radial-gradient(circle at 40% 32%, rgba(45, 212, 191, 0.42), rgba(6, 78, 59, 0.85) 65%, #041214 100%);
+  border: 1.8px solid rgba(253, 224, 71, 0.72);
+  box-shadow: 0 0 22px rgba(45, 212, 191, 0.42), inset 0 0 12px rgba(250, 204, 21, 0.35);
+}
+.moirai-emblem svg { width: 42px; height: 42px; }
+.moirai-div {
+  background: linear-gradient(90deg, transparent, #2dd4bf, #fde047, #2dd4bf, transparent);
+}
+.moirai-perks-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  font: 700 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  color: #ccfbf1;
+}
+.moirai-perks-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: rgba(6, 30, 36, 0.78);
+  border: 1px solid rgba(45, 212, 191, 0.36);
+}
+.moirai-perks-strip svg { width: 11px; height: 11px; color: #fde047; }
+.moirai-cta {
+  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 48%, #d97706 100%);
+  border: 1.5px solid #fef08a;
+  color: #fffbeb;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 8px 22px rgba(13, 148, 136, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.moirai-cta:hover {
+  filter: brightness(1.12);
+}
+
+/* Адаптація 4-карткового віяла головного меню на ПК, планшетах і мобільних */
+@media (min-width: 1120px) {
+  .artifact-fan-hand {
+    gap: clamp(10px, 1.3vw, 18px) !important;
+    width: 100%;
+    max-width: 1200px;
+  }
+  .fan-artifact-card {
+    width: clamp(222px, 21.4vw, 272px) !important;
+    min-height: 392px !important;
+    padding: 18px 14px 16px !important;
+  }
+  .fan-artifact-card .fac-title {
+    font-size: clamp(15.5px, 1.45vw, 19px);
+  }
+  .fan-artifact-card .fac-desc {
+    font-size: 11.5px;
+  }
+  .fan-artifact-card.left-fan {
+    transform: rotate(-2.8deg) translateY(7px) !important;
+  }
+  .fan-artifact-card.right-fan {
+    transform: rotate(-0.9deg) translateY(-3px) !important;
+  }
+  .fan-artifact-card.mid-fan {
+    transform: rotate(0.9deg) translateY(-3px) !important;
+  }
+  .fan-artifact-card.moirai-fan {
+    transform: rotate(2.8deg) translateY(7px) !important;
+  }
+  .fan-artifact-card.left-fan:hover,
+  .fan-artifact-card.right-fan:hover,
+  .fan-artifact-card.mid-fan:hover,
+  .fan-artifact-card.moirai-fan:hover {
+    transform: rotate(0deg) translateY(-12px) scale(1.035) !important;
+    z-index: 12 !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .artifact-fan-hand {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(230px, 310px));
+    justify-content: center;
+    gap: 16px !important;
+    width: 100%;
+  }
+  .fan-artifact-card {
+    width: 100% !important;
+    min-height: 340px !important;
+    padding: 16px 14px 14px !important;
+    transform: none !important;
+  }
+  .fan-artifact-card:hover {
+    transform: translateY(-6px) scale(1.02) !important;
+    z-index: 10 !important;
+  }
+}
+
+/* Модалка вибору формату «Вибір Мойр» */
+#moirai-modal-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(3, 8, 14, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#moirai-modal-ov.open {
+  display: flex;
+}
+.moirai-modal {
+  width: min(440px, 100%);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(45, 212, 191, 0.2), transparent 58%),
+    linear-gradient(170deg, #0b1e24 0%, #090e17 65%, #05080f 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.58);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), 0 0 32px rgba(20, 184, 166, 0.24);
+  overflow: hidden;
+  color: #f8fafc;
+}
+.mm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.22);
+}
+.mm-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mm-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 148, 136, 0.24);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+}
+.mm-ico svg { width: 26px; height: 26px; }
+.mm-title {
+  font: 800 16px/1.15 var(--font-display, "Cormorant Garamond", serif);
+  letter-spacing: 0.8px;
+  color: #fef08a;
+}
+.mm-sub {
+  font: 600 11px/1.2 var(--font-ui, Manrope, sans-serif);
+  color: #99f6e4;
+}
+.mm-body {
+  padding: 15px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.mm-lbl {
+  font: 800 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+.mm-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.mm-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.mm-opt:active { transform: scale(0.97); }
+.mm-opt svg { width: 22px; height: 22px; color: #5eead4; }
+.mm-opt b {
+  font: 800 13.5px/1.15 var(--font-ui, Manrope, sans-serif);
+  color: #f8fafc;
+}
+.mm-opt span {
+  font: 600 10.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  color: #94a3b8;
+  text-align: center;
+}
+.mm-opt.act {
+  background: linear-gradient(155deg, rgba(13, 148, 136, 0.34), rgba(15, 23, 42, 0.92));
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.32), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+}
+.mm-opt.act svg { color: #fde047; }
+.mm-opt.act span { color: #ccfbf1; }
+.mm-rules {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(6, 20, 26, 0.78);
+  border: 1px solid rgba(45, 212, 191, 0.26);
+  font: 600 11.5px/1.4 var(--font-ui, Manrope, sans-serif);
+  color: #cbd5e1;
+}
+.mm-rules b { color: #fef08a; }
+.mm-go-btn {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+
+/* ============================================================================
+   ЕКРАН ПЕРЕХРЕСНОГО ДРАФТУ «ВИБІР МОЙР» (100dvh, ZERO SCROLL, 60 FPS GPU)
+   ============================================================================ */
+#draft-ov {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  z-index: 94;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding:
+    calc(10px + env(safe-area-inset-top, 0px))
+    clamp(8px, 3vw, 24px)
+    calc(12px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(20, 184, 166, 0.24) 0%, transparent 52%),
+    radial-gradient(ellipse at 50% 88%, rgba(217, 119, 6, 0.16) 0%, transparent 56%),
+    linear-gradient(180deg, #061318 0%, #080d16 55%, #04070d 100%);
+  color: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+#draft-ov.open {
+  display: flex;
+}
+
+/* Верхня панель драфту */
+.dr-header {
+  flex: none;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.3dvh, 10px);
+}
+.dr-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dr-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #cbd5e1;
+  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+}
+.dr-exit-btn svg { width: 14px; height: 14px; }
+.dr-exit-btn:hover { border-color: #f87171; color: #fecaca; }
+
+.dr-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgba(10, 28, 34, 0.9);
+  border: 1.4px solid rgba(250, 204, 21, 0.62);
+  font: 800 clamp(11px, 2.9vw, 13.5px)/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.7px;
+  color: #fef08a;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
+}
+.dr-step-badge svg { width: 15px; height: 15px; color: #2dd4bf; }
+
+.dr-timer-num {
+  min-width: 56px;
+  text-align: right;
+  font: 800 clamp(12px, 3vw, 15px)/1 var(--font-mono, JetBrains Mono, monospace);
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+.dr-timer-num.urgent {
+  color: #ff4769;
+  text-shadow: 0 0 10px rgba(255, 71, 105, 0.85);
+}
+
+/* Динамічна плашка напрямку передачі */
+.dr-dir-pill {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font: 800 clamp(11px, 2.8vw, 13px)/1.15 var(--font-ui, Manrope, sans-serif);
+  text-align: center;
+  max-width: 100%;
+  border: 1.4px solid rgba(45, 212, 191, 0.6);
+  background: linear-gradient(90deg, rgba(6, 78, 59, 0.72), rgba(15, 23, 42, 0.88));
+  color: #ccfbf1;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+.dr-dir-pill svg { width: 15px; height: 15px; flex: none; color: #fde047; }
+.dr-dir-pill.dir-left {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: linear-gradient(90deg, rgba(12, 74, 110, 0.78), rgba(15, 23, 42, 0.9));
+  color: #e0f2fe;
+}
+.dr-dir-pill.dir-right {
+  border-color: rgba(192, 132, 252, 0.72);
+  background: linear-gradient(90deg, rgba(88, 28, 135, 0.78), rgba(15, 23, 42, 0.9));
+  color: #f3e8ff;
+}
+.dr-dir-pill.dir-burn {
+  border-color: rgba(244, 63, 94, 0.78);
+  background: linear-gradient(90deg, rgba(136, 19, 55, 0.82), rgba(69, 26, 3, 0.9));
+  color: #fef08a;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.35);
+}
+
+/* Суперники (цілі для польоту переданих карт) */
+.dr-foes-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 4vw, 34px);
+}
+.dr-foe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 99px;
+  background: rgba(12, 18, 30, 0.88);
+  border: 1.3px solid rgba(148, 163, 184, 0.35);
+  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  color: #e2e8f0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.dr-foe-chip.is-target {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+}
+.dr-foe-chip.is-ready {
+  border-color: #34d399;
+}
+.dr-foe-av {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.2px solid rgba(250, 204, 21, 0.65);
+  flex: none;
+}
+.dr-foe-av svg { width: 100%; height: 100%; display: block; }
+.dr-foe-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #5eead4;
+  text-transform: uppercase;
+}
+.dr-foe-chip.is-ready .dr-foe-tag { color: #4ade80; }
+
+/* 9 слотів колоди в один ряд */
+.dr-slots-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.dr-slots-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: clamp(4px, 1.1vw, 8px);
+  width: min(460px, 100%);
+}
+.dr-slot {
+  position: relative;
+  height: clamp(24px, 3.6dvh, 32px);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1.2px dashed rgba(148, 163, 184, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.dr-slot.filled-own {
+  border-style: solid;
+  border-color: var(--rc, #fde047);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #fde047) 36%, #0f172a), rgba(9, 13, 22, 0.96));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rc, #fde047) 48%, transparent);
+}
+.dr-slot.filled-own::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--rc, #fde047);
+  box-shadow: 0 0 6px var(--rc, #fde047);
+}
+.dr-slot.filled-foe {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--rc, #2dd4bf) 70%, #fbbf24);
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(6, 24, 28, 0.98));
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--rc, #2dd4bf) 30%, transparent);
+}
+.dr-slot.filled-foe svg {
+  width: 13px;
+  height: 13px;
+  color: #fde047;
+}
+.dr-slot.slot-pop {
+  transform: scale(1.18);
+}
+.dr-slots-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(460px, 100%);
+  font: 700 9.5px/1 var(--font-ui, Manrope, sans-serif);
+  color: #94a3b8;
+}
+.dr-slots-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.dr-slots-legend svg { width: 11px; height: 11px; color: #fde047; }
+
+/* GPU-прогрес-бар таймера */
+.dr-timer-track {
+  width: min(460px, 100%);
+  height: 6px;
+  margin: 0 auto;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  overflow: hidden;
+}
+.dr-timer-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: 0% 50%;
+  transform: scaleX(1);
+  will-change: transform;
+  background: linear-gradient(90deg, #14b8a6 0%, #fde047 65%, #f97316 100%);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+}
+.dr-timer-fill.urgent {
+  background: linear-gradient(90deg, #dc2626, #ff4769, #fde047);
+}
+
+/* Центральна арена вибору (2 інтерактивні карти + АБО + підказки) */
+.dr-stage {
+  flex: 1;
+  min-height: 0;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.8dvh, 16px);
+}
+.dr-pair-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 24px);
+}
+.dr-choice-col {
+  flex: 0 1 clamp(134px, 39vw, 200px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(7px, 1.4dvh, 12px);
+}
+.dr-card-btn {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  will-change: transform, opacity;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+.dr-card-btn:hover:not(:disabled) {
+  transform: translateY(-8px) scale(1.04);
+  filter: drop-shadow(0 12px 24px rgba(250, 204, 21, 0.35));
+}
+.dr-card-btn:active:not(:disabled) {
+  transform: translateY(-2px) scale(0.97);
+}
+.dr-card-btn:disabled {
+  cursor: default;
+}
+.dr-card-btn .card {
+  width: clamp(122px, 34vw, 158px) !important;
+  height: clamp(168px, 26.5dvh, 218px) !important;
+  margin: 0 !important;
+  position: relative !important;
+  transform: none !important;
+  pointer-events: none;
+}
+.dr-card-btn .card .ic {
+  height: clamp(54px, 9.5dvh, 80px) !important;
+}
+.dr-card-btn .card .ic svg {
+  width: clamp(38px, 6.8dvh, 56px) !important;
+  height: clamp(38px, 6.8dvh, 56px) !important;
+}
+.dr-card-btn .card .v {
+  font-size: clamp(15px, 3.8vw, 20px) !important;
+}
+.dr-card-btn .card small {
+  font-size: clamp(9.5px, 2.4vw, 11.5px) !important;
+}
+.dr-card-btn.is-picked .card {
+  border-color: #fef08a !important;
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.9), 0 0 46px rgba(45, 212, 191, 0.55) !important;
+}
+
+.dr-or-badge {
+  align-self: center;
+  margin-top: -28px;
+  flex: none;
+  width: clamp(34px, 8.5vw, 44px);
+  height: clamp(34px, 8.5vw, 44px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(202, 138, 4, 0.32), rgba(9, 13, 22, 0.95));
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.3);
+  font: 900 clamp(10px, 2.5vw, 12px)/1 var(--font-display, "Cormorant Garamond", serif);
+  letter-spacing: 0.7px;
+  color: #fef08a;
+}
+
+.dr-hint {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(8, 15, 24, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.24);
+  font: 600 clamp(11px, 2.8vw, 13px)/1.28 var(--font-ui, Manrope, sans-serif);
+  color: #cbd5e1;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dr-footer {
+  flex: none;
+  text-align: center;
+  font: 700 clamp(11px, 2.8vw, 12.5px)/1.2 var(--font-ui, Manrope, sans-serif);
+  color: #94a3b8;
+  min-height: 18px;
+}
+.dr-footer b { color: #fde047; }
+
+/* Кінематографічний банер «ДОЛЮ СПЛЕТЕНО» */
+.dr-woven-ov {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: radial-gradient(circle, rgba(6, 78, 59, 0.86) 0%, rgba(4, 7, 13, 0.96) 72%);
+  animation: drWovenIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.dr-woven-ico {
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 0 22px rgba(250, 204, 21, 0.8));
+}
+.dr-woven-title {
+  font: 900 clamp(26px, 7vw, 42px)/1.05 var(--font-display, "Cormorant Garamond", serif);
+  letter-spacing: 3px;
+  color: #fef08a;
+  text-shadow: 0 0 26px rgba(250, 204, 21, 0.72), 0 4px 12px rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+.dr-woven-sub {
+  font: 700 clamp(12px, 3vw, 14px)/1.2 var(--font-ui, Manrope, sans-serif);
+  color: #99f6e4;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+@keyframes drWovenIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Компактне підлаштування під низькі мобільні екрани (360×640) */
+@media (max-height: 680px) {
+  #draft-ov { padding-top: 6px; padding-bottom: 8px; }
+  .dr-header { gap: 4px; }
+  .dr-dir-pill { padding: 4px 10px; }
+  .dr-card-btn .card { height: clamp(148px, 24dvh, 176px) !important; }
+  .dr-card-btn .card .ic { height: 46px !important; }
+  .dr-hint { padding: 4px 6px; min-height: 30px; }
+}
+
+/* ============================================================================
+   DCARD V83 — 5 КАРТОК ГОЛОВНОГО МЕНЮ, 6+3 СЛОТИ ДРАФТУ, ОНЛАЙН 2-6 ГРАВЦІВ
+   ============================================================================ */
+
+/* 1. Перефарбування «Вибір Мойр» у містичний фіолетово-аметистовий (#4c1d95 -> #1e1b4b) */
+.moirai-artifact {
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(168, 85, 247, 0.44) 0%, rgba(250, 204, 21, 0.14) 42%, transparent 68%),
+    linear-gradient(165deg, #4c1d95 0%, #2e1065 48%, #1e1b4b 100%) !important;
+  border: 2px solid #c084fc !important;
+  box-shadow:
+    0 20px 42px rgba(0, 0, 0, 0.9),
+    0 0 30px rgba(147, 51, 234, 0.42),
+    0 0 14px rgba(250, 204, 21, 0.24),
+    inset 0 1.5px 1px rgba(245, 208, 254, 0.72) !important;
+}
+.moirai-artifact:hover {
+  border-color: #fde047 !important;
+  box-shadow:
+    0 26px 52px rgba(0, 0, 0, 0.94),
+    0 0 46px rgba(168, 85, 247, 0.72),
+    0 0 24px rgba(250, 204, 21, 0.48),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.9) !important;
+}
+.moirai-artifact .fac-inner-frame {
+  border-color: rgba(216, 180, 254, 0.36);
+  box-shadow: inset 0 0 24px rgba(147, 51, 234, 0.32);
+}
+.moirai-fx-bg .mfx-orb.o1 {
+  background: radial-gradient(circle, #c084fc, transparent 70%);
+}
+.moirai-fx-bg .mfx-orb.o2 {
+  background: radial-gradient(circle, #f59e0b, transparent 70%);
+}
+.moirai-badge {
+  background: linear-gradient(90deg, rgba(126, 34, 206, 0.55), rgba(180, 83, 9, 0.38));
+  border: 1px solid rgba(233, 213, 255, 0.52);
+  color: #f5d0fe;
+}
+.moirai-emblem {
+  background: radial-gradient(circle at 40% 32%, rgba(192, 132, 252, 0.48), rgba(76, 29, 149, 0.88) 64%, #110826 100%);
+  border: 1.8px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.48), inset 0 0 12px rgba(250, 204, 21, 0.32);
+}
+.moirai-div {
+  background: linear-gradient(90deg, transparent, #c084fc, #fde047, #c084fc, transparent);
+}
+.moirai-cta {
+  background: linear-gradient(135deg, #7e22ce 0%, #9333ea 52%, #ca8a04 100%);
+  border: 1.5px solid #f5d0fe;
+  color: #fffbeb;
+  box-shadow: 0 8px 22px rgba(147, 51, 234, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* 2. Нова 4-та картка «ОНЛАЙН» — неоново-салатова (#a3e635 / #84cc16) */
+.online-artifact {
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(163, 230, 53, 0.56) 0%, rgba(132, 204, 22, 0.2) 45%, transparent 72%),
+    linear-gradient(165deg, #3f6212 0%, #1a3a0a 46%, #071905 100%);
+  border: 2px solid #a3e635;
+  box-shadow:
+    0 20px 42px rgba(0, 0, 0, 0.9),
+    0 0 36px rgba(163, 230, 53, 0.55),
+    0 0 14px rgba(190, 242, 100, 0.35),
+    inset 0 1.5px 1px rgba(236, 252, 203, 0.85);
+}
+.online-artifact:hover {
+  border-color: #ecfccb;
+  box-shadow:
+    0 26px 54px rgba(0, 0, 0, 0.94),
+    0 0 56px rgba(163, 230, 53, 0.88),
+    0 0 22px rgba(217, 249, 157, 0.65),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95);
+}
+.online-artifact .fac-inner-frame {
+  border-color: rgba(190, 242, 100, 0.48);
+  box-shadow: inset 0 0 26px rgba(132, 204, 22, 0.36);
+}
+.online-artifact .fac-corner-rune { color: #d9f99d; }
+.online-artifact .sc-sheen {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(105deg, transparent 25%, rgba(236, 252, 203, 0.42) 50%, transparent 75%);
+  transform: translateX(-140%) skewX(-22deg);
+}
+.online-artifact:hover .sc-sheen { animation: metalSheenSweep 0.95s ease-out forwards; }
+.online-fx-bg {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1;
+}
+.online-fx-bg .ofx-orb {
+  position: absolute; border-radius: 50%; filter: blur(18px); opacity: 0.55;
+  animation: moiraiFloat 5.2s ease-in-out infinite alternate;
+}
+.online-fx-bg .ofx-orb.o1 {
+  width: 115px; height: 115px; top: -18px; right: -16px;
+  background: radial-gradient(circle, #bef264, transparent 70%);
+}
+.online-fx-bg .ofx-orb.o2 {
+  width: 105px; height: 105px; bottom: -16px; left: -14px;
+  background: radial-gradient(circle, #84cc16, transparent 70%);
+  animation-delay: -2.2s;
+}
+.online-badge {
+  background: rgba(20, 48, 6, 0.78);
+  border: 1px solid rgba(190, 242, 100, 0.7);
+  color: #ecfccb;
+  box-shadow: 0 0 12px rgba(163, 230, 53, 0.35);
+}
+.online-emblem {
+  background: radial-gradient(circle at 40% 32%, rgba(190, 242, 100, 0.62), rgba(77, 124, 15, 0.9) 62%, #0a1f05 100%);
+  border: 1.8px solid #d9f99d;
+  color: #f7fee7;
+  box-shadow: 0 0 28px rgba(163, 230, 53, 0.72), inset 0 0 12px rgba(247, 254, 231, 0.4);
+}
+.online-emblem svg { width: 38px; height: 38px; color: #f7fee7; filter: drop-shadow(0 0 8px rgba(190, 242, 100, 0.85)); }
+.online-div {
+  background: linear-gradient(90deg, transparent, #a3e635, #f7fee7, #a3e635, transparent);
+}
+.online-perks-strip,
+.sapphire-perks-strip {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+  font: 700 10px/1 var(--font-ui, Manrope, sans-serif);
+  color: #ecfccb;
+}
+.online-perks-strip span {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 7px; border-radius: 99px;
+  background: rgba(16, 40, 6, 0.82);
+  border: 1px solid rgba(163, 230, 53, 0.55);
+}
+.online-perks-strip svg { width: 11px; height: 11px; color: #bef264; }
+.online-cta {
+  background: linear-gradient(135deg, #65a30d 0%, #84cc16 48%, #bef264 100%);
+  border: 1.5px solid #f7fee7;
+  color: #0b1f04;
+  font-weight: 900;
+  text-shadow: none;
+  box-shadow: 0 8px 24px rgba(163, 230, 53, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.online-cta:hover { filter: brightness(1.1); }
+
+/* 3. Перефарбування 5-ї картки «ШЛЯХ АРЕН» у глибокий сапфірово-бірюзовий (#0e7490 -> #082f49) */
+.sapphire-artifact {
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(56, 189, 248, 0.42) 0%, transparent 62%),
+    linear-gradient(165deg, #0e7490 0%, #0c4a6e 48%, #082f49 100%);
+  border: 2px solid #38bdf8;
+  box-shadow:
+    0 20px 42px rgba(0, 0, 0, 0.88),
+    0 0 30px rgba(14, 116, 144, 0.48),
+    inset 0 1.5px 1px rgba(186, 230, 253, 0.72);
+}
+.sapphire-artifact:hover {
+  border-color: #e0f2fe;
+  box-shadow:
+    0 26px 52px rgba(0, 0, 0, 0.92),
+    0 0 46px rgba(56, 189, 248, 0.78),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.9);
+}
+.sapphire-artifact .fac-inner-frame {
+  border-color: rgba(125, 211, 252, 0.34);
+  box-shadow: inset 0 0 22px rgba(14, 165, 233, 0.28);
+}
+.sapphire-artifact .fac-corner-rune { color: #7dd3fc; }
+.sapphire-artifact .sc-sheen {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(105deg, transparent 25%, rgba(224, 242, 254, 0.34) 50%, transparent 75%);
+  transform: translateX(-140%) skewX(-22deg);
+}
+.sapphire-artifact:hover .sc-sheen { animation: metalSheenSweep 0.95s ease-out forwards; }
+.sapphire-fx-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.sapphire-badge {
+  background: rgba(8, 47, 73, 0.78);
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  color: #bae6fd;
+}
+.sapphire-emblem {
+  background: radial-gradient(circle at 40% 32%, rgba(56, 189, 248, 0.45), rgba(14, 116, 144, 0.85) 65%, #041929 100%);
+  border: 1.8px solid #7dd3fc;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.44), inset 0 0 12px rgba(224, 242, 254, 0.26);
+}
+.sapphire-div {
+  background: linear-gradient(90deg, transparent, #38bdf8, #e0f2fe, #38bdf8, transparent);
+}
+.sapphire-perks-strip span {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 7px; border-radius: 99px;
+  background: rgba(4, 25, 41, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+.sapphire-perks-strip svg { width: 11px; height: 11px; color: #fde047; }
+.sapphire-cta {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 52%, #06b6d4 100%);
+  border: 1.5px solid #bae6fd;
+  color: #f0f9ff;
+  box-shadow: 0 8px 22px rgba(14, 165, 233, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Вбудовані скляні сегментні перемикачі 2 колонок (Турнір 3/4, Вибір Мойр 1×1/3 — у преміум-стилі ruby-seg) */
+.player-seg.gold-seg,
+.player-seg.moirai-seg {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 13px;
+  box-sizing: border-box;
+}
+.player-seg.gold-seg {
+  background: rgba(28, 13, 3, 0.74);
+  border: 1px solid rgba(253, 224, 71, 0.36);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+.player-seg.moirai-seg {
+  background: rgba(17, 7, 36, 0.76);
+  border: 1px solid rgba(192, 132, 252, 0.42);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.58);
+}
+.gold-seg .pseg-btn,
+.moirai-seg .pseg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 6px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  opacity: 0.74;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, transform 0.14s ease;
+}
+.gold-seg .pseg-btn { color: #fef08a; }
+.moirai-seg .pseg-btn { color: #e9d5ff; }
+.gold-seg .pseg-btn b,
+.moirai-seg .pseg-btn b {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
+.gold-seg .pseg-btn span,
+.moirai-seg .pseg-btn span {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.gold-seg .pseg-btn:hover,
+.moirai-seg .pseg-btn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+}
+.gold-seg .pseg-btn.act {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.46), rgba(146, 64, 14, 0.76));
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.48), inset 0 1px 0 rgba(255, 251, 235, 0.35);
+}
+.moirai-seg .pseg-btn.act {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.52), rgba(88, 28, 135, 0.8));
+  border-color: #e9d5ff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.52), inset 0 1px 0 rgba(250, 245, 255, 0.35);
+}
+
+/* 4. Адаптивне розміщення 5 карток: ПК — один рівний ряд; мобільні — scroll-snap карусель */
+@media (min-width: 1024px) {
+  .artifact-fan-stage {
+    overflow: visible !important;
+    padding: 8px 6px !important;
+  }
+  .artifact-fan-hand {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: clamp(8px, 1vw, 14px) !important;
+    width: 100% !important;
+    max-width: 1250px !important;
+    overflow: visible !important;
+  }
+  .fan-artifact-card {
+    flex: 1 1 0 !important;
+    width: clamp(180px, 18vw, 234px) !important;
+    max-width: 238px !important;
+    min-width: 0 !important;
+    min-height: 386px !important;
+    padding: 16px 12px 14px !important;
+    border-radius: 22px !important;
+  }
+  .fan-artifact-card .sc-badge {
+    font-size: 9.5px;
+    padding: 4px 8px;
+  }
+  .fan-artifact-card .fac-art-medallion {
+    width: 66px;
+    height: 66px;
+  }
+  .fan-artifact-card .fac-art-medallion svg {
+    width: 34px;
+    height: 34px;
+  }
+  .fan-artifact-card .fac-title {
+    font-size: clamp(14px, 1.3vw, 17.5px) !important;
+    line-height: 1.15;
+  }
+  .fan-artifact-card .fac-desc {
+    font-size: 11px !important;
+    line-height: 1.32;
+  }
+  .fan-artifact-card .showcase-cta-btn {
+    font-size: 11.5px !important;
+    padding: 10px 8px !important;
+    letter-spacing: 0.4px;
+  }
+  .fan-artifact-card .pseg-btn {
+    padding: 5px 4px;
+  }
+  .fan-artifact-card .pseg-btn b { font-size: 13px; }
+  .fan-artifact-card .pseg-btn span { font-size: 9px; }
+
+  .fan-artifact-card.fan-p1 { transform: rotate(-2.4deg) translateY(8px) !important; }
+  .fan-artifact-card.fan-p2 { transform: rotate(-1deg) translateY(1px) !important; }
+  .fan-artifact-card.fan-p3 { transform: rotate(0deg) translateY(-4px) !important; }
+  .fan-artifact-card.fan-p4 { transform: rotate(1deg) translateY(1px) !important; }
+  .fan-artifact-card.fan-p5 { transform: rotate(2.4deg) translateY(8px) !important; }
+
+  .fan-artifact-card.fan-p1:hover,
+  .fan-artifact-card.fan-p2:hover,
+  .fan-artifact-card.fan-p3:hover,
+  .fan-artifact-card.fan-p4:hover,
+  .fan-artifact-card.fan-p5:hover {
+    transform: rotate(0deg) translateY(-12px) scale(1.04) !important;
+    z-index: 14 !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .artifact-fan-stage {
+    width: 100% !important;
+    padding: 4px 0 6px !important;
+    overflow: hidden !important;
+    flex: none !important;
+  }
+  .artifact-fan-hand {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 18px 16px !important;
+    box-sizing: border-box !important;
+    scrollbar-width: none;
+  }
+  .artifact-fan-hand::-webkit-scrollbar { display: none; }
+  .fan-artifact-card {
+    flex: 0 0 min(272px, 78vw) !important;
+    width: min(272px, 78vw) !important;
+    max-width: min(272px, 78vw) !important;
+    min-height: 368px !important;
+    padding: 16px 14px 14px !important;
+    border-radius: 22px !important;
+    scroll-snap-align: center !important;
+    scroll-snap-stop: always;
+    transform: none !important;
+  }
+  .fan-artifact-card:hover {
+    transform: none !important;
+  }
+}
+
+/* 5. Візуальне розділення 10 слотів драфту на [6 ШКОДИ] + [3 ЛІКУВАННЯ] + [1 СПЕЦ] */
+.dr-step-badge.is-dmg {
+  border-color: rgba(255, 71, 105, 0.72);
+  color: #ffe4e6;
+}
+.dr-step-badge.is-dmg svg { color: #ff4769; }
+.dr-step-badge.is-sup {
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #ecfdf5;
+}
+.dr-step-badge.is-sup svg { color: #34d399; }
+.dr-step-badge.is-spec {
+  border-color: rgba(245, 158, 11, 0.85);
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+}
+.dr-step-badge.is-spec svg { color: #fbbf24; }
+
+.dr-slots-63 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(5px, 1.5vw, 10px);
+  width: min(550px, 100%);
+}
+.dr-slot-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dr-slot-group.grp-dmg  { flex: 6 1 0; }
+.dr-slot-group.grp-sup  { flex: 3 1 0; }
+.dr-slot-group.grp-spec { flex: 1.25 1 0; min-width: 44px; }
+.dr-grp-lbl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 800 clamp(8.5px, 2.1vw, 10.5px)/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.4px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.dr-grp-lbl svg { width: 11px; height: 11px; flex: none; }
+.grp-dmg .dr-grp-lbl { color: #fda4af; }
+.grp-dmg .dr-grp-lbl svg { color: #ff4769; }
+.grp-sup .dr-grp-lbl { color: #a7f3d0; }
+.grp-sup .dr-grp-lbl svg { color: #34d399; }
+.grp-spec .dr-grp-lbl { color: #fde68a; }
+.grp-spec .dr-grp-lbl svg { color: #fbbf24; }
+
+.dr-grp-row {
+  display: grid;
+  gap: clamp(3px, 0.9vw, 6px);
+}
+.dr-grp-row.g-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dr-grp-row.g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dr-grp-row.g-1 { grid-template-columns: minmax(0, 1fr); }
+.dr-slot-sep {
+  flex: none;
+  padding-bottom: 5px;
+  font: 900 13px/1 var(--font-mono, monospace);
+  color: rgba(250, 204, 21, 0.7);
+}
+.dr-slot.slot-dmg {
+  border-color: rgba(255, 71, 105, 0.36);
+}
+.dr-slot.slot-sup {
+  border-color: rgba(52, 211, 153, 0.38);
+}
+.dr-slot.slot-spec {
+  border-color: rgba(251, 191, 36, 0.52);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+/* Компактний ряд 4–6 суперників у драфті */
+.dr-foes-row.many-foes {
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.dr-foe-chip.compact {
+  padding: 3px 8px 3px 4px;
+  font-size: 10.5px;
+}
+.dr-foe-chip.compact .dr-foe-av {
+  width: 20px;
+  height: 20px;
+}
+
+/* 6. Адаптація арени для 5–6 гравців */
+#seats.crowd-5 .pl-medallion {
+  transform: translate(-50%, -50%) scale(0.82);
+}
+@media (max-width: 520px) {
+  #seats.crowd-5 .pl-medallion {
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+}
+
+/* 7. Фікс верстки «Браузера серверів» (#net-ov) + 3 режими + 2–6 гравців + «Грати на кубки» */
+#net-ov {
+  padding: 10px !important;
+  box-sizing: border-box !important;
+}
+.net-modal {
+  width: min(94vw, 540px) !important;
+  max-width: min(94vw, 540px) !important;
+  box-sizing: border-box !important;
+}
+.net-modal *,
+.net-modal *::before,
+.net-modal *::after {
+  box-sizing: border-box;
+}
+.net-modal-body {
+  padding: 13px 14px 16px !important;
+  overflow-x: hidden !important;
+}
+.net-gmode-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.net-gmode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1.4px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 15, 26, 0.9);
+  color: #cbd5e1;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+}
+.net-gmode-btn:active { transform: scale(0.97); }
+.net-gmode-btn svg { width: 18px; height: 18px; color: #94a3b8; }
+.net-gmode-btn b { font: 800 11.5px/1.15 var(--font-ui, Manrope, sans-serif); color: #f8fafc; }
+.net-gmode-btn span { font: 600 9.5px/1.15 var(--font-ui, Manrope, sans-serif); color: #94a3b8; }
+.net-gmode-btn.act.gm-duel {
+  border-color: #fb7185;
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.28), rgba(76, 9, 24, 0.55));
+}
+.net-gmode-btn.act.gm-duel svg { color: #fda4af; }
+.net-gmode-btn.act.gm-tour {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(110, 52, 8, 0.55));
+}
+.net-gmode-btn.act.gm-tour svg { color: #fde047; }
+.net-gmode-btn.act.gm-draft {
+  border-color: #c084fc;
+  background: linear-gradient(180deg, rgba(147, 51, 234, 0.34), rgba(46, 16, 101, 0.6));
+}
+.net-gmode-btn.act.gm-draft svg { color: #e9d5ff; }
+
+.net-mode-row.net-pcount-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.net-pcount-5 .net-mode-btn {
+  padding: 8px 4px;
+  min-width: 0;
+}
+.net-pcount-5 .net-mode-btn b { font-size: 17px; }
+.net-pcount-5 .net-mode-btn span { font-size: 9.5px; white-space: nowrap; }
+.net-mode-btn.is-blocked,
+.net-mode-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: rgba(248, 113, 113, 0.38);
+}
+.net-mode-btn.is-blocked span {
+  color: #fca5a5;
+  font-weight: 800;
+}
+
+.net-ranked-row {
+  border-color: rgba(250, 204, 21, 0.28) !important;
+  background: rgba(120, 53, 15, 0.16) !important;
+  border-radius: 10px;
+  padding: 8px 10px !important;
+}
+.is-locked-row {
+  opacity: 0.56;
+}
+.nrc-ranked,
+.lobby-ranked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  color: #fde047;
+  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+}
+.nrc-ranked svg,
+.lobby-ranked-tag svg { width: 11px; height: 11px; }
+
+/* ==========================================================================
+   DCARD V86 — PERFORMANCE, PERF-NO-BLUR, ARENA ANIM, PAUSE & EXIT GUARD
+   ========================================================================== */
+
+/* Ізольований GPU-контейнер VFX */
+#vfx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 58;
+  contain: layout style;
+}
+
+/* Автопауза всіх CSS-анімацій при згортанні вкладки */
+body.tab-hidden *,
+body.tab-hidden *::before,
+body.tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* Захист від випадкового виходу: під час активного бою пряма кнопка «Меню» прихована */
+#btn-pause {
+  display: none;
+}
+body.in-active-match #btn-pause {
+  display: inline-flex;
+}
+body.in-active-match #btn-menu {
+  display: none !important;
+}
+
+/* Клас perf-no-blur: прибирає важкі backdrop-filter: blur(...) та спрощує box-shadow / drop-shadow */
+body.perf-no-blur *,
+body.perf-no-blur *::before,
+body.perf-no-blur *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.perf-no-blur #ov.bento-ov,
+body.perf-no-blur #settings-ov,
+body.perf-no-blur #profile-ov,
+body.perf-no-blur #codex-ov,
+body.perf-no-blur #net-ov,
+body.perf-no-blur #draft-ov,
+body.perf-no-blur .guard-modal-ov {
+  background-color: rgba(6, 9, 17, 0.94) !important;
+}
+body.perf-no-blur #topbar,
+body.perf-no-blur .icon-btn,
+body.perf-no-blur .pl-hp-pill,
+body.perf-no-blur .pl-nick,
+body.perf-no-blur .set-modal,
+body.perf-no-blur .guard-modal-card {
+  background-color: rgba(12, 17, 29, 0.95) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55) !important;
+}
+body.perf-no-blur .card,
+body.perf-no-blur .card .ic svg,
+body.perf-no-blur #tbl,
+body.perf-no-blur .pl-banner-shield,
+body.perf-no-blur .fan-artifact-card,
+body.perf-no-blur .fxs {
+  filter: none !important;
+}
+body.perf-no-blur .fan-artifact-card,
+body.perf-no-blur .card,
+body.perf-no-blur #tbl {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+}
+body.perf-no-blur #tbl,
+body.perf-no-blur .card.spec,
+body.perf-no-blur .card.leg {
+  animation: none !important;
+}
+
+/* Вимкнення анімації фону арени (обертання стрілок кола та пульсації) */
+body.perf-no-arena-anim #ring,
+body.perf-no-arena-anim #ring *,
+body.perf-no-arena-anim #tbl,
+body.perf-no-arena-anim #tbl::before,
+body.perf-no-arena-anim #tbl::after,
+body.perf-no-arena-anim #arena-bg,
+body.perf-no-arena-anim #arena-bg *,
+body.perf-no-arena-anim #arrows .adash {
+  animation: none !important;
+}
+
+/* Режим 40% VFX: приховуємо 60% фонових погодних частинок арени */
+body.perf-vfx-reduced #arena-bg .ar-snow:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-snow:nth-child(5n),
+body.perf-vfx-reduced #arena-bg .ar-qmark:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-firefly:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-sbubble:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-petal:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-mshard:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-ember:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-sindust:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-star:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-feather:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-panspark:nth-child(odd),
+body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
+  display: none !important;
+}
+
+/* Оновлені пресети (3 колонки) та сегментні перемикачі FPS / VFX у Налаштуваннях */
+.set-preset-grid.set-preset-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.set-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(8, 13, 24, 0.84);
+  border: 1px solid rgba(250, 204, 21, 0.24);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.set-seg-group.compact {
+  width: 100%;
+  margin-top: 8px;
+}
+.set-row.set-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.set-seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.set-seg-btn b {
+  font: 800 13px/1.1 var(--font-ui, Manrope, sans-serif);
+  color: #f8fafc;
+}
+.set-seg-btn span {
+  font: 600 10px/1.1 var(--font-ui, Manrope, sans-serif);
+  color: rgba(203, 213, 225, 0.72);
+}
+.set-seg-btn:hover {
+  background: rgba(250, 204, 21, 0.1);
+}
+.set-seg-btn.act {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.42), rgba(250, 204, 21, 0.22));
+  border-color: rgba(253, 224, 71, 0.85);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
+}
+.set-seg-btn.act b { color: #fef08a; }
+.set-seg-btn.act span { color: #fde68a; }
+
+@media (max-width: 520px) {
+  .set-preset-grid.set-preset-3 {
+    grid-template-columns: 1fr;
+  }
+  .set-seg-btn b { font-size: 12px; }
+  .set-seg-btn span { font-size: 9px; }
+}
+
+/* Модальні вікна Паузи (#pause-ov) та Підтвердження виходу (#confirm-exit-ov) */
+.guard-modal-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 7, 15, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#confirm-exit-ov {
+  z-index: 130;
+}
+.guard-modal-ov.open {
+  display: flex;
+}
+.guard-modal-card {
+  width: min(390px, 100%);
+  padding: 24px 22px 20px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(250, 204, 21, 0.48);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(212, 162, 74, 0.16), transparent 72%),
+    linear-gradient(180deg, rgba(19, 25, 40, 0.98) 0%, rgba(9, 13, 24, 0.99) 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  text-align: center;
+}
+.guard-modal-card.confirm-card {
+  border-color: rgba(248, 113, 113, 0.58);
+  background:
+    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(225, 29, 72, 0.18), transparent 72%),
+    linear-gradient(180deg, rgba(26, 15, 22, 0.98) 0%, rgba(10, 12, 22, 0.99) 100%);
+}
+.gm-ico {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gm-ico svg { width: 26px; height: 26px; }
+.gm-ico.pause-ico {
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  color: #fde047;
+}
+.gm-ico.warn-ico {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fca5a5;
+}
+.gm-title {
+  margin: 0 0 8px;
+  font: 700 22px/1.15 var(--font-display, "Cormorant Garamond", serif);
+  letter-spacing: 0.08em;
+  color: #fff8e7;
+}
+.gm-sub {
+  margin: 0 0 14px;
+  font: 600 13.5px/1.45 var(--font-ui, Manrope, sans-serif);
+  color: #cbd5e1;
+}
+.gm-note {
+  margin: -6px 0 14px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  font: 600 11.5px/1.35 var(--font-ui, Manrope, sans-serif);
+  color: #fde68a;
+}
+.gm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.gm-actions.row {
+  flex-direction: row;
+}
+.gm-actions.row .gm-btn {
+  flex: 1 1 0;
+}
+.gm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: 800 13px/1.1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.gm-btn svg { width: 16px; height: 16px; }
+.gm-btn:active { transform: scale(0.97); }
+.gm-btn.primary {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #1c1002;
+  border-color: #fef08a;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+}
+.gm-btn.secondary {
+  background: rgba(30, 41, 59, 0.88);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+.gm-btn.danger {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.95));
+  color: #fff1f2;
+  border-color: rgba(252, 165, 165, 0.55);
+}
+.gm-btn:hover { filter: brightness(1.08); }

@@ -136,13 +136,23 @@
     parent.replaceChild(frag, node);
   }
 
+  function isSkippableVfxNode(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.id === "vfx-layer" || el.id === "fl") return true;
+    const cl = el.classList;
+    if (cl && (cl.contains("vfx-node") || cl.contains("pt") || cl.contains("fxs") || cl.contains("slash") || cl.contains("dr-fly-clone") || cl.contains("tartarus-debris-layer"))) return true;
+    return false;
+  }
+
   function sanitizeTree(root) {
     if (!root) return;
     if (root.nodeType === 3) {
       sanitizeTextNode(root);
       return;
     }
-    if (root.nodeType !== 1 || SKIP_TAGS.has(root.nodeName.toUpperCase())) return;
+    if (root.nodeType !== 1 || SKIP_TAGS.has(root.nodeName.toUpperCase()) || isSkippableVfxNode(root)) return;
+    const rawTxt = root.textContent;
+    if (!rawTxt || !EMOJI_TEST_RE.test(rawTxt)) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const list = [];
     let cur;

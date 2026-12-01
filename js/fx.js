@@ -516,32 +516,36 @@ async function satFx(act, def, onBite, onDrain) {
  const dissolve = [top, bot].map(e => an(e, [{ opacity: .95 }, { opacity: 0, filter: "drop-shadow(0 0 30px #881337) blur(10px)" }], 200, { easing: "ease-in" }));
  if (vig.animate) vig.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
  const orbs = [0, 1, 2].map(k => new Promise(res => {
- const off = (k - 1) * 80, d0 = k * 80;
- const o = document.createElement("div");
- o.style.cssText = "position:fixed;left:0;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:76;pointer-events:none;opacity:0;background:radial-gradient(circle at 35% 35%,#fff1f2,#ff2a55 40%,#881337);box-shadow:0 0 16px #ff2a55,0 0 30px #e11d48";
- document.body.appendChild(o);
- const dx = A.x - cx, dy = A.y - cy, nl = Math.hypot(dx, dy) || 1, px = -dy / nl, py = dx / nl;
- const mx = cx + dx / 2 + px * off, my = cy + dy / 2 + py * off - 60, DUR = 520;
- let t0 = null, lastT = 0;
- const step = ts => {
- if (t0 === null) t0 = ts + d0;
- const u = (ts - t0) / DUR;
- if (u < 0) { requestAnimationFrame(step); return; }
- if (u >= 1) { o.remove(); burst(act, "#22c55e"); burst(act, "#ff2a55"); res(); return; }
- const e = u * u * (3 - 2 * u), iu = 1 - e;
- const x = iu * iu * cx + 2 * iu * e * mx + e * e * A.x, y = iu * iu * cy + 2 * iu * e * my + e * e * A.y;
- o.style.opacity = 1; o.style.left = x + "px"; o.style.top = y + "px"; o.style.transform = `scale(${1 - e * .25})`;
- if (ts - lastT > 22) {
- lastT = ts;
- const tr = document.createElement("div");
- tr.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;z-index:75;pointer-events:none;background:radial-gradient(circle,#ff2a55aa,#88133700 70%);box-shadow:0 0 12px #e11d48`;
- document.body.appendChild(tr);
- an(tr, [{ opacity: .9, transform: "scale(1)" }, { opacity: 0, transform: "scale(.2)" }], 300).then(() => tr.remove());
- }
- requestAnimationFrame(step);
- };
- if (!window.requestAnimationFrame) { setTimeout(() => { o.remove(); res(); }, DUR); return; }
- requestAnimationFrame(step);
+  const off = (k - 1) * 80, d0 = k * 80;
+  const o = document.createElement("div");
+  o.style.cssText = "position:fixed;left:0;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:76;pointer-events:none;opacity:0;will-change:transform,opacity;background:radial-gradient(circle at 35% 35%,#fff1f2,#ff2a55 40%,#881337);box-shadow:0 0 16px #ff2a55,0 0 30px #e11d48";
+  (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(o);
+  if (window.MatchCleanup) MatchCleanup.trackVfx(o);
+  const dx = A.x - cx, dy = A.y - cy, nl = Math.hypot(dx, dy) || 1, px = -dy / nl, py = dx / nl;
+  const mx = cx + dx / 2 + px * off, my = cy + dy / 2 + py * off - 60, DUR = 520;
+  let t0 = null, lastT = 0;
+  const step = ts => {
+   if (!o.isConnected) { res(); return false; }
+   if (t0 === null) t0 = ts + d0;
+   const u = (ts - t0) / DUR;
+   if (u < 0) return true;
+   if (u >= 1) { o.style.willChange = ""; o.remove(); burst(act, "#22c55e"); burst(act, "#ff2a55"); res(); return false; }
+   const e = u * u * (3 - 2 * u), iu = 1 - e;
+   const x = iu * iu * cx + 2 * iu * e * mx + e * e * A.x, y = iu * iu * cy + 2 * iu * e * my + e * e * A.y;
+   o.style.opacity = "1";
+   o.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(1 - e * .25).toFixed(2)})`;
+   const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
+   if (pScale > 0 && ts - lastT > (pScale < 1 ? 44 : 24)) {
+    lastT = ts;
+    const tr = document.createElement("div");
+    tr.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;z-index:75;pointer-events:none;background:radial-gradient(circle,#ff2a55aa,#88133700 70%);box-shadow:0 0 12px #e11d48`;
+    (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(tr);
+    an(tr, [{ opacity: .9, transform: "scale(1)" }, { opacity: 0, transform: "scale(.2)" }], 300).then(() => tr.remove());
+   }
+   return true;
+  };
+  if (window.FrameLimiter) FrameLimiter.animate(step);
+  else { const f = ts => { if (step(ts) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  }));
  snd("heal");
  await Promise.all([...dissolve, ...orbs]);
@@ -727,26 +731,29 @@ async function pitchTarFx(act, def, onHit) {
  const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
  const curve = Math.sin(u * Math.PI) * arc;
  const cx = A.x + dx * e + nx * curve;
- const cy = A.y + dy * e + ny * curve;
- const sc = 0.75 + Math.sin(u * Math.PI) * 0.45;
- orbEl.style.left = (cx - 15) + "px";
- orbEl.style.top = (cy - 15) + "px";
- orbEl.style.transform = `scale(${sc.toFixed(2)})`;
+  const cy = A.y + dy * e + ny * curve;
+  const sc = 0.75 + Math.sin(u * Math.PI) * 0.45;
+  orbEl.style.left = "0";
+  orbEl.style.top = "0";
+  orbEl.style.transform = `translate3d(${(cx - 15).toFixed(1)}px,${(cy - 15).toFixed(1)}px,0) scale(${sc.toFixed(2)})`;
 
- if (now - lastP > 18) {
- lastP = now;
- const sm = document.createElement("div");
- const sSz = 8 + Math.random() * 10;
- sm.style.cssText = `position:fixed;left:${cx + (Math.random() - 0.5) * 10 - sSz / 2}px;top:${cy + (Math.random() - 0.5) * 10 - sSz / 2}px;width:${sSz}px;height:${sSz}px;border-radius:50%;pointer-events:none;z-index:73;background:radial-gradient(circle,#18181b 30%,#7e22ce 70%,transparent);box-shadow:0 0 8px #a855f7`;
- document.body.appendChild(sm);
- an(sm, [
- { transform: "scale(1)", opacity: 0.85 },
- { transform: `translate(${(Math.random() - 0.5) * 22}px,${10 + Math.random() * 16}px) scale(0.2)`, opacity: 0 }
- ], 280, { easing: "ease-out" }).then(() => sm.remove());
- }
- if (u >= 1) res(); else requestAnimationFrame(step);
- };
- requestAnimationFrame(step);
+  const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
+  if (pScale > 0 && now - lastP > (pScale < 1 ? 42 : 20)) {
+   lastP = now;
+   const sm = document.createElement("div");
+   const sSz = 8 + Math.random() * 10;
+   sm.style.cssText = `position:fixed;left:${cx + (Math.random() - 0.5) * 10 - sSz / 2}px;top:${cy + (Math.random() - 0.5) * 10 - sSz / 2}px;width:${sSz}px;height:${sSz}px;border-radius:50%;pointer-events:none;z-index:73;background:radial-gradient(circle,#18181b 30%,#7e22ce 70%,transparent);box-shadow:0 0 8px #a855f7`;
+   (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(sm);
+   an(sm, [
+    { transform: "scale(1)", opacity: 0.85 },
+    { transform: `translate(${(Math.random() - 0.5) * 22}px,${10 + Math.random() * 16}px) scale(0.2)`, opacity: 0 }
+   ], 280, { easing: "ease-out" }).then(() => sm.remove());
+  }
+  if (u >= 1 || !orbEl.isConnected) { res(); return false; }
+  return true;
+  };
+  if (window.FrameLimiter) FrameLimiter.animate(step);
+  else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
  orbEl.remove();
 
@@ -1001,7 +1008,7 @@ SVG_IC.y = `<svg class="ic-chill" viewBox="0 0 36 36"><defs><linearGradient id="
 async function sunFx(act, onClean, onHeal) {
  const C = seatC(act), cx = C.x, cy = C.y;
  const pl = $("p" + act);
- const mk = css => { const e = document.createElement("div"); e.style.cssText = css; document.body.appendChild(e); return e; };
+ const mk = css => { const e = document.createElement("div"); e.style.cssText = css; (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(e); if (window.MatchCleanup) MatchCleanup.trackVfx(e); return e; };
  const fa = (e, fr, o) => e.animate ? e.animate(fr, Object.assign({ fill: "forwards" }, o)).finished.catch(() => {}) : sl(o.duration);
  const amb = mk("position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;background:radial-gradient(circle at " + cx + "px " + cy + "px, rgba(253,224,71,.25) 0, rgba(120,53,15,.35) 45%, rgba(30,10,0,.7) 100%)");
  const beamW = 150, beamH = cy + 50;
@@ -1010,7 +1017,8 @@ async function sunFx(act, onClean, onHeal) {
  bell();
  fa(amb, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
  fa(core, [{ opacity: 0, transform: "scaleX(.2)" }, { opacity: .95, transform: "scaleX(1)" }], { duration: 420, easing: "ease-out" });
- const dust = setInterval(() => sparkBurst(cx + (Math.random() - .5) * 90, cy - 50 + Math.random() * 90, ["#fde047", "#fff7ae", "#fbbf24"], 4, 40), 70);
+ const dustFn = () => sparkBurst(cx + (Math.random() - .5) * 90, cy - 50 + Math.random() * 90, ["#fde047", "#fff7ae", "#fbbf24"], 4, 40);
+ const dust = window.MatchCleanup ? MatchCleanup.setInterval(dustFn, 80) : setInterval(dustFn, 80);
  await fa(beam, [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1)" });
  if (pl && pl.animate) pl.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.7) saturate(1.2)" }, { filter: "brightness(1.15)" }], { duration: 450 });
  shock(cx, cy, "#facc15", 160); ring(cx, cy, "#fde047", 120);
@@ -1024,7 +1032,7 @@ async function sunFx(act, onClean, onHeal) {
  pop(act, "ОЧИЩЕННЯ", "#fde047");
  onClean();
  await sl(250);
- clearInterval(dust);
+ if (window.MatchCleanup) MatchCleanup.clearInterval(dust); else clearInterval(dust);
  fa(core, [{ opacity: .95 }, { opacity: 0 }], { duration: 320 });
  fa(amb, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
  if (pl && pl.animate) pl.animate([{ filter: "drop-shadow(0 0 0px #fde047)" }, { filter: "brightness(1.3) drop-shadow(0 0 20px #fde047)" }, { filter: "drop-shadow(0 0 0px #fde047)" }], { duration: 480 });
@@ -1331,37 +1339,45 @@ function showStTip(el) {
 })();
 
 function trail(e, col) {
- if (typeof SETTINGS !== "undefined" && SETTINGS.particles === false) return () => {};
+ const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
+ if (pScale <= 0) return () => {};
+ const minGap = pScale < 1 ? 84 : 42;
  let on = true, last = 0;
  const step = now => {
- if (!on || !e.isConnected) return;
- if (now - last > 42) {
- last = now;
- const r = e.getBoundingClientRect();
- const g = document.createElement("div");
- g.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 12}px;top:${r.top + r.height / 2 - 12}px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,${col},transparent 70%);opacity:.65;z-index:58;pointer-events:none`;
- document.body.appendChild(g);
- an(g, [{ opacity: .65, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.3)" }], 260).then(() => g.remove());
- }
- requestAnimationFrame(step);
+  if (!on || !e.isConnected) return false;
+  if (now - last > minGap) {
+   last = now;
+   const r = e.getBoundingClientRect();
+   const g = document.createElement("div");
+   g.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 12}px;top:${r.top + r.height / 2 - 12}px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,${col},transparent 70%);opacity:.65;z-index:58;pointer-events:none`;
+   (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(g);
+   an(g, [{ opacity: .65, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.3)" }], 260).then(() => g.remove());
+  }
+  return true;
  };
- requestAnimationFrame(step);
- return () => { on = false; };
+ const handle = window.FrameLimiter ? FrameLimiter.animate(step) : null;
+ if (!handle) {
+  const f = now => { if (step(now) !== false) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+ }
+ return () => { on = false; if (handle) handle.stop(); };
 }
 function sparkBurst(x, y, cols, n, spd) {
- if (typeof SETTINGS !== "undefined" && SETTINGS.particles === false) return;
- const isPerf = typeof SETTINGS !== "undefined" && SETTINGS.gfx === "perf";
- const count = isPerf ? Math.max(4, Math.ceil(n * 0.4)) : n;
+ const isKeyHit = n >= 16;
+ const pScale = window.vfxParticleScale ? vfxParticleScale(isKeyHit) : 1;
+ if (pScale <= 0) return;
+ const count = Math.max(isKeyHit ? 3 : 2, Math.round(n * pScale));
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
  for (let k = 0; k < count; k++) {
- const q = document.createElement("div"), c = cols[k % cols.length];
- const ang = Math.random() * 6.283, v = (spd || 90) * (.45 + Math.random() * .9), L = 9 + Math.random() * 15;
- q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${L}px;height:2.6px;margin:-1px 0 0 -${L}px;border-radius:2px;background:linear-gradient(90deg,transparent,${c});box-shadow:0 0 6px ${c};z-index:62;pointer-events:none`;
- document.body.appendChild(q);
- an(q, [
- { transform: `translate(0,0) rotate(${ang}rad) scaleX(1)`, opacity: 1 },
- { transform: `translate(${Math.cos(ang) * v}px,${Math.sin(ang) * v}px) rotate(${ang}rad) scaleX(.9)`, opacity: 1, offset: .55 },
- { transform: `translate(${Math.cos(ang) * v * 1.15}px,${Math.sin(ang) * v * 1.15 + 50}px) rotate(${ang + .6}rad) scaleX(.2)`, opacity: 0 }
- ], 520 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
+  const q = document.createElement("div"), c = cols[k % cols.length];
+  const ang = Math.random() * 6.283, v = (spd || 90) * (.45 + Math.random() * .9), L = 9 + Math.random() * 15;
+  q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${L}px;height:2.6px;margin:-1px 0 0 -${L}px;border-radius:2px;background:linear-gradient(90deg,transparent,${c});box-shadow:0 0 6px ${c};z-index:62;pointer-events:none`;
+  layer.appendChild(q);
+  an(q, [
+   { transform: `translate3d(0,0,0) rotate(${ang}rad) scaleX(1)`, opacity: 1 },
+   { transform: `translate3d(${(Math.cos(ang) * v).toFixed(1)}px,${(Math.sin(ang) * v).toFixed(1)}px,0) rotate(${ang}rad) scaleX(.9)`, opacity: 1, offset: .55 },
+   { transform: `translate3d(${(Math.cos(ang) * v * 1.15).toFixed(1)}px,${(Math.sin(ang) * v * 1.15 + 50).toFixed(1)}px,0) rotate(${ang + .6}rad) scaleX(.2)`, opacity: 0 }
+  ], 520 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
  }
 }
 function starburst(x, y, col, sz) {
@@ -1372,44 +1388,53 @@ function starburst(x, y, col, sz) {
  an(e, [{ transform: "scale(.2) rotate(-25deg)", opacity: 1 }, { transform: "scale(1.1) rotate(6deg)", opacity: 1, offset: .35 }, { transform: "scale(1.45) rotate(14deg)", opacity: 0 }], 520, { easing: "ease-out" }).then(() => e.remove());
 }
 function shock(x, y, col, sz) {
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
  const e = document.createElement("div");
  e.style.cssText = `position:fixed;left:${x - sz / 2}px;top:${y - sz / 2}px;width:${sz}px;height:${sz}px;border-radius:50%;border:3px solid ${col};box-shadow:0 0 16px ${col},inset 0 0 14px ${col}66;z-index:59;pointer-events:none`;
- document.body.appendChild(e);
+ layer.appendChild(e);
  an(e, [{ transform: "scale(.15,.06)", opacity: .95 }, { transform: "scale(1.7,.62)", opacity: 0 }], 620, { easing: "ease-out" }).then(() => e.remove());
  const f = document.createElement("div");
  f.style.cssText = `position:fixed;left:${x - sz * .6}px;top:${y - sz * .6}px;width:${sz * 1.2}px;height:${sz * 1.2}px;border-radius:50%;background:radial-gradient(#fff,${col}88 40%,transparent 70%);z-index:58;pointer-events:none`;
- document.body.appendChild(f);
+ layer.appendChild(f);
  an(f, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.6)", opacity: 0 }], 300, { easing: "ease-out" }).then(() => f.remove());
 }
 function notes(x, y, col, n) {
+ const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+ if (pScale <= 0) return;
+ const count = Math.max(2, Math.round(n * pScale));
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
  const g = [
    `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M10 18V5l9-2v4l-7 1.6V18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="18" r="2.8" fill="currentColor"/></svg>`,
    `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M8 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="18" r="2.5" fill="currentColor"/><circle cx="16.8" cy="16" r="2.5" fill="currentColor"/></svg>`,
    `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M7 18V6l12-2v12M7 10l12-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="18" r="2.3" fill="currentColor"/><circle cx="17" cy="16" r="2.3" fill="currentColor"/></svg>`
  ];
- for (let k = 0; k < n; k++) {
- const q = document.createElement("div");
- const sz = Math.round(18 + Math.random() * 10);
- q.innerHTML = g[k % 3];
- q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;color:${col};filter:drop-shadow(0 0 7px ${col});z-index:62;pointer-events:none`;
- document.body.appendChild(q);
- const dx = (Math.random() - .5) * 110, dy = -(50 + Math.random() * 60);
- an(q, [{ transform: "translate(0,0) scale(.4) rotate(0)", opacity: 0 }, { transform: `translate(${dx * .5}px,${dy * .5}px) scale(1.1) rotate(${dx / 4}deg)`, opacity: 1, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(.8) rotate(${dx / 2}deg)`, opacity: 0 }], 800 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
+ for (let k = 0; k < count; k++) {
+  const q = document.createElement("div");
+  const sz = Math.round(18 + Math.random() * 10);
+  q.innerHTML = g[k % 3];
+  q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;color:${col};filter:drop-shadow(0 0 7px ${col});z-index:62;pointer-events:none`;
+  layer.appendChild(q);
+  const dx = (Math.random() - .5) * 110, dy = -(50 + Math.random() * 60);
+  an(q, [{ transform: "translate3d(0,0,0) scale(.4) rotate(0)", opacity: 0 }, { transform: `translate3d(${(dx * .5).toFixed(1)}px,${(dy * .5).toFixed(1)}px,0) scale(1.1) rotate(${(dx / 4).toFixed(1)}deg)`, opacity: 1, offset: .35 }, { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(.8) rotate(${(dx / 2).toFixed(1)}deg)`, opacity: 0 }], 800 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
  }
 }
 
 function frostShards(x, y, n, spd) {
+ const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+ if (pScale <= 0) return;
+ const count = Math.max(3, Math.round(n * pScale));
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
  const cols = ["#ffffff", "#bae6fd", "#7dd3fc", "#e0f7ff"];
- for (let k = 0; k < n; k++) {
- const q = document.createElement("div"), w = 6 + Math.random() * 10;
- q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${w}px;height:${w * 1.6}px;background:linear-gradient(135deg,#fff,${cols[k % 4]});clip-path:polygon(50% 0,100% 100%,0 100%);z-index:62;pointer-events:none;filter:drop-shadow(0 0 4px #7dd3fc)`;
- document.body.appendChild(q);
- const ang = Math.random() * 6.283, v = (spd || 70) * (.5 + Math.random());
- an(q, [
- { transform: "translate(0,0) rotate(0)", opacity: 1 },
- { transform: `translate(${Math.cos(ang) * v}px,${Math.sin(ang) * v - 14}px) rotate(${Math.random() * 360}deg)`, opacity: 1, offset: .5 },
- { transform: `translate(${Math.cos(ang) * v * 1.2}px,${Math.sin(ang) * v + 60}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
- ], 800 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
+ for (let k = 0; k < count; k++) {
+  const q = document.createElement("div"), w = 6 + Math.random() * 10;
+  q.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${w}px;height:${w * 1.6}px;background:linear-gradient(135deg,#fff,${cols[k % 4]});clip-path:polygon(50% 0,100% 100%,0 100%);z-index:62;pointer-events:none;filter:drop-shadow(0 0 4px #7dd3fc)`;
+  layer.appendChild(q);
+  const ang = Math.random() * 6.283, v = (spd || 70) * (.5 + Math.random());
+  an(q, [
+   { transform: "translate3d(0,0,0) rotate(0)", opacity: 1 },
+   { transform: `translate3d(${(Math.cos(ang) * v).toFixed(1)}px,${(Math.sin(ang) * v - 14).toFixed(1)}px,0) rotate(${Math.round(Math.random() * 360)}deg)`, opacity: 1, offset: .5 },
+   { transform: `translate3d(${(Math.cos(ang) * v * 1.2).toFixed(1)}px,${(Math.sin(ang) * v + 60).toFixed(1)}px,0) rotate(${Math.round(Math.random() * 720)}deg)`, opacity: 0 }
+  ], 800 + Math.random() * 300, { easing: "ease-out" }).then(() => q.remove());
  }
 }
 function frostShatter(i) {
@@ -1480,25 +1505,25 @@ function pop(i, t, col) {
 }
 
 function burst(i, col) {
+ const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+ if (pScale <= 0) return;
  const el = $("p" + i);
  if (!el) return;
  const r = el.getBoundingClientRect();
- for (let k = 0; k < 12; k++) {
- const p = document.createElement("div");
- p.className = "pt";
- p.style.background = col;
- p.style.left = r.left + r.width / 2 + "px";
- p.style.top = r.top + r.height / 2 + "px";
- document.body.appendChild(p);
- const a = Math.random() * 6.28, d = 30 + Math.random() * 52;
- if (p.animate) {
- p.animate([
- { transform: "translate(0,0) scale(1)", opacity: 1 },
- { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(0)`, opacity: 0 }
- ], { duration: 550 + Math.random() * 300 }).onfinish = () => p.remove();
- } else {
- p.remove();
- }
+ const count = Math.max(3, Math.round(12 * pScale));
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
+ for (let k = 0; k < count; k++) {
+  const p = document.createElement("div");
+  p.className = "pt";
+  p.style.background = col;
+  p.style.left = r.left + r.width / 2 + "px";
+  p.style.top = r.top + r.height / 2 + "px";
+  layer.appendChild(p);
+  const a = Math.random() * 6.28, d = 30 + Math.random() * 52;
+  an(p, [
+   { transform: "translate3d(0,0,0) scale(1)", opacity: 1 },
+   { transform: `translate3d(${(Math.cos(a) * d).toFixed(1)}px,${(Math.sin(a) * d).toFixed(1)}px,0) scale(0)`, opacity: 0 }
+  ], 550 + Math.random() * 300).then(() => p.remove());
  }
 }
 
@@ -1523,78 +1548,113 @@ function sliceSeat(i, e) {
 }
 
 const AURA = {};
+let _auraHandle = null;
 function auraKill(i) { const A = AURA[i]; if (!A) return; [...A.stones, A.pz, A.skull].forEach(e => e && e.remove()); delete AURA[i]; }
+function auraKillAll() {
+ Object.keys(AURA).forEach(auraKill);
+ if (_auraHandle) { _auraHandle.stop(); _auraHandle = null; }
+}
+window.auraKillAll = auraKillAll;
+
 function auraPart(x, y, css, dx, dy, ms) {
+ const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
+ if (pScale <= 0) return;
+ if (pScale < 1 && Math.random() > pScale) return;
  const e = document.createElement("div");
  e.style.cssText = `position:fixed;left:${x}px;top:${y}px;pointer-events:none;z-index:11;${css}`;
- document.body.appendChild(e);
- if (e.animate) e.animate([{ transform: "translate(0,0) scale(1)", opacity: .9 }, { transform: `translate(${dx}px,${dy}px) scale(.2)`, opacity: 0 }], { duration: ms, easing: "ease-out" }).onfinish = () => e.remove(); else e.remove();
+ (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(e);
+ an(e, [{ transform: "translate3d(0,0,0) scale(1)", opacity: .9 }, { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(.2)`, opacity: 0 }], ms, { easing: "ease-out" }).then(() => e.remove());
 }
-function auraLoop(now) {
- requestAnimationFrame(auraLoop);
+
+function auraTick(now) {
  const inMenu = ($("ov") && $("ov").style.display !== "none") || (typeof isPaused !== "undefined" && isPaused);
- const anyModal = document.querySelector("#settings-ov.open, #codex-ov.open, #profile-ov.open, #campaign-ov.open, #glory-ov.open");
- if (typeof P === "undefined" || !P || !P.length || inMenu || anyModal) { Object.keys(AURA).forEach(auraKill); return; }
+ const anyModal = document.querySelector("#settings-ov.open, #codex-ov.open, #profile-ov.open, #campaign-ov.open, #glory-ov.open, #pause-ov.open");
+ if (typeof P === "undefined" || !P || !P.length || inMenu || anyModal) {
+  Object.keys(AURA).forEach(auraKill);
+  if (!P || !P.length || inMenu) { _auraHandle = null; return false; }
+  return true;
+ }
+ let anyActiveAura = false;
  P.forEach((p, i) => {
- const el = $("p" + i);
- const blad = !!(el && p.alive && p.fx && p.fx.some(x => x.blad));
- const pz = el && p.alive && p.fx ? p.fx.filter(x => x.t === "p").length : 0;
- const fz = !!(el && p.alive && p.frost);
- const slw = !!(el && p.alive && p.slow > 0);
- let A = AURA[i];
- if (!blad && !pz && !fz && !slw) { if (A) auraKill(i); return; }
- if (!A) A = AURA[i] = { stones: [], pz: null, skull: null, tt: [0, 0, 0], tb: 0 };
- const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
- const shEl = el.querySelector(".pl-banner-shield");
- const sr = shEl ? shEl.getBoundingClientRect() : r;
- if (fz && now - (A.tf || 0) > 190) {
- A.tf = now;
- const uX = (Math.random() - 0.5) * 2;
- const edgeY = sr.bottom - (1 - Math.abs(uX)) * (sr.height * 0.22);
- auraPart(cx + uX * (sr.width * 0.42), edgeY, "width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff,#7dd3fc 60%,transparent);box-shadow:0 0 8px #7dd3fc", (Math.random() - .5) * 8, 16 + Math.random() * 16, 900);
- if (Math.random() < .35) auraPart(sr.left + 8 + Math.random() * (sr.width - 16), sr.top + 8 + Math.random() * (sr.height * 0.72), "width:8px;height:8px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #7dd3fc)", 0, -10, 750);
- }
- if (slw && now - (A.tsl || 0) > 165) {
- A.tsl = now;
- const dw = 5.5 + Math.random() * 4;
- const uX = (Math.random() - 0.5) * 2;
- const dx0 = cx + uX * (sr.width * 0.42);
- const dy0 = sr.bottom - Math.abs(uX) * (sr.height * 0.22) - 2;
- auraPart(dx0, dy0, `width:${dw}px;height:${dw * 1.45}px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(circle at 35% 30%,#c084fc 0%,#18181b 55%,#09090b 100%);border:1px solid #a855f7;box-shadow:0 0 8px #9333ea`, (Math.random() - .5) * 5, 22 + Math.random() * 20, 950);
- if (Math.random() < .55) {
- const sw = 9 + Math.random() * 8;
- auraPart(sr.left + 10 + Math.random() * (sr.width - 20), sr.top + sr.height * .35 + Math.random() * (sr.height * .45), `width:${sw}px;height:${sw}px;border-radius:50%;background:radial-gradient(circle,rgba(192,132,252,0.55),rgba(88,28,135,0.2) 65%,transparent);filter:blur(1px)`, (Math.random() - .5) * 14, -(18 + Math.random() * 18), 900);
- }
- }
- if (blad && !A.stones.length) {
- for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 24, 0, 0); q.style.filter = "drop-shadow(0 0 9px #ef4444)"; A.stones.push(q); }
- } else if (!blad && A.stones.length) { A.stones.forEach(q => q.remove()); A.stones = []; }
- A.stones.forEach((q, k) => {
- const a = now / 1500 + k * 2.094, d = (Math.sin(a) + 1) / 2;
- const x = cx + Math.cos(a) * (sr.width * .56 + 8), y = (cy + 4) + Math.sin(a) * (sr.height * .44 + 8) + Math.sin(now / 800 + k) * 2.5;
- q.style.left = x - 12 + "px"; q.style.top = y - 12 + "px";
- q.style.transform = `scale(${.72 + .36 * d}) rotate(${now / 40 + k * 60}deg)`;
- q.style.opacity = .62 + .38 * d; q.style.zIndex = d > .5 ? 12 : 11;
- if (now - A.tt[k] > 170) { A.tt[k] = now; auraPart(x - 2, y - 2, "width:5px;height:5px;border-radius:50%;background:#f87171;box-shadow:0 0 8px #ef4444", (Math.random() - .5) * 10, 14 + Math.random() * 10, 750); }
+  const el = $("p" + i);
+  const blad = !!(el && p.alive && p.fx && p.fx.some(x => x.blad));
+  const pz = el && p.alive && p.fx ? p.fx.filter(x => x.t === "p").length : 0;
+  const brn = !!(el && p.alive && p.fx && p.fx.some(x => x.t === "b"));
+  const fz = !!(el && p.alive && p.frost);
+  const slw = !!(el && p.alive && p.slow > 0);
+  let A = AURA[i];
+  if (!blad && !pz && !brn && !fz && !slw) { if (A) auraKill(i); return; }
+  anyActiveAura = true;
+  if (!A) A = AURA[i] = { stones: [], pz: null, skull: null, tt: [0, 0, 0], tb: 0, tbr: 0 };
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const shEl = el.querySelector(".pl-banner-shield");
+  const sr = shEl ? shEl.getBoundingClientRect() : r;
+  if (brn && now - (A.tbr || 0) > 260) {
+   A.tbr = now;
+   auraPart(r.left + Math.random() * r.width, r.bottom - 8, `width:5px;height:5px;border-radius:50%;background:${["#fde047", "#f97316", "#475569"][rnd(3)]};box-shadow:0 0 6px #f97316`, (Math.random() - .5) * 30, -(60 + Math.random() * 50), 900);
+  }
+  if (fz && now - (A.tf || 0) > 190) {
+   A.tf = now;
+   const uX = (Math.random() - 0.5) * 2;
+   const edgeY = sr.bottom - (1 - Math.abs(uX)) * (sr.height * 0.22);
+   auraPart(cx + uX * (sr.width * 0.42), edgeY, "width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff,#7dd3fc 60%,transparent);box-shadow:0 0 8px #7dd3fc", (Math.random() - .5) * 8, 16 + Math.random() * 16, 900);
+   if (Math.random() < .35) auraPart(sr.left + 8 + Math.random() * (sr.width - 16), sr.top + 8 + Math.random() * (sr.height * 0.72), "width:8px;height:8px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #7dd3fc)", 0, -10, 750);
+  }
+  if (slw && now - (A.tsl || 0) > 165) {
+   A.tsl = now;
+   const dw = 5.5 + Math.random() * 4;
+   const uX = (Math.random() - 0.5) * 2;
+   const dx0 = cx + uX * (sr.width * 0.42);
+   const dy0 = sr.bottom - Math.abs(uX) * (sr.height * 0.22) - 2;
+   auraPart(dx0, dy0, `width:${dw}px;height:${dw * 1.45}px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(circle at 35% 30%,#c084fc 0%,#18181b 55%,#09090b 100%);border:1px solid #a855f7;box-shadow:0 0 8px #9333ea`, (Math.random() - .5) * 5, 22 + Math.random() * 20, 950);
+   if (Math.random() < .55) {
+    const sw = 9 + Math.random() * 8;
+    auraPart(sr.left + 10 + Math.random() * (sr.width - 20), sr.top + sr.height * .35 + Math.random() * (sr.height * .45), `width:${sw}px;height:${sw}px;border-radius:50%;background:radial-gradient(circle,rgba(192,132,252,0.55),rgba(88,28,135,0.2) 65%,transparent)`, (Math.random() - .5) * 14, -(18 + Math.random() * 18), 900);
+   }
+  }
+  if (blad && !A.stones.length) {
+   for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 24, 0, 0); q.style.left = "0"; q.style.top = "0"; q.style.filter = "drop-shadow(0 0 9px #ef4444)"; A.stones.push(q); }
+  } else if (!blad && A.stones.length) { A.stones.forEach(q => q.remove()); A.stones = []; }
+  A.stones.forEach((q, k) => {
+   const a = now / 1500 + k * 2.094, d = (Math.sin(a) + 1) / 2;
+   const x = cx + Math.cos(a) * (sr.width * .56 + 8), y = (cy + 4) + Math.sin(a) * (sr.height * .44 + 8) + Math.sin(now / 800 + k) * 2.5;
+   q.style.transform = `translate3d(${(x - 12).toFixed(1)}px,${(y - 12).toFixed(1)}px,0) scale(${(.72 + .36 * d).toFixed(2)}) rotate(${Math.round(now / 40 + k * 60)}deg)`;
+   q.style.opacity = (.62 + .38 * d).toFixed(2); q.style.zIndex = d > .5 ? 12 : 11;
+   if (now - A.tt[k] > 170) { A.tt[k] = now; auraPart(x - 2, y - 2, "width:5px;height:5px;border-radius:50%;background:#f87171;box-shadow:0 0 8px #ef4444", (Math.random() - .5) * 10, 14 + Math.random() * 10, 750); }
+  });
+  if (A.pz && !A.pz.isConnected) { A.pz = null; }
+  if (A.skull) { A.skull.remove(); A.skull = null; }
+  if (pz && !A.pz && el) {
+   A.pz = document.createElement("div");
+   A.pz.className = "pl-poison-overlay";
+   A.pz.innerHTML = `<svg viewBox="0 0 92 98" width="100%" height="100%" preserveAspectRatio="none" style="overflow:visible"><path d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" fill="rgba(132,204,22,0.16)" stroke="#a3e635" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+   el.appendChild(A.pz);
+  } else if (!pz && A.pz) { A.pz.remove(); A.pz = null; }
+  if (A.pz) {
+   if (now - A.tb > 240 / Math.min(pz, 3)) {
+    A.tb = now;
+    const sz = 4.2 + Math.random() * 4.8;
+    auraPart(sr.left + 14 + Math.random() * Math.max(8, sr.width - 28), sr.bottom - 18, `width:${sz}px;height:${sz}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ecfccb,#84cc16 60%,#3f6212);box-shadow:0 0 8px #84cc16`, (Math.random() - .5) * 16, -(30 + Math.random() * 32), 1150);
+   }
+  }
  });
- if (A.pz && !A.pz.isConnected) { A.pz = null; }
- if (A.skull) { A.skull.remove(); A.skull = null; }
- if (pz && !A.pz && el) {
- A.pz = document.createElement("div");
- A.pz.className = "pl-poison-overlay";
- A.pz.innerHTML = `<svg viewBox="0 0 92 98" width="100%" height="100%" preserveAspectRatio="none" style="overflow:visible"><path d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" fill="rgba(132,204,22,0.16)" stroke="#a3e635" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
- el.appendChild(A.pz);
- } else if (!pz && A.pz) { A.pz.remove(); A.pz = null; }
- if (A.pz) {
- if (now - A.tb > 240 / Math.min(pz, 3)) {
- A.tb = now;
- const sz = 4.2 + Math.random() * 4.8;
- auraPart(sr.left + 14 + Math.random() * Math.max(8, sr.width - 28), sr.bottom - 18, `width:${sz}px;height:${sz}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ecfccb,#84cc16 60%,#3f6212);box-shadow:0 0 8px #84cc16`, (Math.random() - .5) * 16, -(30 + Math.random() * 32), 1150);
+ if (!anyActiveAura) {
+  _auraHandle = null;
+  return false;
  }
- }
- });
+ return true;
 }
-requestAnimationFrame(auraLoop);
+
+function auraEnsureRunning() {
+ if (_auraHandle) return;
+ if (typeof P === "undefined" || !P || !P.length) return;
+ const hasAny = P.some(p => p && p.alive && (p.frost || p.slow > 0 || (p.fx && p.fx.some(x => x.blad || x.t === "p" || x.t === "b"))));
+ if (!hasAny) return;
+ if (window.FrameLimiter) {
+  _auraHandle = FrameLimiter.loop(auraTick, { matchScoped: true, pauseWhenHidden: true });
+ }
+}
+window.auraEnsureRunning = auraEnsureRunning;
 
 function seatC(i) {
  const pEl = $("p" + i);
@@ -1608,27 +1668,43 @@ function fxBox(html, size, x, y) {
  const e = document.createElement("div");
  e.className = "fxs";
  e.style.cssText = `position:fixed;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;z-index:60;pointer-events:none;filter:drop-shadow(0 6px 10px #000a)`;
- e.innerHTML = html; document.body.appendChild(e); return e;
+ e.innerHTML = html;
+ (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(e);
+ if (window.MatchCleanup) MatchCleanup.trackVfx(e);
+ return e;
 }
-const an = (e, k, ms, o) => e.animate ? e.animate(k, { duration: ms, fill: "forwards", ...o }).finished.catch(() => {}) : sl(ms);
+const an = (e, k, ms, o) => {
+ if (!e || !e.animate) return sl(ms);
+ if (window.MatchCleanup && e.parentNode && (e.parentNode.id === "vfx-layer" || e.classList.contains("fxs") || e.classList.contains("pt"))) {
+  MatchCleanup.trackVfx(e);
+ }
+ e.style.willChange = "transform, opacity";
+ return e.animate(k, { duration: ms, fill: "forwards", ...o }).finished
+  .catch(() => {})
+  .finally(() => {
+   if (e && e.style) e.style.willChange = "";
+   if (window.MatchCleanup && !e.isConnected) MatchCleanup.untrackVfx(e);
+  });
+};
 function ring(x, y, col, sz) {
  const e = document.createElement("div");
  e.style.cssText = `position:fixed;left:${x - sz / 2}px;top:${y - sz / 2}px;width:${sz}px;height:${sz}px;border-radius:50%;border:4px solid ${col};box-shadow:0 0 18px ${col};z-index:59;pointer-events:none`;
- document.body.appendChild(e);
+ (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(e);
  an(e, [{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(2.2)", opacity: 0 }], 520).then(() => e.remove());
 }
 function squash(i) { const e = $("p" + i); if (e && e.animate) e.animate([{ transform: "translate(-50%, -50%) scale(1, 1)" }, { transform: "translate(-50%, -50%) scale(1.22, .62)" }, { transform: "translate(-50%, -50%) scale(.94, 1.08)" }, { transform: "translate(-50%, -50%) scale(1, 1)" }], { duration: 480 }); }
 function dizzy(i) {
  const D = seatC(i), st = [];
- for (let k = 0; k < 3; k++) { const q = fxBox(UI_IC.star, 20, D.x, D.t - 6); q.style.fontSize = "18px"; q.style.textAlign = "center"; q.style.filter = "none"; st.push(q); }
+ for (let k = 0; k < 3; k++) { const q = fxBox(UI_IC.star, 20, D.x, D.t - 6); q.style.fontSize = "18px"; q.style.textAlign = "center"; q.style.filter = "none"; q.style.willChange = "transform, opacity"; st.push(q); }
  const t0 = performance.now();
  const step = now => {
- const t = now - t0;
- if (t > 1100) { st.forEach(q => q.remove()); return; }
- st.forEach((q, k) => { const a = t / 150 + k * 2.094; q.style.transform = `translate(${Math.cos(a) * 34}px,${Math.sin(a) * 9}px)`; q.style.opacity = t > 800 ? 1 - (t - 800) / 300 : 1; });
- requestAnimationFrame(step);
+  const t = now - t0;
+  if (t > 1100 || !st[0].isConnected) { st.forEach(q => { q.style.willChange = ""; q.remove(); }); return false; }
+  st.forEach((q, k) => { const a = t / 150 + k * 2.094; q.style.transform = `translate3d(${(Math.cos(a) * 34).toFixed(1)}px,${(Math.sin(a) * 9).toFixed(1)}px,0)`; q.style.opacity = t > 800 ? (1 - (t - 800) / 300).toFixed(2) : "1"; });
+  return true;
  };
- requestAnimationFrame(step);
+ if (window.FrameLimiter) FrameLimiter.animate(step);
+ else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 }
 const STICK_SVG = `<svg viewBox="0 0 40 40"><path d="M20 2V32" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="34" r="4.5" fill="#fff7d6"/></svg>`;
 
@@ -1715,24 +1791,26 @@ async function drumFx(a, d, onHit) {
 function bloodFx(i) {
  return new Promise(res => {
  const st = [];
- for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 30, 0, 0); q.style.filter = "drop-shadow(0 0 10px #ef4444)"; q.style.zIndex = 62; st.push(q); }
+ for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 30, 0, 0); q.style.left = "0"; q.style.top = "0"; q.style.willChange = "transform"; q.style.filter = "drop-shadow(0 0 10px #ef4444)"; q.style.zIndex = 62; st.push(q); }
  const pl = $("p" + i);
  if (pl && pl.animate) pl.animate([{ filter: "drop-shadow(0 0 0px #ef4444)" }, { filter: "drop-shadow(0 0 18px #ef4444)" }, { filter: "drop-shadow(0 0 0px #ef4444)" }], { duration: 2600 });
  snd("poison");
  const T0 = performance.now(), TT = 2600;
  const step = now => {
- const t = now - T0, C = seatC(i), grow = Math.min(1, t / 400), out = t > TT - 500 ? (t - (TT - 500)) / 500 : 0;
- const Rr = 66 * grow * (1 - out) + 4;
- st.forEach((q, k) => {
- const a = t / 260 + k * 2.094;
- q.style.left = C.x + Math.cos(a) * Rr - 15 + "px";
- q.style.top = C.y + Math.sin(a) * Rr * .6 - 15 + "px";
- q.style.transform = `scale(${(.6 + .5 * grow) * (1 - out * .7)}) rotate(${t / 3 + k * 40}deg)`;
- });
- if (t < TT) requestAnimationFrame(step);
- else { st.forEach(q => q.remove()); burst(i, "#ef4444"); burst(i, "#fecaca"); res(); }
+  const t = now - T0;
+  if (t >= TT || !st[0].isConnected) { st.forEach(q => { q.style.willChange = ""; q.remove(); }); burst(i, "#ef4444"); burst(i, "#fecaca"); res(); return false; }
+  const C = seatC(i), grow = Math.min(1, t / 400), out = t > TT - 500 ? (t - (TT - 500)) / 500 : 0;
+  const Rr = 66 * grow * (1 - out) + 4;
+  st.forEach((q, k) => {
+   const a = t / 260 + k * 2.094;
+   const x = C.x + Math.cos(a) * Rr - 15;
+   const y = C.y + Math.sin(a) * Rr * .6 - 15;
+   q.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${((.6 + .5 * grow) * (1 - out * .7)).toFixed(2)}) rotate(${Math.round(t / 3 + k * 40)}deg)`;
+  });
+  return true;
  };
- requestAnimationFrame(step);
+ if (window.FrameLimiter) FrameLimiter.animate(step);
+ else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
 }
 function legendFx(c) {
@@ -1958,20 +2036,23 @@ async function mjolFx(a, d, onHit) {
  const pos = e => [(1 - e) * (1 - e) * P0[0] + 2 * (1 - e) * e * P1[0] + e * e * P2[0], (1 - e) * (1 - e) * P0[1] + 2 * (1 - e) * e * P1[1] + e * e * P2[1]];
  const T = 680, t0 = performance.now(); let cleansed = false, lastTrail = 0, fin;
  await new Promise(res => {
- const step = now => {
- const u = Math.min(1, (now - t0) / T), e = Math.pow(u, 2.1), p = pos(e);
- const rot = -200 + 1260 * e, sc = .55 + 1.05 * e;
- fin = `translate(${p[0]}px,${p[1]}px) rotate(${rot}deg) scale(${sc})`;
- h.style.transform = fin; h.style.opacity = Math.min(1, u * 8);
- if (now - lastTrail > 40) { lastTrail = now; sparkBurst(p[0], p[1], ["#7dd3fc", "#e0f2fe"], 2, 25); }
- if (u > .45 && !cleansed) {
- cleansed = true; cl.style.opacity = 1; snd("shatter");
- P[d].fx = P[d].fx.filter(x => x.t === "p" || x.t === "b"); P[d].thorn = 0; upd();
- const C = seatC(d); frostShards(C.x, C.y - 20, 14, 80); pop(d, "ОЧИЩЕННЯ", "#38bdf8");
- }
- if (u >= 1) res(); else requestAnimationFrame(step);
- };
- requestAnimationFrame(step);
+  const step = now => {
+   if (!h.isConnected) { res(); return false; }
+   const u = Math.min(1, (now - t0) / T), e = Math.pow(u, 2.1), p = pos(e);
+   const rot = -200 + 1260 * e, sc = .55 + 1.05 * e;
+   fin = `translate3d(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(2)})`;
+   h.style.transform = fin; h.style.opacity = Math.min(1, u * 8);
+   if (now - lastTrail > 40) { lastTrail = now; sparkBurst(p[0], p[1], ["#7dd3fc", "#e0f2fe"], 2, 25); }
+   if (u > .45 && !cleansed) {
+    cleansed = true; cl.style.opacity = 1; snd("shatter");
+    P[d].fx = P[d].fx.filter(x => x.t === "p" || x.t === "b"); P[d].thorn = 0; upd();
+    const C = seatC(d); frostShards(C.x, C.y - 20, 14, 80); pop(d, "ОЧИЩЕННЯ", "#38bdf8");
+   }
+   if (u >= 1) { h.style.willChange = ""; res(); return false; }
+   return true;
+  };
+  if (window.FrameLimiter) FrameLimiter.animate(step);
+  else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
  onHit(); snd("thunder");
  const fl = document.createElement("div");
@@ -2106,19 +2187,7 @@ function ashFx(i, name) {
  pop(i, "СКИДАННЯ: " + name, "#34d399");
 }
 
-setInterval(() => {
- if (!P || !P.length || (typeof isPaused !== "undefined" && isPaused)) return;
- if ($("ov") && $("ov").style.display !== "none") return;
- if (typeof SETTINGS !== "undefined" && !SETTINGS.particles) return;
- P.forEach((p, i) => {
- if (!p.alive || !p.fx || !p.fx.some(f => f.t === "b")) return;
- const e = $("p" + i); if (!e) return;
- const r = e.getBoundingClientRect(), q = document.createElement("div");
- q.style.cssText = `position:fixed;left:${r.left + Math.random() * r.width}px;top:${r.bottom - 8}px;width:5px;height:5px;border-radius:50%;background:${["#fde047", "#f97316", "#475569"][rnd(3)]};box-shadow:0 0 6px #f97316;z-index:60;pointer-events:none`;
- document.body.appendChild(q);
- an(q, [{ transform: "translateY(0)", opacity: 1 }, { transform: `translate(${(Math.random() - .5) * 30}px,-${60 + Math.random() * 50}px)`, opacity: 0 }], 900).then(() => q.remove());
- });
-}, 260);
+// Іскри горіння інтегровані у throttled auraTick() (без вічного фонового setInterval)
 
 async function tickFx() {
  let unlocked = false, statusChanged = false;
@@ -2502,16 +2571,18 @@ async function nemesisScalesFx(act, def, targetHp) {
  if (!reduce) {
  const t0 = performance.now(), dur = 800;
  await new Promise(res => {
- const step = now => {
- const u = Math.min(1, (now - t0) / dur);
- const ease = 1 - Math.pow(1 - u, 3);
- P[act].hp = Math.round(startA + (targetHp - startA) * ease);
- P[def].hp = Math.round(startD + (targetHp - startD) * ease);
- upd();
- if (u < 1) requestAnimationFrame(step);
- else res();
- };
- requestAnimationFrame(step);
+  const step = now => {
+   const u = Math.min(1, (now - t0) / dur);
+   const ease = 1 - Math.pow(1 - u, 3);
+   if (!P[act] || !P[def]) { res(); return false; }
+   P[act].hp = Math.round(startA + (targetHp - startA) * ease);
+   P[def].hp = Math.round(startD + (targetHp - startD) * ease);
+   upd();
+   if (u >= 1) { res(); return false; }
+   return true;
+  };
+  if (window.FrameLimiter) FrameLimiter.animate(step);
+  else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
  }
  P[act].hp = targetHp;
@@ -2573,13 +2644,14 @@ async function chaosBladeFx(act, def, finalDmg, onHit) {
  snd("swap");
  const t0 = performance.now(), spinMs = 800;
  await new Promise(res => {
- const tick = now => {
- const u = Math.min(1, (now - t0) / spinMs);
- vEl.textContent = "−" + (rnd(31) + 5);
- if (u < 1) requestAnimationFrame(tick);
- else res();
- };
- requestAnimationFrame(tick);
+  const tick = now => {
+   const u = Math.min(1, (now - t0) / spinMs);
+   vEl.textContent = "−" + (rnd(31) + 5);
+   if (u >= 1) { res(); return false; }
+   return true;
+  };
+  if (window.FrameLimiter) FrameLimiter.animate(tick);
+  else { const f = now => { if (tick(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
  }
 
@@ -3069,35 +3141,36 @@ async function destroyerFx(act, def, otherIds, onMainHit, onSplashHit) {
     const mx = D.x + sdx * 0.5 + nx * arcDir;
     const my = D.y + sdy * 0.5 + ny * arcDir;
 
-    const subAnims = [0, 1].map(k => new Promise(r2 => {
-     const sh = document.createElement("div");
-     const sz = k === 0 ? 34 : 24;
-     sh.style.cssText = `position:fixed;left:${D.x - sz / 2}px;top:${D.y - sz / 2}px;width:${sz}px;height:${sz}px;z-index:76;pointer-events:none;filter:drop-shadow(0 0 12px #fde047)`;
-     sh.innerHTML = `<svg viewBox="0 0 32 32" width="${sz}" height="${sz}"><polygon points="4,16 18,6 30,16 16,24" fill="#fde047" stroke="#fffbeb" stroke-width="1.6" stroke-linejoin="round"/><line x1="8" y1="16" x2="27" y2="16" stroke="#f59e0b" stroke-width="1.5"/></svg>`;
-     document.body.appendChild(sh);
-     const DUR = 360 + k * 65, delay = idx * 45 + k * 35;
-     let t0 = null, lastSp = 0;
-     const step = now => {
-      if (t0 === null) t0 = now + delay;
-      const u = (now - t0) / DUR;
-      if (u < 0) { requestAnimationFrame(step); return; }
-      if (u >= 1) { sh.remove(); r2(); return; }
-      const e = u * u * (3 - 2 * u), iu = 1 - e;
-      const offK = (k === 0 ? 1 : -0.6);
-      const x = iu * iu * D.x + 2 * iu * e * (mx + nx * 16 * offK) + e * e * O.x;
-      const y = iu * iu * D.y + 2 * iu * e * (my + ny * 16 * offK) + e * e * O.y;
-      const rot = Math.atan2(O.y - y, O.x - x) * 180 / Math.PI;
-      sh.style.left = (x - sz / 2) + "px";
-      sh.style.top = (y - sz / 2) + "px";
-      sh.style.transform = `rotate(${rot.toFixed(1)}deg) scale(${(1.1 - e * 0.15).toFixed(2)})`;
-      if (now - lastSp > 32) {
-       lastSp = now;
-       sparkBurst(x, y, ["#fffbeb", "#fde047", "#f59e0b"], 2, 32);
-      }
-      requestAnimationFrame(step);
-     };
-     requestAnimationFrame(step);
-    }));
+     const subAnims = [0, 1].map(k => new Promise(r2 => {
+      const sh = document.createElement("div");
+      const sz = k === 0 ? 34 : 24;
+      sh.style.cssText = `position:fixed;left:0;top:0;width:${sz}px;height:${sz}px;z-index:76;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 0 12px #fde047);transform:translate3d(${(D.x - sz / 2).toFixed(1)}px,${(D.y - sz / 2).toFixed(1)}px,0)`;
+      sh.innerHTML = `<svg viewBox="0 0 32 32" width="${sz}" height="${sz}"><polygon points="4,16 18,6 30,16 16,24" fill="#fde047" stroke="#fffbeb" stroke-width="1.6" stroke-linejoin="round"/><line x1="8" y1="16" x2="27" y2="16" stroke="#f59e0b" stroke-width="1.5"/></svg>`;
+      (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(sh);
+      if (window.MatchCleanup) MatchCleanup.trackVfx(sh);
+      const DUR = 360 + k * 65, delay = idx * 45 + k * 35;
+      let t0 = null, lastSp = 0;
+      const step = now => {
+       if (!sh.isConnected) { r2(); return false; }
+       if (t0 === null) t0 = now + delay;
+       const u = (now - t0) / DUR;
+       if (u < 0) return true;
+       if (u >= 1) { sh.style.willChange = ""; sh.remove(); r2(); return false; }
+       const e = u * u * (3 - 2 * u), iu = 1 - e;
+       const offK = (k === 0 ? 1 : -0.6);
+       const x = iu * iu * D.x + 2 * iu * e * (mx + nx * 16 * offK) + e * e * O.x;
+       const y = iu * iu * D.y + 2 * iu * e * (my + ny * 16 * offK) + e * e * O.y;
+       const rot = Math.atan2(O.y - y, O.x - x) * 180 / Math.PI;
+       sh.style.transform = `translate3d(${(x - sz / 2).toFixed(1)}px,${(y - sz / 2).toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg) scale(${(1.1 - e * 0.15).toFixed(2)})`;
+       if (now - lastSp > 36) {
+        lastSp = now;
+        sparkBurst(x, y, ["#fffbeb", "#fde047", "#f59e0b"], 2, 32);
+       }
+       return true;
+      };
+      if (window.FrameLimiter) FrameLimiter.animate(step);
+      else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+     }));
 
     Promise.all(subAnims).then(() => {
      onSplashHit(oi);
@@ -3163,42 +3236,44 @@ async function midasFx(act, def, onHit, onHeal) {
   const nx = -sdy / dist, ny = sdx / dist;
 
   const coinCount = 8;
-  const streamAnims = Array.from({ length: coinCount }, (_, k) => new Promise(res => {
-   const isCoin = k % 2 === 0;
-   const el = document.createElement("div");
-   const sz = isCoin ? 15 : 11;
-   el.style.cssText = isCoin
-    ? `position:fixed;left:0;top:0;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;border-radius:50%;z-index:76;pointer-events:none;opacity:0;background:radial-gradient(circle at 35% 30%,#fffbeb 0%,#fde047 48%,#b45309 100%);border:1.5px solid #fef08a;box-shadow:0 0 12px #facc15,0 0 22px #f59e0b`
-    : `position:fixed;left:0;top:0;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;border-radius:50%;z-index:75;pointer-events:none;opacity:0;background:radial-gradient(circle,#fffbeb,#facc15 55%,transparent);box-shadow:0 0 10px #fde047`;
-   document.body.appendChild(el);
-   const spread = ((k % 3) - 1) * 44;
-   const mx = D.x + sdx * 0.5 + nx * (52 + spread);
-   const my = D.y + sdy * 0.5 + ny * (52 + spread) - 28;
-   const DUR = 480, delay = k * 42;
-   let t0 = null, lastTr = 0;
-   const step = now => {
-    if (t0 === null) t0 = now + delay;
-    const u = (now - t0) / DUR;
-    if (u < 0) { requestAnimationFrame(step); return; }
-    if (u >= 1) { el.remove(); res(); return; }
-    const e = u * u * (3 - 2 * u), iu = 1 - e;
-    const x = iu * iu * D.x + 2 * iu * e * mx + e * e * A.x;
-    const y = iu * iu * D.y + 2 * iu * e * my + e * e * A.y;
-    el.style.opacity = "1";
-    el.style.left = x + "px";
-    el.style.top = y + "px";
-    el.style.transform = `scale(${(1.05 - e * 0.25).toFixed(2)}) rotateY(${Math.round(u * 540)}deg)`;
-    if (isCoin && now - lastTr > 36) {
-     lastTr = now;
-     const tr = document.createElement("div");
-     tr.style.cssText = `position:fixed;left:${x - 4}px;top:${y - 4}px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle,#fde047cc,transparent);z-index:74;pointer-events:none`;
-     document.body.appendChild(tr);
-     an(tr, [{ opacity: 0.85, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.2)" }], 220).then(() => tr.remove());
-    }
-    requestAnimationFrame(step);
-   };
-   requestAnimationFrame(step);
-  }));
+   const streamAnims = Array.from({ length: coinCount }, (_, k) => new Promise(res => {
+    const isCoin = k % 2 === 0;
+    const el = document.createElement("div");
+    const sz = isCoin ? 15 : 11;
+    el.style.cssText = isCoin
+     ? `position:fixed;left:0;top:0;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;border-radius:50%;z-index:76;pointer-events:none;opacity:0;will-change:transform,opacity;background:radial-gradient(circle at 35% 30%,#fffbeb 0%,#fde047 48%,#b45309 100%);border:1.5px solid #fef08a;box-shadow:0 0 12px #facc15,0 0 22px #f59e0b`
+     : `position:fixed;left:0;top:0;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;border-radius:50%;z-index:75;pointer-events:none;opacity:0;will-change:transform,opacity;background:radial-gradient(circle,#fffbeb,#facc15 55%,transparent);box-shadow:0 0 10px #fde047`;
+    (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(el);
+    if (window.MatchCleanup) MatchCleanup.trackVfx(el);
+    const spread = ((k % 3) - 1) * 44;
+    const mx = D.x + sdx * 0.5 + nx * (52 + spread);
+    const my = D.y + sdy * 0.5 + ny * (52 + spread) - 28;
+    const DUR = 480, delay = k * 42;
+    let t0 = null, lastTr = 0;
+    const step = now => {
+     if (!el.isConnected) { res(); return false; }
+     if (t0 === null) t0 = now + delay;
+     const u = (now - t0) / DUR;
+     if (u < 0) return true;
+     if (u >= 1) { el.style.willChange = ""; el.remove(); res(); return false; }
+     const e = u * u * (3 - 2 * u), iu = 1 - e;
+     const x = iu * iu * D.x + 2 * iu * e * mx + e * e * A.x;
+     const y = iu * iu * D.y + 2 * iu * e * my + e * e * A.y;
+     el.style.opacity = "1";
+     el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(1.05 - e * 0.25).toFixed(2)}) rotateY(${Math.round(u * 540)}deg)`;
+     const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
+     if (pScale > 0 && isCoin && now - lastTr > (pScale < 1 ? 65 : 36)) {
+      lastTr = now;
+      const tr = document.createElement("div");
+      tr.style.cssText = `position:fixed;left:${x - 4}px;top:${y - 4}px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle,#fde047cc,transparent);z-index:74;pointer-events:none`;
+      (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(tr);
+      an(tr, [{ opacity: 0.85, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.2)" }], 220).then(() => tr.remove());
+     }
+     return true;
+    };
+    if (window.FrameLimiter) FrameLimiter.animate(step);
+    else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+   }));
 
   await Promise.all(streamAnims);
 

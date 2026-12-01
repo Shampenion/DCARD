@@ -8,7 +8,13 @@
 
 const rnd = k => Math.floor(Math.random() * k);
 let HS = 0;
-const sl = ms => { const x = HS; HS = 0; return new Promise(r => setTimeout(r, ms + x)); };
+const sl = ms => {
+  const x = HS; HS = 0;
+  return new Promise(r => {
+    if (window.MatchCleanup) MatchCleanup.setTimeout(r, ms + x);
+    else setTimeout(r, ms + x);
+  });
+};
 
 const VOL = { m: .5, s: 1 };
 let MU = null, P = [], n = 4, ptr = 0, turn = 1, gameId = 0, res = null, T = {}, CU = { a: -1, d: -1 }, AC, mute = false, cam = 0;
@@ -254,14 +260,21 @@ function buildTrophyDeltaHtml(res) {
     </div>`;
 }
 
-// ===== ПОВНІ НАЛАШТУВАННЯ ГРИ (localStorage) =====
+// ===== ПОВНІ НАЛАШТУВАННЯ ГРАФІКИ ТА ПРОДУКТИВНОСТІ (localStorage) =====
 const SETTINGS_KEY = "dcard_settings_v2";
 const GFX_PRESETS = {
-  low:   { label: "ЕКОНОМІЯ", particles: false, blur: false, glow: false, cardIdle: false, mapAnim: false, cine: false },
-  med:   { label: "60 FPS",   particles: false, blur: false, glow: true,  cardIdle: true,  mapAnim: false, cine: true  },
-  high:  { label: "ВИСОКА",   particles: true,  blur: true,  glow: true,  cardIdle: true,  mapAnim: true,  cine: true  },
-  ultra: { label: "УЛЬТРА",   particles: true,  blur: true,  glow: true,  cardIdle: true,  mapAnim: true,  cine: true  }
+  low:  { label: "НИЗЬКА",  fps: 30, blurGlow: false, vfxLevel: "minimal", arenaBgAnim: false, cardIdle: false, mapAnim: false, cine: false },
+  med:  { label: "СЕРЕДНЯ", fps: 45, blurGlow: false, vfxLevel: "reduced", arenaBgAnim: true,  cardIdle: true,  mapAnim: false, cine: true  },
+  high: { label: "ВИСОКА",  fps: 60, blurGlow: true,  vfxLevel: "full",    arenaBgAnim: true,  cardIdle: true,  mapAnim: true,  cine: true  }
 };
+
+function clampFpsVal(v) {
+  const n = Number(v);
+  if (n === 30 || n === 45 || n === 60) return n;
+  if (n <= 35) return 30;
+  if (n <= 52) return 45;
+  return 60;
+}
 
 function defaultSettings() {
   const isMob = window.matchMedia?.("(max-width: 767px)").matches;
@@ -272,10 +285,14 @@ function defaultSettings() {
     vs: 100,
     mute: false,
     preset,
+    fps: 60, // За замовчуванням 60 FPS (максимум 60)
+    blurGlow: p.blurGlow,
+    vfxLevel: p.vfxLevel,
+    arenaBgAnim: p.arenaBgAnim,
     gfx: (preset === "low" || preset === "med") ? "perf" : "high",
-    particles: p.particles,
-    blur: p.blur,
-    glow: p.glow,
+    particles: p.vfxLevel !== "minimal",
+    blur: p.blurGlow,
+    glow: p.blurGlow,
     cardIdle: p.cardIdle,
     mapAnim: p.mapAnim,
     shake: true,
@@ -288,19 +305,31 @@ let SETTINGS = (() => {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || localStorage.getItem("dcard_settings_v1") || "null");
     if (saved && typeof saved === "object") {
-      const preset = ["low", "med", "high", "ultra", "custom"].includes(saved.preset)
+      let preset = ["low", "med", "high", "custom"].includes(saved.preset)
         ? saved.preset
-        : (saved.gfx === "perf" ? "med" : def.preset);
+        : (saved.preset === "ultra" ? "high" : (saved.gfx === "perf" ? "med" : def.preset));
       const pDef = GFX_PRESETS[preset] || GFX_PRESETS.high;
+      const fps = typeof saved.fps === "number" ? clampFpsVal(saved.fps) : 60;
+      const blurGlow = typeof saved.blurGlow === "boolean"
+        ? saved.blurGlow
+        : (typeof saved.blur === "boolean" ? saved.blur : pDef.blurGlow);
+      const vfxLevel = ["full", "reduced", "minimal"].includes(saved.vfxLevel)
+        ? saved.vfxLevel
+        : (saved.particles === false ? "minimal" : pDef.vfxLevel);
+      const arenaBgAnim = typeof saved.arenaBgAnim === "boolean" ? saved.arenaBgAnim : pDef.arenaBgAnim;
       return {
         vm: typeof saved.vm === "number" ? Math.max(0, Math.min(100, saved.vm)) : def.vm,
         vs: typeof saved.vs === "number" ? Math.max(0, Math.min(100, saved.vs)) : def.vs,
         mute: !!saved.mute,
         preset,
-        gfx: (preset === "low" || preset === "med") ? "perf" : "high",
-        particles: typeof saved.particles === "boolean" ? saved.particles : pDef.particles,
-        blur: typeof saved.blur === "boolean" ? saved.blur : pDef.blur,
-        glow: typeof saved.glow === "boolean" ? saved.glow : pDef.glow,
+        fps,
+        blurGlow,
+        vfxLevel,
+        arenaBgAnim,
+        gfx: (preset === "low" || preset === "med" || !blurGlow) ? "perf" : "high",
+        particles: vfxLevel !== "minimal",
+        blur: blurGlow,
+        glow: blurGlow,
         cardIdle: typeof saved.cardIdle === "boolean" ? saved.cardIdle : pDef.cardIdle,
         mapAnim: typeof saved.mapAnim === "boolean" ? saved.mapAnim : pDef.mapAnim,
         shake: saved.shake !== false,
@@ -310,27 +339,53 @@ let SETTINGS = (() => {
   } catch (e) {}
   return def;
 })();
+window.SETTINGS = SETTINGS;
 
 function saveSettings() {
+  window.SETTINGS = SETTINGS;
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) {}
 }
 
+function syncArenaRingAnimation() {
+  const ringSvg = $("ring");
+  if (!ringSvg || typeof ringSvg.pauseAnimations !== "function") return;
+  try {
+    if (document.hidden || !SETTINGS.arenaBgAnim) ringSvg.pauseAnimations();
+    else ringSvg.unpauseAnimations();
+  } catch (_) {}
+}
+
 function applySettings() {
+  window.SETTINGS = SETTINGS;
+  SETTINGS.fps = clampFpsVal(SETTINGS.fps);
+  SETTINGS.blur = !!SETTINGS.blurGlow;
+  SETTINGS.glow = !!SETTINGS.blurGlow;
+  SETTINGS.particles = SETTINGS.vfxLevel !== "minimal";
+
   VOL.m = SETTINGS.vm / 100;
   VOL.s = SETTINGS.vs / 100;
   mute = !!SETTINGS.mute;
   if (typeof setVol === "function") setVol();
 
-  SETTINGS.gfx = (SETTINGS.preset === "low" || SETTINGS.preset === "med" || (!SETTINGS.particles && !SETTINGS.blur)) ? "perf" : "high";
+  if (window.FrameLimiter) {
+    FrameLimiter.setTargetFps(SETTINGS.fps);
+  }
+
+  SETTINGS.gfx = (SETTINGS.preset === "low" || SETTINGS.preset === "med" || !SETTINGS.blurGlow || SETTINGS.vfxLevel !== "full") ? "perf" : "high";
   const b = document.body.classList;
   b.toggle("gfx-perf", SETTINGS.gfx === "perf");
-  b.toggle("gfx-no-particles", !SETTINGS.particles);
-  b.toggle("gfx-no-blur", !SETTINGS.blur);
-  b.toggle("gfx-no-glow", !SETTINGS.glow);
+  b.toggle("perf-no-blur", !SETTINGS.blurGlow);
+  b.toggle("gfx-no-blur", !SETTINGS.blurGlow);
+  b.toggle("gfx-no-glow", !SETTINGS.blurGlow);
+  b.toggle("gfx-no-particles", SETTINGS.vfxLevel === "minimal");
+  b.toggle("perf-vfx-reduced", SETTINGS.vfxLevel === "reduced");
+  b.toggle("perf-no-arena-anim", !SETTINGS.arenaBgAnim);
   b.toggle("gfx-no-card-idle", !SETTINGS.cardIdle);
   b.toggle("gfx-no-map-anim", !SETTINGS.mapAnim);
   b.toggle("gfx-no-cine", !SETTINGS.cine);
   b.toggle("no-shake", !SETTINGS.shake);
+
+  syncArenaRingAnimation();
 
   const campOv = $("campaign-ov");
   if (campOv) {
@@ -372,13 +427,23 @@ function syncSettingsUI() {
     mBtn.classList.toggle("act", !SETTINGS.mute);
   }
   const setChk = (id, val) => { const el = $(id); if (el) el.checked = !!val; };
-  setChk("set-particles", SETTINGS.particles);
-  setChk("set-blur", SETTINGS.blur);
-  setChk("set-glow", SETTINGS.glow);
+  setChk("set-blur-glow", SETTINGS.blurGlow);
+  setChk("set-arena-anim", SETTINGS.arenaBgAnim);
+  setChk("set-shake-gfx", SETTINGS.shake);
+  setChk("set-shake-chk", SETTINGS.shake);
   setChk("set-card-idle", SETTINGS.cardIdle);
   setChk("set-map-anim", SETTINGS.mapAnim);
-  setChk("set-shake-chk", SETTINGS.shake);
   setChk("set-cine", SETTINGS.cine);
+
+  document.querySelectorAll("#set-fps-group [data-fps]").forEach(btn => {
+    btn.classList.toggle("act", Number(btn.getAttribute("data-fps")) === SETTINGS.fps);
+  });
+  const fpsBadge = $("set-fps-badge");
+  if (fpsBadge) fpsBadge.textContent = SETTINGS.fps + " FPS";
+
+  document.querySelectorAll("#set-vfx-group [data-vfx]").forEach(btn => {
+    btn.classList.toggle("act", btn.getAttribute("data-vfx") === SETTINGS.vfxLevel);
+  });
 
   document.querySelectorAll("#set-preset-grid [data-preset]").forEach(btn => {
     btn.classList.toggle("act", btn.getAttribute("data-preset") === SETTINGS.preset);
@@ -421,7 +486,35 @@ function syncSettingsUI() {
     };
   }
 
-  // Пресети графіки
+  // Ліміт кадрів FPS (30 / 45 / 60)
+  const fpsGroup = $("set-fps-group");
+  if (fpsGroup) {
+    fpsGroup.onclick = (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest("[data-fps]") : null;
+      if (!btn) return;
+      SETTINGS.fps = clampFpsVal(btn.getAttribute("data-fps"));
+      saveSettings(); applySettings(); syncSettingsUI();
+      snd("throw");
+    };
+  }
+
+  // Кількість частинок VFX (full / reduced / minimal)
+  const vfxGroup = $("set-vfx-group");
+  if (vfxGroup) {
+    vfxGroup.onclick = (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest("[data-vfx]") : null;
+      if (!btn) return;
+      const lvl = btn.getAttribute("data-vfx");
+      if (!["full", "reduced", "minimal"].includes(lvl)) return;
+      SETTINGS.vfxLevel = lvl;
+      SETTINGS.particles = lvl !== "minimal";
+      SETTINGS.preset = "custom";
+      saveSettings(); applySettings(); syncSettingsUI();
+      snd("throw");
+    };
+  }
+
+  // Пресети якості графіки (Низька / Середня / Висока)
   const presetGrid = $("set-preset-grid");
   if (presetGrid) {
     presetGrid.onclick = (ev) => {
@@ -431,9 +524,13 @@ function syncSettingsUI() {
       const p = GFX_PRESETS[key];
       if (!p) return;
       SETTINGS.preset = key;
-      SETTINGS.particles = p.particles;
-      SETTINGS.blur = p.blur;
-      SETTINGS.glow = p.glow;
+      SETTINGS.fps = p.fps;
+      SETTINGS.blurGlow = p.blurGlow;
+      SETTINGS.blur = p.blurGlow;
+      SETTINGS.glow = p.blurGlow;
+      SETTINGS.vfxLevel = p.vfxLevel;
+      SETTINGS.particles = p.vfxLevel !== "minimal";
+      SETTINGS.arenaBgAnim = p.arenaBgAnim;
       SETTINGS.cardIdle = p.cardIdle;
       SETTINGS.mapAnim = p.mapAnim;
       SETTINGS.cine = p.cine;
@@ -453,12 +550,12 @@ function syncSettingsUI() {
       snd("throw");
     };
   };
-  bindGfxChk("set-particles", "particles", true);
-  bindGfxChk("set-blur", "blur", true);
-  bindGfxChk("set-glow", "glow", true);
+  bindGfxChk("set-blur-glow", "blurGlow", true);
+  bindGfxChk("set-arena-anim", "arenaBgAnim", true);
+  bindGfxChk("set-shake-gfx", "shake", false);
+  bindGfxChk("set-shake-chk", "shake", false);
   bindGfxChk("set-card-idle", "cardIdle", true);
   bindGfxChk("set-map-anim", "mapAnim", true);
-  bindGfxChk("set-shake-chk", "shake", false);
   bindGfxChk("set-cine", "cine", false);
 
   const vm = $("set-vm");
@@ -505,9 +602,10 @@ function syncSettingsUI() {
     snd("shatter");
   };
 
-  // Клавіша Escape закриває активні модалки
+  // Клавіша Escape закриває активні модалки або відкриває Паузу під час бою
   window.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
+    if ($("confirm-exit-ov")?.classList.contains("open")) { window.ExitGuard?.closeConfirm(true); return; }
     if ($("reward-reveal-ov")?.classList.contains("open")) { closeRewardRevealModal(); return; }
     if ($("glory-ov")?.classList.contains("open")) { closeGloryModal(); return; }
     if ($("profile-ov")?.classList.contains("open")) { closeProfileModal(); return; }
@@ -516,11 +614,16 @@ function syncSettingsUI() {
       $("codex-ov").classList.remove("open");
       $("codex-ov").setAttribute("aria-hidden", "true");
       snd("throw");
+      return;
     }
+    if ($("pause-ov")?.classList.contains("open")) { window.ExitGuard?.closePause(true); return; }
+    if (window.ExitGuard?.isBattleActive()) { window.ExitGuard.openPause(); }
   });
 })();
 
 let BENTO_PLAYERS = 2;
+let BENTO_TOUR_PLAYERS = 4;
+let BENTO_MOIRAI_PLAYERS = 2;
 
 const TB_HTML = `
  <button class="mode-btn" data-players="4" data-tour="2"><b><svg class="ui-svg ui-lg" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="#facc15" stroke="#fef08a" stroke-width="1.2"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3" fill="none" stroke="#fbbf24" stroke-width="1.6"/><path d="M12 15v4M8 20h8" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg></b><span>Турнір до 2</span></button>
@@ -956,29 +1059,29 @@ const FX_MINI_SVG = {
 const SPEC_BADGE_HTML = `<span class="spec-badge" title="Унікальна спецкарта"><svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1.2 18.8,10 10,18.8 1.2,10" fill="rgba(28,16,2,0.55)" stroke="currentColor" stroke-width="1.5"/><path d="M10 4.2l1.35 3.85 3.85 1.35-3.85 1.35L10 14.6l-1.35-3.85-3.85-1.35 3.85-1.35z" fill="currentColor"/></svg><span>СПЕЦ</span></span>`;
 
 function specOctFrameSvg() {
- const uid = ++_octFrameUid;
- return `<svg class="spec-oct-frame" viewBox="0 0 100 144" preserveAspectRatio="none" aria-hidden="true">
+  const build = () => `<svg class="spec-oct-frame" viewBox="0 0 100 144" preserveAspectRatio="none" aria-hidden="true">
   <defs>
-   <linearGradient id="octRim${uid}" x1="0" y1="0" x2="1" y2="1">
+   <linearGradient id="octRimShared" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0%" stop-color="#fef08a"/>
     <stop offset="35%" stop-color="#f59e0b"/>
     <stop offset="70%" stop-color="#a855f7"/>
     <stop offset="100%" stop-color="#fbbf24"/>
    </linearGradient>
-   <linearGradient id="octMetal${uid}" x1="0" y1="0" x2="0" y2="1">
+   <linearGradient id="octMetalShared" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="#4c3368" stop-opacity="0.85"/>
     <stop offset="50%" stop-color="#1e152c" stop-opacity="0.9"/>
     <stop offset="100%" stop-color="#6b4512" stop-opacity="0.85"/>
    </linearGradient>
   </defs>
-  <polygon points="14,1.2 86,1.2 98.8,14 98.8,130 86,142.8 14,142.8 1.2,130 1.2,14" fill="none" stroke="url(#octRim${uid})" stroke-width="2.6" stroke-linejoin="miter"/>
-  <polygon points="16.5,4.5 83.5,4.5 95.5,16.5 95.5,127.5 83.5,139.5 16.5,139.5 4.5,127.5 4.5,16.5" fill="none" stroke="url(#octMetal${uid})" stroke-width="2.2"/>
+  <polygon points="14,1.2 86,1.2 98.8,14 98.8,130 86,142.8 14,142.8 1.2,130 1.2,14" fill="none" stroke="url(#octRimShared)" stroke-width="2.6" stroke-linejoin="miter"/>
+  <polygon points="16.5,4.5 83.5,4.5 95.5,16.5 95.5,127.5 83.5,139.5 16.5,139.5 4.5,127.5 4.5,16.5" fill="none" stroke="url(#octMetalShared)" stroke-width="2.2"/>
   <polygon points="18,6.5 82,6.5 93.5,18 93.5,126 82,137.5 18,137.5 6.5,126 6.5,18" fill="none" stroke="rgba(253,224,71,0.42)" stroke-width="0.9"/>
   <circle cx="15.5" cy="5" r="1.4" fill="#fde68a"/>
   <circle cx="84.5" cy="5" r="1.4" fill="#fde68a"/>
   <circle cx="84.5" cy="139" r="1.4" fill="#fde68a"/>
   <circle cx="15.5" cy="139" r="1.4" fill="#fde68a"/>
  </svg>`;
+  return window.SVG_CACHE ? window.SVG_CACHE.getSpecOctFrame(build) : build();
 }
 
 function cardEffectMeta(c, hexed = false) {
@@ -1226,6 +1329,7 @@ let _pxCam = null;
 
 function stopCampaignCam() {
   if (_pxCam) {
+    if (_pxCam.loopHandle) _pxCam.loopHandle.stop();
     if (_pxCam.raf) cancelAnimationFrame(_pxCam.raf);
     if (_pxCam.cleanup) _pxCam.cleanup();
     _pxCam = null;
@@ -2222,8 +2326,8 @@ function initCampaignCameraAndEvents() {
   applyWorldTransform();
 
   let lastTime = performance.now();
-  const loop = (now) => {
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+  const loopStep = (now, limitedDt) => {
+    const dt = typeof limitedDt === "number" ? Math.min(0.05, limitedDt) : Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
     const hasVel = !cam.isDragging && !cam.isPinching && (Math.abs(cam.vx) > 0.5 || Math.abs(cam.vy) > 0.5);
@@ -2258,10 +2362,14 @@ function initCampaignCameraAndEvents() {
         dirty = false;
       }
     }
-
-    cam.raf = requestAnimationFrame(loop);
+    return true;
   };
-  cam.raf = requestAnimationFrame(loop);
+  if (window.FrameLimiter) {
+    cam.loopHandle = FrameLimiter.loop(loopStep, { matchScoped: false, pauseWhenHidden: true });
+  } else {
+    const fallbackLoop = (now) => { loopStep(now); cam.raf = requestAnimationFrame(fallbackLoop); };
+    cam.raf = requestAnimationFrame(fallbackLoop);
+  }
 
   const pointers = new Map();
   let dragStartX = 0, dragStartY = 0, startTx = 0, startTy = 0;
@@ -3316,9 +3424,6 @@ function renderBentoHub(resultTitle = "") {
         </div>
 
         <div class="hub-top-tools">
-          <button type="button" class="hub-ico-btn online-ico-btn" id="card-online" title="Мережева гра · Браузер серверів" aria-label="Онлайн">
-            ${UI_IC.globe}<span class="hib-lbl">Онлайн</span>
-          </button>
           <button type="button" class="hub-ico-btn lb-ico-btn" id="card-leaderboard" title="Зала Слави · Топ-50 гравців" aria-label="Рейтинг">
             ${UI_IC.trophy}<span class="hib-lbl">Топ</span>
           </button>
@@ -3340,13 +3445,13 @@ function renderBentoHub(resultTitle = "") {
       ` : ""}
     </div>
 
-    <!-- ЦЕНТРАЛЬНИЙ ЯРУС: 3 ГОЛОВНІ КАРТИ-РЕЖИМИ (ВЕРТИКАЛЬНО НА ТЕЛЕФОНІ / ВІЯЛО НА ПК) -->
+    <!-- ЦЕНТРАЛЬНИЙ ЯРУС: 5 КАРТОК-РЕЖИМІВ У ЧІТКОМУ ПОРЯДКУ (ОДИН РЯД НА ПК / КАРУСЕЛЬ НА МОБІЛЬНИХ) -->
     <div class="artifact-fan-stage">
       <div class="fan-altar-glow" aria-hidden="true"></div>
 
       <div class="artifact-fan-hand">
-        <!-- 1. ШВИДКА ДУЕЛЬ -->
-        <div class="fan-artifact-card ruby-artifact left-fan" id="showcase-duel" data-rot="-3.5">
+        <!-- 1. ШВИДКА ДУЕЛЬ (РУБІНОВО-ЧЕРВОНА) -->
+        <div class="fan-artifact-card ruby-artifact fan-p1" id="showcase-duel" data-rot="-2.4">
           <div class="fac-inner-frame"></div>
           <div class="fac-corner-rune tl">${UI_IC.swords}</div>
           <div class="fac-corner-rune tr">I</div>
@@ -3383,8 +3488,8 @@ function renderBentoHub(resultTitle = "") {
           </div>
         </div>
 
-        <!-- 2. ТУРНІР ДО 2 ПЕРЕМОГ -->
-        <div class="fan-artifact-card gold-artifact right-fan" id="card-tour" role="button" tabindex="0" data-rot="3.5">
+        <!-- 2. ТУРНІР (ЗОЛОТИСТО-БУРШТИНОВА, 3 АБО 4 ГРАВЦІ) -->
+        <div class="fan-artifact-card gold-artifact fan-p2" id="card-tour" role="button" tabindex="0" data-rot="-1">
           <div class="fac-inner-frame"></div>
           <div class="fac-corner-rune tl">${UI_IC.crown}</div>
           <div class="fac-corner-rune tr">II</div>
@@ -3400,29 +3505,106 @@ function renderBentoHub(resultTitle = "") {
             </div>
 
             <div class="fac-title-block">
-              <div class="fac-title">ТУРНІР ДО 2 ПЕРЕМОГ</div>
+              <div class="fac-title">ТУРНІР</div>
               <div class="fac-divider gold-div"></div>
-              <div class="fac-desc">4 гравці · Нова арена щораунду · Дари Вівтаря · Фінал 1×1</div>
+              <div class="fac-desc">До 2 перемог · Нова арена щораунду · Дари Вівтаря · Фінал 1×1</div>
             </div>
 
             <div class="fac-bottom-controls">
-              <div class="tour-perks-strip">
-                <span>${UI_IC.pillar} Зміна арен</span>
-                <span>${UI_IC.diamond} Дари Вівтаря</span>
-                <span>${UI_IC.swords} Фінал 1×1</span>
+              <div class="player-seg gold-seg two-cols" role="group" aria-label="Учасників турніру">
+                <button type="button" class="pseg-btn ${BENTO_TOUR_PLAYERS === 3 ? "act" : ""}" data-tcount="3">
+                  <b>3</b><span>гравці</span>
+                </button>
+                <button type="button" class="pseg-btn ${BENTO_TOUR_PLAYERS === 4 ? "act" : ""}" data-tcount="4">
+                  <b>4</b><span>гравці</span>
+                </button>
               </div>
               <button type="button" class="showcase-cta-btn gold-cta" id="btn-tour-start">${UI_IC.crown} ПОЧАТИ ТУРНІР</button>
             </div>
           </div>
         </div>
 
-        <!-- 3. СЮЖЕТНА КАМПАНІЯ «ШЛЯХ АРЕН» -->
-        <div class="fan-artifact-card emerald-artifact mid-fan" id="card-campaign" role="button" tabindex="0" data-rot="0">
+        <!-- 3. ВИБІР МОЙР (ФІОЛЕТОВО-АМЕТИСТОВА, ОФЛАЙН 1×1 / 3 ГРАВЦІ) -->
+        <div class="fan-artifact-card moirai-artifact fan-p3" id="card-moirai" role="button" tabindex="0" data-rot="0">
           <div class="fac-inner-frame"></div>
-          <div class="fac-corner-rune tl">${UI_IC.pillar}</div>
+          <div class="fac-corner-rune tl">${UI_IC.thread}</div>
           <div class="fac-corner-rune tr">III</div>
           <div class="sc-sheen"></div>
-          <div class="emerald-fx-bg" aria-hidden="true">
+          <div class="moirai-fx-bg" aria-hidden="true">
+            <div class="mfx-orb o1"></div>
+            <div class="mfx-orb o2"></div>
+          </div>
+
+          <div class="fac-content">
+            <div class="sc-badge moirai-badge">${UI_IC.thread} ПЕРЕХРЕСНИЙ ДРАФТ</div>
+
+            <div class="fac-art-medallion moirai-emblem">
+              <div class="fac-ring-orbit"></div>
+              ${UI_IC.moiraiDraft}
+            </div>
+
+            <div class="fac-title-block">
+              <div class="fac-title">ВИБІР МОЙР</div>
+              <div class="fac-divider moirai-div"></div>
+              <div class="fac-desc">6 кроків · Обмін картами з суперником · Повна колода 10 карт (6+3+1)</div>
+            </div>
+
+            <div class="fac-bottom-controls">
+              <div class="player-seg moirai-seg two-cols" role="group" aria-label="Формат Вибору Мойр">
+                <button type="button" class="pseg-btn ${BENTO_MOIRAI_PLAYERS === 2 ? "act" : ""}" data-mcount="2">
+                  <b>1×1</b><span>Дуель</span>
+                </button>
+                <button type="button" class="pseg-btn ${BENTO_MOIRAI_PLAYERS === 3 ? "act" : ""}" data-mcount="3">
+                  <b>3</b><span>гравці</span>
+                </button>
+              </div>
+              <button type="button" class="showcase-cta-btn moirai-cta" id="btn-moirai-open">${UI_IC.thread} СПЛЕСТИ ДОЛЮ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА, БРАУЗЕР СЕРВЕРІВ 2–6 ГРАВЦІВ) -->
+        <div class="fan-artifact-card online-artifact fan-p4" id="card-online-mode" role="button" tabindex="0" data-rot="1">
+          <div class="fac-inner-frame"></div>
+          <div class="fac-corner-rune tl">${UI_IC.globe}</div>
+          <div class="fac-corner-rune tr">IV</div>
+          <div class="sc-sheen"></div>
+          <div class="online-fx-bg" aria-hidden="true">
+            <div class="ofx-orb o1"></div>
+            <div class="ofx-orb o2"></div>
+          </div>
+
+          <div class="fac-content">
+            <div class="sc-badge online-badge">${UI_IC.globe} МУЛЬТИПЛЕЄР</div>
+
+            <div class="fac-art-medallion online-emblem">
+              <div class="fac-ring-orbit"></div>
+              ${UI_IC.globe}
+            </div>
+
+            <div class="fac-title-block">
+              <div class="fac-title">ОНЛАЙН</div>
+              <div class="fac-divider online-div"></div>
+              <div class="fac-desc">Битви з реальними гравцями в реальному часі</div>
+            </div>
+
+            <div class="fac-bottom-controls">
+              <div class="online-perks-strip">
+                <span>${UI_IC.users} 2–6 гравців</span>
+                <span>${UI_IC.trophy} На кубки</span>
+              </div>
+              <button type="button" class="showcase-cta-btn online-cta" id="btn-online-open">${UI_IC.globe} ВІДКРИТИ ЛОБІ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. ШЛЯХ АРЕН (ГЛИБОКИЙ САПФІРОВО-БІРЮЗОВИЙ, ЗАВЖДИ ОСТАННЯ ПРАВОРУЧ) -->
+        <div class="fan-artifact-card sapphire-artifact fan-p5" id="card-campaign" role="button" tabindex="0" data-rot="2.4">
+          <div class="fac-inner-frame"></div>
+          <div class="fac-corner-rune tl">${UI_IC.pillar}</div>
+          <div class="fac-corner-rune tr">V</div>
+          <div class="sc-sheen"></div>
+          <div class="sapphire-fx-bg" aria-hidden="true">
             <div class="efx-leaf l1">${UI_IC.diamond}</div>
             <div class="efx-leaf l2">${UI_IC.diamond}</div>
             <div class="efx-orb o1"></div>
@@ -3430,25 +3612,25 @@ function renderBentoHub(resultTitle = "") {
           </div>
 
           <div class="fac-content">
-            <div class="sc-badge emerald-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВА I</div>
+            <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВА I</div>
 
-            <div class="fac-art-medallion emerald-emblem">
+            <div class="fac-art-medallion sapphire-emblem">
               <div class="fac-ring-orbit"></div>
               ${UI_IC.pillar}
             </div>
 
             <div class="fac-title-block">
               <div class="fac-title">ШЛЯХ АРЕН</div>
-              <div class="fac-divider emerald-div"></div>
+              <div class="fac-divider sapphire-div"></div>
               <div class="fac-desc">Мармуровий Поліс · 12 вузлів із босами, зірками та нагородами</div>
             </div>
 
             <div class="fac-bottom-controls">
-              <div class="emerald-perks-strip">
+              <div class="sapphire-perks-strip">
                 <span>${UI_IC.pillar} Глава I: ${(PROFILE.campaignCleared || []).filter(x => x <= 10).length}/10</span>
                 <span>${UI_IC.crown} Бос: Центуріон</span>
               </div>
-              <button type="button" class="showcase-cta-btn emerald-cta" id="btn-campaign-open">${UI_IC.map} ВІДКРИТИ КАРТУ</button>
+              <button type="button" class="showcase-cta-btn sapphire-cta" id="btn-campaign-open">${UI_IC.map} ВІДКРИТИ КАРТУ</button>
             </div>
           </div>
         </div>
@@ -3489,6 +3671,24 @@ function bindMenuButtons() {
     };
   });
 
+  document.querySelectorAll("[data-tcount]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      BENTO_TOUR_PLAYERS = parseInt(btn.getAttribute("data-tcount"), 10) === 3 ? 3 : 4;
+      document.querySelectorAll("[data-tcount]").forEach(b => b.classList.toggle("act", b === btn));
+      snd("throw");
+    };
+  });
+
+  document.querySelectorAll("[data-mcount]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      BENTO_MOIRAI_PLAYERS = parseInt(btn.getAttribute("data-mcount"), 10) === 3 ? 3 : 2;
+      document.querySelectorAll("[data-mcount]").forEach(b => b.classList.toggle("act", b === btn));
+      snd("throw");
+    };
+  });
+
   const launchQuickDuel = () => {
     isPaused = false;
     TOUR = null;
@@ -3507,15 +3707,23 @@ function bindMenuButtons() {
   const launchTournament = () => {
     isPaused = false;
     CAMPAIGN = null;
-    const kk = 4;
+    const kk = BENTO_TOUR_PLAYERS === 3 ? 3 : 4;
     const pName = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
-    TOUR = { target: 2, wins: Array(kk).fill(0), round: 1, n: kk, names: [pName, "Тінь", "Кібер", "Лорд"], finalists: null, stat: null, usedArenas: [], relics: Array.from({ length: kk }, () => []), rerollsLeft: 1, offeredRelics: null, selectedRelicId: null, botGrantedRound: 0 };
+    TOUR = { target: 2, wins: Array(kk).fill(0), round: 1, n: kk, names: [pName, "Тінь", "Кібер", "Лорд", "Вартовий", "Фантом"].slice(0, kk), finalists: null, stat: null, usedArenas: [], relics: Array.from({ length: kk }, () => []), rerollsLeft: 1, offeredRelics: null, selectedRelicId: null, botGrantedRound: 0 };
     start(kk);
+  };
+
+  const launchMoiraiDraft = () => {
+    isPaused = false;
+    TOUR = null;
+    CAMPAIGN = null;
+    if (window.DraftEngine) DraftEngine.startOffline(BENTO_MOIRAI_PLAYERS);
   };
 
   const tourCard = $("card-tour");
   if (tourCard) {
     tourCard.onclick = (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("[data-tcount]")) return;
       ev.stopPropagation();
       launchTournament();
     };
@@ -3540,6 +3748,37 @@ function bindMenuButtons() {
     campBtn.onclick = (ev) => {
       ev.stopPropagation();
       openCampaignMap();
+    };
+  }
+
+  const moiraiCard = $("card-moirai");
+  if (moiraiCard) {
+    moiraiCard.onclick = (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("[data-mcount]")) return;
+      ev.stopPropagation();
+      launchMoiraiDraft();
+    };
+  }
+  const moiraiBtn = $("btn-moirai-open");
+  if (moiraiBtn) {
+    moiraiBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      launchMoiraiDraft();
+    };
+  }
+
+  const onlineModeCard = $("card-online-mode");
+  if (onlineModeCard) {
+    onlineModeCard.onclick = (ev) => {
+      ev.stopPropagation();
+      if (window.DCARD_NET) DCARD_NET.openNetModal();
+    };
+  }
+  const onlineOpenBtn = $("btn-online-open");
+  if (onlineOpenBtn) {
+    onlineOpenBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      if (window.DCARD_NET) DCARD_NET.openNetModal();
     };
   }
 
@@ -3582,7 +3821,16 @@ function bindMenuButtons() {
     root.addEventListener("click", (ev) => {
       const target = ev.target && ev.target.closest ? ev.target : null;
       if (!target) return;
-      if (target.closest("#btn-campaign-open") || target.closest("#card-campaign")) {
+      if (target.closest("[data-pcount]") || target.closest("[data-tcount]") || target.closest("[data-mcount]")) {
+        return;
+      }
+      if (target.closest("#btn-moirai-open") || target.closest("#card-moirai")) {
+        ev.preventDefault();
+        launchMoiraiDraft();
+      } else if (target.closest("#btn-online-open") || target.closest("#card-online-mode")) {
+        ev.preventDefault();
+        if (window.DCARD_NET) DCARD_NET.openNetModal();
+      } else if (target.closest("#btn-campaign-open") || target.closest("#card-campaign")) {
         ev.preventDefault();
         openCampaignMap();
       } else if (target.closest("#btn-tour-start") || target.closest("#card-tour")) {
@@ -3902,12 +4150,75 @@ function openCodex() {
   }
 })();
 
+function setMatchPaused(val) {
+  isPaused = !!val;
+}
+window.setMatchPaused = setMatchPaused;
+
+function isActiveBattleState() {
+  return Array.isArray(P) && P.length > 0 && alive().length > 1;
+}
+window.isActiveBattleState = isActiveBattleState;
+
+function abortMatchToMenu() {
+  gameId++;
+  isPaused = false;
+  res = null;
+  P = [];
+  TOUR = null;
+  CAMPAIGN = null;
+  window._ACTIVE_DRAFT_MATCH = false;
+  window._ACTIVE_ONLINE_RANKED = null;
+  window._ACTIVE_ONLINE_MODE = null;
+  CU = { a: -1, d: -1 };
+  arrowKey = "";
+  REFORGE_MODE = false;
+  tourElimPromptShown = false;
+  setTourSpectating(false);
+
+  if (window.MatchCleanup) {
+    MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+  } else {
+    clearTurnTimer();
+    hideEndOverlays();
+    if (window.DraftEngine) DraftEngine.cleanup(true);
+    if (window.DCARD_NET && window.NET && window.NET.active) DCARD_NET.leaveRoom(true);
+  }
+
+  const seatsEl = $("seats");
+  if (seatsEl) seatsEl.innerHTML = "";
+  const handEl = $("hand");
+  if (handEl) {
+    handEl.innerHTML = "";
+    handEl.className = "off";
+    handEl._handSig = "";
+  }
+  const logEl = $("log");
+  if (logEl) logEl.innerHTML = "";
+  LOGH.length = 0;
+
+  $("ov").style.display = "flex";
+  renderBentoHub("");
+  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+}
+window.abortMatchToMenu = abortMatchToMenu;
+
 function showMenu() {
+  if (window.ExitGuard && ExitGuard.isActive()) {
+    ExitGuard.openPause();
+    return;
+  }
   isPaused = true;
   $("ov").style.display = "flex";
   renderBentoHub("");
+  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 }
+window.showMenu = showMenu;
 
+if ($("btn-pause")) $("btn-pause").onclick = () => {
+  if (window.ExitGuard) ExitGuard.openPause();
+  else showMenu();
+};
 $("btn-menu").onclick = showMenu;
 if ($("btn-tour-skip")) $("btn-tour-skip").onclick = () => exitTourRoundEarly();
 if ($("top-codex")) $("top-codex").onclick = () => openCodex();
@@ -3919,15 +4230,24 @@ $("vmute").onclick = () => { SETTINGS.mute = !SETTINGS.mute; saveSettings(); app
 applySettings();
 renderBentoHub();
 
-function start(k, onlineCfg = null) {
+function start(k, onlineCfg = null, draftCfg = null) {
  gameId++;
  const myGame = gameId;
+ // Жорстко очищаємо всі попередні таймери, RAF, VFX та слухачі перед новим боєм
+ if (window.MatchCleanup) {
+   MatchCleanup.destroyAll({ keepOnlineRoom: !!onlineCfg, keepArenaDom: true, keepDraft: false });
+ }
+ const handElInit = $("hand");
+ if (handElInit) handElInit._handSig = "";
  MATCH_ELIM_ORDER = [];
+ window._ACTIVE_DRAFT_MATCH = !!(draftCfg || (onlineCfg && onlineCfg.isDraft));
+ window._ACTIVE_ONLINE_RANKED = onlineCfg ? !!onlineCfg.ranked : null;
+ window._ACTIVE_ONLINE_MODE = onlineCfg ? (onlineCfg.gameMode || "duel") : null;
  n = k; ptr = rnd(n); turn = 1; res = null; P = []; isPaused = false;
  tourElimPromptShown = false; setTourSpectating(false); hideEndOverlays();
  clearTurnTimer(); LOGH.length = 0; renderLog();
  availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
- const botNames = ["Тінь", "Кібер", "Лорд"];
+ const botNames = ["Тінь", "Кібер", "Лорд", "Вартовий", "Фантом"];
  const myNick = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
  const allNames = [myNick, ...botNames];
  const roster = (TOUR && TOUR.finalists && TOUR.finalists.length === 2)
@@ -3945,6 +4265,10 @@ function start(k, onlineCfg = null) {
    TOUR = null;
    CAMPAIGN = null;
    chosenArena = ARENAS.find(a => a.id === onlineCfg.arenaId) || ARENAS[0];
+ } else if (draftCfg) {
+   TOUR = null;
+   CAMPAIGN = null;
+   chosenArena = ARENAS.find(a => a.id === draftCfg.arenaId) || ARENAS[0];
  } else if (campNode) {
    chosenArena = ARENAS.find(a => a.id === "classic") || ARENAS[0];
  } else if (TOUR) {
@@ -3961,7 +4285,7 @@ function start(k, onlineCfg = null) {
    chosenArena = ARENAS[rnd(ARENAS.length)];
  }
 
- const mirrorMasterStart = (!onlineCfg && chosenArena.id === "mirror") ? dealPool(0, chosenArena) : null;
+ const mirrorMasterStart = (!onlineCfg && !draftCfg && chosenArena.id === "mirror") ? dealPool(0, chosenArena) : null;
  if (onlineCfg) {
    n = onlineCfg.players.length;
    const myS = onlineCfg.mySeat || 0;
@@ -4013,7 +4337,9 @@ function start(k, onlineCfg = null) {
  for (let i = 0; i < n; i++) {
  const tidx = roster[i];
  let startHand;
- if (campNode && tidx === 1) {
+ if (draftCfg && Array.isArray(draftCfg.decks) && Array.isArray(draftCfg.decks[i])) {
+   startHand = JSON.parse(JSON.stringify(draftCfg.decks[i]));
+ } else if (campNode && tidx === 1) {
    startHand = JSON.parse(JSON.stringify(campNode.deck));
  } else if (campNode && tidx === 0) {
    startHand = buildCampaignPlayerDeck(campNode.lvl);
@@ -4117,6 +4443,8 @@ function start(k, onlineCfg = null) {
  focus(0);
  renderHand();
  upd();
+ if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+ if (typeof window.auraEnsureRunning === "function") window.auraEnsureRunning();
 
  // Одразу ховаємо стіл, кільце, плашки та карти ДО показу назви Арени!
  const tbl = $("tbl");
@@ -4160,7 +4488,8 @@ function start(k, onlineCfg = null) {
 
 function getPlayerPos(i, S) {
  const a = i * 2 * Math.PI / n;
- const rad = (innerWidth < 520 ? 0.34 : 0.38) * S;
+ const baseRad = innerWidth < 520 ? 0.34 : 0.38;
+ const rad = (n >= 5 ? baseRad - 0.03 : baseRad) * S;
  return [
  S / 2 - rad * Math.sin(a),
  S / 2 + rad * Math.cos(a)
@@ -4175,6 +4504,9 @@ function place() {
  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = S / 2 + .3 * S * Math.cos(a), y = S / 2 + .3 * S * Math.sin(a); ch += `<path d="M-6 -8L5 0L-6 8" transform="translate(${x} ${y}) rotate(${a * 180 / Math.PI + 90})" fill="none" stroke="#e2b86bcc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`; }
  $("ring").setAttribute("viewBox", `0 0 ${S} ${S}`);
  $("ring").innerHTML = `<g class="ring-rotor" style="transform-origin:${S / 2}px ${S / 2}px"><animateTransform attributeName="transform" type="rotate" from="0 ${S / 2} ${S / 2}" to="360 ${S / 2} ${S / 2}" dur="22s" repeatCount="indefinite"/>${ch}</g>`;
+ syncArenaRingAnimation();
+ const seatsEl = $("seats");
+ if (seatsEl) seatsEl.classList.toggle("crowd-5", n >= 5);
  P.forEach((p, i) => {
  const [px, py] = getPlayerPos(i, S);
  const e = $("p" + i);
@@ -4212,54 +4544,55 @@ function blob(c, N, amp, jag) {
 }
 function backSvg(k, styleId = null) {
  const st = styleId || (typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic";
- const [origC, origM, origB] = BK[k] || BK.s;
- const themePal = {
-   meander:     ["#fde047", "#5c2b06", "#160902", "#f59e0b"],
-   frost_back:  ["#bae6fd", "#0c4a6e", "#041426", "#38bdf8"],
-   astral_back: ["#e879f9", "#3b0764", "#090318", "#a855f7"],
-   forge_back:  ["#fdba74", "#7f1d1d", "#180404", "#f97316"]
- };
- const pal = themePal[st];
- const c = origC;
- const borderCol = pal ? pal[0] : origC;
- const m = pal ? pal[1] : origM;
- const b = pal ? pal[2] : origB;
- const id = `b${k}_${++_backSvgUid}`;
- const q = f => ["", "translate(100 0) scale(-1 1)", "translate(0 140) scale(1 -1)", "translate(100 140) scale(-1 -1)"].map(t => `<g transform="${t}">${f}</g>`).join("");
- let corner = "", frame = "", emb = "", customDeco = "";
+ const build = () => {
+  const [origC, origM, origB] = BK[k] || BK.s;
+  const themePal = {
+    meander:     ["#fde047", "#5c2b06", "#160902", "#f59e0b"],
+    frost_back:  ["#bae6fd", "#0c4a6e", "#041426", "#38bdf8"],
+    astral_back: ["#e879f9", "#3b0764", "#090318", "#a855f7"],
+    forge_back:  ["#fdba74", "#7f1d1d", "#180404", "#f97316"]
+  };
+  const pal = themePal[st];
+  const c = origC;
+  const borderCol = pal ? pal[0] : origC;
+  const m = pal ? pal[1] : origM;
+  const b = pal ? pal[2] : origB;
+  const id = `bk_${k}_${st}`;
+  const q = f => ["", "translate(100 0) scale(-1 1)", "translate(0 140) scale(1 -1)", "translate(100 140) scale(-1 -1)"].map(t => `<g transform="${t}">${f}</g>`).join("");
+  let corner = "", frame = "", emb = "", customDeco = "";
 
- if (st === "meander") {
-   customDeco = `<rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="#fde047" stroke-width="1.3" stroke-dasharray="6 2 2 2" opacity=".75"/>` +
-     q(`<path d="M9 9h14v5h-9v5h5v-2" fill="none" stroke="#fde047" stroke-width="1.4" opacity=".85"/>`);
- } else if (st === "frost_back") {
-   customDeco = `<g stroke="#bae6fd" stroke-opacity=".35" stroke-width="1"><polygon points="50,14 84,70 50,126 16,70" fill="none"/><polygon points="50,24 76,70 50,116 24,70" fill="none"/></g>` +
-     q(`<path d="M10 10L24 10M10 10L10 24M10 10L20 20" stroke="#e0f2fe" stroke-width="1.3" opacity=".8"/>`);
- } else if (st === "astral_back") {
-   customDeco = `<g fill="none" stroke="#e879f9" stroke-opacity=".4"><circle cx="50" cy="70" r="42" stroke-dasharray="3 4"/><ellipse cx="50" cy="70" rx="40" ry="18" transform="rotate(-28 50 70)"/><ellipse cx="50" cy="70" rx="40" ry="18" transform="rotate(28 50 70)"/></g>` +
-     `<g fill="#fae8ff" opacity=".85"><circle cx="20" cy="24" r="1.4"/><circle cx="80" cy="28" r="1.3"/><circle cx="22" cy="116" r="1.5"/><circle cx="78" cy="112" r="1.2"/><circle cx="50" cy="18" r="1.7"/><circle cx="50" cy="122" r="1.7"/></g>`;
- } else if (st === "forge_back") {
-   customDeco = `<g fill="none" stroke="#fb923c" stroke-opacity=".45" stroke-width="1.2"><path d="M12 36L34 52L20 76L36 96"/><path d="M88 36L66 52L80 76L64 96"/><polygon points="50,14 86,34 86,106 50,126 14,106 14,34" stroke="#fde047" stroke-opacity=".45"/></g>`;
- }
+  if (st === "meander") {
+    customDeco = `<rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="#fde047" stroke-width="1.3" stroke-dasharray="6 2 2 2" opacity=".75"/>` +
+      q(`<path d="M9 9h14v5h-9v5h5v-2" fill="none" stroke="#fde047" stroke-width="1.4" opacity=".85"/>`);
+  } else if (st === "frost_back") {
+    customDeco = `<g stroke="#bae6fd" stroke-opacity=".35" stroke-width="1"><polygon points="50,14 84,70 50,126 16,70" fill="none"/><polygon points="50,24 76,70 50,116 24,70" fill="none"/></g>` +
+      q(`<path d="M10 10L24 10M10 10L10 24M10 10L20 20" stroke="#e0f2fe" stroke-width="1.3" opacity=".8"/>`);
+  } else if (st === "astral_back") {
+    customDeco = `<g fill="none" stroke="#e879f9" stroke-opacity=".4"><circle cx="50" cy="70" r="42" stroke-dasharray="3 4"/><ellipse cx="50" cy="70" rx="40" ry="18" transform="rotate(-28 50 70)"/><ellipse cx="50" cy="70" rx="40" ry="18" transform="rotate(28 50 70)"/></g>` +
+      `<g fill="#fae8ff" opacity=".85"><circle cx="20" cy="24" r="1.4"/><circle cx="80" cy="28" r="1.3"/><circle cx="22" cy="116" r="1.5"/><circle cx="78" cy="112" r="1.2"/><circle cx="50" cy="18" r="1.7"/><circle cx="50" cy="122" r="1.7"/></g>`;
+  } else if (st === "forge_back") {
+    customDeco = `<g fill="none" stroke="#fb923c" stroke-opacity=".45" stroke-width="1.2"><path d="M12 36L34 52L20 76L36 96"/><path d="M88 36L66 52L80 76L64 96"/><polygon points="50,14 86,34 86,106 50,126 14,106 14,34" stroke="#fde047" stroke-opacity=".45"/></g>`;
+  }
 
- if (k === "d") {
- corner = q(`<path d="M5 5H27Q11 10 5 27Z" fill="url(#${id}a)"/><circle cx="8.5" cy="8.5" r="1.6" fill="#fff"/>`);
- frame = blob(borderCol, 56, 5, true);
- emb = `<g transform="rotate(40 50 70)"><polygon points="50,32 56,46 55,87 45,87 44,46" fill="url(#${id}s)" stroke="#fff" stroke-width=".6"/><line x1="50" y1="40" x2="50" y2="84" stroke="#ffffff99" stroke-width="1"/><rect x="36" y="87" width="28" height="6" rx="3" fill="#ffd9a0" stroke="#7a4a10" stroke-width=".6"/><rect x="46.5" y="93" width="7" height="14" rx="2" fill="#5a1620"/><circle cx="50" cy="110" r="4" fill="${c}" stroke="#fff" stroke-width=".8"/></g>`;
- } else if (k === "h") {
- corner = q(`<rect x="6" y="6" width="16" height="16" rx="2" fill="none" stroke="${borderCol}" stroke-width="1.6"/><rect x="10" y="10" width="8" height="8" fill="${c}"/>`);
- frame = blob(borderCol, 72, 3.2, false);
- emb = `<path d="M41 47h18v19h19v18H59v19H41V84H22V66h19z" fill="url(#${id}s)" stroke="#fff" stroke-width=".8"/><path d="M45 52h10v19h19v8H55v19H45V79H26v-8h19z" fill="#ffffff55"/><g fill="#fff"><circle cx="50" cy="42" r="2"/><circle cx="50" cy="108" r="2"/><circle cx="17" cy="75" r="2"/><circle cx="83" cy="75" r="2"/></g>`;
- } else if (k === "q") {
- corner = q(`<path d="M5 5H27Q11 10 5 27Z" fill="url(#${id}a)"/><circle cx="8.5" cy="8.5" r="1.6" fill="#ccfbf1"/>`);
- frame = blob(borderCol, 64, 3.8, false) + `<circle cx="50" cy="70" r="31" fill="none" stroke="${borderCol}" stroke-dasharray="4 3" stroke-width="1.1"/>`;
- emb = `<path d="M40 54 C40 43 60 43 60 54 C60 62 50 64 50 73" fill="none" stroke="url(#${id}s)" stroke-width="7.5" stroke-linecap="round"/><path d="M40 54 C40 43 60 43 60 54 C60 62 50 64 50 73" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/><circle cx="50" cy="87" r="4.6" fill="url(#${id}s)" stroke="#ffffff" stroke-width="1"/>`;
- } else {
- corner = q(`<path d="M5 5L27 10L18 14L29 25L25 29L14 18L10 27Z" fill="url(#${id}a)"/>`);
- let r = ""; for (let t = 0; t < 24; t++) { const a = t * Math.PI / 12, l = t % 2 ? 40 : 46; r += `<line x1="${50 + 30 * Math.cos(a)}" y1="${70 + 30 * Math.sin(a)}" x2="${50 + l * Math.cos(a)}" y2="${70 + l * Math.sin(a) * 1.4}" stroke="${borderCol}" stroke-opacity=".55" stroke-width="1"/>`; }
- frame = r + `<circle cx="50" cy="70" r="33" fill="none" stroke="${borderCol}" stroke-dasharray="3 3" stroke-width="1"/>`;
- emb = `<polygon points="50,40 77,88 23,88" fill="url(#${id}s)" stroke="#fff" stroke-width=".7"/><polygon points="50,100 23,52 77,52" fill="url(#${id}s)" fill-opacity=".85" stroke="#fff" stroke-width=".7"/><polygon points="50,58 62,78 38,78" fill="${b}" fill-opacity=".6"/><circle cx="50" cy="70" r="3" fill="#fff"/>`;
- }
- return `<svg viewBox="0 0 100 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><defs>
+  if (k === "d") {
+  corner = q(`<path d="M5 5H27Q11 10 5 27Z" fill="url(#${id}a)"/><circle cx="8.5" cy="8.5" r="1.6" fill="#fff"/>`);
+  frame = blob(borderCol, 56, 5, true);
+  emb = `<g transform="rotate(40 50 70)"><polygon points="50,32 56,46 55,87 45,87 44,46" fill="url(#${id}s)" stroke="#fff" stroke-width=".6"/><line x1="50" y1="40" x2="50" y2="84" stroke="#ffffff99" stroke-width="1"/><rect x="36" y="87" width="28" height="6" rx="3" fill="#ffd9a0" stroke="#7a4a10" stroke-width=".6"/><rect x="46.5" y="93" width="7" height="14" rx="2" fill="#5a1620"/><circle cx="50" cy="110" r="4" fill="${c}" stroke="#fff" stroke-width=".8"/></g>`;
+  } else if (k === "h") {
+  corner = q(`<rect x="6" y="6" width="16" height="16" rx="2" fill="none" stroke="${borderCol}" stroke-width="1.6"/><rect x="10" y="10" width="8" height="8" fill="${c}"/>`);
+  frame = blob(borderCol, 72, 3.2, false);
+  emb = `<path d="M41 47h18v19h19v18H59v19H41V84H22V66h19z" fill="url(#${id}s)" stroke="#fff" stroke-width=".8"/><path d="M45 52h10v19h19v8H55v19H45V79H26v-8h19z" fill="#ffffff55"/><g fill="#fff"><circle cx="50" cy="42" r="2"/><circle cx="50" cy="108" r="2"/><circle cx="17" cy="75" r="2"/><circle cx="83" cy="75" r="2"/></g>`;
+  } else if (k === "q") {
+  corner = q(`<path d="M5 5H27Q11 10 5 27Z" fill="url(#${id}a)"/><circle cx="8.5" cy="8.5" r="1.6" fill="#ccfbf1"/>`);
+  frame = blob(borderCol, 64, 3.8, false) + `<circle cx="50" cy="70" r="31" fill="none" stroke="${borderCol}" stroke-dasharray="4 3" stroke-width="1.1"/>`;
+  emb = `<path d="M40 54 C40 43 60 43 60 54 C60 62 50 64 50 73" fill="none" stroke="url(#${id}s)" stroke-width="7.5" stroke-linecap="round"/><path d="M40 54 C40 43 60 43 60 54 C60 62 50 64 50 73" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/><circle cx="50" cy="87" r="4.6" fill="url(#${id}s)" stroke="#ffffff" stroke-width="1"/>`;
+  } else {
+  corner = q(`<path d="M5 5L27 10L18 14L29 25L25 29L14 18L10 27Z" fill="url(#${id}a)"/>`);
+  let r = ""; for (let t = 0; t < 24; t++) { const a = t * Math.PI / 12, l = t % 2 ? 40 : 46; r += `<line x1="${50 + 30 * Math.cos(a)}" y1="${70 + 30 * Math.sin(a)}" x2="${50 + l * Math.cos(a)}" y2="${70 + l * Math.sin(a) * 1.4}" stroke="${borderCol}" stroke-opacity=".55" stroke-width="1"/>`; }
+  frame = r + `<circle cx="50" cy="70" r="33" fill="none" stroke="${borderCol}" stroke-dasharray="3 3" stroke-width="1"/>`;
+  emb = `<polygon points="50,40 77,88 23,88" fill="url(#${id}s)" stroke="#fff" stroke-width=".7"/><polygon points="50,100 23,52 77,52" fill="url(#${id}s)" fill-opacity=".85" stroke="#fff" stroke-width=".7"/><polygon points="50,58 62,78 38,78" fill="${b}" fill-opacity=".6"/><circle cx="50" cy="70" r="3" fill="#fff"/>`;
+  }
+  return `<svg viewBox="0 0 100 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><defs>
 <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m}"/><stop offset="1" stop-color="${b}"/></linearGradient>
 <linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${borderCol}"/><stop offset="1" stop-color="${m}"/></linearGradient>
 <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${m}"/></linearGradient>
@@ -4269,6 +4602,8 @@ function backSvg(k, styleId = null) {
 <rect x="2.5" y="2.5" width="95" height="135" rx="6" fill="none" stroke="${borderCol}" stroke-width="1.6"/><rect x="5" y="5" width="90" height="130" rx="4" fill="none" stroke="${borderCol}" stroke-opacity=".42" stroke-width=".6"/>
 ${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${corner}${emb}
 <g fill="#fff"><circle cx="30" cy="30" r=".9"/><circle cx="72" cy="40" r=".7"/><circle cx="26" cy="108" r=".8"/><circle cx="76" cy="104" r="1"/></g></svg>`;
+ };
+ return window.SVG_CACHE ? window.SVG_CACHE.getBack(k, st, build) : build();
 }
 
 // ВИПРАВЛЕНО: Стрілка використовує точні координати getPlayerPos
@@ -4294,44 +4629,81 @@ function drawArrow() {
 window.onresize = () => { if (P.length) { place(); arrowKey = ""; drawArrow(); layoutWheel($("hand")); } if ($("glory-ov")?.classList.contains("open")) updateGloryTrackFill($("glory-ov"), PROFILE.trophies || 0); };
 
 
+let _arrowQueued = false;
 function upd() {
- setTimeout(drawArrow, 0);
+ if (!_arrowQueued) {
+   _arrowQueued = true;
+   Promise.resolve().then(() => { _arrowQueued = false; drawArrow(); });
+ }
  if (MU && P) MU.tense = P.some(p => p.alive && p.hp < 35);
+ const seatsEl = $("seats");
+ if (seatsEl) seatsEl.classList.toggle("crowd-5", n >= 5);
  P.forEach((p, i) => {
- const e = $("p" + i);
- if (!e) return;
- const h = Math.max(0, p.hp);
- const isEffAtt = CU.tar ? (i === CU.d) : (i === CU.a);
- const isEffDef = CU.tar ? (i === CU.a) : (i === CU.d);
- e.className = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && p.frost ? " frozen" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
- syncThornAura(i, p, e);
- syncShellAura(i, p, e);
- const rt = $("rt" + i);
- if (rt) {
- if (isEffAtt && p.alive) { rt.style.display = "block"; rt.className = "role-tag tag-att"; rt.innerHTML = CU.tar ? `${UI_IC.bolt} ПЕРЕХОПЛЕННЯ` : "АТАКУЄ"; }
- else if (isEffDef && p.alive) { rt.style.display = "block"; rt.className = "role-tag tag-def"; rt.innerHTML = (CU.tar && i === CU.a) ? `${UI_IC.hourglass} ЗАХИСТ` : "ЗАХИСТ"; }
- else { rt.style.display = "none"; }
- }
- const maxH = p.maxHp || 100;
- const pct = Math.min(100, Math.max(0, (h / maxH) * 100));
- const arcLen = 169.65;
- const fillDash = ((pct / 100) * arcLen).toFixed(1);
- const arcCol = `hsl(${Math.round(pct * 1.2)}, 82%, 48%)`;
- const fillArc = e.querySelector(".hp-fill-arc");
- if (fillArc) {
-   fillArc.setAttribute("stroke-dasharray", `${fillDash} 226.2`);
-   fillArc.setAttribute("stroke", arcCol);
- }
- const b = e.querySelector("i");
- if (b) { b.style.width = pct + "%"; b.style.background = arcCol; }
- const sts = e.querySelector(".sts"), shtml = stsHtml(i, p);
- if (sts && e._sig !== shtml) { e._sig = shtml; sts.innerHTML = shtml; }
- const shTxt = p.relicShield > 0 ? ` ${UI_IC.shield}${p.relicShield}` : "";
- e.querySelector("small").innerHTML = `${h} ${UI_IC.heart}${shTxt} · ${p.hand.length} ${UI_IC.card}`;
- if (!p.alive && !p.sliced) { p.sliced = true; sliceSeat(i, e); }
+  const e = $("p" + i);
+  if (!e) return;
+  if (!e._refs) {
+    const small = e.querySelector("small");
+    if (small) {
+      small.innerHTML = `<span class="hp-num"></span> ${UI_IC.heart}<span class="sh-wrap" style="display:none"> ${UI_IC.shield}<span class="sh-num"></span></span> · <span class="hc-num"></span> ${UI_IC.card}`;
+    }
+    e._refs = {
+      rt: $("rt" + i),
+      fillArc: e.querySelector(".hp-fill-arc"),
+      barFill: e.querySelector("i"),
+      sts: e.querySelector(".sts"),
+      hpNum: small ? small.querySelector(".hp-num") : null,
+      shWrap: small ? small.querySelector(".sh-wrap") : null,
+      shNum: small ? small.querySelector(".sh-num") : null,
+      hcNum: small ? small.querySelector(".hc-num") : null
+    };
+  }
+  const refs = e._refs;
+  const h = Math.max(0, p.hp);
+  const isEffAtt = CU.tar ? (i === CU.d) : (i === CU.a);
+  const isEffDef = CU.tar ? (i === CU.a) : (i === CU.d);
+  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && p.frost ? " frozen" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
+  if (e._cls !== nextCls) { e._cls = nextCls; e.className = nextCls; }
+  syncThornAura(i, p, e);
+  syncShellAura(i, p, e);
+  const rt = refs.rt;
+  if (rt) {
+    const rtSig = !p.alive ? "0" : isEffAtt ? (CU.tar ? "AT" : "A") : isEffDef ? (CU.tar && i === CU.a ? "DT" : "D") : "0";
+    if (e._rtSig !== rtSig) {
+      e._rtSig = rtSig;
+      if (rtSig === "A" || rtSig === "AT") { rt.style.display = "block"; rt.className = "role-tag tag-att"; rt.innerHTML = rtSig === "AT" ? `${UI_IC.bolt} ПЕРЕХОПЛЕННЯ` : "АТАКУЄ"; }
+      else if (rtSig === "D" || rtSig === "DT") { rt.style.display = "block"; rt.className = "role-tag tag-def"; rt.innerHTML = rtSig === "DT" ? `${UI_IC.hourglass} ЗАХИСТ` : "ЗАХИСТ"; }
+      else { rt.style.display = "none"; }
+    }
+  }
+  const maxH = p.maxHp || 100;
+  const pct = Math.min(100, Math.max(0, (h / maxH) * 100));
+  const fillDash = ((pct / 100) * 169.65).toFixed(1);
+  const arcCol = `hsl(${Math.round(pct * 1.2)}, 82%, 48%)`;
+  const arcSig = fillDash + "|" + arcCol;
+  if (e._arcSig !== arcSig) {
+    e._arcSig = arcSig;
+    if (refs.fillArc) {
+      refs.fillArc.setAttribute("stroke-dasharray", `${fillDash} 226.2`);
+      refs.fillArc.setAttribute("stroke", arcCol);
+    }
+    if (refs.barFill) { refs.barFill.style.width = pct + "%"; refs.barFill.style.background = arcCol; }
+  }
+  const sts = refs.sts, shtml = stsHtml(i, p);
+  if (sts && e._sig !== shtml) { e._sig = shtml; sts.innerHTML = shtml; }
+  const shVal = p.relicShield > 0 ? p.relicShield : 0;
+  const hcVal = p.hand.length;
+  if (refs.hpNum && e._hpV !== h) { e._hpV = h; refs.hpNum.textContent = String(h); }
+  if (refs.shWrap && e._shV !== shVal) {
+    e._shV = shVal;
+    refs.shWrap.style.display = shVal > 0 ? "" : "none";
+    if (refs.shNum) refs.shNum.textContent = String(shVal);
+  }
+  if (refs.hcNum && e._hcV !== hcVal) { e._hcV = hcVal; refs.hcNum.textContent = String(hcVal); }
+  if (!p.alive && !p.sliced) { p.sliced = true; sliceSeat(i, e); }
  });
  renderHand();
  renderReconWidget();
+ if (typeof window.auraEnsureRunning === "function") window.auraEnsureRunning();
 }
 
 function renderReconWidget() {
@@ -4744,15 +5116,119 @@ function snapWheel(h, to) {
 }
 
 let _pickedCardIdx = -1;
+let _cardUidSeq = 1;
+
+function patchHandCardInPlace(e, c, hp, isFrozen) {
+ const sp = isSp(c.t);
+ const hexed = isColosseumHex(c, hp);
+ const isAstRes = !!(CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY);
+ const valHtml = String(cardLabel(c, hp));
+
+ if (e._valHtml !== valHtml) {
+   e._valHtml = valHtml;
+   const vEl = e._vEl || (e._vEl = e.querySelector(".v"));
+   if (vEl) {
+     if (valHtml.indexOf("<") >= 0) vEl.innerHTML = valHtml;
+     else vEl.textContent = valHtml;
+   }
+ }
+
+ const hexFlag = hexed ? 1 : 0;
+ if (e._hexFlag !== hexFlag) {
+   e._hexFlag = hexFlag;
+   e.classList.toggle("crimson-hex", hexed);
+   e.classList.toggle("td", hexed || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐ".includes(c.t));
+   e.classList.toggle("th", !hexed && "hgrtnHFBKT1234568πρστυφχψΓΔΦΩ".includes(c.t));
+   const fxEl = e.querySelector(".fx-pill");
+   if (fxEl) {
+     const fx = cardEffectMeta(c, hexed);
+     fxEl.className = `fx-pill fx-${fx.kind}`;
+     fxEl.title = fx.tip;
+     fxEl.innerHTML = fx.ic;
+   }
+ }
+
+ const astFlag = isAstRes ? 1 : 0;
+ if (e._astFlag !== astFlag) {
+   e._astFlag = astFlag;
+   e.classList.toggle("astral-res", isAstRes);
+ }
+
+ if (c._heliosFlash) {
+   e.classList.add("helios-charged");
+   delete c._heliosFlash;
+   const clearFl = () => e.classList.remove("helios-charged");
+   if (window.MatchCleanup) MatchCleanup.setTimeout(clearFl, 950);
+   else setTimeout(clearFl, 950);
+ }
+
+ const pzVal = c.pz > 0 ? c.pz : 0;
+ if (e._pzVal !== pzVal) {
+   e._pzVal = pzVal;
+   e.classList.toggle("stone", pzVal > 0);
+   let stOv = e.querySelector(".stoneov");
+   if (pzVal > 0) {
+     if (!stOv) {
+       e.insertAdjacentHTML("beforeend", `<div class="stoneov"><span class="stlock">${UI_IC.stone}</span><span class="sttmr">${UI_IC.hourglass}<span class="st-n">${pzVal}</span></span></div>`);
+     } else {
+       const stN = stOv.querySelector(".st-n");
+       if (stN) stN.textContent = String(pzVal);
+       else stOv.innerHTML = `<span class="stlock">${UI_IC.stone}</span><span class="sttmr">${UI_IC.hourglass}<span class="st-n">${pzVal}</span></span>`;
+     }
+   } else if (stOv) {
+     stOv.remove();
+   }
+ }
+
+ const frzFlag = (isFrozen && sp) ? 1 : 0;
+ if (e._frzFlag !== frzFlag) {
+   e._frzFlag = frzFlag;
+   e.classList.toggle("frz", !!frzFlag);
+   const frzOv = e.querySelector(".frzov");
+   if (frzFlag && !frzOv) {
+     e.insertAdjacentHTML("beforeend", `<u class="frzov">${UI_IC.snow}</u>`);
+   } else if (!frzFlag && frzOv) {
+     frzOv.remove();
+   }
+ }
+}
 
 function renderHand() {
  clearGhosts();
  const h = $("hand");
+ if (!P[0] || (P[0].tourIdx ?? 0) !== 0) {
+   h.innerHTML = "";
+   h._handSig = "";
+   h.style.display = "none";
+   _pickedCardIdx = -1;
+   return;
+ }
+ h.style.display = "";
+ const handArr = P[0].hand;
+ const total = handArr.length;
+ const hp0 = P[0].hp;
+ const isFrozen = !!P[0].frost;
+
+ // Призначаємо стабільний _uid кожній карті для точкового DOM-патчингу без перегенерації
+ const sigParts = new Array(total);
+ for (let i = 0; i < total; i++) {
+   const c = handArr[i];
+   if (!c._uid) c._uid = _cardUidSeq++;
+   sigParts[i] = `${c._uid}:${c.t}:${c.r}:${c.b ? 1 : 0}`;
+ }
+ const nextSig = sigParts.join("|");
+
+ // Швидкий шлях: склад руки не змінився — точково оновлюємо лише змінені числа/статуси!
+ if (h._handSig === nextSig && h.children.length === total) {
+   for (let i = 0; i < total; i++) {
+     patchHandCardInPlace(h.children[i], handArr[i], hp0, isFrozen);
+   }
+   return;
+ }
+
+ h._handSig = nextSig;
  h.innerHTML = "";
  _pickedCardIdx = -1;
- if (!P[0] || (P[0].tourIdx ?? 0) !== 0) { h.style.display = "none"; return; }
- h.style.display = "";
- const total = P[0].hand.length;
  if (h._sel === undefined || total >= 10) {
   h._sel = (total - 1) / 2;
  } else {
@@ -4760,12 +5236,19 @@ function renderHand() {
  }
 
  const isMobile = () => window.innerWidth <= 767;
+ const grp = t => "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐ".includes(t) ? 0 : "hgrtnHFBKT1234568πρστυφχψΓΔΦΩ".includes(t) ? 1 : 2;
+ const frag = document.createDocumentFragment();
 
- P[0].hand.forEach((c, i) => {
-  const e = cardEl(c, 0), grp = t => "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐ".includes(t) ? 0 : "hgrtnHFBKT1234568πρστυφχψΓΔΦΩ".includes(t) ? 1 : 2;
-  if (i && grp(c.t) !== grp(P[0].hand[i - 1].t)) e.classList.add("gap");
+ handArr.forEach((c, i) => {
+  const e = cardEl(c, 0);
+  e._valHtml = String(cardLabel(c, hp0));
+  e._hexFlag = isColosseumHex(c, hp0) ? 1 : 0;
+  e._astFlag = (CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY) ? 1 : 0;
+  e._pzVal = c.pz > 0 ? c.pz : 0;
+  e._frzFlag = (isFrozen && isSp(c.t)) ? 1 : 0;
+  if (i && grp(c.t) !== grp(handArr[i - 1].t)) e.classList.add("gap");
   e.style.zIndex = String(i + 1);
-  if (P[0].frost && isSp(c.t)) { e.classList.add("frz"); e.insertAdjacentHTML("beforeend", `<u class="frzov">${UI_IC.snow}</u>`); }
+  if (isFrozen && isSp(c.t)) { e.classList.add("frz"); e.insertAdjacentHTML("beforeend", `<u class="frzov">${UI_IC.snow}</u>`); }
   e.onpointerenter = () => { if (!isMobile()) previewCard(c); };
   let lp = 0, tm = 0, sx = 0, sy = 0;
   e.oncontextmenu = ev => ev.preventDefault();
@@ -4803,8 +5286,9 @@ function renderHand() {
     r(i);
    }
   };
-  h.appendChild(e);
+  frag.appendChild(e);
  });
+ h.appendChild(frag);
 
  if (!h.dataset.outsideClear) {
   h.dataset.outsideClear = "1";
@@ -4921,7 +5405,10 @@ function renderLog() {
 const TURN_LIMIT = 25; // секунд на хід
 let TMR = null, TMR_LEFT = 0;
 function clearTurnTimer() {
- if (TMR) clearInterval(TMR);
+ if (TMR) {
+   if (window.MatchCleanup) MatchCleanup.clearInterval(TMR);
+   else clearInterval(TMR);
+ }
  TMR = null;
  const el = document.getElementById("tmr");
  if (el) el.remove();
@@ -4931,19 +5418,21 @@ function startTurnTimer(seen) {
  TMR_LEFT = TURN_LIMIT;
  const el = document.createElement("span");
  el.id = "tmr"; el.className = "tmr";
- el.innerHTML = `${UI_IC.timer} ${TMR_LEFT}с`;
+ el.innerHTML = `${UI_IC.timer} <span class="tmr-sec">${TMR_LEFT}</span>с`;
+ const secNode = el.querySelector(".tmr-sec");
  $("banner").appendChild(el);
- TMR = setInterval(() => {
- if (isPaused) return;
- TMR_LEFT--;
- el.innerHTML = `${UI_IC.timer} ${Math.max(TMR_LEFT, 0)}с`;
- el.classList.toggle("warn", TMR_LEFT <= 5);
- if (TMR_LEFT <= 0) {
- clearTurnTimer();
- pushLog("Час вийшов — карту обрано автоматично");
- res(bot(0, seen));
- }
- }, 1000);
+ const tickTurn = () => {
+  if (isPaused) return;
+  TMR_LEFT--;
+  if (secNode) secNode.textContent = String(Math.max(TMR_LEFT, 0));
+  el.classList.toggle("warn", TMR_LEFT <= 5);
+  if (TMR_LEFT <= 0) {
+   clearTurnTimer();
+   pushLog("Час вийшов — карту обрано автоматично");
+   if (res) res(bot(0, seen));
+  }
+ };
+ TMR = window.MatchCleanup ? MatchCleanup.setInterval(tickTurn, 1000) : setInterval(tickTurn, 1000);
 }
 
 function pick(p, seen) {
@@ -7050,9 +7539,11 @@ function end() {
    TOUR.wins[tWinner]++;
  }
 
- // Нарахування та списання кубків для Швидкої дуелі / Трикутника / Кола
+ // Нарахування та списання кубків для Швидкої дуелі / Трикутника / Кола (та рейтингових онлайн-матчів)
+ const _wasOnlineMatch = !!(window.NET && NET.active);
+ const _allowTrophies = !_wasOnlineMatch || window._ACTIVE_ONLINE_RANKED === true;
  let trophyRes = null;
- if (!TOUR && !CAMPAIGN && iAmInMatch) {
+ if (!TOUR && !CAMPAIGN && iAmInMatch && _allowTrophies) {
    let myPlace = P.length;
    if (topTourIdx === 0) {
      myPlace = 1;
@@ -7071,11 +7562,14 @@ function end() {
      wonMatch: w === 1
    });
  }
- const _wasOnlineMatch = !!(window.NET && NET.active);
  if (window.DCARD_CLOUD && iAmInMatch && !TOUR) {
    const foes = P.filter((_, idx) => idx !== 0).map(pl => pl.name);
    DCARD_CLOUD.recordMatch({
-     mode: _wasOnlineMatch ? "Онлайн-бій" : CAMPAIGN ? "Шлях Арен" : (P.length === 2 ? "Дуель 1×1" : P.length === 3 ? "Трикутник" : "Коло"),
+     mode: window._ACTIVE_DRAFT_MATCH
+       ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
+       : _wasOnlineMatch
+         ? (window._ACTIVE_ONLINE_MODE === "tournament" ? "Онлайн · Турнір" : "Онлайн-бій")
+         : CAMPAIGN ? "Шлях Арен" : (P.length === 2 ? "Дуель 1×1" : P.length === 3 ? "Трикутник" : "Коло"),
      won: w === 1,
      delta: trophyRes ? trophyRes.delta : 0,
      arena: CUR_ARENA ? CUR_ARENA.name : "Арена",
@@ -7089,11 +7583,18 @@ function end() {
  snd(w ? "win" : "tartarus");
  const menu = () => {
    if (gid !== gameId) return;
-   if (TOUR) return tourScreen();
+   if (TOUR) {
+     if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+     if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+     return tourScreen();
+   }
    const wasCampaign = !!CAMPAIGN;
    CAMPAIGN = null;
+   P = [];
+   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
    $("ov").style.display = "flex";
    renderBentoHub(t);
+   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
    if (wasCampaign) {
      openCampaignMap(window._selCampaignLvl || PROFILE.campaignMaxLvl || 1);
      if (newlyUnlockedCampaignReward) {
@@ -7427,11 +7928,6 @@ function triggerBotEmoteReply() {
     }
   });
 
-  // Автоматично показуємо кнопку емоцій під час бою і ховаємо в головному меню
-  setInterval(() => {
-    const inMenu = $("ov") && $("ov").style.display !== "none";
-    const inGame = P && P.length > 0 && !inMenu;
-    fab.classList.toggle("show", !!inGame);
-    if (!inGame) panel.classList.remove("open");
-  }, 300);
+  // Видимість кнопки емоцій тепер синхронізується подієво через syncBattleChrome() без фонового setInterval
+  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 })();

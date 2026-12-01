@@ -6,9 +6,17 @@
   "use strict";
 
   const MODE_META = {
-    2: { id: "duel", label: "Дуель 1×1", max: 2 },
-    3: { id: "tri", label: "Трикутник (3)", max: 3 },
-    4: { id: "circle", label: "Коло (4)", max: 4 }
+    2: { id: "duel", label: "2 гравці", max: 2 },
+    3: { id: "tri", label: "3 гравці", max: 3 },
+    4: { id: "quad", label: "4 гравці", max: 4 },
+    5: { id: "penta", label: "5 гравців", max: 5 },
+    6: { id: "hexa", label: "6 гравців", max: 6 }
+  };
+
+  const GAME_MODE_META = {
+    duel:       { id: "duel",       label: "Швидка дуель", short: "Дуель",      minP: 2, desc: "Класичний бій" },
+    tournament: { id: "tournament", label: "Турнір",       short: "Турнір",     minP: 3, desc: "До 2 перемог" },
+    draft:      { id: "draft",      label: "Вибір Мойр",   short: "Вибір Мойр", minP: 2, desc: "Драфт 6+3+1 (10 карт)" }
   };
 
   const NET = {
@@ -26,10 +34,14 @@
     _matchRef: null,
     _matchCb: null,
     _startedMatchId: null,
+    _startedDraftId: null,
     _tab: "browse",
     _createMode: 2,
+    _createGameMode: "duel", // "duel" | "tournament" | "draft"
     _createArena: "random",
     _createPrivate: false,
+    _createRanked: false,
+    _createDraft: false,
     _roomsCache: {}
   };
 
@@ -73,7 +85,8 @@
 
   function stopRoomListener() {
     if (NET._roomRef && NET._roomCb) {
-      NET._roomRef.off("value", NET._roomCb);
+      if (window.MatchCleanup) MatchCleanup.untrackFirebase(NET._roomRef, "value", NET._roomCb);
+      else try { NET._roomRef.off("value", NET._roomCb); } catch (_) {}
     }
     NET._roomRef = null;
     NET._roomCb = null;
@@ -93,6 +106,8 @@
     NET.mySeat = 0;
     NET.roomData = null;
     NET._startedMatchId = null;
+    NET._startedDraftId = null;
+    if (window.DraftEngine) DraftEngine.cleanup(true);
 
     if (rId && window.DCARD_FB && DCARD_FB.ok && DCARD_FB.db) {
       try {
@@ -142,10 +157,16 @@
       return;
     }
 
-    const maxP = NET._createMode || 2;
-    const modeInfo = MODE_META[maxP] || MODE_META[2];
+    const gModeKey = GAME_MODE_META[NET._createGameMode] ? NET._createGameMode : (NET._createDraft ? "draft" : "duel");
+    const gMeta = GAME_MODE_META[gModeKey];
+    const isDraft = gModeKey === "draft";
+    const ranked = !!NET._createRanked;
+    const isPrivate = ranked ? false : !!NET._createPrivate;
+    const rawMax = Math.max(2, Math.min(6, Number(NET._createMode) || 2));
+    const maxP = Math.max(gMeta.minP, rawMax);
+    const modeLabel = gMeta.short;
     const nick = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт";
-    const cleanTitle = (titleInput || "").trim().slice(0, 26) || `Арена · ${nick}`;
+    const cleanTitle = (titleInput || "").trim().slice(0, 26) || `${gMeta.label} · ${nick}`;
     const roomId = genRoomCode();
     const roomRef = DCARD_FB.db.ref(`rooms/${roomId}`);
 
@@ -157,9 +178,12 @@
         hostName: nick,
         hostCrest: Number(PROFILE.crest) || 0,
         maxPlayers: maxP,
-        modeLabel: modeInfo.label,
+        gameMode: gModeKey,
+        modeLabel,
+        isDraft,
+        ranked,
         arenaId: NET._createArena || "random",
-        isPrivate: !!NET._createPrivate,
+        isPrivate,
         status: "waiting",
         createdAt: Date.now()
       },
@@ -260,11 +284,27 @@
       }
       NET.roomData = data;
 
+      if (data.meta.status === "draft" && data.draft && data.draft.draftId && NET._startedDraftId !== data.draft.draftId) {
+        NET._startedDraftId = data.draft.draftId;
+        NET.inLobby = false;
+        NET.n = (data.draft.players && data.draft.players.length) || 2;
+        const myDIdx = (data.draft.players || []).findIndex(p => p.uid === DCARD_FB.uid);
+        if (myDIdx >= 0) NET.mySeat = myDIdx;
+        closeNetModal(true);
+        if (window.DraftEngine) {
+          DraftEngine.startOnline(NET.roomId, data);
+        }
+        return;
+      }
+
       if (data.meta.status === "playing" && data.match && data.match.matchId && NET._startedMatchId !== data.match.matchId) {
         NET._startedMatchId = data.match.matchId;
         NET.inLobby = false;
         NET.active = true;
         NET.n = data.match.players.length;
+        const myMIdx = (data.match.players || []).findIndex(p => p.uid === DCARD_FB.uid);
+        if (myMIdx >= 0) NET.mySeat = myMIdx;
+        if (window.DraftEngine) DraftEngine.cleanup(true);
         closeNetModal(true);
         if (typeof start === "function") {
           start(NET.n, {
@@ -272,6 +312,9 @@
             roomId: NET.roomId,
             mySeat: NET.mySeat,
             isHost: NET.isHost,
+            isDraft: !!data.match.isDraft,
+            ranked: !!data.match.ranked,
+            gameMode: data.match.gameMode || (data.meta && data.meta.gameMode) || "duel",
             arenaId: data.match.arenaId,
             startPtr: data.match.startPtr,
             players: data.match.players
@@ -286,7 +329,8 @@
     };
     NET._roomRef = roomRef;
     NET._roomCb = cb;
-    roomRef.on("value", cb);
+    if (window.MatchCleanup) MatchCleanup.trackFirebase(roomRef, "value", cb);
+    else roomRef.on("value", cb);
     renderNetModal();
   }
 
@@ -301,7 +345,7 @@
     if (!NET.roomId || !NET.isHost || !NET.roomData) return;
     const seats = NET.roomData.seats || {};
     const existing = seats[seatIdx];
-    const botNames = ["Тінь", "Кібер", "Лорд", "Вартовий"];
+    const botNames = ["Тінь", "Кібер", "Лорд", "Вартовий", "Фантом", "Арес"];
     if (existing && existing.isBot) {
       await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${seatIdx}`).remove();
     } else if (!existing) {
@@ -331,13 +375,28 @@
     for (let i = 0; i < maxP; i++) {
       if (seatsObj[i]) activeSeats.push(Object.assign({ seat: i }, seatsObj[i]));
     }
-    if (activeSeats.length < 2) {
-      showNetError("Потрібно щонайменше 2 гравці (або додай бота).");
+    const minNeed = (data.meta.gameMode === "tournament") ? 3 : 2;
+    if (activeSeats.length < minNeed) {
+      showNetError(`Потрібно щонайменше ${minNeed} гравці (або додай ботів).`);
       return;
     }
     const unready = activeSeats.find(s => !s.isBot && !s.isHost && !s.ready);
     if (unready) {
       showNetError(`Очікуємо готовності гравця ${unready.nick}.`);
+      return;
+    }
+
+    if ((data.meta.isDraft || data.meta.gameMode === "draft") && window.DraftEngine) {
+      const draftPool = (DraftEngine.DRAFT_ARENAS || ["classic"]);
+      const chosenDraftArenaId = (data.meta.arenaId && data.meta.arenaId !== "random" && data.meta.arenaId !== "mirror" && data.meta.arenaId !== "pantheon")
+        ? data.meta.arenaId
+        : draftPool[Math.floor(Math.random() * draftPool.length)];
+      const draftPayload = DraftEngine.buildInitialOnlineDraftPayload(activeSeats, chosenDraftArenaId, !!data.meta.ranked);
+      const myDIdx = draftPayload.players.findIndex(p => p.uid === DCARD_FB.uid);
+      if (myDIdx >= 0) NET.mySeat = myDIdx;
+      const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+      await roomRef.child("draft").set(draftPayload);
+      await roomRef.child("meta/status").set("draft");
       return;
     }
 
@@ -370,6 +429,8 @@
       matchId: "m_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
       arenaId: chosenArena.id,
       startPtr: Math.floor(Math.random() * playersPayload.length),
+      gameMode: data.meta.gameMode || "duel",
+      ranked: !!data.meta.ranked,
       players: playersPayload,
       moves: {},
       rng: {},
@@ -398,8 +459,10 @@
       const finish = (val) => {
         if (done) return;
         done = true;
-        clearTimeout(timer);
-        ref.off("value", onVal);
+        if (window.MatchCleanup) MatchCleanup.clearTimeout(timer);
+        else clearTimeout(timer);
+        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", onVal);
+        else ref.off("value", onVal);
         resolve(val);
       };
       const onVal = (snap) => {
@@ -409,7 +472,7 @@
           finish(v);
         }
       };
-      const timer = setTimeout(() => {
+      const timerFn = () => {
         if (done) return;
         if (NET.isHost && typeof fallbackFn === "function") {
           const fb = fallbackFn();
@@ -420,8 +483,10 @@
           }
         }
         finish(null);
-      }, 32000);
-      ref.on("value", onVal);
+      };
+      const timer = window.MatchCleanup ? MatchCleanup.setTimeout(timerFn, 32000) : setTimeout(timerFn, 32000);
+      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", onVal);
+      else ref.on("value", onVal);
     });
   }
 
@@ -438,8 +503,10 @@
       const finish = (v) => {
         if (done) return;
         done = true;
-        clearTimeout(tm);
-        ref.off("value", cb);
+        if (window.MatchCleanup) MatchCleanup.clearTimeout(tm);
+        else clearTimeout(tm);
+        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", cb);
+        else ref.off("value", cb);
         resolve(v);
       };
       const cb = (snap) => {
@@ -447,8 +514,9 @@
         const v = snap.val();
         if (typeof v === "number") finish(v);
       };
-      const tm = setTimeout(() => finish(0), 12000);
-      ref.on("value", cb);
+      const tm = window.MatchCleanup ? MatchCleanup.setTimeout(() => finish(0), 12000) : setTimeout(() => finish(0), 12000);
+      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", cb);
+      else ref.on("value", cb);
     });
   }
 
@@ -465,8 +533,10 @@
       const finish = (v) => {
         if (done) return;
         done = true;
-        clearTimeout(tm);
-        ref.off("value", cb);
+        if (window.MatchCleanup) MatchCleanup.clearTimeout(tm);
+        else clearTimeout(tm);
+        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", cb);
+        else ref.off("value", cb);
         resolve(v);
       };
       const cb = (snap) => {
@@ -474,8 +544,9 @@
         const v = snap.val();
         if (Array.isArray(v) && v.length) finish(v);
       };
-      const tm = setTimeout(() => finish(dealFn()), 12000);
-      ref.on("value", cb);
+      const tm = window.MatchCleanup ? MatchCleanup.setTimeout(() => finish(dealFn()), 12000) : setTimeout(() => finish(dealFn()), 12000);
+      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", cb);
+      else ref.on("value", cb);
     });
   }
 
@@ -495,6 +566,8 @@
     NET.isHost = false;
     NET.roomData = null;
     NET._startedMatchId = null;
+    NET._startedDraftId = null;
+    if (window.DraftEngine) DraftEngine.cleanup(true);
   }
 
   function showNetError(msg) {
@@ -578,10 +651,11 @@
             <div class="nrc-top">
               <b>${esc(m.title)}</b>
               <span class="nrc-code">${esc(m.id)}</span>
+              ${m.ranked ? `<span class="nrc-ranked" title="Рейтинговий матч на кубки">${UI_IC.trophy} Кубки</span>` : ""}
             </div>
             <div class="nrc-sub">
               <span>Хост: ${esc(m.hostName)}</span>
-              <span>· ${esc(m.modeLabel || "Дуель")}</span>
+              <span>· <b>${esc(m.modeLabel || "Дуель")}</b></span>
               <span>· ${esc(arLabel)}</span>
             </div>
           </div>
@@ -652,7 +726,8 @@
 
     const mySeatObj = seats[NET.mySeat];
     const amReady = !!(mySeatObj && mySeatObj.ready);
-    const canStart = NET.isHost && filledCount >= 2 && allReady;
+    const minNeed = m.gameMode === "tournament" ? 3 : 2;
+    const canStart = NET.isHost && filledCount >= minNeed && allReady;
 
     body.innerHTML = `
       <div class="lobby-head-bar">
@@ -667,6 +742,7 @@
         <div class="lobby-meta-tags">
           <span>${UI_IC.swords} ${esc(m.modeLabel || "Дуель")}</span>
           <span>${UI_IC.pillar} ${esc(arLabel)}</span>
+          ${m.ranked ? `<span class="lobby-ranked-tag">${UI_IC.trophy} На кубки</span>` : ""}
           <span>${m.isPrivate ? `${UI_IC.lock} Приватна` : `${UI_IC.globe} Відкрита`}</span>
         </div>
       </div>
@@ -780,40 +856,98 @@
     } else {
       const arenaOpts = `<option value="random">Випадкова арена</option>` +
         ARENAS.map(a => `<option value="${a.id}" ${NET._createArena === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+      const curGm = GAME_MODE_META[NET._createGameMode] ? NET._createGameMode : "duel";
+      if (curGm === "tournament" && NET._createMode < 3) NET._createMode = 3;
+      if (NET._createRanked) NET._createPrivate = false;
+      const pCounts = [2, 3, 4, 5, 6];
+      const ctaCls = curGm === "draft" ? "moirai-cta" : curGm === "tournament" ? "gold-cta" : "online-cta";
       body.innerHTML = `
         <div class="net-err-box" id="net-err-box" style="display:none"></div>
-        <div class="set-section">
+        <div class="set-section net-create-sec">
           <div class="set-sec-lbl">${UI_IC.swords} НАЛАШТУВАННЯ КІМНАТИ</div>
           <div class="net-form-field">
-            <label>Назва сервера</label>
-            <input type="text" id="net-room-title" class="net-text-inp" maxlength="26" placeholder="Наприклад: Дуель на Олімпі">
-          </div>
-          <div class="net-form-field">
-            <label>Кількість гравців</label>
-            <div class="net-mode-row">
-              ${[2, 3, 4].map(cnt => `
-                <button type="button" class="net-mode-btn ${NET._createMode === cnt ? "act" : ""}" data-nmode="${cnt}">
-                  <b>${cnt}</b><span>${MODE_META[cnt].label}</span>
-                </button>
-              `).join("")}
+            <label>Режим гри</label>
+            <div class="net-gmode-row">
+              <button type="button" class="net-gmode-btn ${curGm === "duel" ? "act gm-duel" : ""}" data-gmode="duel">
+                ${UI_IC.swords}<b>Швидка дуель</b><span>Класичний бій</span>
+              </button>
+              <button type="button" class="net-gmode-btn ${curGm === "tournament" ? "act gm-tour" : ""}" data-gmode="tournament">
+                ${UI_IC.crown}<b>Турнір</b><span>До 2 перемог</span>
+              </button>
+              <button type="button" class="net-gmode-btn ${curGm === "draft" ? "act gm-draft" : ""}" data-gmode="draft">
+                ${UI_IC.thread}<b>Вибір Мойр</b><span>Драфт 6+3+1</span>
+              </button>
             </div>
           </div>
+
+          <div class="net-form-field">
+            <label>Кількість гравців (2–6)</label>
+            <div class="net-mode-row net-pcount-5">
+              ${pCounts.map(cnt => {
+                const blocked = curGm === "tournament" && cnt < 3;
+                const active = !blocked && NET._createMode === cnt;
+                return `
+                  <button type="button" class="net-mode-btn ${active ? "act" : ""} ${blocked ? "is-blocked" : ""}"
+                          data-nmode="${cnt}" ${blocked ? "disabled" : ""}
+                          title="${blocked ? "Для Турніру потрібно мінімум 3 гравці" : `${cnt} гравці`}">
+                    <b>${cnt}</b><span>${blocked ? "мін. 3" : (cnt === 2 ? "1×1" : "гравці")}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="net-form-field">
+            <label>Назва сервера</label>
+            <input type="text" id="net-room-title" class="net-text-inp" maxlength="26" placeholder="Наприклад: ${esc(GAME_MODE_META[curGm].label)} на Олімпі">
+          </div>
+
           <div class="net-form-field">
             <label>Арена</label>
             <select id="net-arena-sel" class="net-select">${arenaOpts}</select>
           </div>
-          <div class="set-row">
+
+          <div class="set-row net-ranked-row">
+            <div class="set-row-info">
+              <b>${UI_IC.trophy} Грати на кубки</b>
+              <span>Переможець отримує кубки рейтингу, переможені втрачають</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="net-ranked-chk" ${NET._createRanked ? "checked" : ""}><i></i></label>
+          </div>
+
+          <div class="set-row ${NET._createRanked ? "is-locked-row" : ""}">
             <div class="set-row-info">
               <b>Приватна кімната</b>
-              <span>Не показувати в загальному списку — вхід лише за 4-значним кодом</span>
+              <span>${NET._createRanked ? "Заблоковано: рейтингові кімнати завжди відкриті для всіх" : "Не показувати в загальному списку — вхід лише за кодом"}</span>
             </div>
-            <label class="set-switch"><input type="checkbox" id="net-private-chk" ${NET._createPrivate ? "checked" : ""}><i></i></label>
+            <label class="set-switch"><input type="checkbox" id="net-private-chk" ${NET._createPrivate && !NET._createRanked ? "checked" : ""} ${NET._createRanked ? "disabled" : ""}><i></i></label>
           </div>
-          <button type="button" class="showcase-cta-btn gold-cta net-create-submit" id="btn-net-create-go">
+
+          <button type="button" class="showcase-cta-btn ${ctaCls} net-create-submit" id="btn-net-create-go">
             ${UI_IC.crown} СТВОРИТИ ТА ВІДКРИТИ ЛОБІ
           </button>
         </div>
       `;
+      body.querySelectorAll("[data-gmode]").forEach((btn) => {
+        btn.onclick = () => {
+          const gm = btn.getAttribute("data-gmode") || "duel";
+          NET._createGameMode = gm;
+          NET._createDraft = (gm === "draft");
+          if (gm === "tournament" && NET._createMode < 3) {
+            NET._createMode = 3;
+          }
+          if (typeof snd === "function") snd("throw");
+          renderNetModal();
+        };
+      });
+      if ($("net-ranked-chk")) {
+        $("net-ranked-chk").onchange = (e) => {
+          NET._createRanked = !!e.target.checked;
+          if (NET._createRanked) NET._createPrivate = false;
+          if (typeof snd === "function") snd("throw");
+          renderNetModal();
+        };
+      }
       body.querySelectorAll("[data-nmode]").forEach((btn) => {
         btn.onclick = () => {
           NET._createMode = parseInt(btn.getAttribute("data-nmode"), 10) || 2;
@@ -846,8 +980,27 @@
     } catch (_) {}
   });
 
+  function openDraftOnlineModal(playerCount = 2) {
+    NET._createGameMode = "draft";
+    NET._createDraft = true;
+    NET._createMode = Math.max(2, Math.min(6, Number(playerCount) || 2));
+    const ov = $("net-ov");
+    if (!ov) return;
+    if (typeof snd === "function") snd("throw");
+    ov.setAttribute("aria-hidden", "false");
+    ov.classList.add("show");
+    if (!NET.inLobby) {
+      NET._tab = "create";
+      renderNetModal();
+      DCARD_FB.whenReady().catch(() => {});
+    } else {
+      renderNetModal();
+    }
+  }
+
   window.DCARD_NET = {
     openNetModal,
+    openDraftOnlineModal,
     closeNetModal,
     leaveRoom,
     publishMove,
