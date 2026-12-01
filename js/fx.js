@@ -591,8 +591,8 @@ SVG_IC.H = `<svg class="ic-wave" viewBox="0 0 36 36"><defs><linearGradient id="w
 SVG_IC.D = `<svg viewBox="0 0 36 36"><defs><radialGradient id="slRock" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></radialGradient><linearGradient id="slLth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></linearGradient></defs><path d="M6 31C10 23 13 17 16 13M30 31C26 23 23 17 20 13" stroke="#92400e" stroke-width="2.2" fill="none" stroke-linecap="round"/><g class="ic-float"><path d="M11 16C14 21 22 21 25 16C23 22 13 22 11 16Z" fill="url(#slLth)" stroke="#fde68a" stroke-width=".9"/><circle cx="18" cy="12.5" r="6.2" fill="url(#slRock)" stroke="#f8fafc" stroke-width="1"/><path d="M15.5 10.5C16.5 9.5 18 9.2 19.5 9.8" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".8"/></g><g class="ic-spark" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round"><path d="M7 9l3 1.5M29 9l-3 1.5M18 3v2.5"/></g></svg>`;
 if (!SVG_IC.A) SVG_IC.A = `<svg viewBox="0 0 36 36"><defs><radialGradient id="tarG" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#52525b"/><stop offset=".45" stop-color="#18181b"/><stop offset="1" stop-color="#09090b"/></radialGradient></defs><g class="ic-smoke" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-linecap="round" opacity=".85"><path d="M11 11C9 8 13 6 11 3"/><path d="M25 12C27 9 23 6 25 3"/><path d="M18 8C16 5 20 3 18 1"/></g><path d="M18 6C13 13 8 18 8 24.5A10 10 0 0 0 28 24.5C28 18 23 13 18 6Z" fill="url(#tarG)" stroke="#a855f7" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 21C12 24 13.5 27 16 28" stroke="#e9d5ff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/><circle class="ic-pulse" cx="22" cy="25" r="1.4" fill="#c084fc" opacity=".8"/></svg>`;
 if (!SVG_IC.C) SVG_IC.C = `<svg class="chaos-svg" viewBox="0 0 36 36"><defs><linearGradient id="blade_chaos" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="30%" stop-color="#4c1d95"/><stop offset="70%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#09090b"/></linearGradient><radialGradient id="core_chaos" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.95"/><stop offset="55%" stop-color="#9461c9" stop-opacity="0.65"/><stop offset="100%" stop-color="#2e1065" stop-opacity="0"/></radialGradient></defs><circle cx="18" cy="18" r="14" fill="url(#core_chaos)"/><g class="ch-top"><polygon points="28,4 21,9 24,14 29,11" fill="url(#blade_chaos)" stroke="#e9d5ff" stroke-width="0.9" stroke-linejoin="round"/><line x1="27.5" y1="5" x2="23" y2="11" stroke="#f8fafc" stroke-width="0.8" opacity="0.85"/></g><g class="ch-mid"><polygon points="20,11 13,17 16,22 23,16" fill="url(#blade_chaos)" stroke="#9461c9" stroke-width="1" stroke-linejoin="round"/><line x1="19.5" y1="12" x2="14.5" y2="18.5" stroke="#e9d5ff" stroke-width="0.8" opacity="0.8"/></g><g class="ch-bot"><polygon points="12,19 7,25 10,27 14,23" fill="url(#blade_chaos)" stroke="#9461c9" stroke-width="0.9" stroke-linejoin="round"/><path d="M5,24 L13,31 M7.5,27.5 L4,31" stroke="#9461c9" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="31" r="1.5" fill="#e9d5ff"/></g><g class="ch-arc" fill="none" stroke="#e9d5ff" stroke-width="1.1" stroke-linecap="round"><path d="M19,9 L21,12 L18,14"/><path d="M13,16 L15,19 L12,21"/><circle cx="25" cy="15" r="0.9" fill="#e9d5ff" stroke="none"/><circle cx="11" cy="14" r="0.8" fill="#9461c9" stroke="none"/><circle cx="22" cy="22" r="0.8" fill="#e9d5ff" stroke="none"/></g></svg>`;
-SVG_IC.S = `<svg class="sisyphus-svg" viewBox="0 0 36 36"><defs><radialGradient id="sis_rock_g" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></radialGradient></defs><line x1="4" y1="31" x2="32" y2="19" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><line x1="15" y1="22" x2="21" y2="29" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><path d="M11 11V4M8 7l3-3 3 3" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g class="sis-rock"><circle cx="19" cy="17" r="9.5" fill="url(#sis_rock_g)" stroke="#cbd5e1" stroke-width="1.2"/><path d="M14 13l4 3-2 4M22 12l-2 4 3 3" fill="none" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/></g></svg>`;
-SVG_IC.P = `<svg class="scorp-svg" viewBox="0 0 36 36"><defs><linearGradient id="scorp_g" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="55%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient></defs><g class="sc-tail"><path d="M8 31C5 25 6 16 12 11C17 7 24 7 27 11C29 14 27 18 23 17C20 16 20 13 22 12" fill="none" stroke="url(#scorp_g)" stroke-width="4.5" stroke-linecap="round"/><path d="M22 12L28 8L24 15Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="0.8"/></g><circle class="sc-drop" cx="28" cy="13" r="2" fill="#4ade80"/></svg>`;
+if (!SVG_IC.S) SVG_IC.S = `<svg class="sisyphus-svg" viewBox="0 0 36 36"><defs><radialGradient id="sis_rock_g" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></radialGradient></defs><line x1="4" y1="31" x2="32" y2="19" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><line x1="15" y1="22" x2="21" y2="29" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><path d="M11 11V4M8 7l3-3 3 3" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g class="sis-rock"><circle cx="19" cy="17" r="9.5" fill="url(#sis_rock_g)" stroke="#cbd5e1" stroke-width="1.2"/><path d="M14 13l4 3-2 4M22 12l-2 4 3 3" fill="none" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/></g></svg>`;
+if (!SVG_IC.P) SVG_IC.P = `<svg class="scorp-svg" viewBox="0 0 36 36"><defs><linearGradient id="scorp_g" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="55%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient></defs><g class="sc-tail"><path d="M8 31C5 25 6 16 12 11C17 7 24 7 27 11C29 14 27 18 23 17C20 16 20 13 22 12" fill="none" stroke="url(#scorp_g)" stroke-width="4.5" stroke-linecap="round"/><path d="M22 12L28 8L24 15Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="0.8"/></g><circle class="sc-drop" cx="28" cy="13" r="2" fill="#4ade80"/></svg>`;
 SVG_IC.F = `<svg class="asclep-svg" viewBox="0 0 36 36"><defs><linearGradient id="asc_liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="14" y="4" width="8" height="4" rx="1.5" fill="#d97706" stroke="#fde68a" stroke-width="0.8"/><path d="M13 8h10l3 8v12a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5V16l3-8z" fill="rgba(186,230,253,0.18)" stroke="#bae6fd" stroke-width="1.4"/><path d="M11 20h14v8a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4v-8z" fill="url(#asc_liq)"/><path class="asc-snake" d="M10 27C7 24 29 22 25 18C21 15 10 14 14 10" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="10" r="1.6" fill="#fde047"/></svg>`;
 SVG_IC.T = `<svg class="turtle-svg" viewBox="0 0 36 36"><defs><radialGradient id="turt_g" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="65%" stop-color="#0369a1"/><stop offset="100%" stop-color="#0c4a6e"/></radialGradient></defs><ellipse cx="18" cy="18" rx="12.5" ry="14.5" fill="url(#turt_g)" stroke="#bae6fd" stroke-width="1.6"/><polygon points="18,10.5 23.5,13.8 23.5,20.2 18,23.5 12.5,20.2 12.5,13.8" fill="none" stroke="#e0f2fe" stroke-width="1.2"/><path d="M18 3.5v7M18 23.5v9M6.5 13l6 2M29.5 13l-6 2M6.5 23l6-2M29.5 23l-6-2" stroke="#bae6fd" stroke-width="1.1"/></svg>`;
 if (!SVG_IC.W) SVG_IC.W = `<svg class="fury-svg" viewBox="0 0 36 36"><rect x="5" y="25" width="4" height="8" rx="1.5" transform="rotate(35 7 29)" fill="#78350f" stroke="#fbbf24" stroke-width="0.8"/><g class="fur-whip" fill="none" stroke-linecap="round"><path d="M9 25C14 16 11 9 21 5" stroke="#c084fc" stroke-width="2.2"/><path d="M10 26C19 20 18 12 29 10" stroke="#9461c9" stroke-width="2.2"/><path d="M11 27C21 25 23 19 32 18" stroke="#7e22ce" stroke-width="2.2"/><circle class="fur-tip" cx="21" cy="5" r="1.8" fill="#fde047"/><circle class="fur-tip" cx="29" cy="10" r="1.8" fill="#fde047"/><circle class="fur-tip" cx="32" cy="18" r="1.8" fill="#fde047"/></g></svg>`;
@@ -1217,9 +1217,29 @@ function previewCard(c) {
  if (c.t === "C") {
  const minD = dmgAmt(Math.round((5 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((35 + (c.b || 0)) * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}..${maxD}`);
+ } else if (c.t === "Ч") {
+ const minD = dmgAmt(Math.round((10 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((28 + (c.b || 0)) * k), c);
+ setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
+ } else if (c.t === "Є") {
+ const minD = dmgAmt(Math.round((25 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((45 + (c.b || 0)) * k), c);
+ setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
- if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξω".includes(c.t)) {
+ if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
  let v = val(c, P[0].hp);
+ if (c.t === "Ф" && P[0].hp < 40) v += 7;
+ if (c.t === "Й") {
+  const det = (P[foe].fx || []).filter(f => f.t === "p" || f.t === "bld").reduce((s, f) => s + (f.left || 0) * (f.v || 0) * 2, 0);
+  v += det;
+ }
+ if (c.t === "И") v += Math.min(12, P[0].lastRoundDmgTaken || 0);
+ if (c.t === "Щ") {
+  const foeH = (P[foe].hand || []).filter(x => HEAL_CARDS.includes(x.t)).length;
+  const myH = (P[0].hand || []).filter(x => HEAL_CARDS.includes(x.t)).length;
+  if (foeH > myH) v += 10;
+ }
+ if (c.t === "Я") v += Math.min(15, (P[foe].cardsPlayedCount || 0) * 5);
+ if (c.t === "П" && ((CU.tar ? CU.d : CU.a) === 0)) v += 3;
+ if (c.t === "Ж" && (P[foe].shellDef > 0 || P[foe].relicShield > 0 || P[foe].thorn > 0)) v += 3;
  if (c.t === "j" && ((CU.tar ? CU.a : CU.d) === 0)) v += 7;
  if (c.t === "D" && P[foe].hp > 80) v += 6;
  if (c.t === "Q" && hasAnyDebuff(P[foe])) v += 6;
@@ -1514,7 +1534,7 @@ function auraLoop(now) {
  requestAnimationFrame(auraLoop);
  const inMenu = ($("ov") && $("ov").style.display !== "none") || (typeof isPaused !== "undefined" && isPaused);
  const anyModal = document.querySelector("#settings-ov.open, #codex-ov.open, #profile-ov.open, #campaign-ov.open, #glory-ov.open");
- if (!P || !P.length || inMenu || anyModal) { Object.keys(AURA).forEach(auraKill); return; }
+ if (typeof P === "undefined" || !P || !P.length || inMenu || anyModal) { Object.keys(AURA).forEach(auraKill); return; }
  P.forEach((p, i) => {
  const el = $("p" + i);
  const blad = !!(el && p.alive && p.fx && p.fx.some(x => x.blad));
@@ -1576,7 +1596,14 @@ function auraLoop(now) {
 }
 requestAnimationFrame(auraLoop);
 
-function seatC(i) { const pEl = $("p" + i); const r = pEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, t: r.top }; }
+function seatC(i) {
+ const pEl = $("p" + i);
+ if (!pEl) return { x: innerWidth / 2, y: innerHeight / 2, t: innerHeight / 2 };
+ const av = pEl.querySelector(".pl-av-wrap") || pEl.querySelector(".pl-disc") || pEl;
+ const r = av.getBoundingClientRect();
+ const pr = pEl.getBoundingClientRect();
+ return { x: r.left + r.width / 2, y: r.top + r.height / 2, t: pr.top };
+}
 function fxBox(html, size, x, y) {
  const e = document.createElement("div");
  e.className = "fxs";
@@ -1741,7 +1768,10 @@ function bigImpact(v) {
 function hit(y, v) {
  if (v > 0) {
  SESSION_PREV_DMG[y] = true;
- if (P[y]) P[y].tookNextDmg = true;
+ if (P[y]) {
+  P[y].tookNextDmg = true;
+  P[y].curRoundDmgTaken = (P[y].curRoundDmgTaken || 0) + v;
+ }
  }
  if (v >= 30) bigImpact(v);
  ghostFlash(y, v);
@@ -1818,17 +1848,27 @@ function impact(w, col, sp) {
 
 function strikeArrow(x, y, col) {
  const svg = $("arrows");
- if (!svg) return;
- const r = svg.getBoundingClientRect();
- const W = r.width || $("world").offsetWidth;
- const H = r.height || $("world").offsetHeight || W;
- svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
- const A = seatC(x), B = seatC(y);
- const x1 = A.x - r.left, y1 = A.y - r.top;
- const x2 = B.x - r.left, y2 = B.y - r.top;
+ const world = $("world");
+ if (!svg || !world) return;
+ const S = world.offsetWidth || 300;
+ if (svg.getAttribute("viewBox") !== `0 0 ${S} ${S}`) {
+  svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
+ }
+ let x1, y1, x2, y2;
+ if (typeof getPlayerPos === "function") {
+  [x1, y1] = getPlayerPos(x, S);
+  [x2, y2] = getPlayerPos(y, S);
+ } else {
+  const r = svg.getBoundingClientRect();
+  const sx = r.width ? S / r.width : 1, sy = r.height ? S / r.height : 1;
+  const A = seatC(x), B = seatC(y);
+  x1 = (A.x - r.left) * sx; y1 = (A.y - r.top) * sy;
+  x2 = (B.x - r.left) * sx; y2 = (B.y - r.top) * sy;
+ }
  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, pd = 48, hl = 24;
  const tx = x2 - ux * pd, ty = y2 - uy * pd, bx = tx - ux * hl, by = ty - uy * hl;
  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+ g.classList.add("strike-arrow-g");
  g.style.filter = `drop-shadow(0 0 7px ${col})`;
  g.innerHTML = `<line x1="${x1 + ux * pd}" y1="${y1 + uy * pd}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="7" stroke-linecap="round"/><polygon points="${tx},${ty} ${bx - uy * 13},${by + ux * 13} ${bx + uy * 13},${by - ux * 13}" fill="${col}"/>`;
  svg.appendChild(g);
@@ -2084,6 +2124,7 @@ async function tickFx() {
  let unlocked = false, statusChanged = false;
  P.forEach(p => { if (p.noHeal > 0) { p.nhAge = (p.nhAge || 0) + 1; if (p.nhAge > 2) { p.noHeal = 0; p.nhAge = 0; statusChanged = true; } } });
  P.forEach(p => { if (p.disorient > 0) { p.dsAge = (p.dsAge || 0) + 1; if (p.dsAge > 1) { p.disorient = 0; p.dsAge = 0; statusChanged = true; } } });
+ P.forEach(p => { if (p.boreasCut > 0) { p.boreasCut = 0; statusChanged = true; } });
  P.forEach(p => { (p.hand || []).forEach(c => { if (c.pz > 0) { c.pz--; if (!c.pz) unlocked = true; } }); });
  const hadEffects = P.some(p => p.alive && (p.fx.length || p.timeLock > 0));
  if (hadEffects) {
@@ -2093,17 +2134,18 @@ async function tickFx() {
  const p = P[i];
  if (!p.alive || (!p.fx.length && !(p.timeLock > 0))) continue;
  const isTimeLocked = (p.timeLock || 0) > 0;
- if (isTimeLocked && p.fx.some(f => f.t === "p" || f.t === "b" || f.t === "g")) {
+ if (isTimeLocked && p.fx.some(f => f.t === "p" || f.t === "b" || f.t === "g" || f.t === "bld")) {
   pop(i, "ТАЙМЕРИ ЗАМОРОЖЕНО", "#7dd3fc");
   burst(i, "#7dd3fc");
   ev.push(`${p.name}: «Окови часу» заморозили лічильники ефектів на це коло!`);
  }
- let dm = 0, hl = 0, bn = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
+ let dm = 0, hl = 0, bn = 0, bldDmg = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
  const hasActiveBurn = p.fx.some(f => f.t === "b");
  p.fx.forEach(f => {
-  if (isTimeLocked && (f.t === "p" || f.t === "b" || f.t === "g")) return;
+  if (isTimeLocked && (f.t === "p" || f.t === "b" || f.t === "g" || f.t === "bld")) return;
   if (f.wait > 0) { f.wait--; return; }
   if (f.t === "sc") { scDmg += f.v; }
+  else if (f.t === "bld") { bldDmg += f.v; }
   else if (f.t === "b") {
    if (p.burnImmune > 0) { burnBlocked = true; }
    else { dm += f.v; bn = 1; }
@@ -2150,6 +2192,13 @@ async function tickFx() {
  ev.push(`${p.name} −${dm} (${bn ? "горіння/отрута" : "отрута"})`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
  upd(); await sl(650);
+ }
+ if (bldDmg && p.alive) {
+ p.hp -= bldDmg;
+ pop(i, `КРОВОТЕЧА −${bldDmg}`, "#e11d48"); burst(i, "#e11d48"); hit(i, bldDmg);
+ ev.push(`${p.name} −${bldDmg} (кровотеча)`);
+ if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
+ upd(); await sl(550);
  }
  if (scDmg && p.alive) {
  p.hp -= scDmg;
@@ -4381,4 +4430,308 @@ async function fortuneWheelFx(act, onApply) {
  if (onApply) onApply();
  await sl(300);
  el.remove();
+}
+
+// ============================================================================
+// VFX ДЛЯ 10 НОВИХ КАРТ ШКОДИ (V81)
+// ============================================================================
+
+// 1. Прах Фенікса (Ф): вогняний спалах, а при <40 HP — палаючі крила фенікса
+async function phoenixAshFx(act, def, empowered, onHit) {
+ const A = seatC(act), D = seatC(def);
+ strikeArrow(act, def, empowered ? "#f97316" : "#fb923c");
+ if (empowered) {
+  const wings = document.createElement("div");
+  wings.style.cssText = `position:fixed;left:${D.x}px;top:${D.y}px;width:210px;height:130px;margin:-65px 0 0 -105px;z-index:72;pointer-events:none;filter:drop-shadow(0 0 18px #f97316)`;
+  wings.innerHTML = `<svg viewBox="0 0 210 130"><path d="M105 92C72 62 34 48 6 18C26 42 44 68 58 92C40 78 24 72 10 68C38 96 72 106 105 112C138 106 172 96 200 68C186 72 170 78 152 92C166 68 184 42 204 18C176 48 138 62 105 92Z" fill="#f97316" stroke="#fef08a" stroke-width="2.5" stroke-linejoin="round"/><path d="M105 96C80 74 52 60 28 38C46 66 74 88 105 104C136 88 164 66 182 38C158 60 130 74 105 96Z" fill="#fde047" opacity="0.82"/></svg>`;
+  document.body.appendChild(wings);
+  snd("thunder");
+  if (wings.animate) wings.animate([
+   { transform: `translate(${(A.x - D.x) * 0.65}px,${(A.y - D.y) * 0.65}px) scale(0.35)`, opacity: 0 },
+   { transform: "translate(0,0) scale(1.18)", opacity: 1, offset: 0.55 },
+   { transform: "translate(0,-14px) scale(1.35)", opacity: 0 }
+  ], { duration: 640, easing: "cubic-bezier(.2,.85,.3,1)" }).onfinish = () => wings.remove();
+  else setTimeout(() => wings.remove(), 620);
+  await sl(300);
+  onHit();
+  pop(act, "КРИЛА ФЕНІКСА (+7)!", "#fde047");
+  shock(D.x, D.y, "#f97316", 180);
+  sparkBurst(D.x, D.y, ["#fde047", "#f97316", "#dc2626"], 28, 120);
+  shake($("p" + def));
+  await sl(260);
+ } else {
+  await orb(act, def, "#fb923c");
+  onHit();
+  ring(D.x, D.y, "#fb923c", 110);
+  sparkBurst(D.x, D.y, ["#fde047", "#fb923c"], 14, 75);
+ }
+}
+
+// 2. Кров Горгони (Й): ампула розбивається на ворогу кислотно-багряним вибухом
+async function gorgonBloodFx(act, def, detDmg, onHit) {
+ const A = seatC(act), D = seatC(def);
+ strikeArrow(act, def, detDmg > 0 ? "#a3e635" : "#e11d48");
+ const amp = document.createElement("div");
+ amp.style.cssText = `position:fixed;left:${A.x - 22}px;top:${A.y - 22}px;width:44px;height:44px;z-index:72;pointer-events:none;filter:drop-shadow(0 0 12px #e11d48)`;
+ amp.innerHTML = SVG_IC["Й"];
+ document.body.appendChild(amp);
+ snd("throw");
+ if (amp.animate) await amp.animate([
+  { transform: "translate(0,0) scale(0.75) rotate(0deg)", opacity: 0.9 },
+  { transform: `translate(${(D.x - A.x) * 0.5}px,${(D.y - A.y) * 0.5 - 55}px) scale(1.25) rotate(180deg)`, opacity: 1, offset: 0.5 },
+  { transform: `translate(${D.x - A.x}px,${D.y - A.y}px) scale(1.1) rotate(340deg)`, opacity: 1 }
+ ], { duration: 420, easing: "cubic-bezier(.3,.7,.4,1)" }).finished.catch(() => {});
+ amp.remove();
+ onHit();
+ snd(detDmg > 0 ? "shatter" : "poison");
+ shock(D.x, D.y, "#e11d48", detDmg > 0 ? 220 : 130);
+ if (detDmg > 0) {
+  ring(D.x, D.y, "#a3e635", 170);
+  sparkBurst(D.x, D.y, ["#e11d48", "#a3e635", "#bef264", "#fda4af"], 34, 135);
+  pop(def, `ДЕТОНАЦІЯ +${detDmg}!`, "#a3e635");
+  crackTable();
+ } else {
+  sparkBurst(D.x, D.y, ["#e11d48", "#a3e635"], 18, 90);
+ }
+ shake($("p" + def));
+ await sl(240);
+}
+
+// 3. Гнів Немезиди (И): багряний промінь відплати (товщина залежить від бонусу)
+async function nemesisWrathFx(act, def, bonus, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const W = innerWidth, H = innerHeight;
+ const beamW = 5 + Math.min(12, bonus) * 0.85;
+ const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+ svg.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:71;pointer-events:none;filter:drop-shadow(0 0 12px #e11d48)";
+ svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+ svg.innerHTML = `<line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#e11d48" stroke-width="${(beamW * 2.1).toFixed(1)}" stroke-linecap="round" opacity="0.45"/><line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#ff4769" stroke-width="${beamW.toFixed(1)}" stroke-linecap="round"/><line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#fef08a" stroke-width="${Math.max(1.8, beamW * 0.3).toFixed(1)}" stroke-linecap="round"/>`;
+ document.body.appendChild(svg);
+ snd(bonus >= 8 ? "thunder" : "slice");
+ if (svg.animate) await svg.animate([
+  { opacity: 0 },
+  { opacity: 1, offset: 0.25 },
+  { opacity: 1, offset: 0.65 },
+  { opacity: 0 }
+ ], { duration: 480 }).finished.catch(() => {});
+ else await sl(360);
+ svg.remove();
+ onHit();
+ if (bonus > 0) pop(act, `ВІДПЛАТА +${bonus}!`, "#ff4769");
+ shock(D.x, D.y, "#e11d48", 120 + bonus * 8);
+ sparkBurst(D.x, D.y, ["#ff4769", "#fde047", "#991b1b"], 16 + bonus, 85 + bonus * 3);
+ shake($("p" + def));
+ await sl(200);
+}
+
+// 4. Кості Долі (Ч): два кубики з числами над ціллю на 0.8с + золотий спалах і хіл при дублі
+async function fateDiceFx(act, def, d1, d2, isDouble, onHit, onDoubleHeal) {
+ const A = seatC(act), D = seatC(def);
+ const wrap = document.createElement("div");
+ wrap.className = "fx-dice-wrap";
+ wrap.style.left = `${D.x}px`;
+ wrap.style.top = `${Math.max(76, D.y - 46)}px`;
+ wrap.innerHTML = `<div class="fx-die d-gold${isDouble ? " d-dbl" : ""}">${d1}</div><div class="fx-die d-purp${isDouble ? " d-dbl" : ""}">${d2}</div>`;
+ document.body.appendChild(wrap);
+ snd("wheelTick");
+ setTimeout(() => snd("wheelTick"), 130);
+ if (wrap.animate) {
+  wrap.animate([
+   { transform: "translate(-50%,-50%) scale(0.35) rotate(-18deg)", opacity: 0 },
+   { transform: "translate(-50%,-50%) scale(1.18) rotate(5deg)", opacity: 1, offset: 0.25 },
+   { transform: "translate(-50%,-50%) scale(1) rotate(0deg)", opacity: 1, offset: 0.82 },
+   { transform: "translate(-50%,-62%) scale(0.85)", opacity: 0 }
+  ], { duration: 820, easing: "cubic-bezier(.2,.85,.3,1)" });
+ }
+ await sl(520);
+ strikeArrow(act, def, isDouble ? "#fde047" : "#c084fc");
+ onHit();
+ if (isDouble) {
+  snd("coins");
+  pop(def, `ДУБЛЬ ${d1}:${d2} · МАКС!`, "#fde047");
+  shock(D.x, D.y, "#fde047", 190);
+  sparkBurst(D.x, D.y, ["#fde047", "#c084fc", "#ffffff"], 28, 125);
+  await orb(def, act, "#4ade80");
+  if (onDoubleHeal) onDoubleHeal();
+  sparkBurst(A.x, A.y, ["#4ade80", "#fde047", "#bbf7d0"], 20, 95);
+ } else {
+  ring(D.x, D.y, "#c084fc", 125);
+  sparkBurst(D.x, D.y, ["#fde047", "#c084fc"], 16, 85);
+ }
+ await sl(300);
+ wrap.remove();
+}
+
+// 5. Мінос (Щ): важкий багряний молот судді зверху на аватар ворога
+async function minosJudgeFx(act, def, bonus, onHit) {
+ const D = seatC(def);
+ const el = document.createElement("div");
+ el.style.cssText = `position:fixed;left:${D.x - 56}px;top:${D.y - 120}px;width:112px;height:112px;z-index:73;pointer-events:none;transform-origin:82% 84%;filter:drop-shadow(0 0 18px #dc2626)`;
+ el.innerHTML = `<svg viewBox="0 0 80 80"><path d="M52 72L28 34" stroke="#78350f" stroke-width="7" stroke-linecap="round"/><rect x="10" y="14" width="44" height="24" rx="4" transform="rotate(-30 32 26)" fill="#991b1b" stroke="#fde047" stroke-width="3"/><path d="M16 28L46 12" stroke="#fecaca" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+ document.body.appendChild(el);
+ snd("thunder");
+ if (el.animate) await el.animate([
+  { transform: "translateY(-65px) rotate(-52deg) scale(0.8)", opacity: 0 },
+  { transform: "translateY(-15px) rotate(-32deg) scale(1.12)", opacity: 1, offset: 0.4 },
+  { transform: "translateY(42px) rotate(14deg) scale(1.08)", opacity: 1, offset: 0.78 },
+  { transform: "translateY(48px) rotate(18deg) scale(1)", opacity: 0 }
+ ], { duration: 540, easing: "cubic-bezier(.35,.05,.65,1)" }).finished.catch(() => {});
+ el.remove();
+ onHit();
+ snd("shatter");
+ if (bonus) {
+  pop(def, "ВИРОК МІНОСА (+10)!", "#fde047");
+  crackTable();
+ }
+ shock(D.x, D.y, "#dc2626", bonus ? 225 : 150);
+ sparkBurst(D.x, D.y, ["#dc2626", "#fde047", "#f97316"], bonus ? 32 : 20, bonus ? 130 : 95);
+ shake($("p" + def));
+ await sl(220);
+}
+
+// 6. Попіл Трої (Я): вихор розпеченого попелу та іскор
+async function troyAshFx(act, def, bonus, onHit) {
+ const D = seatC(def);
+ strikeArrow(act, def, "#f97316");
+ const swirl = document.createElement("div");
+ swirl.style.cssText = `position:fixed;left:${D.x - 75}px;top:${D.y - 75}px;width:150px;height:150px;border-radius:50%;z-index:71;pointer-events:none;background:radial-gradient(circle,rgba(249,115,22,0.58) 0%,rgba(71,85,105,0.55) 48%,transparent 74%);border:2.5px dashed rgba(251,146,60,0.85)`;
+ document.body.appendChild(swirl);
+ snd("thunder");
+ if (swirl.animate) swirl.animate([
+  { transform: "scale(0.3) rotate(0deg)", opacity: 0 },
+  { transform: "scale(1.15) rotate(220deg)", opacity: 1, offset: 0.55 },
+  { transform: "scale(1.45) rotate(380deg)", opacity: 0 }
+ ], { duration: 640, easing: "ease-out" }).onfinish = () => swirl.remove();
+ else setTimeout(() => swirl.remove(), 620);
+ await sl(280);
+ onHit();
+ if (bonus > 0) pop(act, `ПОПІЛ +${bonus}!`, "#fb923c");
+ sparkBurst(D.x, D.y, ["#94a3b8", "#475569", "#f97316", "#fde047"], 26 + bonus, 115);
+ shock(D.x, D.y, "#ea580c", 160);
+ shake($("p" + def));
+ await sl(240);
+}
+
+// 7. Спис Афіни (Ї): яскравий золотий промінь списа + скануюча блакитна хвиля
+async function athenaSpearFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const W = innerWidth, H = innerHeight;
+ const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+ svg.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:72;pointer-events:none;filter:drop-shadow(0 0 12px #fde047)";
+ svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+ svg.innerHTML = `<line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#fde047" stroke-width="8" stroke-linecap="round" opacity="0.5"/><line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="#fffbeb" stroke-width="3.2" stroke-linecap="round"/>`;
+ document.body.appendChild(svg);
+ snd("slice");
+ if (svg.animate) await svg.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 400 }).finished.catch(() => {});
+ svg.remove();
+ onHit();
+ const scan = document.createElement("div");
+ scan.style.cssText = `position:fixed;left:${D.x - 105}px;top:${D.y - 36}px;width:210px;height:72px;z-index:73;pointer-events:none;border:2px solid #38bdf8;border-radius:16px;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.42),transparent);box-shadow:0 0 22px rgba(56,189,248,0.75)`;
+ document.body.appendChild(scan);
+ snd("shield");
+ if (scan.animate) await scan.animate([
+  { transform: "scaleX(0.2)", opacity: 0 },
+  { transform: "scaleX(1.08)", opacity: 1, offset: 0.5 },
+  { transform: "scaleX(1.25)", opacity: 0 }
+ ], { duration: 480, easing: "ease-out" }).finished.catch(() => {});
+ scan.remove();
+ shock(D.x, D.y, "#38bdf8", 160);
+ sparkBurst(D.x, D.y, ["#38bdf8", "#fde047", "#e0f2fe"], 22, 105);
+}
+
+// 8. Лабіринт Дедала (Л): золоті стіни лабіринту закручуються навколо ворога
+async function daedalusMazeFx(act, def, onHit) {
+ const D = seatC(def);
+ strikeArrow(act, def, "#fbbf24");
+ await orb(act, def, "#fbbf24");
+ onHit();
+ const mz = document.createElement("div");
+ mz.style.cssText = `position:fixed;left:${D.x - 74}px;top:${D.y - 74}px;width:148px;height:148px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 14px #f59e0b)`;
+ mz.innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#fde047" stroke-width="4.5" stroke-dasharray="68 18"/><circle cx="60" cy="60" r="36" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="48 16" stroke-dashoffset="22"/><circle cx="60" cy="60" r="20" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="28 12"/></svg>`;
+ document.body.appendChild(mz);
+ snd("swap");
+ if (mz.animate) await mz.animate([
+  { transform: "scale(1.6) rotate(0deg)", opacity: 0 },
+  { transform: "scale(0.95) rotate(180deg)", opacity: 1, offset: 0.5 },
+  { transform: "scale(1.1) rotate(320deg)", opacity: 0 }
+ ], { duration: 680, easing: "ease-in-out" }).finished.catch(() => {});
+ mz.remove();
+ sparkBurst(D.x, D.y, ["#fde047", "#f59e0b", "#ef4444"], 22, 105);
+}
+
+// 9. Пандора (Є): скринька в центрі арени випускає 3 різнобарвні сфери хаосу у ціль
+async function pandoraBoxFx(act, def, effects, onHit) {
+ const D = seatC(def);
+ const cx = innerWidth / 2, cy = innerHeight * 0.48;
+ const box = document.createElement("div");
+ box.style.cssText = `position:fixed;left:${cx - 46}px;top:${cy - 46}px;width:92px;height:92px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 22px #c084fc)`;
+ box.innerHTML = SVG_IC["Є"];
+ document.body.appendChild(box);
+ snd("swap");
+ if (box.animate) box.animate([
+  { transform: "scale(0.3)", opacity: 0 },
+  { transform: "scale(1.22)", opacity: 1, offset: 0.35 },
+  { transform: "scale(1.06)", opacity: 1, offset: 0.85 },
+  { transform: "scale(0.6)", opacity: 0 }
+ ], { duration: 1050, easing: "cubic-bezier(.2,.85,.3,1)" });
+ await sl(260);
+ const colMap = { poison: "#a3e635", burn: "#fb923c", freeze: "#38bdf8", vamp: "#f43f5e", purge: "#c084fc" };
+ const cols = (effects && effects.length ? effects : ["poison", "burn", "purge"]).map(e => colMap[e] || "#c084fc");
+ const flights = cols.map((col, idx) => {
+  const sp = document.createElement("div");
+  sp.style.cssText = `position:fixed;left:${cx - 11}px;top:${cy - 11}px;width:22px;height:22px;border-radius:50%;z-index:74;pointer-events:none;background:radial-gradient(circle,#fff 0%,${col} 55%,transparent 100%);box-shadow:0 0 18px ${col}`;
+  document.body.appendChild(sp);
+  const arcX = (idx - 1) * 76, arcY = -65 - (idx % 2) * 35;
+  return new Promise(res => {
+   setTimeout(() => {
+    snd("throw");
+    if (sp.animate) {
+     sp.animate([
+      { transform: "translate(0,0) scale(0.5)", opacity: 0.9 },
+      { transform: `translate(${(D.x - cx) * 0.5 + arcX}px,${(D.y - cy) * 0.5 + arcY}px) scale(1.3)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${D.x - cx}px,${D.y - cy}px) scale(1.1)`, opacity: 1 }
+     ], { duration: 420, easing: "cubic-bezier(.3,.65,.4,1)" }).onfinish = () => {
+      sp.remove();
+      ring(D.x, D.y, col, 130 + idx * 32);
+      sparkBurst(D.x, D.y, [col, "#ffffff", "#fde047"], 14, 95);
+      res();
+     };
+    } else { sp.remove(); res(); }
+   }, idx * 140);
+  });
+ });
+ await Promise.all(flights);
+ onHit();
+ snd("thunder");
+ crackTable();
+ bigImpact(40);
+ shake($("p" + def));
+ await sl(200);
+ box.remove();
+}
+
+// 10. Геліос (Ґ): сліпучий сонячний промінь зверху на ціль
+async function heliosBeamFx(act, def, stacks, onHit) {
+ const D = seatC(def);
+ const beamW = 36 + (stacks || 0) * 9;
+ const beam = document.createElement("div");
+ beam.style.cssText = `position:fixed;left:${D.x - beamW / 2}px;top:0;width:${beamW}px;height:${D.y + 30}px;z-index:74;pointer-events:none;background:linear-gradient(90deg,rgba(234,88,12,0) 0%,rgba(251,146,60,0.82) 22%,#fffbeb 50%,rgba(251,146,60,0.82) 78%,rgba(234,88,12,0) 100%);box-shadow:0 0 36px #fde047,0 0 64px #f97316;transform-origin:50% 0%`;
+ document.body.appendChild(beam);
+ snd("thunder");
+ if (beam.animate) await beam.animate([
+  { transform: "scaleY(0) scaleX(0.4)", opacity: 0.3 },
+  { transform: "scaleY(1) scaleX(1.15)", opacity: 1, offset: 0.35 },
+  { transform: "scaleY(1) scaleX(1.3)", opacity: 1, offset: 0.7 },
+  { transform: "scaleY(1) scaleX(0.15)", opacity: 0 }
+ ], { duration: 640, easing: "cubic-bezier(.2,.9,.3,1)" }).finished.catch(() => {});
+ beam.remove();
+ onHit();
+ snd("shatter");
+ crackTable();
+ bigImpact(35 + (stacks || 0) * 4);
+ shock(D.x, D.y, "#fde047", 230);
+ starburst(D.x, D.y, "#f59e0b", 150);
+ sparkBurst(D.x, D.y, ["#fffbeb", "#fde047", "#f97316", "#dc2626"], 36, 145);
+ shake($("p" + def));
+ await sl(220);
 }

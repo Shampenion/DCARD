@@ -74,7 +74,25 @@ const NAMES = {
  Θ: "Кайдани Кроноса",
  Λ: "Нить Аріадни",
  Ψ: "Скипетр Аїда",
- Π: "Колесо Фортуни"
+ Π: "Колесо Фортуни",
+ Б: "Бронзовий Спис",
+ Д: "Стріла Артеміди",
+ Г: "Удар Гопліта",
+ П: "Праща Пастуха",
+ Ц: "Укус Цербера",
+ Ж: "Іскра Гефеста",
+ Ш: "Хвиля Посейдона",
+ Ю: "Вітер Борея",
+ Ф: "Прах Фенікса",
+ Й: "Кров Горгони",
+ И: "Гнів Немезиди",
+ Ч: "Кості Долі",
+ Щ: "Мінос",
+ Я: "Попіл Трої",
+ Ї: "Спис Афіни",
+ Л: "Лабіринт Дедала",
+ Є: "Пандора",
+ Ґ: "Геліос"
 };
 
 
@@ -179,6 +197,7 @@ UI_IC.chrono = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10
 UI_IC.thread = `<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="10" cy="13" r="6" fill="none" stroke="#fde047" stroke-width="1.8"/><path d="M6.5 10.5c2.5 1.5 5 1.5 7 0M6.5 15.5c2.5-1.5 5-1.5 7 0M15.5 10.5c3-2 5.5-.5 5 2.5-.4 2.5-3.2 3-4.5 1" fill="none" stroke="#facc15" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 UI_IC.scepter = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 21V9M9 4l1.5 5h3L15 4" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polygon points="12,5 14.2,8.5 12,11 9.8,8.5" fill="#f43f5e" stroke="#f5d0fe" stroke-width="0.9"/></svg>`;
 UI_IC.wheel = `<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#facc15" stroke-width="1.9"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18" stroke="#fde047" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#fffbeb"/></svg>`;
+UI_IC.maze = `<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="18 5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="12 4"/><circle cx="12" cy="12" r="2.2" fill="#ef4444"/></svg>`;
 
 // ===== ВЕКТОРНІ SVG-ГЕРБИ 5 ЛІГ («ДОРОГА ОЛІМПУ») =====
 UI_IC.leagueBronze = `<svg class="ui-svg league-svg" viewBox="0 0 40 40"><defs><linearGradient id="lgBr1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6c18b"/><stop offset="50%" stop-color="#b4632c"/><stop offset="100%" stop-color="#5a290c"/></linearGradient></defs><path d="M20 3L34 8.5V20c0 8.5-5.8 14.3-14 17C11.8 34.3 6 28.5 6 20V8.5L20 3z" fill="url(#lgBr1)" stroke="#fde2c4" stroke-width="1.6"/><path d="M20 7.5L30 11.4V20c0 6.2-4.1 10.6-10 12.7-5.9-2.1-10-6.5-10-12.7v-8.6L20 7.5z" fill="#2b1205" fill-opacity=".48" stroke="#d98a4e" stroke-width="1"/><path d="M13 15h14M15 17.5v8M20 17.5v8M25 17.5v8M13 26.5h14" stroke="#fde2c4" stroke-width="1.7" stroke-linecap="round"/></svg>`;
@@ -264,6 +283,49 @@ SVG_IC.A = `<svg viewBox="0 0 36 36"><defs><linearGradient id="tarBody" x1="0" y
 SVG_IC.C = `<svg class="chaos-svg" viewBox="0 0 36 36"><defs><linearGradient id="chBlade" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="48%" stop-color="#7e22ce"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient><linearGradient id="chVort" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e11d48"/><stop offset="55%" stop-color="#a855f7"/><stop offset="100%" stop-color="#f5d0fe"/></linearGradient></defs><path d="M8.5 14A11.5 11.5 0 0 1 23 6.5M27.5 22A11.5 11.5 0 0 1 13 29.5" fill="none" stroke="url(#chVort)" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/><path d="M11 21.5A8.5 8.5 0 0 1 15.5 9.5M25 14.5A8.5 8.5 0 0 1 20.5 26.5" fill="none" stroke="#f43f5e" stroke-width="1.15" stroke-linecap="round" opacity="0.72"/><g class="ch-top"><polygon points="31.5,4.5 22.2,8.4 24.4,13.6 29.2,11.6" fill="url(#chBlade)" stroke="#f5d0fe" stroke-width="1.2" stroke-linejoin="round"/><path d="M30.2 5.8L24.5 11" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.85"/></g><g class="ch-mid"><polygon points="21.4,11.2 14.2,17.2 17.8,21.6 24.2,15.6" fill="url(#chBlade)" stroke="#e9d5ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M21 13L16.5 18.2" stroke="#f43f5e" stroke-width="1.1" stroke-linecap="round"/></g><g class="ch-bot"><polygon points="13.4,19.2 9.4,23.2 12.8,26.6 16.4,22.6" fill="url(#chBlade)" stroke="#c084fc" stroke-width="1.15" stroke-linejoin="round"/><path d="M6.8 21.8L14.2 29.2" stroke="#f5d0fe" stroke-width="2.2" stroke-linecap="round"/><path d="M9.6 26.4L5.2 30.8" stroke="#6b21a8" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="31" r="1.8" fill="#f43f5e" stroke="#f5d0fe" stroke-width="0.8"/></g><g class="ch-arc"><path d="M20.5 10L22.6 12.2L20.4 13.8M13.5 17.6L15.8 19.6L13.8 21.2" fill="none" stroke="#fde047" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27.2" cy="15.8" r="1.1" fill="#f43f5e"/><circle cx="10.2" cy="15.2" r="1" fill="#f5d0fe"/></g></svg>`;
 SVG_IC.W = `<svg class="fury-svg" viewBox="0 0 36 36"><defs><linearGradient id="furHilt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="55%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/></linearGradient></defs><path d="M4.5 31.5L11.4 24.6" stroke="url(#furHilt)" stroke-width="3.8" stroke-linecap="round"/><path d="M6.2 29.8L8.2 31.8M8.8 27.2L10.8 29.2" stroke="#451a03" stroke-width="1.1" stroke-linecap="round"/><polygon points="9.4,23.2 13,26.8 11.4,28.4 7.8,24.8" fill="#fde047" stroke="#78350f" stroke-width="0.75" stroke-linejoin="round"/><circle cx="4.2" cy="31.8" r="1.7" fill="#fde047" stroke="#78350f" stroke-width="0.7"/><g class="fur-whip" fill="none" stroke-linecap="round"><path d="M10.8 24.2C14.8 16 12.6 8.8 21.8 5.2" stroke="#c084fc" stroke-width="2.1"/><path d="M11.6 25.2C19.6 19.6 19.2 12 29.8 10.6" stroke="#9461c9" stroke-width="2.2"/><path d="M12.2 26.4C21.4 24.8 23.6 19.8 31.6 19.2" stroke="#7e22ce" stroke-width="2.1"/><path d="M12.5 22C15.5 15.6 14.5 10.6 20.5 7" stroke="#f5d0fe" stroke-width="0.8" opacity="0.8"/><polygon class="fur-tip" points="23.6,3.8 19.6,4.8 21.6,7.6" fill="#fde047" stroke="#fffbeb" stroke-width="0.6" stroke-linejoin="round"/><polygon class="fur-tip" points="32,9.8 27.8,9.4 29.2,12.6" fill="#fde047" stroke="#fffbeb" stroke-width="0.6" stroke-linejoin="round"/><polygon class="fur-tip" points="33.4,19 29.6,17.6 30.2,20.8" fill="#fde047" stroke="#fffbeb" stroke-width="0.6" stroke-linejoin="round"/><circle class="ic-spark" cx="23.5" cy="14.2" r="1.1" fill="#fde047" stroke="none"/></g></svg>`;
 SVG_IC.q = `<svg viewBox="0 0 36 36"><defs><linearGradient id="medIris" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient><linearGradient id="medRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="52%" stop-color="#64748b"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><path d="M18 4.2V7.2M18 28.8V31.8M11.2 6.4L13 8.8M24.8 6.4L23 8.8M11.2 29.6L13 27.2M24.8 29.6L23 27.2" fill="none" stroke="#34d399" stroke-width="1.2" stroke-linecap="round" opacity="0.82"/><path d="M3 18C8.4 10 13.4 8.2 18 8.2C22.6 8.2 27.6 10 33 18C27.6 26 22.6 27.8 18 27.8C13.4 27.8 8.4 26 3 18Z" fill="url(#medRim)" stroke="#a7f3d0" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.6 18C10.8 12.4 14.5 11.2 18 11.2C21.5 11.2 25.2 12.4 29.4 18C25.2 23.6 21.5 24.8 18 24.8C14.5 24.8 10.8 23.6 6.6 18Z" fill="#022c22" stroke="#10b981" stroke-width="0.9" stroke-linejoin="round"/><circle cx="18" cy="18" r="6.4" fill="url(#medIris)" stroke="#d1fae5" stroke-width="1.05"/><circle cx="18" cy="18" r="4.1" fill="none" stroke="#065f46" stroke-width="0.85" stroke-dasharray="2.4 1.6"/><polygon class="ic-pupil" points="18,12 19.9,18 18,24 16.1,18" fill="#021410" stroke="#6ee7b7" stroke-width="0.65" stroke-linejoin="round"/><circle cx="15.8" cy="15.4" r="1.25" fill="#ffffff" opacity="0.92"/><path d="M3.2 15.2C5.2 11.2 8.2 9.4 10.8 9.2M32.8 15.2C30.8 11.2 27.8 9.4 25.2 9.2" fill="none" stroke="#6ee7b7" stroke-width="1.25" stroke-linecap="round"/><path d="M6.4 22.8L9.6 25M29.6 22.8L26.4 25" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round"/><polygon class="ic-pulse" points="18,5.2 19.6,7.6 18,9.4 16.4,7.6" fill="#6ee7b7"/><polygon points="18,26.6 19.6,28.4 18,30.8 16.4,28.4" fill="#34d399"/></svg>`;
+
+// ===== 10 ЗЕЛЕНИХ КАРТ ШКОДИ (Антична серія V78) =====
+SVG_IC["Б"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gSpBronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="52%" stop-color="#f4a261"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient></defs><path d="M5.5 18.5C9 12 14.5 8 21.5 6.5" fill="none" stroke="#2a9d8f" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M5.2 30.8L18.6 17.4M15.8 16.2L19.8 20.2" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><polygon points="31.8,4.2 15.8,14 19,17 22,20.2" fill="url(#gSpBronze)" stroke="#f4a261" stroke-width="1.2" stroke-linejoin="round"/><path d="M31.6 4.4L16.6 14.2" fill="none" stroke="#e63946" stroke-width="2" stroke-linecap="round"/><path d="M29.8 6.2L19.2 16.8" fill="none" stroke="#fef3c7" stroke-width="1.1" stroke-linecap="round" opacity="0.9"/></svg>`;
+SVG_IC["Д"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gArtSilv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient><linearGradient id="gArtTrail" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#4ade80" stop-opacity="0"/><stop offset="60%" stop-color="#2a9d8f" stop-opacity="0.85"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0.95"/></linearGradient></defs><path d="M3.5 32.5Q10 26 16.5 19.5" fill="none" stroke="url(#gArtTrail)" stroke-width="3.2" stroke-linecap="round"/><polygon points="5.2,30.8 7.6,23.2 12.8,28.4" fill="#2a9d8f" stroke="#4ade80" stroke-width="1.1" stroke-linejoin="round"/><path d="M7.2 28.8L25.4 10.6" fill="none" stroke="url(#gArtSilv)" stroke-width="2.2" stroke-linecap="round"/><path d="M19.8 6.8C24.8 4.4 29.8 5.4 31.8 4.2C30.6 6.2 31.6 11.2 29.2 16.2C28.4 11.6 24.4 7.6 19.8 6.8Z" fill="url(#gArtSilv)" stroke="#e63946" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+SVG_IC["Г"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gHopBrz" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f4a261"/><stop offset="52%" stop-color="#b45309"/><stop offset="100%" stop-color="#3b1606"/></linearGradient></defs><path d="M7.6 6.8C3.8 12.8 3.8 23.2 7.6 29.2" fill="none" stroke="#2a9d8f" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/><path d="M9.6 4.8C17.6 5.6 22.8 11.2 22.8 18C22.8 24.8 17.6 30.4 9.6 31.2C6.8 27.2 5.6 22.8 5.6 18C5.6 13.2 6.8 8.8 9.6 4.8Z" fill="url(#gHopBrz)" stroke="#f4a261" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.4 9.4C15.6 10.2 18.8 13.6 18.8 18C18.8 22.4 15.6 25.8 10.4 26.6" fill="none" stroke="#fef3c7" stroke-width="1.5" stroke-linecap="round"/><path d="M25.2 8.2L28.6 13.4L25.6 18L28.6 22.6L25.2 27.8" fill="none" stroke="#e63946" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 10.8L32.8 14.8L30.4 18L32.8 21.2L30 25.2" fill="none" stroke="#f4a261" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+SVG_IC["П"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gSlgTrail" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e63946" stop-opacity="0.15"/><stop offset="50%" stop-color="#f4a261" stop-opacity="0.85"/><stop offset="100%" stop-color="#fde047"/></linearGradient><radialGradient id="gSlgRock" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#fffbeb"/><stop offset="50%" stop-color="#f4a261"/><stop offset="100%" stop-color="#b91c1c"/></radialGradient></defs><path d="M5.5 29.5C3.6 19.8 8.6 11.4 18.2 9.2" fill="none" stroke="#92400e" stroke-width="2.6" stroke-linecap="round"/><path d="M5.5 29.5C11.6 31.2 17.2 28 19.8 22.4" fill="none" stroke="#2a9d8f" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/><polygon points="26.5,11 10.5,17.4 15.4,21 11.8,24.4 27.2,13.6" fill="url(#gSlgTrail)"/><path d="M15.8 14.2L21.6 11.8" fill="none" stroke="#e63946" stroke-width="1.6" stroke-linecap="round"/><circle cx="27.2" cy="11.2" r="5.2" fill="url(#gSlgRock)" stroke="#fef08a" stroke-width="1.4"/></svg>`;
+SVG_IC["Ц"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gCerFang" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/></linearGradient><linearGradient id="gCerBld" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e63946"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs><path d="M4.5 9.6C10.5 5.2 25.5 5.2 31.5 9.6L27.6 17.4L23.2 11.4L18 18.4L12.8 11.4L8.4 17.4Z" fill="url(#gCerFang)" stroke="#2a9d8f" stroke-width="1.25" stroke-linejoin="round"/><path d="M6.5 25C12 28.2 24 28.2 29.5 25L25.6 18.6L21.2 23.4L18 19.2L14.8 23.4L10.4 18.6Z" fill="url(#gCerFang)" stroke="#f4a261" stroke-width="1.2" stroke-linejoin="round"/><path d="M7.2 18.2H28.8" fill="none" stroke="#e63946" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/><path d="M18 26.2C16.2 29 15.6 30.4 15.6 31.8A2.4 2.4 0 0 0 20.4 31.8C20.4 30.4 19.8 29 18 26.2ZM11.2 27.6C10 29.4 9.6 30.4 9.6 31.2A1.6 1.6 0 0 0 12.8 31.2C12.8 30.4 12.4 29.4 11.2 27.6ZM24.8 27.6C23.6 29.4 23.2 30.4 23.2 31.2A1.6 1.6 0 0 0 26.4 31.2C26.4 30.4 26 29.4 24.8 27.6Z" fill="url(#gCerBld)" stroke="#fda4af" stroke-width="0.65" stroke-linejoin="round"/></svg>`;
+SVG_IC.P = `<svg class="scorp-svg" viewBox="0 0 36 36"><defs><linearGradient id="gScpBrz" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#291509"/><stop offset="52%" stop-color="#92400e"/><stop offset="100%" stop-color="#f4a261"/></linearGradient><linearGradient id="gScpVen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bef264"/><stop offset="55%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs><g class="sc-tail"><path d="M8.5 31.5C4.2 25.2 5.4 15 12.2 10.2C18.2 6 25.8 7 27.6 11.8" fill="none" stroke="url(#gScpBrz)" stroke-width="5.2" stroke-linecap="round"/><path d="M6.2 23.5L10.2 22.8M7.6 15.8L11.4 17.6M15.4 8.2L17.2 12.2" fill="none" stroke="#1c0f06" stroke-width="1.4" stroke-linecap="round"/><path d="M24 10.8C27.2 9.4 30.4 11.6 31.6 15.2C27.6 15.4 24.2 14 23 12.2Z" fill="#e63946" stroke="#fde68a" stroke-width="1.15" stroke-linejoin="round"/></g><path class="sc-drop" d="M30.4 18.2C28.4 21.6 27.4 23.4 27.4 25.2A3 3 0 0 0 33.4 25.2C33.4 23.4 32.4 21.6 30.4 18.2Z" fill="url(#gScpVen)" stroke="#dcfce7" stroke-width="1" stroke-linejoin="round"/></svg>`;
+SVG_IC["Ж"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gHefMet" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="52%" stop-color="#64748b"/><stop offset="100%" stop-color="#1e293b"/></linearGradient><linearGradient id="gHefSpk" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="52%" stop-color="#f4a261"/><stop offset="100%" stop-color="#e63946"/></linearGradient></defs><path d="M23.5 14.5L32 17.8V24.6C32 28.8 28.4 32.2 23.5 34C18.6 32.2 15 28.8 15 24.6V17.8Z" fill="#2a9d8f" fill-opacity="0.28" stroke="#4ade80" stroke-width="1.5" stroke-linejoin="round"/><path d="M17.2 17.2L22 21.4L19.6 25.8" fill="none" stroke="#fde047" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 29.5L14.5 15.5" fill="none" stroke="#78350f" stroke-width="3.6" stroke-linecap="round"/><polygon points="5.2,9.2 17.8,3.8 21.4,12.2 8.8,17.6" fill="url(#gHefMet)" stroke="#f4a261" stroke-width="1.3" stroke-linejoin="round"/><polygon class="ic-pulse" points="17.6,9.8 19.4,14.6 24.2,16.4 19.4,18.2 17.6,23 15.8,18.2 11,16.4 15.8,14.6" fill="url(#gHefSpk)" stroke="#fffbeb" stroke-width="0.9" stroke-linejoin="round"/></svg>`;
+SVG_IC.S = `<svg class="sisyphus-svg" viewBox="0 0 36 36"><defs><linearGradient id="gSisRck" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient><linearGradient id="gSisGld" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f4a261"/><stop offset="100%" stop-color="#e63946"/></linearGradient></defs><polygon points="3,33 33,19.5 33,33" fill="#1e293b" stroke="#2a9d8f" stroke-width="1.3" stroke-linejoin="round"/><g class="sis-rock"><polygon points="15.5,6.2 24.6,8.2 27.6,15.8 22.4,23.2 13,23.6 8.8,16.4 10.6,9.4" fill="url(#gSisRck)" stroke="#cbd5e1" stroke-width="1.35" stroke-linejoin="round"/><path class="ic-pulse" d="M15.8 8.2L18.4 14.4L13.6 18.8M18.4 14.4L24.8 15.2M18.4 14.4L21.2 21.6" fill="none" stroke="url(#gSisGld)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M6.8 10.4L11.4 5.8M7.4 5.8H11.4V9.8" fill="none" stroke="#e63946" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+SVG_IC["Ш"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gPosWav" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="52%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M3.5 29.5C5.2 17 12.2 7.5 22.8 7.5C27.6 7.5 30.8 10.6 30 14.8C29.4 17.8 26 19.2 23.4 17.4C21.6 16 22.6 13.4 24.8 13.4C20.4 12.4 16.4 16 16.4 20.6C16.4 25 20.6 27.6 27 27.6H32.5V31.5H3.5Z" fill="url(#gPosWav)" stroke="#4ade80" stroke-width="1.15" stroke-linejoin="round"/><path d="M7.2 24.5C9.4 15.4 15.2 10.2 23.2 10.2C26.4 10.2 28.2 12 27.8 14.2" fill="none" stroke="#f0f9ff" stroke-width="2" stroke-linecap="round"/><polygon class="ic-pulse" points="29.2,17.2 32.8,21 29.2,24.8 25.6,21" fill="#f4a261" fill-opacity="0.35" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/><path d="M26 17.6L32.4 24.4" fill="none" stroke="#e63946" stroke-width="2" stroke-linecap="round"/></svg>`;
+SVG_IC["Ю"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="gBorIce" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#0369a1"/><stop offset="52%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#ffffff"/></linearGradient></defs><path d="M24.2 21.8H27.4V25H30.6V28.2H27.4V31.4H24.2V28.2H21V25H24.2Z" fill="#2a9d8f" fill-opacity="0.45" stroke="#4ade80" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 14.2C14.5 9.2 23 6.2 32 4.8C25.2 9.4 17.4 13.4 9.2 17.2Z" fill="url(#gBorIce)" stroke="#e0f2fe" stroke-width="1" stroke-linejoin="round"/><path d="M4.2 24.6C13.2 18.2 22.8 13.8 32.8 11.4C24.8 17.6 16.2 22.4 6.8 27.4Z" fill="url(#gBorIce)" stroke="#ffffff" stroke-width="1.15" stroke-linejoin="round"/><path d="M11.4 31.2C18.6 26.8 25.4 23.6 32.6 21.2C26.4 26.2 20.4 29.8 14 33Z" fill="url(#gBorIce)" stroke="#7dd3fc" stroke-width="1" stroke-linejoin="round"/><polygon class="ic-spark" points="25.8,23.2 27.6,26.6 25.8,30 24,26.6" fill="#e0f2fe" stroke="#e63946" stroke-width="0.9" stroke-linejoin="round"/></svg>`;
+
+// ===== 10 НОВИХ КАРТ ШКОДИ РІЗНИХ РІДКОСТЕЙ (V81) =====
+// 1. Прах Фенікса (Ф, Синя): антична бронзова урна + 1 вогняно-помаранчеве перо + 2 золоті іскри
+SVG_IC["Ф"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10PhUrn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d97706"/><stop offset="52%" stop-color="#78350f"/><stop offset="100%" stop-color="#291509"/></linearGradient><linearGradient id="n10PhFea" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#fef08a"/></linearGradient></defs><path class="ic-sway" d="M18 19.5C15.5 13 18.5 6.5 26 3.5C24.2 9.5 23.2 14.5 18 19.5Z" fill="url(#n10PhFea)" stroke="#fef08a" stroke-width="1.15" stroke-linejoin="round"/><path d="M18 18.5C19.6 13.6 21.8 9.2 24.8 5.2" fill="none" stroke="#fffbeb" stroke-width="1.1" stroke-linecap="round"/><path d="M12.5 16.5H23.5L22 19.8C25.2 21.4 26.2 25.4 23.6 29.2L21.5 32.5H14.5L12.4 29.2C9.8 25.4 10.8 21.4 14 19.8Z" fill="url(#n10PhUrn)" stroke="#f59e0b" stroke-width="1.35" stroke-linejoin="round"/><path d="M11.6 24.4H24.4" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/><circle class="ic-spark" cx="10.2" cy="11.2" r="1.6" fill="#fde047"/><circle class="ic-spark s2" cx="28.4" cy="14.6" r="1.35" fill="#fb923c"/></svg>`;
+
+// 2. Кров Горгони (Й, Фіолетова): скляна крапля-ампула з кислотно-багряною рідиною + силует змії на горлечку
+SVG_IC["Й"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10GrLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a3e635"/><stop offset="45%" stop-color="#e11d48"/><stop offset="100%" stop-color="#4c0519"/></linearGradient></defs><path d="M15.2 4.5H20.8V9.2L26.5 18.5A9.5 9.5 0 1 1 9.5 18.5L15.2 9.2Z" fill="#1e0b1a" fill-opacity="0.72" stroke="#e9d5ff" stroke-width="1.45" stroke-linejoin="round"/><path d="M10.8 21.4C14.2 19.6 17.6 22.8 21 21C22.8 20.1 24.4 20.4 25.4 21.6A7.6 7.6 0 1 1 10.8 21.4Z" fill="url(#n10GrLiq)" stroke="#bef264" stroke-width="0.9"/><path d="M11.8 11.4C14.8 9.2 21.4 9.2 24.2 12C22 14 14.5 14.2 12.6 16.4" fill="none" stroke="#84cc16" stroke-width="2.2" stroke-linecap="round"/><polygon points="24.4,10.4 28.4,11.6 25.4,14.2" fill="#a3e635" stroke="#ecfccb" stroke-width="0.75" stroke-linejoin="round"/><circle class="ic-pulse" cx="15.4" cy="25.8" r="1.45" fill="#bef264"/></svg>`;
+
+// 3. Гнів Немезиди (И, Фіолетова): бронзові терези з палаючою багряною чашею, що переважує, + гострий клинок
+SVG_IC["И"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10NemBrz" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="55%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/></linearGradient><linearGradient id="n10NemFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#991b1b"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#fde047"/></linearGradient></defs><polygon points="29.8,4 32.4,11 30.2,29 27.6,11" fill="#e2e8f0" stroke="#f43f5e" stroke-width="1" stroke-linejoin="round"/><path d="M16 6.5V31.5M11.2 31.5H20.8M6.2 11.5L25.4 16.8" fill="none" stroke="url(#n10NemBrz)" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 11.5L3.6 18.8H11L6.2 11.5Z" fill="#1e1b4b" fill-opacity="0.75" stroke="#f59e0b" stroke-width="1.25" stroke-linejoin="round"/><path d="M25.4 16.8L20.4 25.8H29.4L25.4 16.8Z" fill="url(#n10NemFire)" stroke="#fecdd3" stroke-width="1.35" stroke-linejoin="round"/><path class="ic-pulse" d="M24.8 18.5C23 21.5 23.2 24.4 25.2 25.4C27.4 24.4 27.8 21.4 24.8 18.5Z" fill="#fde047"/></svg>`;
+
+// 4. Кості Долі (Ч, Фіолетова): два геометричні античні кубики у польоті (золотий і фіолетовий)
+SVG_IC["Ч"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10DcGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient><linearGradient id="n10DcPurp" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="55%" stop-color="#9333ea"/><stop offset="100%" stop-color="#3b0764"/></linearGradient></defs><g transform="rotate(-14 12.5 13)"><rect x="5" y="5.5" width="15" height="15" rx="2.8" fill="url(#n10DcGold)" stroke="#fffbeb" stroke-width="1.35"/><circle cx="9.2" cy="9.7" r="1.45" fill="#451a03"/><circle cx="15.8" cy="16.3" r="1.45" fill="#451a03"/><circle cx="12.5" cy="13" r="1.45" fill="#451a03"/></g><g transform="rotate(14 23.5 23)"><rect x="16" y="15.5" width="15" height="15" rx="2.8" fill="url(#n10DcPurp)" stroke="#f5d0fe" stroke-width="1.35"/><circle cx="20.2" cy="19.7" r="1.4" fill="#fde047"/><circle cx="26.8" cy="19.7" r="1.4" fill="#fde047"/><circle cx="20.2" cy="26.3" r="1.4" fill="#fde047"/><circle cx="26.8" cy="26.3" r="1.4" fill="#fde047"/></g></svg>`;
+
+// 5. Мінос (Щ, Червона): масивна золота маска-корона царя Міноса з рогами бика і суворим багряним поглядом
+SVG_IC["Щ"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10MinGld" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M10.5 12.5C4.5 10.5 3 5.5 6.8 3.2C6.8 6.8 9.2 8.4 13 9.2Z" fill="url(#n10MinGld)" stroke="#fffbeb" stroke-width="1.15" stroke-linejoin="round"/><path d="M25.5 12.5C31.5 10.5 33 5.5 29.2 3.2C29.2 6.8 26.8 8.4 23 9.2Z" fill="url(#n10MinGld)" stroke="#fffbeb" stroke-width="1.15" stroke-linejoin="round"/><path d="M10 10.2L14 13L18 7.5L22 13L26 10.2L27.5 22.8L18 32.8L8.5 22.8Z" fill="url(#n10MinGld)" stroke="#fef9c3" stroke-width="1.4" stroke-linejoin="round"/><polygon class="ic-pulse" points="12.2,18.2 16.8,19.8 12.8,21.8" fill="#ef4444" stroke="#fecaca" stroke-width="0.65"/><polygon class="ic-pulse" points="23.8,18.2 19.2,19.8 23.2,21.8" fill="#ef4444" stroke="#fecaca" stroke-width="0.65"/><path d="M14.2 26.6H21.8" fill="none" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+// 6. Попіл Трої (Я, Червона): палаюча антична колона, що розсипається на тліючий попіл і іскри
+SVG_IC["Я"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10TrCol" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="52%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient><linearGradient id="n10TrFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#fde047"/></linearGradient></defs><path class="ic-sway" d="M11 16.5C9.5 11.5 13 7 16.5 4.2C16.2 7.5 18 8.8 19.5 6.4C23.5 9.2 25.2 13.5 23.2 17.2Z" fill="url(#n10TrFire)" stroke="#fed7aa" stroke-width="1" stroke-linejoin="round"/><polygon points="10.2,15.5 15.2,17.4 19.5,14.6 25.2,16.8 24.4,29.5 11.6,29.5" fill="url(#n10TrCol)" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 29.5H27V32.5H9Z" fill="#334155" stroke="#94a3b8" stroke-width="1.15" stroke-linejoin="round"/><path d="M15.4 17.8L17.6 23.2L14.8 27.6M21.2 17.5L19.8 24.8" fill="none" stroke="#f97316" stroke-width="1.5" stroke-linecap="round"/><circle class="ic-spark" cx="28.2" cy="11.2" r="1.5" fill="#fb923c"/><circle class="ic-spark s2" cx="7.4" cy="12.8" r="1.35" fill="#fde047"/></svg>`;
+
+// 7. Спис Афіни (Ї, Червона): гострий золотисто-сталевий спис, що пронизує синє всевидюче око
+SVG_IC["Ї"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10AthEye" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient><linearGradient id="n10AthSpr" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b45309"/><stop offset="55%" stop-color="#fde047"/><stop offset="100%" stop-color="#f8fafc"/></linearGradient></defs><path d="M4.2 18C9.2 11.2 13.8 9.6 18 9.6C22.2 9.6 26.8 11.2 31.8 18C26.8 24.8 22.2 26.4 18 26.4C13.8 26.4 9.2 24.8 4.2 18Z" fill="#0c2a4d" fill-opacity="0.82" stroke="url(#n10AthEye)" stroke-width="1.55" stroke-linejoin="round"/><circle class="ic-pulse" cx="18" cy="18" r="4.8" fill="url(#n10AthEye)" stroke="#ffffff" stroke-width="1"/><circle cx="18" cy="18" r="1.8" fill="#0f172a"/><path d="M5.5 30.5L26.2 9.8" fill="none" stroke="url(#n10AthSpr)" stroke-width="2.6" stroke-linecap="round"/><polygon points="32.2,3.8 21.2,7.6 28.4,14.8" fill="url(#n10AthSpr)" stroke="#fffbeb" stroke-width="1.15" stroke-linejoin="round"/></svg>`;
+
+// 8. Лабіринт Дедала (Л, Червона): круглий золотий лабіринт із багряним центром і обірваною ниткою
+SVG_IC["Л"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10LabGld" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><circle cx="18" cy="18" r="14" fill="#180a0f" fill-opacity="0.58" stroke="url(#n10LabGld)" stroke-width="2.2" stroke-dasharray="28 6.5" stroke-linecap="round"/><circle cx="18" cy="18" r="9.4" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="19 5.5" stroke-dashoffset="7" stroke-linecap="round"/><circle cx="18" cy="18" r="5" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="11 4" stroke-dashoffset="4" stroke-linecap="round"/><circle class="ic-pulse" cx="18" cy="18" r="2.6" fill="#ef4444" stroke="#fecaca" stroke-width="0.9"/><path d="M18 18C22 18 23.5 14 27 12.2C29 11.2 31 11.6 32.5 10" fill="none" stroke="#f43f5e" stroke-width="1.65" stroke-dasharray="3.2 2" stroke-linecap="round"/></svg>`;
+
+// 9. Пандора (Є, Легендарна): антична інкрустована скринька з прочиненою кришкою та різнобарвним вихором хаосу
+SVG_IC["Є"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="n10PanBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#92400e"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient><linearGradient id="n10PanVrt" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#f43f5e"/><stop offset="50%" stop-color="#c084fc"/><stop offset="100%" stop-color="#2dd4bf"/></linearGradient></defs><path class="ic-sway" d="M18 18C12 14 11 7.2 18 3.6C25 7.2 24 14 18 18Z" fill="url(#n10PanVrt)" fill-opacity="0.88" stroke="#f5d0fe" stroke-width="1.15" stroke-linejoin="round"/><path d="M9.5 14.5L26 9.2L28.5 13.4L12 18.8Z" fill="url(#n10PanBox)" stroke="#fef08a" stroke-width="1.25" stroke-linejoin="round"/><rect x="7.5" y="18.2" width="21" height="13.5" rx="2" fill="url(#n10PanBox)" stroke="#fde047" stroke-width="1.45"/><path d="M15.2 22.2H20.8V26.6H15.2Z" fill="#0f172a" stroke="#fef08a" stroke-width="1.1"/><circle class="ic-spark" cx="9.6" cy="8.2" r="1.6" fill="#2dd4bf"/><circle class="ic-spark s2" cx="27.2" cy="6.8" r="1.5" fill="#f43f5e"/></svg>`;
+
+// 10. Геліос (Ґ, Легендарна): сяюча золота сонячна корона-диск із 8 гострими лезоподібними променями
+SVG_IC["Ґ"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="n10HelCore" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fffbeb"/><stop offset="52%" stop-color="#facc15"/><stop offset="100%" stop-color="#ea580c"/></radialGradient></defs><polygon class="ic-spin" points="18,1.8 20.6,10.6 29.4,6.6 25.4,15.4 34.2,18 25.4,20.6 29.4,29.4 20.6,25.4 18,34.2 15.4,25.4 6.6,29.4 10.6,20.6 1.8,18 10.6,15.4 6.6,6.6 15.4,10.6" fill="url(#n10HelCore)" stroke="#fef9c3" stroke-width="1.1" stroke-linejoin="round"/><circle class="ic-pulse" cx="18" cy="18" r="7.4" fill="url(#n10HelCore)" stroke="#ffffff" stroke-width="1.35"/><circle cx="18" cy="18" r="3.2" fill="#fffbeb"/></svg>`;
 
 const iconFor = c => (ART[c.t] && ART[c.t][c.r]) || SVG_IC[BASE[c.t] || c.t];
 
@@ -519,7 +581,7 @@ const GLORY_ROAD_REWARDS = [
 ];
 
 const SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "N", "Σ", "Θ", "Λ", "Ψ", "Π"];
-function isSp(t) { return !"dhpgkbroatvnqyjlHDACSPWGLFBKTEIJMOQRUVXYZ1234567890αβγδεζηθικλμνξωπρστυφχψΓΔΦΩ".includes(t); }
+function isSp(t) { return SPEC_POOL.includes(t); }
 
 const $ = id => document.getElementById(id);
 
@@ -552,7 +614,7 @@ const CODEX_TACTICS = {
  "Потужне відновлення (+60 HP за 3 кола), але вразливе до Прокляття Ереба чи Кайданів Фантома.",
  "Ефірне безсмертя (+80 HP за 4 кола) — робить тебе майже невразливим до періодичної шкоди."
  ],
- S: ["Дешева та надійна зелена карта прямого удару (13 HP), яка не залежить від жодних умов."],
+ S: ["Зелений валун на 10 шкоди, який 1 раз за бій повертається в руку посиленим до 13 шкоди — ідеально для затяжних дуелей."],
  I: ["Найдешевший удар у грі (11 HP): проста палиця для розвідки першим ходом."],
  J: ["Тихий і швидкий зелений удар на 12 HP — без умов і сюрпризів."],
  M: ["Зелена карта прямого удару (13 HP): трохи важча за звичайний Кремінь."],
@@ -572,7 +634,7 @@ const CODEX_TACTICS = {
  6: ["Якщо твоє здоров'я нижче 30 HP, аптечка відновлює +20 HP замість +13."],
  y: ["Охолоджує ворога: не лише б'є на 14 HP, а й ріже його наступну атаку на 5 — чудово проти важких ударів."],
  D: ["Найкращий «опенер» на старті бою: якщо у цілі понад 80 HP, б'є критичними −22 HP замість −16."],
- P: ["Гібрид миттєвого удару (−10 HP) та отрути (−10×2 кола) — сумарно знімає 30 HP."],
+ P: ["Зелений токсин-гібрид: 7 прямої шкоди + отрута −4 HP на 2 кола (15 HP сумарно)."],
  H: ["Карта-камбек: прибережи її до падіння нижче 40 HP, щоб отримати посилений приплив +26 HP."],
  F: ["Якщо на тобі немає отрути, горіння чи інших дебафів, відновлює +21 HP замість +16."],
  T: ["Дає +10 HP та накладає синій купол-панцир, який поглинає 25% шкоди від наступної атаки ворога."],
@@ -641,7 +703,25 @@ const CODEX_TACTICS = {
  Θ: ["Контроль ходу: завдає −15 HP і накладає «Окови часу» на 1 раунд — лічильники отрути, горіння та регенерації цілі зупиняються, а сила/лікування зменшуються на 20%."],
  Λ: ["Перенаправлення та порятунок: зменшує вхідну шкоду в цій дуелі на 60% і переносить 1 твою активну отруту або горіння на опонента."],
  Ψ: ["Ризиковий розмін: жертвуєш 15 HP, щоб завдати нищівні −38 HP; якщо після жертви в тебе ≤ 35 HP, віддача темряви повертає +15 HP."],
- Π: ["Перезавантаження руки: оновлює твою руку новими картами й додає +15 до сили першої зіграної атаки або лікування в цьому раунді."]
+ Π: ["Перезавантаження руки: оновлює твою руку новими картами й додає +15 до сили першої зіграної атаки або лікування в цьому раунді."],
+ Б: ["Чиста зелена базова атака (−11 HP) бронзовим списом гопліта без зайвих умов."],
+ Д: ["Точний прямий постріл срібною стрілою Артеміди (−12 HP) для впевненого темпу."],
+ Г: ["Еталон чистої зеленої сили (−13 HP): важкий таран бронзовим щитом гопліта."],
+ П: ["Темпова праща: −9 HP базово, але якщо атакуєш першим у дуелі — камінь б’є на −12 HP!"],
+ Ц: ["Укус пекельного пса: −8 HP одразу та «Кровотеча» −4 HP на 2 раунди (16 HP сумарно)."],
+ Ж: ["Антищитова іскра: −10 HP, або −13 HP по активному щиту/панциру/шипам (і пробиває іскрою Егіду на −3 HP)."],
+ Ш: ["Тактичний прибій: завдає −9 HP та змиває 1 позитивний ефект суперника (панцир, шипи, регенерацію тощо)."],
+ Ю: ["Крижаний порив: завдає −10 HP та ріже лікування ворога на −30% до кінця поточного раунду."],
+ Ф: ["Синя карта-камбек: −11 HP базово, але якщо у тебе менше 40 HP — спалахує крилами Фенікса на −18 HP!"],
+ Й: ["Комбо-детонатор (−20 HP): миттєво підриває всю активну отруту й кровотечу на цілі за подвійною шкодою (×2) та знімає ці дебафи."],
+ И: ["Відплата (−15 HP): додає до удару шкоду, яку ти втратив у попередньому раунді (до +12, максимум −27 HP)."],
+ Ч: ["Азартний кидок двох кісток (10–28 шкоди): при дублі (однакові грані) завдає максимальні −28 HP та додатково лікує тебе на +6 HP!"],
+ Щ: ["Вирок судді (−25 HP): якщо в руці суперника більше карт лікування, ніж у тебе, молот Міноса б’є на −35 HP!"],
+ Я: ["Наростаючий жар (−20 HP): додає +5 шкоди за кожну карту, яку ворог уже зіграв у цьому матчі (максимум +15, до −35 HP)."],
+ Ї: ["Тактична розвідка (−21 HP): пробиває ворога й відкриває тобі до 2 випадкових карт у його руці на наступний раунд у вікні «Око Афіни»."],
+ Л: ["Плутанина лабіринту (−19 HP): накладає «Лабіринт» — наступного ходу суперник змушений розіграти випадкову карту з руки наосліп."],
+ Є: ["Легендарний хаос (−25–45 HP): завдає випадкову шкоду й накладає 3 різні ефекти з пулу (отрута 4×2, горіння 4×2, заморозка, вампіризм 35%, очищення бафів)."],
+ Ґ: ["Легендарний заряд Сонця (−25 HP): поки карта лежить у руці, наприкінці кожного раунду її базова сила зростає на +4 (до максимуму −45 HP)!"]
 };
 
 const CODEX_ENTRIES = [
@@ -651,6 +731,15 @@ const CODEX_ENTRIES = [
  { t: "p", r: 0, cat: "dmg", tier: "Базова (DoT) · 1 бал" },
  { t: "g", r: 0, cat: "heal", tier: "Базова (HoT) · 1 бал" },
  { t: "S", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "P", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Б", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Д", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Г", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "П", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Ц", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Ж", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Ш", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
+ { t: "Ю", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
  { t: "I", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
  { t: "J", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
  { t: "M", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
@@ -674,7 +763,6 @@ const CODEX_ENTRIES = [
  { t: "g", r: 1, cat: "heal", tier: "Базова (HoT) · 2 бали" },
  { t: "y", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "D", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
- { t: "P", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "H", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "F", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "T", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
@@ -685,6 +773,7 @@ const CODEX_ENTRIES = [
  { t: "X", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "ζ", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "η", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
+ { t: "Ф", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "3", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "4", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "5", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
@@ -708,6 +797,9 @@ const CODEX_ENTRIES = [
  { t: "7", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
  { t: "θ", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
  { t: "ι", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
+ { t: "Й", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
+ { t: "И", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
+ { t: "Ч", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
  { t: "8", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
  { t: "φ", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
  { t: "χ", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
@@ -732,6 +824,10 @@ const CODEX_ENTRIES = [
  { t: "λ", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
  { t: "μ", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
  { t: "ν", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
+ { t: "Щ", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
+ { t: "Я", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
+ { t: "Ї", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
+ { t: "Л", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
  { t: "t", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
  { t: "B", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
  { t: "K", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
@@ -758,6 +854,8 @@ const CODEX_ENTRIES = [
  { t: "9", r: 4, cat: "dmg", tier: "Позабюджетна Легендарка" },
  { t: "ξ", r: 4, cat: "dmg", tier: "Позабюджетна Легендарка" },
  { t: "ω", r: 4, cat: "dmg", tier: "Позабюджетна Легендарка" },
+ { t: "Є", r: 4, cat: "dmg", tier: "Позабюджетна Легендарка" },
+ { t: "Ґ", r: 4, cat: "dmg", tier: "Позабюджетна Легендарка" },
  { t: "r", r: 4, cat: "heal", tier: "Позабюджетна Легендарка" },
  { t: "n", r: 4, cat: "heal", tier: "Позабюджетна Легендарка" },
  { t: "Ω", r: 4, cat: "heal", tier: "Позабюджетна Легендарка" },
@@ -1015,7 +1113,10 @@ const EFFECT_DEFS = {
  stn: { kind: "negative", col: "#94a3b8", name: `${UI_IC.stone} Скам'яніння карти`, active: p => (p.hand || []).some(c => (c.pz || 0) > 0), clear: p => { (p.hand || []).forEach(c => { c.pz = 0; }); } },
  ds: { kind: "negative", col: "#c084fc", name: `${UI_IC.vortex} Дезорієнтація`, active: p => (p.disorient || 0) > 0, clear: p => { p.disorient = 0; p.dsAge = 0; } },
  sc: { kind: "negative", col: "#f43f5e", name: `${UI_IC.chalice} Жертовна нитка`, active: p => (p.fx || []).some(f => f.t === "sc"), clear: p => { p.fx = (p.fx || []).filter(f => f.t !== "sc"); } },
- tl: { kind: "negative", col: "#38bdf8", name: `${UI_IC.chrono} Окови часу`, active: p => (p.timeLock || 0) > 0, clear: p => { p.timeLock = 0; } }
+ tl: { kind: "negative", col: "#38bdf8", name: `${UI_IC.chrono} Окови часу`, active: p => (p.timeLock || 0) > 0, clear: p => { p.timeLock = 0; } },
+ bld: { kind: "negative", col: "#e11d48", name: `${UI_IC.blood} Кровотеча`, active: p => (p.fx || []).some(f => f.t === "bld"), clear: p => { p.fx = (p.fx || []).filter(f => f.t !== "bld"); } },
+ br: { kind: "negative", col: "#7dd3fc", name: `${UI_IC.wind} Вітер Борея`, active: p => (p.boreasCut || 0) > 0, clear: p => { p.boreasCut = 0; } },
+ lab: { kind: "negative", col: "#fbbf24", name: `${UI_IC.maze} Лабіринт Дедала`, active: p => (p.labyrinth || 0) > 0, clear: p => { p.labyrinth = 0; } }
 };
 const ST_COL = Object.fromEntries(Object.entries(EFFECT_DEFS).map(([k, v]) => [k, v.col]));
 const NEGATIVE_KEYS = Object.keys(EFFECT_DEFS).filter(k => EFFECT_DEFS[k].kind === "negative");
@@ -1191,7 +1292,7 @@ const CAMPAIGN_CHAPTER_1 = [
       { t: "O", r: 0 }, // Кастет
       { t: "V", r: 1 }, // Булава
       { t: "p", r: 0 }, // Цикута
-      { t: "P", r: 1 }, // Жало Скорпіона
+      { t: "P", r: 0 }, // Жало Скорпіона
       { t: "D", r: 1 }, // Праща Давида
       { t: "h", r: 0 }, // Оливка
       { t: "g", r: 0 }, // Мирт
@@ -1373,7 +1474,7 @@ const CAMPAIGN_CHAPTER_1 = [
       { t: "d", r: 1 }, // Кинджал
       { t: "p", r: 1 }, // Жовч
       { t: "p", r: 2 }, // Іхор Гідри
-      { t: "P", r: 1 }, // Жало Скорпіона
+      { t: "P", r: 0 }, // Жало Скорпіона
       { t: "A", r: 2 }, // Смола Аїда
       { t: "l", r: 2 }, // Кайдани Фантома
       { t: "4", r: 1 }, // Молоко

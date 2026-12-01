@@ -7820,6 +7820,8 @@ body.gfx-no-card-idle .ic-midas .mid-drop {
 .card.td.leg-9 .v,
 .card.td.leg-ξ .v,
 .card.td.leg-ω .v,
+.card.td.leg-Є .v,
+.card.td.leg-Ґ .v,
 .card.td.midas-card .v,
 .card.td.crimson-hex .v {
   color: #ff4769 !important;
@@ -10985,4 +10987,279 @@ body.in-battle #global-settings-fab {
   .card:hover .ic .card-art-img {
     transform: none !important;
   }
+}
+
+/* ============================================================================
+   DCARD V81 — 10 НОВИХ КАРТ ШКОДИ, ОКО АФІНИ, ЛАБІРИНТ ДЕДАЛА, ГЕЛІОС
+   ============================================================================ */
+.card.leg-Є {
+  --tc: #c084fc;
+  border-color: #fbbf24;
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.55), 0 0 22px rgba(244, 63, 94, 0.42);
+}
+.card.leg-Є:not(.back)::before {
+  background:
+    radial-gradient(circle at 22% 24%, rgba(45, 212, 191, 0.28), transparent 46%),
+    radial-gradient(circle at 80% 30%, rgba(192, 132, 252, 0.34), transparent 52%),
+    radial-gradient(ellipse at 50% 95%, rgba(244, 63, 94, 0.3), transparent 58%);
+}
+.card.leg-Ґ {
+  --tc: #f59e0b;
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.62), 0 0 24px rgba(234, 88, 12, 0.45);
+}
+.card.leg-Ґ:not(.back)::before {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(253, 224, 71, 0.36), transparent 56%),
+    radial-gradient(ellipse at 50% 100%, rgba(234, 88, 12, 0.28), transparent 60%);
+}
+@keyframes heliosChargeGlow {
+  0% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.5); filter: brightness(1); }
+  45% { box-shadow: 0 0 28px #fde047, 0 0 46px rgba(249, 115, 22, 0.9); filter: brightness(1.38); }
+  100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.62), 0 0 24px rgba(234, 88, 12, 0.45); filter: brightness(1); }
+}
+.card.helios-charged {
+  animation: heliosChargeGlow 0.95s ease-out !important;
+}
+
+/* Компактне масштабування діапазонів урону (−10–28, −25–45, −15..27) без обрізання на мобільних */
+.card .v .v-rng {
+  font-size: 0.86em;
+  letter-spacing: -0.55px;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  #hand .card .v .v-rng {
+    font-size: 11.5px;
+    letter-spacing: -0.65px;
+  }
+  .tc .card .v .v-rng {
+    font-size: 12.5px;
+    letter-spacing: -0.6px;
+  }
+}
+
+/* Статус-чіп Лабіринту Дедала */
+.st.lab {
+  background: rgba(69, 26, 3, 0.92);
+  border-color: rgba(251, 191, 36, 0.78);
+  color: #fef08a;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+}
+
+/* Віджет розвідки «Око Афіни» (Спис Афіни — 2 відкриті карти суперника) */
+#athena-recon {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 44;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px 8px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(12, 32, 62, 0.88), rgba(7, 15, 32, 0.94));
+  border: 1.5px solid rgba(56, 189, 248, 0.68);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), 0 0 16px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(253, 224, 71, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  max-width: min(260px, calc(100vw - 20px));
+}
+#athena-recon.show {
+  display: flex;
+  animation: athenaReconIn 0.32s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes athenaReconIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #bae6fd;
+  border-bottom: 1px solid rgba(253, 224, 71, 0.25);
+  padding-bottom: 4px;
+}
+.ar-head .ar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fde047;
+}
+.ar-head .ar-title svg { width: 12px; height: 12px; color: #38bdf8; }
+.ar-head .ar-foe {
+  color: #e0f2fe;
+  font-weight: 700;
+  opacity: 0.88;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ar-cards {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+.ar-mini {
+  position: relative;
+  width: 76px;
+  padding: 5px 4px 5px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(16, 22, 38, 0.96), rgba(9, 12, 22, 0.99));
+  border: 1.4px solid color-mix(in srgb, var(--rc, #38bdf8) 70%, #fde047);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), inset 0 0 10px color-mix(in srgb, var(--rc, #38bdf8) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.ar-mini .ar-rar {
+  font: 800 7.5px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 2px 5px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--rc, #3b82c4);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.ar-mini .ar-ic {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ar-mini .ar-ic svg { width: 25px; height: 25px; display: block; }
+.ar-mini .ar-val {
+  font: 900 11px/1 var(--font-mono, JetBrains Mono, monospace);
+  color: #ff4769;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  white-space: nowrap;
+}
+.ar-mini.ar-heal .ar-val { color: #34d399; }
+.ar-mini.ar-spec .ar-val { color: #fde047; }
+.ar-mini .ar-val svg { width: 10px; height: 10px; }
+.ar-mini .ar-nm {
+  font: 700 8.5px/1.12 var(--font-ui, Manrope, sans-serif);
+  color: #f1f5f9;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  #athena-recon {
+    top: calc(50px + env(safe-area-inset-top, 0px));
+    right: 6px;
+    padding: 5px 6px 6px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .ar-head { font-size: 8.5px; }
+  .ar-mini { width: 66px; padding: 4px 3px; }
+  .ar-mini .ar-ic { width: 22px; height: 22px; }
+  .ar-mini .ar-ic svg { width: 21px; height: 21px; }
+  .ar-mini .ar-val { font-size: 9.5px; }
+  .ar-mini .ar-nm { font-size: 7.5px; }
+}
+
+/* Лабіринт Дедала: перевертання карт у руці гравця сорочкою лабіринту та перемішування */
+#hand.labyrinth-blind {
+  pointer-events: none !important;
+}
+#hand.labyrinth-blind .card {
+  position: relative;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.55) !important;
+  animation: labShuffle 0.34s ease-in-out infinite alternate;
+}
+#hand.labyrinth-blind .card.lab-picked {
+  animation: none !important;
+  transform: translateY(-22px) scale(1.1) !important;
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.85), 0 0 36px rgba(251, 191, 36, 0.75) !important;
+  z-index: 40 !important;
+}
+#hand.labyrinth-blind .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 15;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.28) 0%, rgba(28, 12, 16, 0.97) 58%, #09050a 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.78);
+}
+#hand.labyrinth-blind .card .lab-ov {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+#hand.labyrinth-blind .card .lab-ov svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.75));
+}
+#hand.labyrinth-blind .card .lab-ov span {
+  font: 800 8px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.8px;
+  color: #fde047;
+  text-transform: uppercase;
+}
+@keyframes labShuffle {
+  0% { transform: translateY(-4px) rotate(-2.5deg); }
+  100% { transform: translateY(3px) rotate(2.5deg); }
+}
+
+/* VFX допоміжні класи для 10 нових карт */
+.fx-dice-wrap {
+  position: fixed;
+  z-index: 74;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translate(-50%, -50%);
+}
+.fx-die {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 24px/1 var(--font-mono, JetBrains Mono, monospace);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85), 0 0 18px rgba(250, 204, 21, 0.6);
+  border: 2px solid #fef08a;
+}
+.fx-die.d-gold {
+  background: linear-gradient(145deg, #fef08a, #d97706);
+  color: #3b1304;
+}
+.fx-die.d-purp {
+  background: linear-gradient(145deg, #c084fc, #581c87);
+  color: #fef08a;
+  border-color: #f5d0fe;
+}
+.fx-die.d-dbl {
+  box-shadow: 0 0 26px #fde047, 0 0 42px #4ade80;
+  border-color: #ffffff;
 }
