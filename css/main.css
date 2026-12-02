@@ -12248,16 +12248,27 @@ body.in-battle #global-settings-fab {
   box-shadow: 0 0 14px rgba(168, 85, 247, 0.52), inset 0 1px 0 rgba(250, 245, 255, 0.35);
 }
 
-/* 4. Адаптивне розміщення карток режимів (V92):
+/* 4. Адаптивне розміщення карток режимів (V94):
       ПК (>=1024px) — 2 ряди по 4 колонки (верхній: 4 режими, нижній: Онлайн + запас);
-      планшети (768–1023px) — 2 ряди по 2 колонки;
-      телефони (<=767px) — 2 горизонтальні свайп-ряди з індикаторами точок */
+      планшети / вузькі вікна ПК (768–1023px з мишею) — 2 ряди по 2 колонки;
+      телефони (<=767px, а також сенсорні телефони в альбомній орієнтації <=960px) — 2 горизонтальні свайп-ряди */
 .mode-row-block {
   width: 100%;
   min-width: 0;
 }
 .mode-row-head {
   display: none;
+}
+.artifact-fan-row {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 @media (min-width: 1024px) {
@@ -12427,7 +12438,7 @@ body.in-battle #global-settings-fab {
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-width: 960px) {
   #ov.bento-ov {
     justify-content: flex-start !important;
     overflow-y: auto !important;
@@ -12437,6 +12448,7 @@ body.in-battle #global-settings-fab {
     padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
   #ov .bento-shell {
+    max-width: 100% !important;
     min-height: auto !important;
     margin: 0 !important;
     justify-content: flex-start !important;
@@ -12460,10 +12472,10 @@ body.in-battle #global-settings-fab {
     box-sizing: border-box !important;
   }
   .mode-row-block {
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 6px;
-    width: 100%;
+    width: 100% !important;
     min-width: 0;
   }
   .mode-row-head {
@@ -12550,6 +12562,8 @@ body.in-battle #global-settings-fab {
     display: none;
   }
   .artifact-fan-row .fan-artifact-card {
+    flex: 0 0 80vw !important;
+    width: 80vw !important;
     flex: 0 0 clamp(248px, 80vw, 304px) !important;
     width: clamp(248px, 80vw, 304px) !important;
     max-width: 304px !important;
