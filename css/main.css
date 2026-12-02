@@ -12248,7 +12248,18 @@ body.in-battle #global-settings-fab {
   box-shadow: 0 0 14px rgba(168, 85, 247, 0.52), inset 0 1px 0 rgba(250, 245, 255, 0.35);
 }
 
-/* 4. Адаптивне розміщення карток режимів: ПК — 2-рядна сітка (4 у верхньому + місце під 1–4 у нижньому); планшети — 2 колонки; мобільні — вертикальна сітка зі скролом */
+/* 4. Адаптивне розміщення карток режимів (V92):
+      ПК (>=1024px) — 2 ряди по 4 колонки (верхній: 4 режими, нижній: Онлайн + запас);
+      планшети (768–1023px) — 2 ряди по 2 колонки;
+      телефони (<=767px) — 2 горизонтальні свайп-ряди з індикаторами точок */
+.mode-row-block {
+  width: 100%;
+  min-width: 0;
+}
+.mode-row-head {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   #ov.bento-ov {
     justify-content: flex-start !important;
@@ -12270,6 +12281,18 @@ body.in-battle #global-settings-fab {
     width: 100% !important;
   }
   .artifact-fan-hand {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: clamp(14px, 1.5vw, 22px) !important;
+    width: 100% !important;
+    max-width: 1360px !important;
+    overflow: visible !important;
+  }
+  .mode-row-head {
+    display: none !important;
+  }
+  .artifact-fan-row {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-auto-rows: 1fr !important;
@@ -12277,8 +12300,9 @@ body.in-battle #global-settings-fab {
     justify-content: center !important;
     gap: clamp(14px, 1.5vw, 22px) !important;
     width: 100% !important;
-    max-width: 1360px !important;
     overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   .fan-artifact-card {
     flex: none !important;
@@ -12342,7 +12366,7 @@ body.in-battle #global-settings-fab {
   }
 }
 
-@media (min-width: 600px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   #ov.bento-ov {
     justify-content: flex-start !important;
     overflow-y: auto !important;
@@ -12364,6 +12388,19 @@ body.in-battle #global-settings-fab {
     flex: none !important;
   }
   .artifact-fan-hand {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    width: 100% !important;
+    overflow: visible !important;
+    padding: 4px 0 8px !important;
+    box-sizing: border-box !important;
+  }
+  .mode-row-head {
+    display: none !important;
+  }
+  .artifact-fan-row {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-auto-rows: 1fr !important;
@@ -12372,8 +12409,8 @@ body.in-battle #global-settings-fab {
     gap: 14px !important;
     width: 100% !important;
     overflow: visible !important;
-    padding: 4px 0 8px !important;
-    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   .fan-artifact-card {
     flex: none !important;
@@ -12390,48 +12427,186 @@ body.in-battle #global-settings-fab {
   }
 }
 
-@media (max-width: 599px) {
+@media (max-width: 767px) {
   #ov.bento-ov {
     justify-content: flex-start !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+    touch-action: pan-x pan-y !important;
     -webkit-overflow-scrolling: touch;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
   #ov .bento-shell {
     min-height: auto !important;
     margin: 0 !important;
     justify-content: flex-start !important;
-    gap: 12px !important;
+    gap: 10px !important;
+    overflow: visible !important;
   }
   .artifact-fan-stage {
     width: 100% !important;
-    padding: 2px 0 10px !important;
+    padding: 2px 0 6px !important;
     overflow: visible !important;
     flex: none !important;
   }
   .artifact-fan-hand {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     align-items: stretch !important;
-    gap: 14px !important;
+    gap: 12px !important;
     width: 100% !important;
     overflow: visible !important;
-    padding: 4px 0 8px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
   }
-  .fan-artifact-card {
-    flex: none !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    min-height: auto !important;
-    padding: 16px 14px 15px !important;
-    border-radius: 20px !important;
+  .mode-row-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+  .mode-row-head {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .mode-row-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-ui, Manrope, sans-serif);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(243, 234, 214, 0.78);
+  }
+  .mode-row-title .ui-svg {
+    width: 12px;
+    height: 12px;
+    color: var(--gold, #d4a24a);
+  }
+  .mode-row-bottom .mode-row-title .ui-svg {
+    color: #34d399;
+  }
+  .mode-row-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mode-swipe-hint {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(243, 234, 214, 0.45);
+  }
+  .mode-row-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mode-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    transition: width 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .mode-dot.act {
+    width: 20px;
+    background: var(--dot-col, #facc15);
+    box-shadow: 0 0 8px var(--dot-col, rgba(250, 204, 21, 0.65));
+  }
+  .artifact-fan-row {
+    position: relative;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: calc(100% + 24px) !important;
+    margin: 0 -12px !important;
+    padding: 4px 12px 10px !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-padding-left: 12px !important;
+    scroll-padding-right: 12px !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .artifact-fan-row::-webkit-scrollbar {
+    display: none;
+  }
+  .artifact-fan-row .fan-artifact-card {
+    flex: 0 0 clamp(248px, 80vw, 304px) !important;
+    width: clamp(248px, 80vw, 304px) !important;
+    max-width: 304px !important;
+    min-width: 248px !important;
+    min-height: 256px !important;
+    padding: 13px 13px 12px !important;
+    border-radius: 19px !important;
+    scroll-snap-align: start !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .artifact-fan-hand:hover .fan-artifact-card:not(:hover) {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .artifact-fan-row .fan-artifact-card:hover {
     transform: none !important;
   }
-  .fan-artifact-card:hover {
-    transform: none !important;
+  .artifact-fan-row .fan-artifact-card .fac-content {
+    gap: 7px;
+  }
+  .artifact-fan-row .fan-artifact-card .sc-badge {
+    font-size: 9.5px;
+    padding: 3px 9px;
+  }
+  .artifact-fan-row .fan-artifact-card .fac-art-medallion {
+    width: 48px;
+    height: 48px;
+  }
+  .artifact-fan-row .fan-artifact-card .fac-art-medallion svg {
+    width: 26px;
+    height: 26px;
+  }
+  .artifact-fan-row .fan-artifact-card .fac-title {
+    font-size: 16px !important;
+    line-height: 1.15;
+  }
+  .artifact-fan-row .fan-artifact-card .fac-desc {
+    font-size: 11px !important;
+    line-height: 1.32;
+  }
+  .artifact-fan-row .fan-artifact-card .fac-bottom-controls {
+    gap: 7px;
+  }
+  .artifact-fan-row .fan-artifact-card .pseg-btn {
+    padding: 5px 5px;
+  }
+  .artifact-fan-row .fan-artifact-card .pseg-btn b {
+    font-size: 13.5px;
+  }
+  .artifact-fan-row .fan-artifact-card .pseg-btn span {
+    font-size: 9px;
+  }
+  .artifact-fan-row .fan-artifact-card .showcase-cta-btn {
+    padding: 10px 12px !important;
+    font-size: 12.5px !important;
   }
 }
 
