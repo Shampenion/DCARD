@@ -1349,10 +1349,24 @@ function previewCard(c) {
 }
 
 function showStTip(el) {
- const info = statusInfo(+el.dataset.p, el.dataset.k); if (!info) return;
  let t = $("tip");
  if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.appendChild(t); }
  const r = el.getBoundingClientRect();
+ if (el.dataset.k === "__more") {
+  const keys = (el.dataset.more || "").split(",").filter(Boolean);
+  const items = keys.map(k => {
+   const info = statusInfo(+el.dataset.p, k);
+   if (!info) return "";
+   return `<div class="st-more-row"><b style="color:${ST_COL[k] || "#fde047"}">${info.t}</b><span>${info.d}</span></div>`;
+  }).filter(Boolean).join("");
+  if (!items) return;
+  t.innerHTML = `<div class="st-more-tip"><div class="st-more-hdr">ЩЕ ЕФЕКТИ (${keys.length})</div>${items}</div>`;
+  t.style.display = "block";
+  t.style.left = Math.max(135, Math.min(innerWidth - 135, r.left + r.width / 2)) + "px";
+  t.style.bottom = (innerHeight - r.top + 12) + "px";
+  return;
+ }
+ const info = statusInfo(+el.dataset.p, el.dataset.k); if (!info) return;
  t.innerHTML = `<b style="color:${ST_COL[el.dataset.k]}">${info.t}</b><br>${info.d}`;
  t.style.display = "block";
  t.style.left = Math.max(115, Math.min(innerWidth - 115, r.left + r.width / 2)) + "px";
@@ -5182,4 +5196,417 @@ async function eternalYouthFx(act, onHeal) {
  ring(C.x, C.y, "#fde047", 155);
  sparkBurst(C.x, C.y, ["#ffffff", "#6ee7b7", "#fde047", "#34d399"], 32, 125);
  await sl(260);
+}
+
+// ===== КАСТОМНІ БОЙОВІ АНІМАЦІЇ (АҐНЕЯСТРА, ОКО МЕДУЗИ, СЕРП АРЕСА, КРИЖАНА ГОЛКА, ПРОБІЙНИК, Ц, Ж, Ш, Ю, п, ф, л) =====
+
+// 1. Аґнеястра (a): вогняна міфічна стріла з полум'яним вибухом жару
+async function agneyastraFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const arrow = document.createElement("div");
+ arrow.style.cssText = `position:fixed;left:${A.x - 62}px;top:${A.y - 26}px;width:124px;height:52px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #f97316) drop-shadow(0 0 28px #ef4444)`;
+ arrow.innerHTML = `<svg viewBox="0 0 124 52" width="124" height="52" style="overflow:visible">
+  <defs>
+   <linearGradient id="agnShaft" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dc2626" stop-opacity="0"/><stop offset="35%" stop-color="#f97316"/><stop offset="82%" stop-color="#fef08a"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>
+  </defs>
+  <path d="M4 26 Q32 10 66 22 Q92 14 114 26 Q92 38 66 30 Q32 42 4 26 Z" fill="#ea580c" opacity="0.45"/>
+  <path d="M16 26 L98 26" stroke="url(#agnShaft)" stroke-width="5.5" stroke-linecap="round"/>
+  <polygon points="120,26 92,15 100,26 92,37" fill="#fffbeb" stroke="#fb923c" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M22 26 L8 16 M28 26 L12 36 M40 26 L26 17 M44 26 L30 35" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+ </svg>`;
+ document.body.appendChild(arrow);
+ const stop = trail(arrow, "#f97316");
+ snd("throw");
+ await an(arrow, [
+  { transform: `translate(0,0) rotate(${ang}deg) scale(0.65)`, opacity: 0.7 },
+  { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 14}px) rotate(${ang}deg) scale(1.18)`, opacity: 1, offset: 0.5 },
+  { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.28)`, opacity: 1 }
+ ], 310, { easing: "cubic-bezier(.22,.8,.32,1)" });
+ stop();
+ arrow.remove();
+ if (onHit) onHit();
+ snd("thunder"); snd("hit", 32);
+ shake($("p" + def));
+ const nova = document.createElement("div");
+ nova.style.cssText = `position:fixed;left:${D.x - 90}px;top:${D.y - 90}px;width:180px;height:180px;z-index:74;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fffbeb 0%,#fde047 22%,#f97316 52%,rgba(220,38,38,0) 76%);filter:drop-shadow(0 0 24px #f97316)`;
+ document.body.appendChild(nova);
+ shock(D.x, D.y, "#f97316", 205);
+ ring(D.x, D.y, "#fde047", 155);
+ starburst(D.x, D.y, "#fb923c", 145);
+ sparkBurst(D.x, D.y, ["#fffbeb", "#fde047", "#f97316", "#dc2626"], 32, 145);
+ await an(nova, [
+  { transform: "scale(0.25)", opacity: 0.95 },
+  { transform: "scale(1.15)", opacity: 0.85, offset: 0.4 },
+  { transform: "scale(1.5)", opacity: 0 }
+ ], 420, { easing: "ease-out" });
+ nova.remove();
+}
+
+// 2. Око Медузи (q): промінь погляду Горгони + тріщини скам'яніння
+async function medusaEyeFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const len = Math.hypot(dx, dy) || 1;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const eye = document.createElement("div");
+ eye.style.cssText = `position:fixed;left:${A.x - 42}px;top:${A.y - 42}px;width:84px;height:84px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 18px #34d399) drop-shadow(0 0 28px #a855f7)`;
+ eye.innerHTML = `<svg viewBox="0 0 84 84" width="84" height="84"><path d="M6 42 Q42 10 78 42 Q42 74 6 42 Z" fill="#064e3b" stroke="#6ee7b7" stroke-width="2.6"/><circle cx="42" cy="42" r="16" fill="#10b981" stroke="#fde047" stroke-width="2"/><ellipse cx="42" cy="42" rx="4.5" ry="13.5" fill="#020617"/><circle cx="38" cy="36" r="2.6" fill="#ecfdf5"/></svg>`;
+ document.body.appendChild(eye);
+ snd("poison");
+ await an(eye, [
+  { transform: "scale(0.2, 0.05)", opacity: 0 },
+  { transform: "scale(1.12, 1.05)", opacity: 1, offset: 0.6 },
+  { transform: "scale(1, 1)", opacity: 1 }
+ ], 240, { easing: "ease-out" });
+ const beam = document.createElement("div");
+ beam.style.cssText = `position:fixed;left:${A.x}px;top:${A.y - 11}px;width:${len}px;height:22px;z-index:74;pointer-events:none;transform-origin:0 50%;transform:rotate(${ang}deg);background:linear-gradient(180deg,rgba(52,211,153,0) 0%,rgba(52,211,153,0.88) 32%,#ecfdf5 50%,rgba(168,85,247,0.85) 68%,rgba(168,85,247,0) 100%);box-shadow:0 0 22px #34d399,0 0 34px #a855f7`;
+ document.body.appendChild(beam);
+ await an(beam, [
+  { transform: `rotate(${ang}deg) scaleX(0.05) scaleY(0.4)`, opacity: 0.6 },
+  { transform: `rotate(${ang}deg) scaleX(1) scaleY(1.25)`, opacity: 1, offset: 0.45 },
+  { transform: `rotate(${ang}deg) scaleX(1) scaleY(0.2)`, opacity: 0 }
+ ], 320, { easing: "ease-out" });
+ beam.remove();
+ if (onHit) onHit();
+ snd("shatter");
+ shake($("p" + def));
+ const stone = document.createElement("div");
+ stone.style.cssText = `position:fixed;left:${D.x - 62}px;top:${D.y - 62}px;width:124px;height:124px;z-index:74;pointer-events:none;filter:drop-shadow(0 0 14px #34d399)`;
+ stone.innerHTML = `<svg viewBox="0 0 124 124" width="124" height="124"><polygon points="62,10 108,36 102,94 62,114 22,94 16,36" fill="rgba(100,116,139,0.34)" stroke="#cbd5e1" stroke-width="2.6"/><path d="M62 12 L52 54 L84 68 L60 112 M18 38 L52 54 M106 38 L76 58" fill="none" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+ document.body.appendChild(stone);
+ ring(D.x, D.y, "#34d399", 155);
+ sparkBurst(D.x, D.y, ["#94a3b8", "#e2e8f0", "#34d399", "#c084fc"], 26, 115);
+ await Promise.all([
+  an(stone, [
+   { transform: "scale(0.5) rotate(-8deg)", opacity: 0 },
+   { transform: "scale(1.06) rotate(4deg)", opacity: 1, offset: 0.35 },
+   { transform: "scale(1.2) rotate(0deg)", opacity: 0 }
+  ], 460, { easing: "ease-out" }),
+  an(eye, [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.6)" }], 260)
+ ]);
+ stone.remove(); eye.remove();
+}
+
+// 3. Серп Ареса (d, r=3): багряно-золотий кривавий розмах серпом
+async function aresSickleFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const sickle = document.createElement("div");
+ sickle.style.cssText = `position:fixed;left:${A.x - 54}px;top:${A.y - 54}px;width:108px;height:108px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 16px #ef4444) drop-shadow(0 0 28px #fbbf24)`;
+ sickle.innerHTML = `<svg viewBox="0 0 108 108" width="108" height="108" style="overflow:visible">
+  <defs><linearGradient id="arScBl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fda4af"/><stop offset="100%" stop-color="#be123c"/></linearGradient></defs>
+  <path d="M22 24 C58 6 94 26 88 64 C84 82 68 92 52 92 C66 80 72 64 66 48 C58 32 40 28 22 24 Z" fill="url(#arScBl)" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M52 92 L26 98 L22 86 L46 82 Z" fill="#78350f" stroke="#fbbf24" stroke-width="1.8"/>
+ </svg>`;
+ document.body.appendChild(sickle);
+ const stop = trail(sickle, "#ef4444");
+ snd("slice");
+ await an(sickle, [
+  { transform: "translate(0,0) rotate(-110deg) scale(0.7)", opacity: 0.75 },
+  { transform: `translate(${dx * 0.65 - 26}px,${dy * 0.65 - 32}px) rotate(110deg) scale(1.22)`, opacity: 1, offset: 0.55 },
+  { transform: `translate(${dx}px,${dy}px) rotate(320deg) scale(1.32)`, opacity: 1 }
+ ], 320, { easing: "cubic-bezier(.2,.85,.35,1)" });
+ stop();
+ if (onHit) onHit();
+ snd("clang"); snd("hit", 35);
+ shake($("p" + def));
+ const slash = document.createElement("div");
+ slash.style.cssText = `position:fixed;left:${D.x - 86}px;top:${D.y - 86}px;width:172px;height:172px;z-index:74;pointer-events:none;filter:drop-shadow(0 0 18px #ef4444)`;
+ slash.innerHTML = `<svg viewBox="0 0 172 172" width="172" height="172"><path d="M24 134 C58 46 112 20 154 30 C116 48 76 84 48 144 Z" fill="#fef08a" stroke="#ef4444" stroke-width="3.5"/></svg>`;
+ document.body.appendChild(slash);
+ shock(D.x, D.y, "#ef4444", 195);
+ ring(D.x, D.y, "#fbbf24", 150);
+ sparkBurst(D.x, D.y, ["#fffbeb", "#fde047", "#ef4444", "#be123c"], 28, 138);
+ await Promise.all([
+  an(slash, [
+   { transform: "scale(0.45) rotate(-18deg)", opacity: 1 },
+   { transform: "scale(1.18) rotate(8deg)", opacity: 0.9, offset: 0.45 },
+   { transform: "scale(1.38) rotate(16deg)", opacity: 0 }
+  ], 380, { easing: "ease-out" }),
+  an(sickle, [
+   { transform: `translate(${dx}px,${dy}px) rotate(320deg) scale(1.32)`, opacity: 1 },
+   { transform: `translate(${dx + 22}px,${dy + 16}px) rotate(420deg) scale(0.9)`, opacity: 0 }
+  ], 280)
+ ]);
+ slash.remove(); sickle.remove();
+}
+
+// 4. Крижана голка (y): швидкий кришталевий спис із заморожувальними осколками
+async function iceNeedleFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const needle = document.createElement("div");
+ needle.style.cssText = `position:fixed;left:${A.x - 56}px;top:${A.y - 16}px;width:112px;height:32px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #38bdf8) drop-shadow(0 0 24px #bae6fd)`;
+ needle.innerHTML = `<svg viewBox="0 0 112 32" width="112" height="32" style="overflow:visible">
+  <polygon points="108,16 74,7 8,16 74,25" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
+  <line x1="16" y1="16" x2="102" y2="16" stroke="#ffffff" stroke-width="2.2"/>
+  <polygon points="62,16 46,8 52,16 46,24" fill="#7dd3fc"/>
+ </svg>`;
+ document.body.appendChild(needle);
+ const stop = trail(needle, "#7dd3fc");
+ snd("ice");
+ await an(needle, [
+  { transform: `translate(0,0) rotate(${ang}deg) scale(0.55)`, opacity: 0 },
+  { transform: `translate(${dx * 0.2}px,${dy * 0.2}px) rotate(${ang}deg) scale(1.12)`, opacity: 1, offset: 0.3 },
+  { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.15)`, opacity: 1 }
+ ], 280, { easing: "cubic-bezier(.45,0,.85,.4)" });
+ stop();
+ needle.remove();
+ if (onHit) onHit();
+ snd("shatter");
+ shake($("p" + def));
+ ring(D.x, D.y, "#7dd3fc", 135);
+ frostShards(D.x, D.y, 20, 120);
+ sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#0284c7"], 18, 105);
+ await sl(220);
+}
+
+// 5. Пробійник (Z): бронебійний спис із ефектом пролому щита
+async function piercerFx(act, def, brokeAegis, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const lance = document.createElement("div");
+ lance.style.cssText = `position:fixed;left:${A.x - 64}px;top:${A.y - 20}px;width:128px;height:40px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 16px #a855f7) drop-shadow(0 0 26px #fde047)`;
+ lance.innerHTML = `<svg viewBox="0 0 128 40" width="128" height="40" style="overflow:visible">
+  <line x1="6" y1="20" x2="90" y2="20" stroke="#c084fc" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="124,20 82,7 92,20 82,33" fill="#fffbeb" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M56 10 L76 20 L56 30" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+ </svg>`;
+ document.body.appendChild(lance);
+ const stop = trail(lance, "#c084fc");
+ snd("slice");
+ await an(lance, [
+  { transform: `translate(${-dx * 0.08}px,${-dy * 0.08}px) rotate(${ang}deg) scale(0.8)`, opacity: 0.8 },
+  { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.24)`, opacity: 1 }
+ ], 260, { easing: "cubic-bezier(.55,0,.95,.45)" });
+ stop();
+ lance.remove();
+ if (onHit) onHit();
+ snd("shatter"); snd("clang");
+ shake($("p" + def));
+ const brk = document.createElement("div");
+ brk.style.cssText = `position:fixed;left:${D.x - 72}px;top:${D.y - 72}px;width:144px;height:144px;z-index:74;pointer-events:none;filter:drop-shadow(0 0 16px ${brokeAegis ? "#38bdf8" : "#c084fc"})`;
+ brk.innerHTML = `<svg viewBox="0 0 144 144" width="144" height="144"><polygon points="72,12 124,42 124,102 72,132 20,102 20,42" fill="none" stroke="${brokeAegis ? "#38bdf8" : "#c084fc"}" stroke-width="3.5" stroke-dasharray="22 10"/><path d="M26 26 L118 118 M118 26 L26 118" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+ document.body.appendChild(brk);
+ shock(D.x, D.y, brokeAegis ? "#38bdf8" : "#a855f7", 180);
+ starburst(D.x, D.y, "#fde047", 130);
+ sparkBurst(D.x, D.y, ["#ffffff", "#fde047", "#c084fc", "#38bdf8"], brokeAegis ? 32 : 22, 130);
+ await an(brk, [
+  { transform: "scale(0.55) rotate(0deg)", opacity: 1 },
+  { transform: "scale(1.28) rotate(24deg)", opacity: 0 }
+ ], 380, { easing: "ease-out" });
+ brk.remove();
+}
+
+// 6. Укус Цербера (Ц): пекельні ікла з багряним стисканням і кровотечею
+async function cerberusBiteFx(act, def, onHit) {
+ const D = seatC(def);
+ const topJ = document.createElement("div");
+ const botJ = document.createElement("div");
+ topJ.style.cssText = `position:fixed;left:${D.x - 64}px;top:${D.y - 74}px;width:128px;height:66px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #e11d48)`;
+ botJ.style.cssText = `position:fixed;left:${D.x - 60}px;top:${D.y + 8}px;width:120px;height:62px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #e11d48)`;
+ topJ.innerHTML = `<svg viewBox="0 0 128 66" width="128" height="66"><path d="M12 8 L26 56 L42 18 L56 44 L72 18 L86 44 L102 56 L116 8 Z" fill="#fff1f2" stroke="#e11d48" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+ botJ.innerHTML = `<svg viewBox="0 0 120 62" width="120" height="62"><path d="M12 54 L26 10 L42 42 L60 16 L78 42 L94 10 L108 54 Z" fill="#fff1f2" stroke="#e11d48" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+ document.body.append(topJ, botJ);
+ snd("slice");
+ await Promise.all([
+  an(topJ, [{ transform: "translateY(-26px) scale(0.9)", opacity: 0 }, { transform: "translateY(22px) scale(1.06)", opacity: 1 }], 220, { easing: "cubic-bezier(.7,0,1,1)" }),
+  an(botJ, [{ transform: "translateY(26px) scale(0.9)", opacity: 0 }, { transform: "translateY(-22px) scale(1.06)", opacity: 1 }], 220, { easing: "cubic-bezier(.7,0,1,1)" })
+ ]);
+ if (onHit) onHit();
+ snd("thud");
+ shake($("p" + def));
+ ring(D.x, D.y, "#e11d48", 135);
+ sparkBurst(D.x, D.y, ["#e11d48", "#fb7185", "#f97316", "#fff1f2"], 22, 110);
+ await Promise.all([
+  an(topJ, [{ transform: "translateY(22px)", opacity: 1 }, { transform: "translateY(4px) scale(1.15)", opacity: 0 }], 240),
+  an(botJ, [{ transform: "translateY(-22px)", opacity: 1 }, { transform: "translateY(-4px) scale(1.15)", opacity: 0 }], 240)
+ ]);
+ topJ.remove(); botJ.remove();
+}
+
+// 7. Іскра Гефеста (Ж): розпечена ковальська іскра з антищитовим спалахом
+async function hephaestusSparkFx(act, def, hitShield, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const spk = document.createElement("div");
+ spk.style.cssText = `position:fixed;left:${A.x - 28}px;top:${A.y - 28}px;width:56px;height:56px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #f97316) drop-shadow(0 0 24px #fde047)`;
+ spk.innerHTML = `<svg viewBox="0 0 56 56" width="56" height="56"><polygon points="28,2 34,20 54,28 34,36 28,54 22,36 2,28 22,20" fill="#fffbeb" stroke="#fb923c" stroke-width="2"/><circle cx="28" cy="28" r="8" fill="#fde047"/></svg>`;
+ document.body.appendChild(spk);
+ const stop = trail(spk, "#fb923c");
+ snd("anvil");
+ await an(spk, [
+  { transform: "translate(0,0) rotate(0deg) scale(0.7)", opacity: 0.85 },
+  { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 30}px) rotate(180deg) scale(1.25)`, opacity: 1, offset: 0.5 },
+  { transform: `translate(${dx}px,${dy}px) rotate(360deg) scale(1.15)`, opacity: 1 }
+ ], 290, { easing: "cubic-bezier(.25,.75,.35,1)" });
+ stop();
+ spk.remove();
+ if (onHit) onHit();
+ snd(hitShield ? "shatter" : "clang");
+ shake($("p" + def));
+ starburst(D.x, D.y, "#fb923c", hitShield ? 150 : 115);
+ ring(D.x, D.y, hitShield ? "#38bdf8" : "#fde047", 135);
+ sparkBurst(D.x, D.y, hitShield ? ["#ffffff", "#fde047", "#f97316", "#38bdf8"] : ["#ffffff", "#fde047", "#fb923c", "#ea580c"], hitShield ? 28 : 20, 125);
+ await sl(200);
+}
+
+// 8. Хвиля Посейдона (Ш): бірюзовий морський гребінь, що змиває бафи
+async function poseidonWaveFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const wave = document.createElement("div");
+ wave.style.cssText = `position:fixed;left:${A.x - 48}px;top:${A.y - 44}px;width:96px;height:88px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 16px #2dd4bf) drop-shadow(0 0 24px #38bdf8)`;
+ wave.innerHTML = `<svg viewBox="0 0 96 88" width="96" height="88" style="overflow:visible">
+  <path d="M12 68 C22 24 54 10 82 26 C64 26 58 40 68 50 C78 58 68 74 44 74 C28 74 18 72 12 68 Z" fill="rgba(45,212,191,0.85)" stroke="#ccfbf1" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M24 56 C36 32 56 26 74 32" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+ </svg>`;
+ document.body.appendChild(wave);
+ const stop = trail(wave, "#2dd4bf");
+ snd("water");
+ await an(wave, [
+  { transform: `translate(0,0) rotate(${ang * 0.2}deg) scale(0.55)`, opacity: 0.6 },
+  { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 12}px) rotate(${ang * 0.2}deg) scale(1.18)`, opacity: 1, offset: 0.55 },
+  { transform: `translate(${dx}px,${dy}px) rotate(${ang * 0.2}deg) scale(1.38)`, opacity: 0.9 }
+ ], 340, { easing: "cubic-bezier(.22,.82,.35,1)" });
+ stop();
+ if (onHit) onHit();
+ snd("hit", 16);
+ shake($("p" + def));
+ shock(D.x, D.y, "#2dd4bf", 165);
+ ring(D.x, D.y, "#38bdf8", 130);
+ sparkBurst(D.x, D.y, ["#ccfbf1", "#2dd4bf", "#38bdf8", "#ffffff"], 24, 118);
+ await an(wave, [
+  { transform: `translate(${dx}px,${dy}px) scale(1.38)`, opacity: 0.9 },
+  { transform: `translate(${dx}px,${dy + 14}px) scale(1.7)`, opacity: 0 }
+ ], 240);
+ wave.remove();
+}
+
+// 9. Вітер Борея (Ю): морозний північний вихор із крижаними стрічками
+async function boreasWindFx(act, def, onHit) {
+ const A = seatC(act), D = seatC(def);
+ const dx = D.x - A.x, dy = D.y - A.y;
+ const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+ const gust = document.createElement("div");
+ gust.style.cssText = `position:fixed;left:${A.x - 56}px;top:${A.y - 36}px;width:112px;height:72px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #7dd3fc)`;
+ gust.innerHTML = `<svg viewBox="0 0 112 72" width="112" height="72" style="overflow:visible">
+  <path d="M6 22 Q46 8 92 20 Q106 24 98 12" fill="none" stroke="#e0f2fe" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M14 38 Q56 30 104 38 Q112 42 102 52" fill="none" stroke="#7dd3fc" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M8 54 Q46 64 84 54" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+ </svg>`;
+ document.body.appendChild(gust);
+ const stop = trail(gust, "#bae6fd");
+ snd("wind");
+ await an(gust, [
+  { transform: `translate(0,0) rotate(${ang}deg) scale(0.65)`, opacity: 0 },
+  { transform: `translate(${dx * 0.5}px,${dy * 0.5}px) rotate(${ang}deg) scale(1.18)`, opacity: 1, offset: 0.45 },
+  { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.28)`, opacity: 0.9 }
+ ], 320, { easing: "ease-out" });
+ stop();
+ gust.remove();
+ if (onHit) onHit();
+ snd("ice");
+ shake($("p" + def));
+ ring(D.x, D.y, "#bae6fd", 150);
+ frostShards(D.x, D.y, 18, 115);
+ sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#38bdf8"], 20, 110);
+ await sl(220);
+}
+
+// 10. Серце Голема (п): магматичне кам'яне серце + базальтовий щит навколо медальйона
+async function golemHeartFx(act, onHeal) {
+ const C = seatC(act);
+ const core = fxBox(SVG_IC["п"], 86, C.x, C.y - 26);
+ core.style.zIndex = 74;
+ core.style.filter = "drop-shadow(0 0 20px #f97316)";
+ const plates = document.createElement("div");
+ plates.style.cssText = `position:fixed;left:${C.x - 68}px;top:${C.y - 68}px;width:136px;height:136px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 14px #f97316)`;
+ plates.innerHTML = `<svg viewBox="0 0 136 136" width="136" height="136"><polygon points="68,6 120,36 120,100 68,130 16,100 16,36" fill="rgba(249,115,22,0.14)" stroke="#fb923c" stroke-width="4" stroke-dasharray="28 12"/><polygon points="68,18 110,42 110,94 68,118 26,94 26,42" fill="none" stroke="#cbd5e1" stroke-width="2.5"/></svg>`;
+ document.body.appendChild(plates);
+ snd("anvil");
+ await Promise.all([
+  an(core, [
+   { transform: "translateY(14px) scale(0.55)", opacity: 0 },
+   { transform: "translateY(-8px) scale(1.22)", opacity: 1, offset: 0.45 },
+   { transform: "translateY(-18px) scale(1.0)", opacity: 0 }
+  ], 520, { easing: "ease-out" }),
+  an(plates, [
+   { transform: "scale(1.45) rotate(-45deg)", opacity: 0 },
+   { transform: "scale(1.0) rotate(0deg)", opacity: 1, offset: 0.48 },
+   { transform: "scale(1.12) rotate(30deg)", opacity: 0 }
+  ], 560, { easing: "ease-out" })
+ ]);
+ core.remove(); plates.remove();
+ if (onHeal) onHeal();
+ snd("heal");
+ shock(C.x, C.y, "#f97316", 170);
+ ring(C.x, C.y, "#fde047", 140);
+ sparkBurst(C.x, C.y, ["#f97316", "#fde047", "#94a3b8", "#4ade80"], 26, 115);
+ await sl(220);
+}
+
+// 11. Кров Дракона (ф): подвійний рубіново-вогняний вихор зарядки ×1.5
+async function dragonBloodCastFx(act, onHeal) {
+ const C = seatC(act);
+ const ic = fxBox(SVG_IC["ф"], 88, C.x, C.y - 26);
+ ic.style.zIndex = 74;
+ ic.style.filter = "drop-shadow(0 0 22px #e11d48) drop-shadow(0 0 34px #f97316)";
+ const aura = document.createElement("div");
+ aura.style.cssText = `position:fixed;left:${C.x - 74}px;top:${C.y - 74}px;width:148px;height:148px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 18px #f43f5e)`;
+ aura.innerHTML = `<svg viewBox="0 0 148 148" width="148" height="148"><circle cx="74" cy="74" r="62" fill="none" stroke="#e11d48" stroke-width="4.5" stroke-dasharray="36 18 14 18"/><circle cx="74" cy="74" r="46" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="24 14"/></svg>`;
+ document.body.appendChild(aura);
+ snd("heal");
+ await Promise.all([
+  an(ic, [
+   { transform: "translateY(16px) scale(0.55)", opacity: 0 },
+   { transform: "translateY(-10px) scale(1.24)", opacity: 1, offset: 0.48 },
+   { transform: "translateY(-24px) scale(1.06)", opacity: 0 }
+  ], 540, { easing: "ease-out" }),
+  an(aura, [
+   { transform: "scale(0.35) rotate(0deg)", opacity: 0 },
+   { transform: "scale(1.08) rotate(180deg)", opacity: 1, offset: 0.5 },
+   { transform: "scale(1.38) rotate(340deg)", opacity: 0 }
+  ], 580, { easing: "ease-out" })
+ ]);
+ ic.remove(); aura.remove();
+ if (onHeal) onHeal();
+ snd("thunder");
+ shock(C.x, C.y, "#e11d48", 185);
+ ring(C.x, C.y, "#fde047", 150);
+ sparkBurst(C.x, C.y, ["#f43f5e", "#fde047", "#f97316", "#4ade80"], 30, 125);
+ await sl(220);
+}
+
+// 12. Поцілунок Валькірії (л): розкриття сяючих крил Валькірії (посилений німб при <35 HP)
+async function valkyrieKissFx(act, isLowHp, onHeal) {
+ const C = seatC(act);
+ const wings = document.createElement("div");
+ wings.style.cssText = `position:fixed;left:${C.x - 104}px;top:${C.y - 62}px;width:208px;height:124px;z-index:74;pointer-events:none;filter:drop-shadow(0 0 ${isLowHp ? 24 : 16}px ${isLowHp ? "#fde047" : "#c084fc"})`;
+ wings.innerHTML = `<svg viewBox="0 0 208 124" width="208" height="124" style="overflow:visible">
+  <defs><linearGradient id="vlkW" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="50%" stop-color="${isLowHp ? "#fde047" : "#e879f9"}"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+  <path d="M98 76 C70 28 32 10 8 18 C22 36 32 48 50 56 C30 56 18 62 12 72 C36 78 62 82 98 84 Z" fill="url(#vlkW)" stroke="#fffbeb" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M110 76 C138 28 176 10 200 18 C186 36 176 48 158 56 C178 56 190 62 196 72 C172 78 146 82 110 84 Z" fill="url(#vlkW)" stroke="#fffbeb" stroke-width="1.8" stroke-linejoin="round"/>
+  ${isLowHp ? `<ellipse cx="104" cy="24" rx="28" ry="8" fill="none" stroke="#fde047" stroke-width="3"/>` : ""}
+ </svg>`;
+ document.body.appendChild(wings);
+ snd("bloom");
+ await an(wings, [
+  { transform: "scale(0.35, 0.55) translateY(16px)", opacity: 0 },
+  { transform: `scale(${isLowHp ? 1.18 : 1.04}, 1.06) translateY(-8px)`, opacity: 1, offset: 0.45 },
+  { transform: "scale(1.26, 0.96) translateY(-20px)", opacity: 0 }
+ ], isLowHp ? 640 : 520, { easing: "ease-out" });
+ wings.remove();
+ if (onHeal) onHeal();
+ snd("heal");
+ shock(C.x, C.y, isLowHp ? "#fde047" : "#c084fc", isLowHp ? 195 : 155);
+ ring(C.x, C.y, "#4ade80", 145);
+ if (isLowHp) starburst(C.x, C.y, "#fde047", 150);
+ sparkBurst(C.x, C.y, isLowHp ? ["#fffbeb", "#fde047", "#e879f9", "#4ade80"] : ["#e879f9", "#c084fc", "#4ade80", "#ffffff"], isLowHp ? 32 : 22, 122);
+ await sl(220);
 }

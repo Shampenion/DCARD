@@ -534,6 +534,15 @@
       panel.classList.remove("open");
       panel.setAttribute("aria-hidden", "true");
     }
+    const logEl = document.getElementById("log");
+    const logBtn = document.getElementById("btn-log-toggle");
+    if (!inBattle) {
+      if (logEl) logEl.classList.remove("open");
+      if (logBtn) {
+        logBtn.classList.remove("act", "has-new");
+        logBtn.setAttribute("aria-expanded", "false");
+      }
+    }
 
     if (active && !_guardArmed) {
       ExitGuard.arm();

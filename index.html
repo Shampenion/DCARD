@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/main.css?v=94">
+  <link rel="stylesheet" href="css/main.css?v=95">
   <link rel="stylesheet" href="css/arenas.css?v=75">
 </head>
 <body>
@@ -17,13 +17,17 @@
 <div id="arena-bg" aria-hidden="true"></div>
 
 <div id="topbar">
-  <div style="display:flex;align-items:center;gap:10px">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <div class="brand">DCARD</div>
     <div id="arena-pill" title=""></div>
+    <div id="round-pill" title="Поточний раунд бою" aria-live="polite"></div>
   </div>
   <div class="top-btns">
     <button class="icon-btn tour-skip-btn" id="btn-tour-skip" style="display:none" title="Достроково завершити раунд">
       <svg class="ui-svg" viewBox="0 0 24 24"><polygon points="4,5 12.5,12 4,19" fill="currentColor"/><polygon points="12.5,5 21,12 12.5,19" fill="currentColor"/></svg> <span class="btn-lbl">Завершити раунд</span>
+    </button>
+    <button class="icon-btn hud-log-btn" id="btn-log-toggle" title="Журнал бою (L)" aria-expanded="false">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 4h11a2.5 2.5 0 0 1 2.5 2.5V8H17v11.5a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 19V6.5A2.5 2.5 0 0 1 6 4z" fill="rgba(212,162,74,0.14)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h6M8 13h6M8 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-lbl"> Лог</span><i class="log-dot" aria-hidden="true"></i>
     </button>
     <button class="icon-btn" id="top-codex" title="Кодекс Артефактів">
       <svg class="ui-svg" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H7a2 2 0 0 0-2 2V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 19a2 2 0 0 1 2-2h12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="btn-lbl"> Кодекс</span>
@@ -437,14 +441,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js?v=75"></script>
-<script src="js/data.js?v=91"></script>
-<script src="js/perf.js?v=87"></script>
+<script src="js/data.js?v=95"></script>
+<script src="js/perf.js?v=95"></script>
 <script src="js/icons.js?v=86"></script>
 <script src="js/audio.js?v=88"></script>
-<script src="js/fx.js?v=91"></script>
+<script src="js/fx.js?v=95"></script>
 <script src="js/cloud.js?v=75"></script>
 <script src="js/net.js?v=91"></script>
-<script src="js/engine.js?v=94"></script>
-<script src="js/draft.js?v=91"></script>
+<script src="js/engine.js?v=95"></script>
+<script src="js/draft.js?v=95"></script>
 </body>
 </html>
