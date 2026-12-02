@@ -140,233 +140,318 @@ function initArenaBg() {
  const bg = $("arena-bg");
  if (!bg || bg.dataset.ready) return;
  bg.dataset.ready = "1";
+
+ // 1. Класична арена: антична колонада святилища та золоті пилинки у променях світла
+ const classicSvg = `<svg class="classic-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="clsColG" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#0b181f" stop-opacity="0.92"/>
+    <stop offset="48%" stop-color="#193038" stop-opacity="0.72"/>
+    <stop offset="100%" stop-color="#060c11" stop-opacity="0.95"/>
+   </linearGradient>
+  </defs>
+  <g fill="url(#clsColG)" stroke="#d4a24a" stroke-opacity="0.24" stroke-width="1.2">
+   <rect x="44" y="78" width="44" height="546" rx="3"/>
+   <path d="M54 88 V614 M66 88 V614 M78 88 V614" stroke="#e2b86b" stroke-opacity="0.12" stroke-width="1"/>
+   <rect x="30" y="60" width="72" height="20" rx="3"/><rect x="30" y="620" width="72" height="24" rx="3"/>
+   <rect x="136" y="120" width="32" height="504" rx="3" opacity="0.62"/>
+   <rect x="126" y="106" width="52" height="15" rx="2" opacity="0.62"/>
+   <rect x="1112" y="78" width="44" height="546" rx="3"/>
+   <path d="M1122 88 V614 M1134 88 V614 M1146 88 V614" stroke="#e2b86b" stroke-opacity="0.12" stroke-width="1"/>
+   <rect x="1098" y="60" width="72" height="20" rx="3"/><rect x="1098" y="620" width="72" height="24" rx="3"/>
+   <rect x="1032" y="120" width="32" height="504" rx="3" opacity="0.62"/>
+   <rect x="1022" y="106" width="52" height="15" rx="2" opacity="0.62"/>
+  </g>
+  <path d="M0 700 L0 606 L1200 606 L1200 700 Z" fill="#05090d" opacity="0.88"/>
+ </svg>`;
+ let cmoteHtml = "";
+ for (let i = 0; i < 18; i++) {
+  const left = (4 + Math.random() * 92).toFixed(1);
+  const top = (10 + Math.random() * 80).toFixed(1);
+  const sz = (3 + Math.random() * 4.2).toFixed(1);
+  const dur = (6.5 + Math.random() * 5.5).toFixed(2);
+  const del = (-Math.random() * 7).toFixed(2);
+  const dx = ((Math.random() - 0.5) * 44).toFixed(0);
+  const dy = (-16 - Math.random() * 34).toFixed(0);
+  cmoteHtml += `<span class="ar-cmote" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+ }
+
+ // 2. Вічні мерзлоти: північне сяйво, засніжені хребти й кристали снігу
  let snowHtml = "";
- const flakeSvg = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="none"/></g></svg>`;
- for (let i = 0; i < 36; i++) {
- const left = (Math.random() * 104 - 2).toFixed(1);
- const size = (8 + Math.random() * 11).toFixed(1);
- const dur = (4.5 + Math.random() * 5.5).toFixed(2);
- const del = (-Math.random() * 8).toFixed(2);
- const drift = ((Math.random() - 0.5) * 110).toFixed(0);
- const op = (0.35 + Math.random() * 0.55).toFixed(2);
- snowHtml += `<span class="ar-snow" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}">${flakeSvg}</span>`;
+ const flakeSvg = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/></g></svg>`;
+ for (let i = 0; i < 26; i++) {
+  const left = (Math.random() * 104 - 2).toFixed(1);
+  const size = (7 + Math.random() * 10).toFixed(1);
+  const dur = (5.5 + Math.random() * 5.5).toFixed(2);
+  const del = (-Math.random() * 8).toFixed(2);
+  const drift = ((Math.random() - 0.5) * 95).toFixed(0);
+  const op = (0.3 + Math.random() * 0.48).toFixed(2);
+  snowHtml += `<span class="ar-snow" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}">${flakeSvg}</span>`;
  }
  const tundraSvg = `<svg class="tundra-horizon" viewBox="0 0 1200 320" preserveAspectRatio="none">
- <path d="M0 320 L0 185 L120 120 L250 175 L410 85 L580 165 L740 95 L910 170 L1070 110 L1200 175 L1200 320 Z" fill="#0d2840"/>
- <path d="M0 320 L0 230 Q180 195 360 235 T760 225 T1200 235 L1200 320 Z" fill="#133856"/>
- <path d="M0 320 L0 265 Q300 242 600 268 T1200 258 L1200 320 Z" fill="#1b4d72"/>
+  <defs>
+   <linearGradient id="tunPk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d4d70" stop-opacity="0.72"/><stop offset="100%" stop-color="#061422" stop-opacity="0.96"/></linearGradient>
+  </defs>
+  <path d="M0 320 L0 195 L110 122 L230 174 L380 82 L530 162 L690 92 L860 168 L1040 104 L1200 176 L1200 320 Z" fill="url(#tunPk)"/>
+  <path d="M110 122 L144 152 M380 82 L426 128 M690 92 L734 134 M1040 104 L1082 142" stroke="#bae6fd" stroke-opacity="0.22" stroke-width="2" fill="none"/>
+  <path d="M0 320 L0 232 Q190 198 370 236 T780 226 T1200 236 L1200 320 Z" fill="#0d2940" opacity="0.9"/>
+  <path d="M0 320 L0 268 Q300 246 600 270 T1200 260 L1200 320 Z" fill="#071828"/>
  </svg>`;
 
+ // 3. Таємний ліс: античні кипариси, оливковий гай, місячні промені та витончені знаки ?
  let qHtml = "";
- for (let i = 0; i < 20; i++) {
- const left = (4 + Math.random() * 92).toFixed(1);
- const top = (18 + Math.random() * 72).toFixed(1);
- const size = (16 + Math.random() * 24).toFixed(0);
- const dur = (5 + Math.random() * 5).toFixed(2);
- const del = (-Math.random() * 7).toFixed(2);
- const op = (0.16 + Math.random() * 0.28).toFixed(2);
- qHtml += `<span class="ar-qmark" style="left:${left}%;top:${top}%;font-size:${size}px;--dur:${dur}s;--del:${del}s;--op:${op}">?</span>`;
+ for (let i = 0; i < 14; i++) {
+  const left = (4 + Math.random() * 92).toFixed(1);
+  const top = (18 + Math.random() * 70).toFixed(1);
+  const size = (15 + Math.random() * 20).toFixed(0);
+  const dur = (6 + Math.random() * 5).toFixed(2);
+  const del = (-Math.random() * 7).toFixed(2);
+  const op = (0.14 + Math.random() * 0.22).toFixed(2);
+  qHtml += `<span class="ar-qmark" style="left:${left}%;top:${top}%;font-size:${size}px;--dur:${dur}s;--del:${del}s;--op:${op}">?</span>`;
  }
  const forestSvg = `<svg class="forest-silhouette" viewBox="0 0 1200 360" preserveAspectRatio="none">
- <g fill="#062221">
- <polygon points="70,360 115,150 160,360"/><polygon points="82,270 115,120 148,270"/>
- <polygon points="270,360 325,125 380,360"/><polygon points="285,250 325,95 365,250"/>
- <polygon points="830,360 885,130 940,360"/><polygon points="845,255 885,100 925,255"/>
- <polygon points="1040,360 1095,145 1150,360"/><polygon points="1055,265 1095,115 1135,265"/>
- <rect x="192" y="235" width="12" height="125"/><circle cx="198" cy="210" r="46"/><circle cx="172" cy="226" r="34"/><circle cx="224" cy="224" r="36"/>
- <rect x="445" y="245" width="14" height="115"/><circle cx="452" cy="215" r="52"/><circle cx="420" cy="232" r="38"/><circle cx="482" cy="230" r="40"/>
- <rect x="725" y="240" width="14" height="120"/><circle cx="732" cy="212" r="50"/><circle cx="702" cy="228" r="36"/><circle cx="762" cy="228" r="38"/>
- <rect x="965" y="250" width="12" height="110"/><circle cx="971" cy="222" r="44"/><circle cx="946" cy="236" r="32"/><circle cx="996" cy="235" r="33"/>
- </g>
- <path d="M0 360 L0 315 Q300 295 600 318 T1200 310 L1200 360 Z" fill="#041716"/>
+  <g fill="#051c1c">
+   <path d="M84 360 C78 260 94 140 108 82 C122 140 136 260 130 360 Z"/>
+   <path d="M158 360 C152 275 166 175 178 124 C190 175 204 275 198 360 Z" opacity="0.82"/>
+   <path d="M276 360 C272 252 288 126 304 68 C320 126 334 252 330 360 Z"/>
+   <path d="M876 360 C870 250 886 122 902 66 C918 122 932 250 928 360 Z"/>
+   <path d="M998 360 C992 272 1006 168 1020 118 C1034 168 1046 272 1040 360 Z" opacity="0.82"/>
+   <path d="M1088 360 C1082 258 1098 142 1112 86 C1126 142 1140 258 1134 360 Z"/>
+   <path d="M204 360 V272 A38 38 0 0 1 280 272 V360 H264 V274 A22 22 0 0 0 220 274 V360 Z" fill="#072726" stroke="#2dd4bf" stroke-opacity="0.16" stroke-width="1"/>
+   <path d="M926 360 V276 A36 36 0 0 1 998 276 V360 H982 V278 A20 20 0 0 0 942 278 V360 Z" fill="#072726" stroke="#2dd4bf" stroke-opacity="0.16" stroke-width="1"/>
+  </g>
+  <path d="M0 360 L0 310 Q280 286 580 314 T1200 304 L1200 360 Z" fill="#031212"/>
  </svg>`;
 
+ // 4. Болото Гідри: затоплені руїни, очерет, туман, світлячки й бульбашки
  let fireflyHtml = "";
- for (let i = 0; i < 26; i++) {
- const left = (4 + Math.random() * 92).toFixed(1);
- const top = (12 + Math.random() * 78).toFixed(1);
- const sz = (4 + Math.random() * 5).toFixed(1);
- const dur = (5 + Math.random() * 6).toFixed(2);
- const del = (-Math.random() * 7).toFixed(2);
- const dx = ((Math.random() - 0.5) * 70).toFixed(0);
- const dy = (-20 - Math.random() * 45).toFixed(0);
- fireflyHtml += `<span class="ar-firefly" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+ for (let i = 0; i < 20; i++) {
+  const left = (4 + Math.random() * 92).toFixed(1);
+  const top = (12 + Math.random() * 78).toFixed(1);
+  const sz = (3.8 + Math.random() * 4.5).toFixed(1);
+  const dur = (5.5 + Math.random() * 5.5).toFixed(2);
+  const del = (-Math.random() * 7).toFixed(2);
+  const dx = ((Math.random() - 0.5) * 64).toFixed(0);
+  const dy = (-18 - Math.random() * 42).toFixed(0);
+  fireflyHtml += `<span class="ar-firefly" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
  }
  let sbubHtml = "";
- for (let i = 0; i < 18; i++) {
- const left = (6 + Math.random() * 88).toFixed(1);
- const bottom = (4 + Math.random() * 28).toFixed(1);
- const sz = (7 + Math.random() * 14).toFixed(0);
- const dur = (4.5 + Math.random() * 4.5).toFixed(2);
- const del = (-Math.random() * 6).toFixed(2);
- sbubHtml += `<span class="ar-sbubble" style="left:${left}%;bottom:${bottom}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
+ for (let i = 0; i < 14; i++) {
+  const left = (6 + Math.random() * 88).toFixed(1);
+  const bottom = (4 + Math.random() * 26).toFixed(1);
+  const sz = (7 + Math.random() * 12).toFixed(0);
+  const dur = (5 + Math.random() * 4.5).toFixed(2);
+  const del = (-Math.random() * 6).toFixed(2);
+  sbubHtml += `<span class="ar-sbubble" style="left:${left}%;bottom:${bottom}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
  }
  const swampSvg = `<svg class="swamp-horizon" viewBox="0 0 1200 320" preserveAspectRatio="none">
- <path d="M0 320 L0 230 Q220 205 460 238 T920 222 T1200 235 L1200 320 Z" fill="#062315"/>
- <path d="M0 320 L0 265 Q300 245 620 272 T1200 260 L1200 320 Z" fill="#04170d"/>
- <g stroke="#0a3620" stroke-width="4" fill="none" stroke-linecap="round">
- <path d="M90 320 Q82 240 65 180 M105 320 Q112 250 130 195 M118 320 Q125 265 142 225"/>
- <path d="M1060 320 Q1050 235 1030 175 M1080 320 Q1090 250 1112 190 M1096 320 Q1105 265 1126 220"/>
- </g>
+  <g fill="#071f13" stroke="#84cc16" stroke-opacity="0.14" stroke-width="1">
+   <path d="M164 320 L170 198 L206 208 L200 320 Z"/>
+   <path d="M1006 320 L1012 184 L1046 174 L1042 320 Z"/>
+  </g>
+  <path d="M0 320 L0 232 Q220 206 460 238 T920 224 T1200 236 L1200 320 Z" fill="#051c11"/>
+  <path d="M0 320 L0 268 Q300 248 620 272 T1200 262 L1200 320 Z" fill="#03120a"/>
+  <g stroke="#0d3a23" stroke-width="3.5" fill="none" stroke-linecap="round">
+   <path d="M88 320 Q80 238 62 174 M104 320 Q112 248 130 192 M118 320 Q126 264 144 222"/>
+   <path d="M1062 320 Q1052 234 1032 172 M1082 320 Q1092 248 1114 188 M1098 320 Q1106 264 1128 218"/>
+  </g>
  </svg>`;
 
+ // 5. Кривавий Колізей: канельовані колони з жаровнями, арки амфітеатру й пелюстки
  let petalHtml = "";
- for (let i = 0; i < 30; i++) {
- const left = (Math.random() * 102 - 1).toFixed(1);
- const dur = (5.5 + Math.random() * 5.5).toFixed(2);
- const del = (-Math.random() * 8).toFixed(2);
- const drift = ((Math.random() - 0.5) * 140).toFixed(0);
- const op = (0.4 + Math.random() * 0.55).toFixed(2);
- petalHtml += `<span class="ar-petal" style="left:${left}%;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
+ for (let i = 0; i < 22; i++) {
+  const left = (Math.random() * 102 - 1).toFixed(1);
+  const dur = (6 + Math.random() * 5.5).toFixed(2);
+  const del = (-Math.random() * 8).toFixed(2);
+  const drift = ((Math.random() - 0.5) * 120).toFixed(0);
+  const op = (0.36 + Math.random() * 0.44).toFixed(2);
+  petalHtml += `<span class="ar-petal" style="left:${left}%;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
  }
  const colosseumSvg = `<svg class="colosseum-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
- <defs>
- <linearGradient id="colGrad" x1="0" y1="0" x2="0" y2="1">
- <stop offset="0%" stop-color="#2a0810" stop-opacity="0.85"/>
- <stop offset="100%" stop-color="#0d0205" stop-opacity="0.95"/>
- </linearGradient>
- </defs>
- <g fill="url(#colGrad)" stroke="#7f1d1d" stroke-width="1.5">
- <rect x="42" y="80" width="44" height="540" rx="4"/>
- <rect x="30" y="65" width="68" height="20" rx="3"/>
- <rect x="30" y="615" width="68" height="24" rx="3"/>
- <rect x="132" y="120" width="36" height="500" rx="4" opacity="0.72"/>
- <rect x="122" y="106" width="56" height="17" rx="3" opacity="0.72"/>
- <rect x="1114" y="80" width="44" height="540" rx="4"/>
- <rect x="1102" y="65" width="68" height="20" rx="3"/>
- <rect x="1102" y="615" width="68" height="24" rx="3"/>
- <rect x="1032" y="120" width="36" height="500" rx="4" opacity="0.72"/>
- <rect x="1022" y="106" width="56" height="17" rx="3" opacity="0.72"/>
- </g>
- <path d="M0 700 L0 560 L1200 560 L1200 700 Z" fill="#120307"/>
- <g fill="#080103" stroke="#881337" stroke-width="1.2">
- <path d="M180 700 V615 A45 45 0 0 1 270 615 V700 Z"/>
- <path d="M350 700 V615 A45 45 0 0 1 440 615 V700 Z"/>
- <path d="M760 700 V615 A45 45 0 0 1 850 615 V700 Z"/>
- <path d="M930 700 V615 A45 45 0 0 1 1020 615 V700 Z"/>
- </g>
+  <defs>
+   <linearGradient id="colGrad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#19050a" stop-opacity="0.95"/>
+    <stop offset="48%" stop-color="#3a1019" stop-opacity="0.82"/>
+    <stop offset="100%" stop-color="#110306" stop-opacity="0.96"/>
+   </linearGradient>
+   <radialGradient id="colFire" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde68a" stop-opacity="0.85"/><stop offset="50%" stop-color="#ea580c" stop-opacity="0.38"/><stop offset="100%" stop-color="#ea580c" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g fill="url(#colGrad)" stroke="#9f1239" stroke-opacity="0.45" stroke-width="1.3">
+   <rect x="42" y="80" width="46" height="540" rx="4"/>
+   <path d="M54 92 V608 M65 92 V608 M76 92 V608" stroke="#fda4af" stroke-opacity="0.14" stroke-width="1"/>
+   <rect x="28" y="62" width="74" height="20" rx="3"/><rect x="28" y="616" width="74" height="24" rx="3"/>
+   <rect x="134" y="122" width="36" height="498" rx="4" opacity="0.72"/>
+   <rect x="124" y="108" width="56" height="16" rx="3" opacity="0.72"/>
+   <rect x="1112" y="80" width="46" height="540" rx="4"/>
+   <path d="M1124 92 V608 M1135 92 V608 M1146 92 V608" stroke="#fda4af" stroke-opacity="0.14" stroke-width="1"/>
+   <rect x="1098" y="62" width="74" height="20" rx="3"/><rect x="1098" y="616" width="74" height="24" rx="3"/>
+   <rect x="1030" y="122" width="36" height="498" rx="4" opacity="0.72"/>
+   <rect x="1020" y="108" width="56" height="16" rx="3" opacity="0.72"/>
+  </g>
+  <circle cx="152" cy="100" r="34" fill="url(#colFire)"/>
+  <circle cx="1048" cy="100" r="34" fill="url(#colFire)"/>
+  <path d="M0 700 L0 564 L1200 564 L1200 700 Z" fill="#100306"/>
+  <g fill="#070103" stroke="#9f1239" stroke-opacity="0.52" stroke-width="1.2">
+   <path d="M180 700 V616 A45 45 0 0 1 270 616 V700 Z"/>
+   <path d="M350 700 V616 A45 45 0 0 1 440 616 V700 Z"/>
+   <path d="M760 700 V616 A45 45 0 0 1 850 616 V700 Z"/>
+   <path d="M930 700 V616 A45 45 0 0 1 1020 616 V700 Z"/>
+  </g>
  </svg>`;
 
- const shardShapes = [
- "12,2 28,8 22,30 4,22",
- "16,2 30,14 18,32 4,18",
- "8,4 28,4 24,28 6,24",
- "16,2 28,24 6,28"
- ];
+ // 6. Дзеркальна арена: індигові промені й кришталеві рунічні уламки
+ const shardShapes = ["12,2 28,8 22,30 4,22", "16,2 30,14 18,32 4,18", "8,4 28,4 24,28 6,24", "16,2 28,24 6,28"];
  const runeGlyphs = ["M12 11l4 5-4 5M16 11l-4 5 4 5", "M11 16h10M16 11v10", "M12 12l8 8M20 12l-8 8", "M16 10l5 11H11z"];
  let mshardHtml = "";
- for (let i = 0; i < 22; i++) {
- const left = (3 + Math.random() * 94).toFixed(1);
- const top = (6 + Math.random() * 86).toFixed(1);
- const sz = (22 + Math.random() * 24).toFixed(0);
- const dur = (5.5 + Math.random() * 5.5).toFixed(2);
- const del = (-Math.random() * 7).toFixed(2);
- const dx = ((Math.random() - 0.5) * 32).toFixed(0);
- const dy = (-14 - Math.random() * 24).toFixed(0);
- const r0 = ((Math.random() - 0.5) * 40).toFixed(0);
- const r1 = (parseFloat(r0) + (Math.random() - 0.5) * 36).toFixed(0);
- const op = (0.35 + Math.random() * 0.4).toFixed(2);
- const poly = shardShapes[i % shardShapes.length];
- const rg = runeGlyphs[i % runeGlyphs.length];
- mshardHtml += `<span class="ar-mshard" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px;--r0:${r0}deg;--r1:${r1}deg;--op:${op}"><svg viewBox="0 0 32 32" width="100%" height="100%"><polygon points="${poly}" fill="rgba(203,213,225,0.18)" stroke="#f8fafc" stroke-width="1.2"/><line x1="8" y1="8" x2="22" y2="22" stroke="rgba(255,255,255,0.65)" stroke-width="1"/><path d="${rg}" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/></svg></span>`;
+ for (let i = 0; i < 18; i++) {
+  const left = (3 + Math.random() * 94).toFixed(1);
+  const top = (6 + Math.random() * 86).toFixed(1);
+  const sz = (20 + Math.random() * 22).toFixed(0);
+  const dur = (6 + Math.random() * 5.5).toFixed(2);
+  const del = (-Math.random() * 7).toFixed(2);
+  const dx = ((Math.random() - 0.5) * 30).toFixed(0);
+  const dy = (-12 - Math.random() * 22).toFixed(0);
+  const r0 = ((Math.random() - 0.5) * 38).toFixed(0);
+  const r1 = (parseFloat(r0) + (Math.random() - 0.5) * 32).toFixed(0);
+  const op = (0.3 + Math.random() * 0.36).toFixed(2);
+  const poly = shardShapes[i % shardShapes.length];
+  const rg = runeGlyphs[i % runeGlyphs.length];
+  mshardHtml += `<span class="ar-mshard" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px;--r0:${r0}deg;--r1:${r1}deg;--op:${op}"><svg viewBox="0 0 32 32" width="100%" height="100%"><polygon points="${poly}" fill="rgba(203,213,225,0.14)" stroke="#e2e8f0" stroke-width="1.1"/><line x1="8" y1="8" x2="22" y2="22" stroke="rgba(255,255,255,0.52)" stroke-width="0.9"/><path d="${rg}" fill="none" stroke="#93c5fd" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/></svg></span>`;
  }
 
+ // 7. Кузня Гефеста: монументальні бронзові стовпи, ланцюги та висхідні іскри
+ const forgeSvg = `<svg class="forge-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+  <g fill="#140906" stroke="#c2410c" stroke-opacity="0.32" stroke-width="1.4">
+   <rect x="34" y="0" width="56" height="700"/>
+   <rect x="1110" y="0" width="56" height="700"/>
+   <path d="M90 120 L190 0 M1110 120 L1010 0" stroke="#ea580c" stroke-opacity="0.22" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="#9a3412" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="10 7">
+   <line x1="158" y1="0" x2="158" y2="280"/>
+   <line x1="1042" y1="0" x2="1042" y2="280"/>
+  </g>
+ </svg>`;
  let emberHtml = "";
- for (let i = 0; i < 34; i++) {
+ for (let i = 0; i < 26; i++) {
   const left = (2 + Math.random() * 96).toFixed(1);
-  const sz = (3 + Math.random() * 5.5).toFixed(1);
-  const dur = (4.2 + Math.random() * 4.8).toFixed(2);
+  const sz = (2.8 + Math.random() * 4.8).toFixed(1);
+  const dur = (4.8 + Math.random() * 4.8).toFixed(2);
   const del = (-Math.random() * 7).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 90).toFixed(0);
-  const op = (0.55 + Math.random() * 0.4).toFixed(2);
+  const drift = ((Math.random() - 0.5) * 85).toFixed(0);
+  const op = (0.48 + Math.random() * 0.4).toFixed(2);
   emberHtml += `<span class="ar-ember" style="left:${left}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
  }
 
+ // 8. Храм Світил: колонада святилища, золоті пилинки (День) і сузір'я (Ніч)
+ const eclipseSvg = `<svg class="eclipse-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+  <g fill="#0c0814" fill-opacity="0.65" stroke="#d4a24a" stroke-opacity="0.22" stroke-width="1.2">
+   <rect x="46" y="76" width="40" height="548" rx="3"/><rect x="34" y="60" width="64" height="18" rx="3"/>
+   <rect x="1114" y="76" width="40" height="548" rx="3"/><rect x="1102" y="60" width="64" height="18" rx="3"/>
+  </g>
+ </svg>`;
  let sunDustHtml = "";
- for (let i = 0; i < 24; i++) {
+ for (let i = 0; i < 20; i++) {
   const left = (4 + Math.random() * 92).toFixed(1);
   const top = (8 + Math.random() * 82).toFixed(1);
-  const sz = (3.5 + Math.random() * 4.5).toFixed(1);
-  const dur = (5 + Math.random() * 5).toFixed(2);
+  const sz = (3 + Math.random() * 4).toFixed(1);
+  const dur = (5.5 + Math.random() * 5).toFixed(2);
   const del = (-Math.random() * 6).toFixed(2);
-  const dx = ((Math.random() - 0.5) * 50).toFixed(0);
-  const dy = (-15 - Math.random() * 35).toFixed(0);
+  const dx = ((Math.random() - 0.5) * 46).toFixed(0);
+  const dy = (-14 - Math.random() * 32).toFixed(0);
   sunDustHtml += `<span class="ar-sindust" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
  }
  let starHtml = "";
- for (let i = 0; i < 36; i++) {
+ for (let i = 0; i < 30; i++) {
   const left = (2 + Math.random() * 96).toFixed(1);
   const top = (3 + Math.random() * 68).toFixed(1);
-  const sz = (2 + Math.random() * 3).toFixed(1);
-  const dur = (2.8 + Math.random() * 4).toFixed(2);
+  const sz = (1.8 + Math.random() * 2.8).toFixed(1);
+  const dur = (3.2 + Math.random() * 4).toFixed(2);
   const del = (-Math.random() * 5).toFixed(2);
   starHtml += `<span class="ar-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
  }
 
+ // 9. Астральний вимір: зоряне поле 5 рідкостей
  const astCols = ["#34d399", "#38bdf8", "#c084fc", "#fb7185", "#fde047"];
  let astStarHtml = "";
- for (let i = 0; i < 42; i++) {
+ for (let i = 0; i < 34; i++) {
   const left = (2 + Math.random() * 96).toFixed(1);
   const top = (3 + Math.random() * 92).toFixed(1);
-  const sz = (2 + Math.random() * 3.2).toFixed(1);
-  const dur = (3 + Math.random() * 4.5).toFixed(2);
+  const sz = (1.8 + Math.random() * 2.8).toFixed(1);
+  const dur = (3.4 + Math.random() * 4.5).toFixed(2);
   const del = (-Math.random() * 6).toFixed(2);
   const sc = astCols[i % astCols.length];
   astStarHtml += `<span class="ar-ast-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--sc:${sc}"></span>`;
  }
 
+ // 10. Пантеон Титанів: канельовані золоті колони Парфенону та небесне пір'я
  const pantheonSvg = `<svg class="pantheon-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
   <defs>
    <linearGradient id="panColG" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.28"/>
-    <stop offset="45%" stop-color="#fef3c7" stop-opacity="0.52"/>
-    <stop offset="100%" stop-color="#b45309" stop-opacity="0.32"/>
+    <stop offset="0%" stop-color="#b45309" stop-opacity="0.34"/>
+    <stop offset="48%" stop-color="#fde68a" stop-opacity="0.44"/>
+    <stop offset="100%" stop-color="#451a03" stop-opacity="0.56"/>
    </linearGradient>
   </defs>
-  <g fill="url(#panColG)" stroke="#fde047" stroke-width="1.2" stroke-opacity="0.45">
-   <rect x="48" y="70" width="42" height="550" rx="4"/>
-   <rect x="34" y="54" width="70" height="18" rx="4"/>
-   <rect x="34" y="618" width="70" height="22" rx="4"/>
-   <rect x="135" y="110" width="32" height="510" rx="4" opacity="0.65"/>
-   <rect x="125" y="96" width="52" height="15" rx="3" opacity="0.65"/>
-   <rect x="1110" y="70" width="42" height="550" rx="4"/>
-   <rect x="1096" y="54" width="70" height="18" rx="4"/>
-   <rect x="1096" y="618" width="70" height="22" rx="4"/>
-   <rect x="1033" y="110" width="32" height="510" rx="4" opacity="0.65"/>
-   <rect x="1023" y="96" width="52" height="15" rx="3" opacity="0.65"/>
+  <g fill="url(#panColG)" stroke="#f5c451" stroke-width="1.1" stroke-opacity="0.42">
+   <rect x="46" y="70" width="44" height="552" rx="4"/>
+   <path d="M58 84 V608 M68 84 V608 M78 84 V608" stroke="#fef3c7" stroke-opacity="0.18" stroke-width="1"/>
+   <rect x="32" y="54" width="72" height="18" rx="4"/><rect x="32" y="618" width="72" height="22" rx="4"/>
+   <rect x="136" y="112" width="32" height="508" rx="4" opacity="0.62"/>
+   <rect x="126" y="98" width="52" height="15" rx="3" opacity="0.62"/>
+   <rect x="1110" y="70" width="44" height="552" rx="4"/>
+   <path d="M1122 84 V608 M1132 84 V608 M1142 84 V608" stroke="#fef3c7" stroke-opacity="0.18" stroke-width="1"/>
+   <rect x="1096" y="54" width="72" height="18" rx="4"/><rect x="1096" y="618" width="72" height="22" rx="4"/>
+   <rect x="1032" y="112" width="32" height="508" rx="4" opacity="0.62"/>
+   <rect x="1022" y="98" width="52" height="15" rx="3" opacity="0.62"/>
   </g>
  </svg>`;
  let featherHtml = "";
- for (let i = 0; i < 24; i++) {
+ for (let i = 0; i < 20; i++) {
   const left = (3 + Math.random() * 94).toFixed(1);
   const top = (6 + Math.random() * 84).toFixed(1);
-  const sz = (10 + Math.random() * 12).toFixed(0);
-  const dur = (6 + Math.random() * 6).toFixed(2);
+  const sz = (10 + Math.random() * 11).toFixed(0);
+  const dur = (6.5 + Math.random() * 6).toFixed(2);
   const del = (-Math.random() * 7).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 95).toFixed(0);
+  const drift = ((Math.random() - 0.5) * 88).toFixed(0);
   const isFeather = i % 2 === 0;
   featherHtml += isFeather
-   ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fef08a" opacity="0.75"/></svg></span>`
-   : `<span class="ar-panspark" style="left:${left}%;top:${top}%;width:${(sz * 0.45).toFixed(1)}px;height:${(sz * 0.45).toFixed(1)}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"></span>`;
+   ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fde68a" opacity="0.72"/></svg></span>`
+   : `<span class="ar-panspark" style="left:${left}%;top:${top}%;width:${(sz * 0.42).toFixed(1)}px;height:${(sz * 0.42).toFixed(1)}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"></span>`;
  }
 
  bg.innerHTML = `
- <div class="ar-layer ar-frost">${tundraSvg}${snowHtml}</div>
- <div class="ar-layer ar-forest">${forestSvg}<div class="forest-mist"></div>${qHtml}</div>
+ <div class="ar-layer ar-classic">${classicSvg}<div class="classic-rays"></div>${cmoteHtml}</div>
+ <div class="ar-layer ar-frost"><div class="frost-aurora"></div>${tundraSvg}${snowHtml}</div>
+ <div class="ar-layer ar-forest"><div class="forest-rays"></div>${forestSvg}<div class="forest-mist"></div>${qHtml}</div>
  <div class="ar-layer ar-swamp">${swampSvg}<div class="swamp-mist"></div>${fireflyHtml}${sbubHtml}</div>
  <div class="ar-layer ar-colosseum">${colosseumSvg}${petalHtml}</div>
- <div class="ar-layer ar-mirror">${mshardHtml}</div>
- <div class="ar-layer ar-forge"><div class="forge-smoke"></div>${emberHtml}</div>
- <div class="ar-layer ar-eclipse"><div class="ec-day"><div class="sun-rays"></div>${sunDustHtml}</div><div class="ec-night"><div class="night-mist"></div>${starHtml}</div></div>
+ <div class="ar-layer ar-mirror"><div class="mirror-beams"></div>${mshardHtml}</div>
+ <div class="ar-layer ar-forge">${forgeSvg}<div class="forge-smoke"></div>${emberHtml}</div>
+ <div class="ar-layer ar-eclipse">${eclipseSvg}<div class="ec-day"><div class="sun-rays"></div>${sunDustHtml}</div><div class="ec-night"><div class="night-mist"></div>${starHtml}</div></div>
  <div class="ar-layer ar-pantheon">${pantheonSvg}<div class="pantheon-rays"></div><div class="pantheon-clouds"></div>${featherHtml}</div>
  <div class="ar-layer ar-astral"><div class="astral-nebula"></div>${astStarHtml}</div>
  `;
 }
 
+function tablePulseFx(col = "#e2b86b", strong = false) {
+ if (document.body && document.body.classList.contains("perf-no-arena-anim")) return;
+ if (window.vfxParticleScale && vfxParticleScale(false) <= 0) return;
+ const tbl = $("tbl");
+ if (!tbl || !tbl.animate) return;
+ const rp = document.createElement("div");
+ rp.className = "tbl-ripple";
+ rp.style.setProperty("--tr-c", col || "#e2b86b");
+ tbl.appendChild(rp);
+ rp.animate([
+  { transform: "scale(0.18)", opacity: strong ? 0.72 : 0.48 },
+  { transform: `scale(${strong ? 1.56 : 1.38})`, opacity: 0 }
+ ], { duration: strong ? 620 : 520, easing: "cubic-bezier(.16,.82,.28,1)" }).onfinish = () => rp.remove();
+}
+
 function applyArena(arena) {
  initArenaBg();
  CUR_ARENA = arena;
- document.body.classList.remove("arena-permafrost", "arena-forest", "arena-swamp", "arena-colosseum", "arena-mirror", "arena-forge", "arena-eclipse", "arena-pantheon", "arena-astral", "phase-day", "phase-night", "ast-r0", "ast-r1", "ast-r2", "ast-r3", "ast-r4");
+ document.body.classList.remove("arena-classic", "arena-permafrost", "arena-forest", "arena-swamp", "arena-colosseum", "arena-mirror", "arena-forge", "arena-eclipse", "arena-pantheon", "arena-astral", "phase-day", "phase-night", "ast-r0", "ast-r1", "ast-r2", "ast-r3", "ast-r4");
  const pill = $("arena-pill");
  if (!arena) {
  if (pill) { pill.className = ""; pill.textContent = ""; }
@@ -1233,7 +1318,7 @@ function previewCard(c) {
  const minD = dmgAmt(Math.ceil((25 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((45 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
- if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
+ if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
  let v = val(c, P[0].hp);
  if (c.t === "Ф" && P[0].hp < 40) v += 7;
  if (c.t === "Й") {
@@ -1248,7 +1333,7 @@ function previewCard(c) {
  }
  if (c.t === "Я") v += Math.min(15, (P[foe].cardsPlayedCount || 0) * 5);
  if (c.t === "П" && ((CU.tar ? CU.d : CU.a) === 0)) v += 3;
- if (c.t === "Ж" && (P[foe].shellDef > 0 || P[foe].relicShield > 0 || P[foe].thorn > 0)) v += 3;
+ if (c.t === "Ж" && (P[foe].shellDef > 0 || (P[foe].relicShield || 0) + (P[foe].tempShield || 0) > 0 || P[foe].thorn > 0 || P[foe].stoneSkinRounds > 0)) v += 3;
  if (c.t === "j" && ((CU.tar ? CU.a : CU.d) === 0)) v += 7;
  if (c.t === "D" && P[foe].hp > 80) v += 6;
  if (c.t === "Q" && hasAnyDebuff(P[foe])) v += 6;
@@ -1608,14 +1693,21 @@ function auraPart(x, y, css, dx, dy, ms) {
  an(e, [{ transform: "translate3d(0,0,0) scale(1)", opacity: .9 }, { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(.2)`, opacity: 0 }], ms, { easing: "ease-out" }).then(() => e.remove());
 }
 
+let _auraRectEpoch = 0;
+if (typeof window !== "undefined") {
+ window.addEventListener("resize", () => { _auraRectEpoch++; }, { passive: true });
+}
+
 function auraTick(now) {
  const inMenu = ($("ov") && $("ov").style.display !== "none") || (typeof isPaused !== "undefined" && isPaused);
- const anyModal = document.querySelector("#settings-ov.open, #codex-ov.open, #profile-ov.open, #campaign-ov.open, #glory-ov.open, #pause-ov.open");
+ const anyModal = document.body && (document.body.classList.contains("settings-open") || document.body.classList.contains("modal-open"));
  if (typeof P === "undefined" || !P || !P.length || inMenu || anyModal) {
   Object.keys(AURA).forEach(auraKill);
   if (!P || !P.length || inMenu) { _auraHandle = null; return false; }
   return true;
  }
+ const isMobAura = window.innerWidth <= 767;
+ const mobMul = isMobAura ? 1.65 : 1;
  let anyActiveAura = false;
  P.forEach((p, i) => {
   const el = $("p" + i);
@@ -1627,22 +1719,28 @@ function auraTick(now) {
   let A = AURA[i];
   if (!blad && !pz && !brn && !fz && !slw) { if (A) auraKill(i); return; }
   anyActiveAura = true;
-  if (!A) A = AURA[i] = { stones: [], pz: null, skull: null, tt: [0, 0, 0], tb: 0, tbr: 0 };
-  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const shEl = el.querySelector(".pl-banner-shield");
-  const sr = shEl ? shEl.getBoundingClientRect() : r;
-  if (brn && now - (A.tbr || 0) > 260) {
+  if (!A) A = AURA[i] = { stones: [], pz: null, skull: null, tt: [0, 0, 0], tb: 0, tbr: 0, rectAt: 0, epoch: -1, r: null, sr: null };
+  if (!A.r || A.epoch !== _auraRectEpoch || now - A.rectAt > 360) {
+   const shEl = el.querySelector(".pl-banner-shield");
+   A.r = el.getBoundingClientRect();
+   A.sr = shEl ? shEl.getBoundingClientRect() : A.r;
+   A.rectAt = now;
+   A.epoch = _auraRectEpoch;
+  }
+  const r = A.r, sr = A.sr;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (brn && now - (A.tbr || 0) > 260 * mobMul) {
    A.tbr = now;
    auraPart(r.left + Math.random() * r.width, r.bottom - 8, `width:5px;height:5px;border-radius:50%;background:${["#fde047", "#f97316", "#475569"][rnd(3)]};box-shadow:0 0 6px #f97316`, (Math.random() - .5) * 30, -(60 + Math.random() * 50), 900);
   }
-  if (fz && now - (A.tf || 0) > 190) {
+  if (fz && now - (A.tf || 0) > 190 * mobMul) {
    A.tf = now;
    const uX = (Math.random() - 0.5) * 2;
    const edgeY = sr.bottom - (1 - Math.abs(uX)) * (sr.height * 0.22);
    auraPart(cx + uX * (sr.width * 0.42), edgeY, "width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff,#7dd3fc 60%,transparent);box-shadow:0 0 8px #7dd3fc", (Math.random() - .5) * 8, 16 + Math.random() * 16, 900);
-   if (Math.random() < .35) auraPart(sr.left + 8 + Math.random() * (sr.width - 16), sr.top + 8 + Math.random() * (sr.height * 0.72), "width:8px;height:8px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #7dd3fc)", 0, -10, 750);
+   if (Math.random() < .35) auraPart(sr.left + 8 + Math.random() * (sr.width - 16), sr.top + 8 + Math.random() * (sr.height * 0.72), isMobAura ? "width:8px;height:8px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)" : "width:8px;height:8px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #7dd3fc)", 0, -10, 750);
   }
-  if (slw && now - (A.tsl || 0) > 165) {
+  if (slw && now - (A.tsl || 0) > 165 * mobMul) {
    A.tsl = now;
    const dw = 5.5 + Math.random() * 4;
    const uX = (Math.random() - 0.5) * 2;
@@ -1655,14 +1753,14 @@ function auraTick(now) {
    }
   }
   if (blad && !A.stones.length) {
-   for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 24, 0, 0); q.style.left = "0"; q.style.top = "0"; q.style.filter = "drop-shadow(0 0 9px #ef4444)"; A.stones.push(q); }
+   for (let k = 0; k < 3; k++) { const q = fxBox(SVG_IC.r, 24, 0, 0); q.style.left = "0"; q.style.top = "0"; if (!isMobAura) q.style.filter = "drop-shadow(0 0 9px #ef4444)"; A.stones.push(q); }
   } else if (!blad && A.stones.length) { A.stones.forEach(q => q.remove()); A.stones = []; }
   A.stones.forEach((q, k) => {
    const a = now / 1500 + k * 2.094, d = (Math.sin(a) + 1) / 2;
    const x = cx + Math.cos(a) * (sr.width * .56 + 8), y = (cy + 4) + Math.sin(a) * (sr.height * .44 + 8) + Math.sin(now / 800 + k) * 2.5;
    q.style.transform = `translate3d(${(x - 12).toFixed(1)}px,${(y - 12).toFixed(1)}px,0) scale(${(.72 + .36 * d).toFixed(2)}) rotate(${Math.round(now / 40 + k * 60)}deg)`;
    q.style.opacity = (.62 + .38 * d).toFixed(2); q.style.zIndex = d > .5 ? 12 : 11;
-   if (now - A.tt[k] > 170) { A.tt[k] = now; auraPart(x - 2, y - 2, "width:5px;height:5px;border-radius:50%;background:#f87171;box-shadow:0 0 8px #ef4444", (Math.random() - .5) * 10, 14 + Math.random() * 10, 750); }
+   if (now - A.tt[k] > 170 * mobMul) { A.tt[k] = now; auraPart(x - 2, y - 2, "width:5px;height:5px;border-radius:50%;background:#f87171;box-shadow:0 0 8px #ef4444", (Math.random() - .5) * 10, 14 + Math.random() * 10, 750); }
   });
   if (A.pz && !A.pz.isConnected) { A.pz = null; }
   if (A.skull) { A.skull.remove(); A.skull = null; }
@@ -1673,7 +1771,7 @@ function auraTick(now) {
    el.appendChild(A.pz);
   } else if (!pz && A.pz) { A.pz.remove(); A.pz = null; }
   if (A.pz) {
-   if (now - A.tb > 240 / Math.min(pz, 3)) {
+   if (now - A.tb > (240 / Math.min(pz, 3)) * mobMul) {
     A.tb = now;
     const sz = 4.2 + Math.random() * 4.8;
     auraPart(sr.left + 14 + Math.random() * Math.max(8, sr.width - 28), sr.bottom - 18, `width:${sz}px;height:${sz}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ecfccb,#84cc16 60%,#3f6212);box-shadow:0 0 8px #84cc16`, (Math.random() - .5) * 16, -(30 + Math.random() * 32), 1150);
@@ -1898,6 +1996,7 @@ function hit(y, v) {
  pop(y, "−" + v, "#ff6b6b");
  burst(y, "#ff5555");
  shake($("table"));
+ if (typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : (CUR_ARENA ? CUR_ARENA.col : "#e2b86b"), v >= 25);
  snd("hit", v);
  if ($("fl").animate) $("fl").animate([{ opacity: y === 0 ? .85 : .3 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
  if ($("stage").animate) $("stage").animate([{ transform: "scale(1)" }, { transform: `scale(${1 + Math.min(v, 50) / 500}) rotate(${(Math.random() - .5) * 1.4}deg)` }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
@@ -1963,6 +2062,7 @@ function impact(w, col, sp) {
  d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * m}px,${Math.abs(Math.sin(a)) * -m * .5}px) scale(0)`, opacity: 0 }], { duration: 500 + Math.random() * 300 }).onfinish = () => d.remove();
  }
  $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
+ if (typeof tablePulseFx === "function") tablePulseFx(col, sp);
  snd(sp ? "thunder" : "thud");
 }
 

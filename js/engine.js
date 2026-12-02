@@ -285,7 +285,7 @@ function defaultSettings() {
     vs: 100,
     mute: false,
     preset,
-    fps: 60, // За замовчуванням 60 FPS (максимум 60)
+    fps: p.fps, // За замовчуванням 45 FPS на телефоні (med) та 60 FPS на ПК (high)
     blurGlow: p.blurGlow,
     vfxLevel: p.vfxLevel,
     arenaBgAnim: p.arenaBgAnim,
@@ -309,7 +309,7 @@ let SETTINGS = (() => {
         ? saved.preset
         : (saved.preset === "ultra" ? "high" : (saved.gfx === "perf" ? "med" : def.preset));
       const pDef = GFX_PRESETS[preset] || GFX_PRESETS.high;
-      const fps = typeof saved.fps === "number" ? clampFpsVal(saved.fps) : 60;
+      const fps = typeof saved.fps === "number" ? clampFpsVal(saved.fps) : pDef.fps;
       const blurGlow = typeof saved.blurGlow === "boolean"
         ? saved.blurGlow
         : (typeof saved.blur === "boolean" ? saved.blur : pDef.blurGlow);
@@ -350,7 +350,8 @@ function syncArenaRingAnimation() {
   const ringSvg = $("ring");
   if (!ringSvg || typeof ringSvg.pauseAnimations !== "function") return;
   try {
-    if (document.hidden || !SETTINGS.arenaBgAnim) ringSvg.pauseAnimations();
+    const inMatch = document.body && document.body.classList.contains("in-active-match");
+    if (document.hidden || !SETTINGS.arenaBgAnim || !inMatch) ringSvg.pauseAnimations();
     else ringSvg.unpauseAnimations();
   } catch (_) {}
 }
@@ -4986,6 +4987,7 @@ function drawArrow() {
  const glowW = CU.tar ? 10 : 6;
  const glowOp = CU.tar ? 0.65 : 0.35;
  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker><filter id="gl"><feGaussianBlur stdDeviation="${CU.tar ? 4.5 : 3}"/></filter></defs>
+ <line x1="${x1 + ux * pd}" y1="${y1 + uy * pd + 5}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd + 5}" stroke="rgba(0,0,0,0.52)" stroke-width="${glowW + 3}" stroke-linecap="round"/>
  <line x1="${x1 + ux * pd}" y1="${y1 + uy * pd}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd}" stroke="${CU.tar ? '#9333ea' : col}" stroke-width="${glowW}" opacity="${glowOp}" filter="url(#gl)"/>
  <line class="adash" x1="${x1 + ux * pd}" y1="${y1 + uy * pd}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd}" stroke="${col}" stroke-width="${CU.tar ? 3.8 : 3}" stroke-dasharray="12 10" marker-end="url(#ah)"/>`;
 }
@@ -5481,18 +5483,30 @@ function layoutWheel(h) {
  const n = cards.length;
  if (!n) return;
 
- // На ПК (768px+): усі карти відкрито в один ряд без прокрутки та обрізання
+ // На ПК (768px+): усі карти відкрито в один ряд без прокрутки та обрізання (при великій руці плавно зсуваються)
  if (isDesktopHand()) {
  const mid = (n - 1) / 2;
+ const vw = window.innerWidth || 1200;
+ const cw = vw >= 1200 ? 98 : 90;
+ const avail = Math.max(320, vw - 44);
+ const gapSum = cards.reduce((acc, el, i) => acc + (i > 0 ? (el.classList.contains("gap") ? 14 : 6) : 0), 0);
+ const naturalW = n * cw + gapSum;
+ const overlap = (n > 1 && naturalW > avail) ? Math.min(cw * 0.52, (naturalW - avail) / (n - 1)) : 0;
  cards.forEach((el, i) => {
  const diff = i - mid;
- const rot = diff * 1.6;
- const y = Math.pow(Math.abs(diff), 1.6) * 0.9;
+ const rot = diff * (n > 9 ? 1.15 : 1.55);
+ const y = Math.min(11, Math.pow(Math.abs(diff), 1.55) * 0.85);
  el.classList.remove("active-fan");
  el.style.removeProperty("--wx");
  el.style.setProperty("--wy", y.toFixed(1) + "px");
  el.style.setProperty("--wr", rot.toFixed(2) + "deg");
  el.style.setProperty("--ws", "1");
+ if (overlap > 0 && i > 0) {
+  const baseGap = el.classList.contains("gap") ? 14 : 6;
+  el.style.marginLeft = (baseGap - 6 - overlap).toFixed(1) + "px";
+ } else {
+  el.style.removeProperty("margin-left");
+ }
  el.style.zIndex = String(i + 1);
  el.style.opacity = "1";
  el.style.pointerEvents = "";
@@ -5507,6 +5521,7 @@ function layoutWheel(h) {
   el.style.removeProperty("--wy");
   el.style.removeProperty("--wr");
   el.style.removeProperty("--ws");
+  el.style.removeProperty("margin-left");
   el.style.zIndex = String(i + 1);
   el.style.opacity = "1";
   el.style.pointerEvents = "";

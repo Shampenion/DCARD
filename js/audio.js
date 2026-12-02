@@ -7,14 +7,17 @@
 // ==========================================
 
 function snd(t, v) {
- if (mute || document.hidden) return;
+ if (mute || document.hidden || (t !== "init" && VOL.s <= 0.005)) return;
  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); window.AC = AC; if (AC.state === "suspended") AC.resume(); } catch (e) { return; }
  if (!AC.bus) {
+ const isMobAudio = typeof window !== "undefined" && window.innerWidth <= 767;
  const m = AC.createGain(); m.gain.value = VOL.s * .9; m.connect(AC.destination); AC.master = m;
- const cv = AC.createConvolver(), len = AC.sampleRate * 1.8, buf = AC.createBuffer(2, len, AC.sampleRate);
- for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+ const irSec = isMobAudio ? 0.55 : 0.95;
+ const irCh = isMobAudio ? 1 : 2;
+ const cv = AC.createConvolver(), len = Math.max(1, Math.floor(AC.sampleRate * irSec)), buf = AC.createBuffer(irCh, len, AC.sampleRate);
+ for (let c = 0; c < irCh; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
  cv.buffer = buf; AC.cv = cv;
- const wet = AC.createGain(); wet.gain.value = .32; cv.connect(wet); wet.connect(m);
+ const wet = AC.createGain(); wet.gain.value = isMobAudio ? .26 : .32; cv.connect(wet); wet.connect(m);
  const bus = AC.createGain(); bus.connect(m); bus.connect(cv); AC.bus = bus;
  const nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), nd = nb.getChannelData(0);
  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -24,14 +27,18 @@ function snd(t, v) {
  const o = AC.createOscillator(), g = AC.createGain(), s0 = AC.currentTime + dl;
  o.type = ty; o.frequency.setValueAtTime(f, s0); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), s0 + d);
  g.gain.setValueAtTime(vol, s0); g.gain.exponentialRampToValueAtTime(.001, s0 + d);
- o.connect(g); g.connect(AC.bus); o.start(s0); o.stop(s0 + d);
+ o.connect(g); g.connect(AC.bus);
+ o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) {} };
+ o.start(s0); o.stop(s0 + d);
  };
  const N = (d, vol, f1, f2, ty = "bandpass", dl = 0, q = 1) => {
  const src = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(), t0 = AC.currentTime + dl;
  src.buffer = AC.nbuf; src.loop = true; fl.type = ty; fl.Q.value = q;
  fl.frequency.setValueAtTime(f1, t0); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t0 + d);
  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d);
- src.connect(fl); fl.connect(g); g.connect(AC.bus); src.start(t0); src.stop(t0 + d + .05);
+ src.connect(fl); fl.connect(g); g.connect(AC.bus);
+ src.onended = () => { try { src.disconnect(); fl.disconnect(); g.disconnect(); } catch (e) {} };
+ src.start(t0); src.stop(t0 + d + .05);
  };
  const p = Math.min(1, (v || 20) / 50);
  const E = {
@@ -83,19 +90,23 @@ function musicStart() {
  const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(), t0 = AC.currentTime;
  o.type = ty; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = fq;
  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + atk); g.gain.linearRampToValueAtTime(0, t0 + dur);
- o.connect(fl); fl.connect(g); g.connect(mg); o.start(t0); o.stop(t0 + dur + .1);
+ o.connect(fl); fl.connect(g); g.connect(mg);
+ o.onended = () => { try { o.disconnect(); fl.disconnect(); g.disconnect(); } catch (e) {} };
+ o.start(t0); o.stop(t0 + dur + .1);
  };
  const kick = () => {
  const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime;
  o.frequency.setValueAtTime(90, t0); o.frequency.exponentialRampToValueAtTime(45, t0 + .14);
  g.gain.setValueAtTime(.5, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .2);
- o.connect(g); g.connect(mg); o.start(t0); o.stop(t0 + .22);
+ o.connect(g); g.connect(mg);
+ o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) {} };
+ o.start(t0); o.stop(t0 + .22);
  };
  let ci = 0, st = 0;
  const tick = () => {
  if (!MU) return;
- if (document.hidden || mute || (AC && AC.state === "suspended")) {
-  MU._tm = setTimeout(tick, 450);
+ if (document.hidden || mute || VOL.m <= 0.005 || (AC && AC.state === "suspended")) {
+  MU._tm = setTimeout(tick, 650);
   return;
  }
  const ch = prog[ci % 4], tn = MU.tense;
@@ -114,7 +125,7 @@ const isDesktopHand = () => matchMedia("(min-width: 768px)").matches;
 
 
 function bell() {
- if (mute || document.hidden) return;
+ if (mute || document.hidden || VOL.s <= 0.005) return;
  try {
  AC = AC || new (window.AudioContext || window.webkitAudioContext)(); window.AC = AC; if (AC.state === "suspended") AC.resume();
  const t = AC.currentTime;
@@ -122,7 +133,9 @@ function bell() {
  const o = AC.createOscillator(), G = AC.createGain();
  o.type = "sine"; o.frequency.value = 1568 * m;
  G.gain.setValueAtTime(g, t); G.gain.exponentialRampToValueAtTime(.0008, t + 1.8);
- o.connect(G); G.connect(AC.destination); o.start(t); o.stop(t + 1.9);
+ o.connect(G); G.connect(AC.destination);
+ o.onended = () => { try { o.disconnect(); G.disconnect(); } catch (e) {} };
+ o.start(t); o.stop(t + 1.9);
  });
  } catch (e) {}
 }

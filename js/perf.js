@@ -167,7 +167,7 @@
 
       // Прибираємо будь-які транзитні VFX-вузли, що могли бути змонтовані поза #vfx-layer
       const orphans = document.querySelectorAll(
-        ".vfx-node, .fxs, .pt, .pop, .slash, .dr-fly-clone, .tartarus-debris-layer, .pl-molten-cracks, .emote-bubble, .ult-banner, .ult-card-pop"
+        ".vfx-node, .fxs, .pt, .pop, .slash, .dr-fly-clone, .tartarus-debris-layer, .pl-molten-cracks, .emote-bubble, .ult-banner, .ult-card-pop, .tbl-ripple, .ult-ov"
       );
       orphans.forEach(el => {
         try {
@@ -486,11 +486,32 @@
     if (ringSvg && typeof ringSvg.pauseAnimations === "function") {
       try {
         const allowArenaAnim = !window.SETTINGS || window.SETTINGS.arenaBgAnim !== false;
-        if (hidden || !allowArenaAnim) ringSvg.pauseAnimations();
+        const inBattle = isBattleActiveNow();
+        if (hidden || !allowArenaAnim || !inBattle) ringSvg.pauseAnimations();
         else ringSvg.unpauseAnimations();
       } catch (_) {}
     }
   });
+
+  // Автопауза фонових ефектів при відкритті повноекранних модальних вікон (Кодекс, Профіль, Кампанія, Слава, Пауза)
+  function syncModalPauseClass() {
+    if (!document.body) return;
+    const ids = ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov"];
+    const anyOpen = ids.some(id => document.getElementById(id)?.classList.contains("open"));
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
+  if (typeof MutationObserver !== "undefined") {
+    const wireModalObserver = () => {
+      const obs = new MutationObserver(syncModalPauseClass);
+      ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+      });
+      syncModalPauseClass();
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireModalObserver, { once: true });
+    else wireModalObserver();
+  }
 
   // =========================================================================
   // 7. EXIT GUARD (history.pushState / popstate + Пауза + Підтвердження виходу)
@@ -525,6 +546,15 @@
     if (document.body) {
       document.body.classList.toggle("in-active-match", inBattle);
       document.body.classList.toggle("in-active-draft", inDraft);
+    }
+
+    const ringSvg = document.getElementById("ring");
+    if (ringSvg && typeof ringSvg.pauseAnimations === "function") {
+      try {
+        const allowArenaAnim = !window.SETTINGS || window.SETTINGS.arenaBgAnim !== false;
+        if (!inBattle || document.hidden || !allowArenaAnim) ringSvg.pauseAnimations();
+        else ringSvg.unpauseAnimations();
+      } catch (_) {}
     }
 
     const fab = document.getElementById("emote-fab");
