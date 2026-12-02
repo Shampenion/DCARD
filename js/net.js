@@ -303,22 +303,40 @@
         NET.active = true;
         NET.n = data.match.players.length;
         const myMIdx = (data.match.players || []).findIndex(p => p.uid === DCARD_FB.uid);
-        if (myMIdx >= 0) NET.mySeat = myMIdx;
+        NET.mySeat = myMIdx;
         if (window.DraftEngine) DraftEngine.cleanup(true);
         closeNetModal(true);
         if (typeof start === "function") {
           start(NET.n, {
             matchId: data.match.matchId,
             roomId: NET.roomId,
-            mySeat: NET.mySeat,
+            mySeat: myMIdx >= 0 ? myMIdx : 0,
+            isSpectator: myMIdx < 0,
             isHost: NET.isHost,
             isDraft: !!data.match.isDraft,
             ranked: !!data.match.ranked,
             gameMode: data.match.gameMode || (data.meta && data.meta.gameMode) || "duel",
             arenaId: data.match.arenaId,
             startPtr: data.match.startPtr,
-            players: data.match.players
+            players: data.match.players,
+            tournament: data.tournament || null
           });
+        }
+        return;
+      }
+
+      if ((data.meta.status === "tour_intermission" || data.meta.status === "tour_finished") && data.tournament) {
+        if (typeof window.onOnlineTourSnapshot === "function") {
+          window.onOnlineTourSnapshot(data.tournament);
+        }
+        if (NET.isHost && data.tournament.phase === "intermission") {
+          const tPlayers = data.tournament.players || [];
+          const picks = data.tournament.relicPicks || {};
+          const humans = tPlayers.filter(p => !p.isBot);
+          const allHumansPicked = humans.length > 0 && humans.every(p => !!picks[p.uid]);
+          if (allHumansPicked) {
+            setTimeout(() => hostStartNextTourRound(), 450);
+          }
         }
         return;
       }
@@ -329,7 +347,7 @@
     };
     NET._roomRef = roomRef;
     NET._roomCb = cb;
-    if (window.MatchCleanup) MatchCleanup.trackFirebase(roomRef, "value", cb);
+    if (window.MatchCleanup) MatchCleanup.trackFirebase(roomRef, "value", cb, { isRoom: true });
     else roomRef.on("value", cb);
     renderNetModal();
   }
@@ -407,10 +425,12 @@
     availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
     const mirrorMaster = chosenArena.id === "mirror" ? dealPool(0, chosenArena) : null;
 
+    const isTournament = data.meta.gameMode === "tournament";
     const playersPayload = activeSeats.map((s, idx) => {
       const hand = mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(idx, chosenArena);
       return {
         netSeat: idx,
+        globalTourIdx: idx,
         origSeat: s.seat,
         uid: s.uid,
         name: s.nick || `Гравець ${idx + 1}`,
@@ -425,12 +445,15 @@
     const myIdx = playersPayload.findIndex(p => p.uid === DCARD_FB.uid);
     if (myIdx >= 0) NET.mySeat = myIdx;
 
+    const tourId = isTournament ? ("t_" + Date.now() + "_" + Math.floor(Math.random() * 9999)) : null;
     const matchPayload = {
       matchId: "m_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
       arenaId: chosenArena.id,
       startPtr: Math.floor(Math.random() * playersPayload.length),
       gameMode: data.meta.gameMode || "duel",
       ranked: !!data.meta.ranked,
+      tourId,
+      tourRound: isTournament ? 1 : 0,
       players: playersPayload,
       moves: {},
       rng: {},
@@ -438,15 +461,228 @@
     };
 
     const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+    if (isTournament) {
+      const tourPayload = {
+        tourId,
+        target: 2,
+        round: 1,
+        phase: "playing",
+        n: activeSeats.length,
+        ranked: !!data.meta.ranked,
+        players: activeSeats.map((s, idx) => ({
+          tourIdx: idx,
+          origSeat: s.seat,
+          uid: s.uid,
+          name: s.nick || `Гравець ${idx + 1}`,
+          crestIdx: Number(s.crest) || 0,
+          bannerIdx: Number(s.banner) || 0,
+          cardBack: s.cardBack || "classic",
+          isBot: !!s.isBot
+        })),
+        wins: Array(activeSeats.length).fill(0),
+        relics: Array.from({ length: activeSeats.length }, () => []),
+        usedArenas: [chosenArena.id],
+        finalists: null,
+        champIdx: -1,
+        relicOffers: {},
+        relicPicks: {},
+        intermissionEndsAt: 0
+      };
+      await roomRef.child("tournament").set(tourPayload);
+    }
     await roomRef.child("match").set(matchPayload);
     await roomRef.child("meta/status").set("playing");
   }
 
+  let _advancingTourKey = "";
+  async function hostCompleteTourRound(roundNum, winnerGlobalIdx, localStat) {
+    if (!NET.isHost || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+    try {
+      const snap = await roomRef.child("tournament").once("value");
+      const cur = snap.val();
+      if (!cur || cur.phase !== "playing" || Number(cur.round) !== Number(roundNum)) return;
+
+      const tPlayers = cur.players || [];
+      const nTotal = tPlayers.length;
+      const wins = Array.from({ length: nTotal }, (_, i) => Number((cur.wins && cur.wins[i]) || 0));
+      if (winnerGlobalIdx >= 0 && winnerGlobalIdx < nTotal) {
+        wins[winnerGlobalIdx] = (wins[winnerGlobalIdx] || 0) + 1;
+      }
+      const target = Number(cur.target) || 2;
+      const champIdx = wins.findIndex(w => w >= target);
+      const statArr = Array.isArray(localStat) && localStat.length === nTotal ? localStat : (cur.stat || Array.from({ length: nTotal }, () => ({ dmg: 0, big: 0, specs: 0 })));
+
+      if (champIdx >= 0) {
+        await roomRef.child("tournament").update({
+          phase: "finished",
+          wins,
+          champIdx,
+          stat: statArr
+        });
+        await roomRef.child("meta/status").set("tour_finished");
+        return;
+      }
+
+      const oneWin = wins.map((w, idx) => w === 1 ? idx : -1).filter(idx => idx >= 0);
+      const nextFinalists = (oneWin.length === 2) ? oneWin : (Array.isArray(cur.finalists) && cur.finalists.length === 2 ? cur.finalists : null);
+      const relics = Array.from({ length: nTotal }, (_, i) => Array.isArray(cur.relics && cur.relics[i]) ? cur.relics[i].slice() : []);
+
+      const relicOffers = {};
+      const relicPicks = {};
+      tPlayers.forEach((tp, idx) => {
+        const owned = relics[idx] || [];
+        if (tp.isBot) {
+          const avail = (typeof ALTAR_RELICS !== "undefined" ? ALTAR_RELICS : []).filter(r => !owned.includes(r.id));
+          if (avail.length) {
+            relicPicks[tp.uid] = avail[Math.floor(Math.random() * avail.length)].id;
+          }
+        } else {
+          const offered = (typeof rollThreeRelics === "function" ? rollThreeRelics(owned) : []).map(r => r.id);
+          relicOffers[tp.uid] = offered;
+        }
+      });
+
+      await roomRef.child("tournament").update({
+        phase: "intermission",
+        wins,
+        finalists: nextFinalists,
+        relicOffers,
+        relicPicks,
+        intermissionEndsAt: Date.now() + 22000,
+        stat: statArr
+      });
+      await roomRef.child("meta/status").set("tour_intermission");
+    } catch (err) {
+      console.warn("[DCARD_NET] hostCompleteTourRound error:", err);
+    }
+  }
+
+  async function submitTourRelicPick(relicId) {
+    if (!NET.roomId || !relicId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    try {
+      await DCARD_FB.db.ref(`rooms/${NET.roomId}/tournament/relicPicks/${DCARD_FB.uid}`).set(relicId);
+    } catch (err) {
+      console.warn("[DCARD_NET] submitTourRelicPick error:", err);
+    }
+  }
+
+  async function hostStartNextTourRound() {
+    if (!NET.isHost || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+    try {
+      const snap = await roomRef.child("tournament").once("value");
+      const cur = snap.val();
+      if (!cur || cur.phase !== "intermission") return;
+      const key = `${cur.tourId}_r${cur.round}`;
+      if (_advancingTourKey === key) return;
+      _advancingTourKey = key;
+
+      const tPlayers = cur.players || [];
+      const nTotal = tPlayers.length;
+      const relics = Array.from({ length: nTotal }, (_, i) => Array.isArray(cur.relics && cur.relics[i]) ? cur.relics[i].slice() : []);
+      const picks = cur.relicPicks || {};
+      const offers = cur.relicOffers || {};
+
+      tPlayers.forEach((tp, idx) => {
+        let chosen = picks[tp.uid];
+        if (!chosen && Array.isArray(offers[tp.uid]) && offers[tp.uid].length) {
+          chosen = offers[tp.uid][0];
+        }
+        if (!chosen && typeof ALTAR_RELICS !== "undefined") {
+          const avail = ALTAR_RELICS.filter(r => !relics[idx].includes(r.id));
+          if (avail.length) chosen = avail[Math.floor(Math.random() * avail.length)].id;
+        }
+        if (chosen && !relics[idx].includes(chosen)) {
+          relics[idx].push(chosen);
+        }
+      });
+
+      const usedArenas = Array.isArray(cur.usedArenas) ? cur.usedArenas.slice() : [];
+      let pool = ARENAS.filter(a => !usedArenas.includes(a.id));
+      if (!pool.length) {
+        const lastId = usedArenas[usedArenas.length - 1];
+        usedArenas.length = 0;
+        if (lastId) usedArenas.push(lastId);
+        pool = ARENAS.filter(a => a.id !== lastId);
+      }
+      const chosenArena = pool[Math.floor(Math.random() * pool.length)] || ARENAS[0];
+      usedArenas.push(chosenArena.id);
+
+      const finalists = (Array.isArray(cur.finalists) && cur.finalists.length === 2) ? cur.finalists : null;
+      const activeIndices = finalists ? finalists : tPlayers.map((_, idx) => idx);
+      availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
+      const mirrorMaster = chosenArena.id === "mirror" ? dealPool(0, chosenArena) : null;
+
+      const playersPayload = activeIndices.map((gIdx, seatIdx) => {
+        const tp = tPlayers[gIdx];
+        const hand = mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(seatIdx, chosenArena);
+        // Алхімічний Тигель на стороні хоста, щоб усі клієнти отримали однакову руку
+        if (Array.isArray(relics[gIdx]) && relics[gIdx].includes("alchemical_crucible")) {
+          const greens = hand.filter(c => c.r === 0 && !isSp(c.t));
+          greens.sort(() => Math.random() - 0.5).slice(0, 2).forEach(c => {
+            const isHeal = HEAL_CARDS.includes(c.t);
+            const cPool = CODEX_ENTRIES.filter(e => e.r === 2 && e.cat === (isHeal ? "heal" : "dmg"));
+            if (cPool.length) { const up = cPool[Math.floor(Math.random() * cPool.length)]; c.t = up.t; c.r = 2; }
+            else c.r = 2;
+          });
+        }
+        return {
+          netSeat: seatIdx,
+          globalTourIdx: gIdx,
+          origSeat: tp.origSeat ?? gIdx,
+          uid: tp.uid,
+          name: tp.name || `Гравець ${gIdx + 1}`,
+          crestIdx: Number(tp.crestIdx) || 0,
+          bannerIdx: Number(tp.bannerIdx) || 0,
+          cardBack: tp.cardBack || "classic",
+          isBot: !!tp.isBot,
+          hand
+        };
+      });
+
+      const nextRound = (Number(cur.round) || 1) + 1;
+      const matchPayload = {
+        matchId: "m_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+        arenaId: chosenArena.id,
+        startPtr: Math.floor(Math.random() * playersPayload.length),
+        gameMode: "tournament",
+        ranked: !!cur.ranked,
+        tourId: cur.tourId,
+        tourRound: nextRound,
+        players: playersPayload,
+        moves: {},
+        rng: {},
+        refills: {}
+      };
+
+      await roomRef.child("tournament").update({
+        round: nextRound,
+        phase: "playing",
+        relics,
+        usedArenas,
+        relicOffers: null,
+        relicPicks: null,
+        intermissionEndsAt: 0
+      });
+      await roomRef.child("match").set(matchPayload);
+      await roomRef.child("meta/status").set("playing");
+    } catch (err) {
+      console.warn("[DCARD_NET] hostStartNextTourRound error:", err);
+      _advancingTourKey = "";
+    }
+  }
+
   async function publishMove(turnKey, netSeat, cardIdx, cardObj) {
     if (!NET.active || !NET.roomId) return;
+    const payloadCard = { t: cardObj.t, r: cardObj.r, b: cardObj.b || 0 };
+    if (cardObj.twNerf && cardObj.twNerf !== 1) payloadCard.twNerf = cardObj.twNerf;
+    if (cardObj.rarityScale && cardObj.rarityScale !== 1) payloadCard.rarityScale = cardObj.rarityScale;
+    if (cardObj.heliosStacks) payloadCard.heliosStacks = cardObj.heliosStacks;
+    if (cardObj.sisUp) payloadCard.sisUp = true;
     await DCARD_FB.db.ref(`rooms/${NET.roomId}/match/moves/${turnKey}_${netSeat}`).set({
       cardIdx,
-      card: { t: cardObj.t, r: cardObj.r, b: cardObj.b || 0 },
+      card: payloadCard,
       ts: Date.now()
     });
   }
@@ -1007,6 +1243,9 @@
     awaitMove,
     syncRngInt,
     syncRefillHand,
-    finishOnlineMatch
+    finishOnlineMatch,
+    hostCompleteTourRound,
+    submitTourRelicPick,
+    hostStartNextTourRound
   };
 })();

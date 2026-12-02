@@ -9,7 +9,7 @@
   const STEP_MS = 10000;
   const TOTAL_STEPS = 6;
   const DRAFT_ARENAS = ["classic", "permafrost", "forest", "swamp", "colosseum", "forge", "eclipse", "astral"];
-  const POISON_BLEED_KEYS = "pPμЦЄ";
+  const POISON_BLEED_KEYS = "pPμЦЄΧ";
 
   // Опис кожного з 6 строго типізованих кроків (повний комплект 10 карт: 6 + 3 + 1)
   const STEP_META = {
@@ -51,6 +51,101 @@
   let _draftRef = null;
   let _draftCb = null;
   let _sessionGen = 0;
+  let _needsIntro = false;
+  let _introPlaying = false;
+  let _introTimers = [];
+  let _prevSlotCounts = { dmgOwn: 0, dmgFoe: 0, healOwn: 0, healFoe: 0, specOwn: 0 };
+
+  function isReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function clearIntroTimers() {
+    while (_introTimers.length) {
+      const id = _introTimers.pop();
+      if (window.MatchCleanup) MatchCleanup.clearTimeout(id);
+      else clearTimeout(id);
+    }
+  }
+
+  function scheduleDraft(fn, ms, gen) {
+    const wrapped = () => {
+      if (!_active || gen !== _sessionGen) return;
+      fn();
+    };
+    const id = window.MatchCleanup ? MatchCleanup.setTimeout(wrapped, ms) : setTimeout(wrapped, ms);
+    _introTimers.push(id);
+    return id;
+  }
+
+  function getSlotCounts(st) {
+    const s = st || emptySlotState();
+    return {
+      dmgOwn: s.dmgOwn.length,
+      dmgFoe: s.dmgFoe.length,
+      healOwn: s.healOwn.length,
+      healFoe: s.healFoe.length,
+      specOwn: s.specOwn.length
+    };
+  }
+
+  function makeDraftBackEl(card, stepKind) {
+    const backId = (typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic";
+    if (typeof backSvg === "function") {
+      const k = stepKind === "spec" ? "s" : stepKind === "heal" ? "h" : "d";
+      const e = document.createElement("div");
+      e.className = `card back cback-${backId}`;
+      e.innerHTML = backSvg(k, backId);
+      return e;
+    }
+    return typeof hidEl === "function" ? hidEl(card) : document.createElement("div");
+  }
+
+  function spawnDraftSparks(px, py, cols, n, spd) {
+    const fxLayer = $("dr-fx-layer");
+    if (!fxLayer || isReducedMotion()) return;
+    const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+    if (pScale <= 0) return;
+    const count = Math.max(4, Math.round(n * pScale));
+    for (let k = 0; k < count; k++) {
+      const sp = document.createElement("div");
+      const col = cols[k % cols.length];
+      const ang = (Math.PI * 2 * k) / count + (Math.random() - 0.5) * 0.45;
+      const dist = (spd || 110) * (0.45 + Math.random() * 0.85);
+      const len = 8 + Math.random() * 14;
+      sp.className = "dr-fx-spark";
+      sp.style.cssText = `left:${px}px;top:${py}px;width:${len.toFixed(1)}px;height:2.4px;margin:-1.2px 0 0 -${len.toFixed(1)}px;background:linear-gradient(90deg,transparent,${col});box-shadow:0 0 8px ${col};`;
+      fxLayer.appendChild(sp);
+      if (sp.animate) {
+        sp.animate([
+          { transform: `translate3d(0,0,0) rotate(${ang}rad) scaleX(0.6)`, opacity: 0 },
+          { transform: `translate3d(${(Math.cos(ang) * dist * 0.45).toFixed(1)}px,${(Math.sin(ang) * dist * 0.45).toFixed(1)}px,0) rotate(${ang}rad) scaleX(1.1)`, opacity: 1, offset: 0.25 },
+          { transform: `translate3d(${(Math.cos(ang) * dist).toFixed(1)}px,${(Math.sin(ang) * dist + 18).toFixed(1)}px,0) rotate(${ang}rad) scaleX(0.2)`, opacity: 0 }
+        ], { duration: 480 + Math.random() * 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" })
+          .finished.then(() => sp.remove()).catch(() => sp.remove());
+      } else {
+        sp.remove();
+      }
+    }
+  }
+
+  function spawnDraftRing(px, py, col, sz) {
+    const fxLayer = $("dr-fx-layer");
+    if (!fxLayer || isReducedMotion()) return;
+    const el = document.createElement("div");
+    el.className = "dr-fx-ring";
+    el.style.cssText = `left:${(px - sz / 2).toFixed(1)}px;top:${(py - sz / 2).toFixed(1)}px;width:${sz}px;height:${sz}px;border:2px solid ${col};box-shadow:0 0 18px ${col}, inset 0 0 14px ${col}66;`;
+    fxLayer.appendChild(el);
+    if (el.animate) {
+      el.animate([
+        { transform: "scale(0.28)", opacity: 0.92 },
+        { transform: "scale(1.85)", opacity: 0 }
+      ], { duration: 640, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" })
+        .finished.then(() => el.remove()).catch(() => el.remove());
+    } else {
+      el.remove();
+    }
+  }
 
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -144,19 +239,37 @@
       s: "Блок атаки/отрути + контрудар 50%",
       m: "Відбиває 100% шкоди або отрути назад",
       z: "Шок 75% · оглушує ворога при першому ході",
-      i: "Заморозка: атака ворога −50%, спецкарти заблоковані",
-      f: "Посилений вогняний удар 145%",
-      x: "Страта: ×2 шкоди по ворогу з ≤50 HP",
+      i: "Панцир −60% (відбиває 60% кригою) + заморозка спецкарти",
+      f: "−34 HP + Горіння −7×2 + баф +25% до наступної атаки",
+      x: "−32 HP (страта −65 HP при ≤30 HP) + +15 HP за добивання",
       u: "Лють: шкода = 100 − твоє поточне HP",
       w: "Обмін руками з суперником",
       e: "Рулетка 4 мастей (Піка/Чирва/Бубна/Трефа)",
       c: "Копіює карту суперника з силою ×1.25",
       N: "Вирівнює HP між тобою та опонентом",
-      Σ: "Краде 50% хілу ворога + 16 шкоди (або +12 HP)",
-      Θ: "15 шкоди + Окови часу (−20% сили, стоп таймерів)",
-      Λ: "−60% вхідної шкоди + перенос дебафа ворогу",
+      Σ: "Копіює 75% атаки або 100% хілу ворога (інакше +22 HP і +12 броні)",
+      Θ: "−22 HP + блок найсильнішої атаки (−25% назавжди) + дебафи +1 раунд",
+      Λ: "−65% шкоди + повне очищення (+18 HP) + заміна найслабшої карти",
       Ψ: "Жертва −15 HP → удар −38 HP (+15 при ≤35 HP)",
-      Π: "Нова рука + 15 до сили першої дії"
+      Π: "Нова рука + 15 до сили першої дії",
+      Ξ: "65% ухилення + контратака −20 HP (при провалі +15 HP)",
+      Υ: "Краде найсильніший хіл/захист ворога (або −30 прямої шкоди)",
+      Χ: "3 укуси по −13 (39): знімає щити, кровотеча −6×2, чистий удар",
+      б: "+10 HP (+14 HP після отриманої шкоди минулого кола)",
+      г: "+9 HP + 4 тимчасового щита на 1 хід",
+      д: "+8 HP (+5 HP наступного кола, якщо немає регенерації)",
+      ж: "+10 HP + 2 за кожен зіграний раніше хіл у матчі",
+      з: "+11 HP · скорочує всі дебафи на −1 коло",
+      и: "+14 HP + 7 щита (14 щита, якщо вже є щит)",
+      й: "+12 HP (+11 HP наприкінці кола без шкоди по HP)",
+      л: "+19 HP (+29 HP та +5 до наступної атаки при <35 HP)",
+      м: "+18 HP · покращує 1 зелену/синю карту на +1 рідкість",
+      п: "+26 HP · Кам'яна шкіра (−5 шкоди від атак на 2 кола)",
+      ф: "+25 HP · наступний хіл спрацює двічі (100% + 50%)",
+      ц: "+27 HP · +10 назавжди найслабшій карті атаки в руці",
+      ч: "+42 HP · +15 до максимуму здоров'я назавжди в бою",
+      ш: "+35 HP + 15 щита · дебафи → реген +9×2 кола за кожен",
+      щ: "+38 HP · постійна аура +25% до всіх майбутніх хілів"
     };
     if (customHints[t]) return customHints[t];
     if (meta && meta.tip) {
@@ -258,7 +371,11 @@
       if (healCount === 0) score += 16;
       else if (healCount === 1) score += 8;
       else if (healCount >= 2) score += 3;
-      if ("nΩrBT".includes(t)) score += 7;
+      if ("nΩrBTчшщпфц".includes(t)) score += 8;
+      if ("лмиз".includes(t)) score += 5;
+      if (t === "ф" && healCount >= 1) score += 6;
+      if (t === "щ" && healCount >= 1) score += 7;
+      if (t === "м" && deck.some(x => x.r <= 1)) score += 7;
     }
 
     if (t === "Й") score += hasPoisonOrBleed ? 18 : 2;
@@ -271,9 +388,9 @@
     if (t === "Є") score += 11;
     if (t === "Ї") score += 8;
     if (t === "Л") score += 9;
-    if (t === "o" || t === "ξ" || t === "ω") score += 10;
-    if (t === "s" || t === "m") score += 16;
-    if (t === "z" || t === "i" || t === "Λ" || t === "e" || t === "c") score += 13;
+    if (t === "o" || t === "ξ" || t === "ω" || t === "Χ") score += 11;
+    if (t === "s" || t === "m" || t === "Ξ") score += 16;
+    if (t === "z" || t === "i" || t === "Λ" || t === "e" || t === "c" || t === "Υ" || t === "Σ" || t === "Θ") score += 13;
 
     if (t === "Ψ" && healCount <= 1) score -= 12;
     if (t === "μ" && healCount <= 1) score -= 9;
@@ -323,19 +440,24 @@
     _sessionGen++;
     _active = false;
     _locked = false;
+    _introPlaying = false;
+    _needsIntro = false;
     _resolvingStep = 0;
+    _prevSlotCounts = { dmgOwn: 0, dmgFoe: 0, healOwn: 0, healFoe: 0, specOwn: 0 };
+    clearIntroTimers();
     stopTimerLoop();
     detachFirebase();
     document.querySelectorAll(".dr-fly-clone").forEach(el => el.remove());
-    if (hideUi) {
-      const ov = $("draft-ov");
-      if (ov) {
+    const ov = $("draft-ov");
+    if (ov) {
+      ov.classList.remove("dr-ov-enter", "dr-intro-seq", "dr-step-enter");
+      if (hideUi) {
         ov.classList.remove("open");
         ov.setAttribute("aria-hidden", "true");
         ov.innerHTML = "";
       }
-      if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
     }
+    if (hideUi && typeof window.syncBattleChrome === "function") window.syncBattleChrome();
   }
 
   // ===== РЕНДЕР ЕКРАНА ДРАФТУ (100dvh, ZERO SCROLL, 6 ШКОДИ + 3 ЛІКУВАННЯ + 1 СПЕЦ) =====
@@ -367,42 +489,49 @@
     };
   }
 
-  function renderSlots63Html() {
+  function renderSlots63Html(prevCounts = null) {
     const st = _slotState || emptySlotState();
     const dmgArr = [];
     for (let i = 0; i < 6; i++) {
       const own = st.dmgOwn[i];
-      const foe = st.dmgFoe[5 - i];
+      const foeIdx = 5 - i;
+      const foe = st.dmgFoe[foeIdx];
+      const justOwn = !!(prevCounts && own && i >= prevCounts.dmgOwn);
+      const justFoe = !!(prevCounts && !own && foe && foeIdx >= prevCounts.dmgFoe);
       if (own) {
         const col = (R[own.r] && R[own.r].c) || "#ff4769";
-        dmgArr.push(`<div class="dr-slot filled-own slot-dmg" data-dmg-slot="${i}" style="--rc:${col}" title="Твоя карта шкоди"></div>`);
+        dmgArr.push(`<div class="dr-slot filled-own slot-dmg${justOwn ? " slot-just-filled" : ""}" data-dmg-slot="${i}" style="--rc:${col};--slot-i:${i}" title="Твоя карта шкоди"></div>`);
       } else if (foe) {
         const col = (R[foe.r] && R[foe.r].c) || "#a855f7";
-        dmgArr.push(`<div class="dr-slot filled-foe slot-dmg" data-dmg-slot="${i}" style="--rc:${col}" title="Шкода від суперника">${UI_IC.thread}</div>`);
+        dmgArr.push(`<div class="dr-slot filled-foe slot-dmg${justFoe ? " slot-just-filled" : ""}" data-dmg-slot="${i}" style="--rc:${col};--slot-i:${i}" title="Шкода від суперника">${UI_IC.thread}</div>`);
       } else {
-        dmgArr.push(`<div class="dr-slot slot-dmg" data-dmg-slot="${i}"></div>`);
+        dmgArr.push(`<div class="dr-slot slot-dmg" data-dmg-slot="${i}" style="--slot-i:${i}"></div>`);
       }
     }
 
     const healArr = [];
     for (let i = 0; i < 3; i++) {
       const own = st.healOwn[i];
-      const foe = st.healFoe[2 - i];
+      const foeIdx = 2 - i;
+      const foe = st.healFoe[foeIdx];
+      const justOwn = !!(prevCounts && own && i >= prevCounts.healOwn);
+      const justFoe = !!(prevCounts && !own && foe && foeIdx >= prevCounts.healFoe);
       if (own) {
         const col = (R[own.r] && R[own.r].c) || "#34d399";
-        healArr.push(`<div class="dr-slot filled-own slot-sup" data-heal-slot="${i}" style="--rc:${col}" title="Твоя карта лікування"></div>`);
+        healArr.push(`<div class="dr-slot filled-own slot-sup${justOwn ? " slot-just-filled" : ""}" data-heal-slot="${i}" style="--rc:${col};--slot-i:${6 + i}" title="Твоя карта лікування"></div>`);
       } else if (foe) {
         const col = (R[foe.r] && R[foe.r].c) || "#2dd4bf";
-        healArr.push(`<div class="dr-slot filled-foe slot-sup" data-heal-slot="${i}" style="--rc:${col}" title="Лікування від суперника">${UI_IC.thread}</div>`);
+        healArr.push(`<div class="dr-slot filled-foe slot-sup${justFoe ? " slot-just-filled" : ""}" data-heal-slot="${i}" style="--rc:${col};--slot-i:${6 + i}" title="Лікування від суперника">${UI_IC.thread}</div>`);
       } else {
-        healArr.push(`<div class="dr-slot slot-sup" data-heal-slot="${i}"></div>`);
+        healArr.push(`<div class="dr-slot slot-sup" data-heal-slot="${i}" style="--slot-i:${6 + i}"></div>`);
       }
     }
 
     const specOwn = st.specOwn[0];
+    const justSpec = !!(prevCounts && specOwn && prevCounts.specOwn === 0);
     const specSlot = specOwn
-      ? `<div class="dr-slot filled-own slot-spec" data-spec-slot="0" style="--rc:${(R[specOwn.r] && R[specOwn.r].c) || "#f59e0b"}" title="Твоя спецкарта"></div>`
-      : `<div class="dr-slot slot-spec" data-spec-slot="0"></div>`;
+      ? `<div class="dr-slot filled-own slot-spec${justSpec ? " slot-just-filled" : ""}" data-spec-slot="0" style="--rc:${(R[specOwn.r] && R[specOwn.r].c) || "#f59e0b"};--slot-i:9" title="Твоя спецкарта"></div>`
+      : `<div class="dr-slot slot-spec" data-spec-slot="0" style="--slot-i:9"></div>`;
 
     const dmgCnt = st.dmgOwn.length + st.dmgFoe.length;
     const healCnt = st.healOwn.length + st.healFoe.length;
@@ -410,17 +539,17 @@
 
     return `
       <div class="dr-slots-63">
-        <div class="dr-slot-group grp-dmg">
+        <div class="dr-slot-group grp-dmg" style="--grp-i:0">
           <div class="dr-grp-lbl">${UI_IC.swords}<span>ШКОДА <b>${dmgCnt}/6</b></span></div>
           <div class="dr-grp-row g-6">${dmgArr.join("")}</div>
         </div>
         <div class="dr-slot-sep" aria-hidden="true">+</div>
-        <div class="dr-slot-group grp-sup">
+        <div class="dr-slot-group grp-sup" style="--grp-i:1">
           <div class="dr-grp-lbl">${UI_IC.heartGreen}<span>ЛІКУВАННЯ <b>${healCnt}/3</b></span></div>
           <div class="dr-grp-row g-3">${healArr.join("")}</div>
         </div>
         <div class="dr-slot-sep" aria-hidden="true">+</div>
-        <div class="dr-slot-group grp-spec">
+        <div class="dr-slot-group grp-spec" style="--grp-i:2">
           <div class="dr-grp-lbl">${UI_IC.sparkle}<span>СПЕЦ <b>${specCnt}/1</b></span></div>
           <div class="dr-grp-row g-1">${specSlot}</div>
         </div>
@@ -435,7 +564,7 @@
       order.push((_myIdx + k) % _n);
     }
 
-    return order.map(idx => {
+    return order.map((idx, orderIdx) => {
       const pl = _players[idx];
       if (!pl) return "";
       const av = (typeof AV_SVG !== "undefined" && AV_SVG[pl.crestIdx || 0]) ? AV_SVG[pl.crestIdx || 0] : "";
@@ -448,7 +577,7 @@
         else sideLabel = `#${idx + 1}`;
       }
       return `
-        <div class="dr-foe-chip ${_n >= 5 ? "compact" : ""} ${isTgt ? "is-target" : ""} ${isReady ? "is-ready" : ""}" data-foe-idx="${idx}">
+        <div class="dr-foe-chip ${_n >= 5 ? "compact" : ""} ${isTgt ? "is-target" : ""} ${isReady ? "is-ready" : ""}" data-foe-idx="${idx}" style="--foe-i:${orderIdx}">
           <span class="dr-foe-av">${av}</span>
           <span>${esc(pl.name)}</span>
           <span class="dr-foe-tag">${isReady ? "Готово" : (isTgt ? "Отримає" : sideLabel)}</span>
@@ -457,9 +586,70 @@
     }).join("");
   }
 
-  function renderDraftScreen(readyMap = {}) {
+  function updateFoesReadyInPlace(readyMap = {}) {
+    const foesRow = $("dr-foes-row");
+    if (!foesRow) return;
+    const passTgt = getPassTarget(_myIdx, _step, _n);
+    foesRow.querySelectorAll(".dr-foe-chip").forEach(chip => {
+      const idx = Number(chip.dataset.foeIdx);
+      const pl = _players[idx];
+      if (!pl) return;
+      const isTgt = idx === passTgt;
+      const isReady = !!readyMap[pl.uid];
+      chip.classList.toggle("is-target", isTgt);
+      chip.classList.toggle("is-ready", isReady);
+      let sideLabel = "Суперник";
+      if (_n >= 3) {
+        if (idx === (_myIdx + 1) % _n) sideLabel = "Зліва";
+        else if (idx === (_myIdx - 1 + _n) % _n) sideLabel = "Справа";
+        else sideLabel = `#${idx + 1}`;
+      }
+      const tag = chip.querySelector(".dr-foe-tag");
+      if (tag) tag.textContent = isReady ? "Готово" : (isTgt ? "Отримає" : sideLabel);
+    });
+  }
+
+  function buildIntroThreadsHtml() {
+    return `
+      <div class="dr-intro-threads" id="dr-intro-threads" aria-hidden="true">
+        <svg viewBox="0 0 1200 800" preserveAspectRatio="none">
+          <path class="dr-thread-path t-gold" style="--td:40ms" d="M -60 560 C 260 410, 480 650, 740 380 S 1060 220, 1260 270"/>
+          <path class="dr-thread-path t-amethyst" style="--td:110ms" d="M 1260 590 C 940 430, 720 650, 450 390 S 160 210, -60 280"/>
+          <path class="dr-thread-path t-teal" style="--td:170ms" d="M -60 410 C 310 270, 560 510, 880 350 S 1100 390, 1260 330"/>
+        </svg>
+      </div>
+    `;
+  }
+
+  function buildIntroSplashHtml() {
+    const modeSub = _n === 2
+      ? `Дуель 1×1 · ${TOTAL_STEPS} кроків · 10 карт`
+      : `${_n} гравці · ${TOTAL_STEPS} кроків · 10 карт`;
+    return `
+      <div class="dr-intro-splash" id="dr-intro-splash" aria-hidden="true">
+        <div class="dr-splash-emblem">${UI_IC.moiraiDraft}</div>
+        <div class="dr-splash-kicker">НИТКИ ДОЛІ</div>
+        <div class="dr-splash-title">ВИБІР МОЙР</div>
+        <div class="dr-splash-rule"></div>
+        <div class="dr-splash-sub">${modeSub}</div>
+      </div>
+    `;
+  }
+
+  function renderDraftScreen(readyMap = {}, opts = {}) {
     const ov = $("draft-ov");
     if (!ov || !_active) return;
+
+    clearIntroTimers();
+    ov.classList.remove("dr-intro-seq", "dr-step-enter");
+
+    const reduce = isReducedMotion();
+    const requestedMode = opts.animMode || "none";
+    const animMode = reduce ? "none" : requestedMode;
+    const hidePair = !!opts.hidePair;
+    const prevCounts = animMode === "step" ? _prevSlotCounts : null;
+    _prevSlotCounts = getSlotCounts(_slotState);
+
     const dir = getDirectionInfo();
     const sMeta = STEP_META[_step] || STEP_META[1];
     const myPair = _pairs[_myIdx] || [];
@@ -474,7 +664,11 @@
           ? `Обери свою <b>Спецкарту</b> — інша карта згорить`
           : `Натисни на карту, яку <b>забереш собі</b> — інша дістанеться супернику`));
 
+    _introPlaying = (animMode === "intro" || animMode === "step");
+    const shouldAnimateCards = !hidePair && (animMode === "intro" || animMode === "step");
+
     ov.innerHTML = `
+      ${animMode === "intro" ? buildIntroThreadsHtml() : ""}
       <div class="dr-header">
         <div class="dr-top-row">
           <button type="button" class="dr-exit-btn" id="dr-exit-btn">${UI_IC.exit}<span>Вийти</span></button>
@@ -489,9 +683,9 @@
 
         <div class="dr-foes-row ${_n >= 4 ? "many-foes" : ""}" id="dr-foes-row">${renderFoesHtml(readyMap)}</div>
 
-        <div class="dr-slots-wrap" id="dr-slots-wrap">${renderSlots63Html()}</div>
+        <div class="dr-slots-wrap" id="dr-slots-wrap">${renderSlots63Html(prevCounts)}</div>
 
-        <div class="dr-timer-track"><div class="dr-timer-fill" id="dr-timer-fill"></div></div>
+        <div class="dr-timer-track ${animMode === "intro" ? "is-charging" : ""}" id="dr-timer-track"><div class="dr-timer-fill" id="dr-timer-fill"></div></div>
       </div>
 
       <div class="dr-stage">
@@ -499,23 +693,42 @@
       </div>
 
       <div class="dr-footer" id="dr-footer">${footerHint}</div>
+      ${animMode === "intro" ? buildIntroSplashHtml() : ""}
+      <div class="dr-fx-layer" id="dr-fx-layer" aria-hidden="true"></div>
     `;
 
     const pairRow = $("dr-pair-row");
-    if (pairRow && myPair.length === 2) {
+    if (pairRow && !hidePair && myPair.length === 2) {
       myPair.forEach((card, idx) => {
         if (idx === 1) {
           pairRow.insertAdjacentHTML("beforeend", `<div class="dr-or-badge">АБО</div>`);
         }
         const col = document.createElement("div");
         col.className = "dr-choice-col";
+        col.dataset.col = String(idx);
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "dr-card-btn";
         btn.dataset.choice = String(idx);
-        btn.disabled = _locked;
-        btn.appendChild(cardEl(card, 0));
+        btn.disabled = _locked || _introPlaying;
+
+        const card3d = document.createElement("div");
+        card3d.className = "dr-card-3d";
+
+        const front = document.createElement("div");
+        front.className = "dr-card-face dr-face-front";
+        front.appendChild(cardEl(card, 0));
+        card3d.appendChild(front);
+
+        if (shouldAnimateCards) {
+          const back = document.createElement("div");
+          back.className = "dr-card-face dr-face-back";
+          back.appendChild(makeDraftBackEl(card, sMeta.kind));
+          card3d.appendChild(back);
+        }
+
+        btn.appendChild(card3d);
         btn.onclick = () => onPlayerPick(idx);
 
         const hint = document.createElement("div");
@@ -535,6 +748,144 @@
           exitDraftToMenu();
         }
       };
+    }
+
+    if (animMode === "intro") {
+      ov.classList.add("dr-intro-seq");
+    } else if (animMode === "step") {
+      ov.classList.add("dr-step-enter");
+    }
+
+    runEntranceChoreography(animMode, _sessionGen, opts.onUnlock);
+  }
+
+  function triggerCardRevealHighlight(choiceIdx, gen) {
+    const ov = $("draft-ov");
+    const btn = ov && ov.querySelector(`.dr-card-btn[data-choice="${choiceIdx}"]`);
+    if (!ov || !btn) return;
+    const frontCard = btn.querySelector(".dr-face-front .card");
+    if (frontCard) {
+      frontCard.classList.add("intro-sheen");
+      scheduleDraft(() => {
+        if (frontCard.isConnected) frontCard.classList.remove("intro-sheen");
+      }, 600, gen);
+    }
+    const ovR = ov.getBoundingClientRect();
+    const bR = btn.getBoundingClientRect();
+    if (bR.width > 0) {
+      const cx = bR.left - ovR.left + bR.width / 2;
+      const cy = bR.top - ovR.top + bR.height / 2;
+      spawnDraftSparks(cx, cy, ["#fde047", "#fffbeb", "#c084fc", "#2dd4bf"], 10, 82);
+    }
+  }
+
+  function finishEntranceVisuals() {
+    const ov = $("draft-ov");
+    if (!ov) return;
+    ov.classList.remove("dr-ov-enter", "dr-intro-seq", "dr-step-enter");
+    const splash = $("dr-intro-splash");
+    if (splash) splash.remove();
+    const threads = $("dr-intro-threads");
+    if (threads) threads.remove();
+    const track = $("dr-timer-track");
+    if (track) track.classList.remove("is-charging");
+    ov.querySelectorAll(".dr-face-back").forEach(el => el.remove());
+  }
+
+  function unlockDraftButtons() {
+    _introPlaying = false;
+    const ov = $("draft-ov");
+    if (!ov) return;
+    const track = $("dr-timer-track");
+    if (track) track.classList.remove("is-charging");
+    ov.querySelectorAll(".dr-card-btn").forEach(btn => {
+      btn.disabled = _locked;
+    });
+  }
+
+  function runEntranceChoreography(animMode, gen, onUnlock) {
+    if (animMode === "none") {
+      if ($("ov")) $("ov").style.display = "none";
+      finishEntranceVisuals();
+      unlockDraftButtons();
+      if (typeof onUnlock === "function") onUnlock();
+      return;
+    }
+
+    if (animMode === "intro") {
+      if (typeof snd === "function") snd("draftIntro");
+
+      scheduleDraft(() => {
+        const ov = $("draft-ov");
+        if (ov) {
+          const r = ov.getBoundingClientRect();
+          const cx = r.width / 2;
+          const cy = r.height * 0.44;
+          spawnDraftRing(cx, cy, "#fde047", 170);
+          spawnDraftSparks(cx, cy, ["#fde047", "#c084fc", "#2dd4bf", "#fffbeb"], 22, 130);
+        }
+      }, 120, gen);
+
+      scheduleDraft(() => {
+        if ($("ov")) $("ov").style.display = "none";
+        const ov = $("draft-ov");
+        if (ov) ov.classList.remove("dr-ov-enter");
+      }, 340, gen);
+
+      scheduleDraft(() => {
+        const splash = $("dr-intro-splash");
+        if (splash) splash.classList.add("is-leaving");
+      }, 560, gen);
+
+      scheduleDraft(() => {
+        if (typeof snd === "function") snd("draftDeal", 0);
+      }, 860, gen);
+
+      scheduleDraft(() => {
+        const splash = $("dr-intro-splash");
+        if (splash) splash.remove();
+        const threads = $("dr-intro-threads");
+        if (threads) threads.classList.add("is-fading");
+      }, 940, gen);
+
+      scheduleDraft(() => {
+        if (typeof snd === "function") snd("draftDeal", 1);
+      }, 1000, gen);
+
+      scheduleDraft(() => triggerCardRevealHighlight(0, gen), 1140, gen);
+      scheduleDraft(() => triggerCardRevealHighlight(1, gen), 1280, gen);
+
+      scheduleDraft(() => {
+        unlockDraftButtons();
+        if (typeof onUnlock === "function") onUnlock();
+      }, 1440, gen);
+
+      scheduleDraft(() => {
+        finishEntranceVisuals();
+      }, 1660, gen);
+      return;
+    }
+
+    if (animMode === "step") {
+      scheduleDraft(() => {
+        if (typeof snd === "function") snd("draftDeal", 0);
+      }, 40, gen);
+
+      scheduleDraft(() => {
+        if (typeof snd === "function") snd("draftDeal", 1);
+      }, 130, gen);
+
+      scheduleDraft(() => triggerCardRevealHighlight(0, gen), 240, gen);
+      scheduleDraft(() => triggerCardRevealHighlight(1, gen), 330, gen);
+
+      scheduleDraft(() => {
+        unlockDraftButtons();
+        if (typeof onUnlock === "function") onUnlock();
+      }, 450, gen);
+
+      scheduleDraft(() => {
+        finishEntranceVisuals();
+      }, 640, gen);
     }
   }
 
@@ -598,6 +949,8 @@
 
   // ===== GPU-АНІМАЦІЇ ВИБОРУ, ПЕРЕДАЧІ ТА ЗГОРАННЯ =====
   async function animatePickVisual(keptIdx) {
+    clearIntroTimers();
+    finishEntranceVisuals();
     const pairRow = $("dr-pair-row");
     if (!pairRow) return;
     const btns = pairRow.querySelectorAll(".dr-card-btn");
@@ -739,6 +1092,7 @@
     _myUid = "local_0";
     _step = 1;
     _locked = false;
+    _needsIntro = true;
     _arenaId = DRAFT_ARENAS[Math.floor(Math.random() * DRAFT_ARENAS.length)];
 
     const myNick = (typeof PROFILE !== "undefined" && PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
@@ -757,13 +1111,15 @@
 
     _decks = Array.from({ length: _n }, () => []);
     _slotState = emptySlotState();
+    _prevSlotCounts = getSlotCounts(_slotState);
 
-    if ($("ov")) $("ov").style.display = "none";
     const ov = $("draft-ov");
     if (ov) {
       ov.classList.add("open");
+      if (!isReducedMotion()) ov.classList.add("dr-ov-enter");
       ov.setAttribute("aria-hidden", "false");
     }
+    if (isReducedMotion() && $("ov")) $("ov").style.display = "none";
     if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 
     beginOfflineStep();
@@ -773,19 +1129,26 @@
     if (!_active || _online) return;
     _locked = false;
     _pairs = generateAllStepPairs(_step, _n, _decks);
-    _stepEndsAt = Date.now() + STEP_MS;
-    renderDraftScreen({});
-
+    const animMode = _needsIntro ? "intro" : "step";
+    _needsIntro = false;
     const gen = _sessionGen;
-    startStepTimer(() => {
-      if (!_active || gen !== _sessionGen || _locked) return;
-      const autoIdx = Math.floor(Math.random() * 2);
-      onPlayerPick(autoIdx);
+
+    renderDraftScreen({}, {
+      animMode,
+      onUnlock: () => {
+        if (!_active || gen !== _sessionGen || _locked) return;
+        _stepEndsAt = Date.now() + STEP_MS;
+        startStepTimer(() => {
+          if (!_active || gen !== _sessionGen || _locked) return;
+          const autoIdx = Math.floor(Math.random() * 2);
+          onPlayerPick(autoIdx);
+        });
+      }
     });
   }
 
   async function onPlayerPick(choiceIdx) {
-    if (!_active || _locked) return;
+    if (!_active || _locked || _introPlaying) return;
     _locked = true;
     const gen = _sessionGen;
     const safeIdx = choiceIdx === 1 ? 1 : 0;
@@ -841,7 +1204,7 @@
       _step++;
       beginOfflineStep();
     } else {
-      renderDraftScreen({});
+      renderDraftScreen({}, { animMode: "none", hidePair: true });
       await showFateWovenBanner(gen);
       if (!_active || gen !== _sessionGen) return;
       const finalDecks = _decks.map(d => sortDraftHandForBattle(d));
@@ -885,7 +1248,7 @@
       draftId: "d_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
       phase: "draft",
       step: 1,
-      stepEndsAt: Date.now() + STEP_MS + 600,
+      stepEndsAt: Date.now() + STEP_MS + 2200,
       arenaId: arenaId || DRAFT_ARENAS[0],
       ranked: !!ranked,
       players,
@@ -911,17 +1274,26 @@
     _myUid = DCARD_FB.uid;
     _myIdx = Math.max(0, _players.findIndex(p => p.uid === _myUid));
     _step = 0;
+    _needsIntro = true;
+    _prevSlotCounts = getSlotCounts(emptySlotState());
 
-    if ($("ov")) $("ov").style.display = "none";
     const ov = $("draft-ov");
     if (ov) {
       ov.classList.add("open");
+      if (!isReducedMotion()) ov.classList.add("dr-ov-enter");
       ov.setAttribute("aria-hidden", "false");
+    }
+    const gen = _sessionGen;
+    if (isReducedMotion()) {
+      if ($("ov")) $("ov").style.display = "none";
+    } else {
+      scheduleDraft(() => {
+        if ($("ov")) $("ov").style.display = "none";
+      }, 340, gen);
     }
     if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 
     const ref = DCARD_FB.db.ref(`rooms/${roomId}/draft`);
-    const gen = _sessionGen;
     const cb = (snap) => {
       if (!_active || gen !== _sessionGen) return;
       const valData = snap.val();
@@ -949,6 +1321,8 @@
 
   function handleOnlineSnapshot(d, gen) {
     if (d.phase === "battle") {
+      clearIntroTimers();
+      finishEntranceVisuals();
       showFateWovenBanner(gen);
       return;
     }
@@ -976,23 +1350,37 @@
       _step = stepNum;
       _stepEndsAt = Number(d.stepEndsAt) || (Date.now() + STEP_MS);
       _locked = !!readyMap[_myUid];
-      renderDraftScreen(readyMap);
 
-      startStepTimer(() => {
-        if (!_active || gen !== _sessionGen) return;
-        if (!_locked) {
-          onPlayerPick(Math.floor(Math.random() * 2));
-        }
-        if (_isHost) {
-          setTimeout(() => {
-            if (_active && gen === _sessionGen && _step === stepNum) {
-              hostTryAdvanceOnlineStep(d, gen);
+      const leftNow = _stepEndsAt - Date.now();
+      let animMode = "none";
+      if (!_locked) {
+        if (_needsIntro && stepNum === 1 && leftNow > 4500) animMode = "intro";
+        else if (leftNow > 1500) animMode = "step";
+      }
+      _needsIntro = false;
+
+      renderDraftScreen(readyMap, {
+        animMode,
+        onUnlock: () => {
+          if (!_active || gen !== _sessionGen || _step !== stepNum) return;
+          startStepTimer(() => {
+            if (!_active || gen !== _sessionGen) return;
+            if (!_locked) {
+              onPlayerPick(Math.floor(Math.random() * 2));
             }
-          }, 550);
+            if (_isHost) {
+              setTimeout(() => {
+                if (_active && gen === _sessionGen && _step === stepNum) {
+                  hostTryAdvanceOnlineStep(d, gen);
+                }
+              }, 550);
+            }
+          });
         }
       });
 
       if (_isHost) {
+        const botBaseDelay = (stepNum === 1 && animMode === "intro") ? 1700 : 480;
         _players.forEach((p, idx) => {
           if (p.isBot && !readyMap[p.uid]) {
             const pair = _pairs[idx];
@@ -1007,13 +1395,12 @@
                 ready: true,
                 ts: Date.now()
               }).catch(() => {});
-            }, 350 + idx * 140);
+            }, botBaseDelay + idx * 140);
           }
         });
       }
     } else {
-      const foesRow = $("dr-foes-row");
-      if (foesRow) foesRow.innerHTML = renderFoesHtml(readyMap);
+      updateFoesReadyInPlace(readyMap);
     }
 
     if (_isHost) {
@@ -1108,7 +1495,7 @@
 
         await roomRef.child("draft").update({
           step: nextStep,
-          stepEndsAt: Date.now() + STEP_MS + 400,
+          stepEndsAt: Date.now() + STEP_MS + 750,
           pairs: nextPairsMap,
           decks,
           slotMeta

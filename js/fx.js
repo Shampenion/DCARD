@@ -591,21 +591,21 @@ async function huskadFx(act, def, strike, dmg) {
 
 if (!SVG_IC.j) SVG_IC.j = `<svg viewBox="0 0 36 36"><defs><linearGradient id="fangBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset=".45" stop-color="#d6d3d1"/><stop offset=".8" stop-color="#57534e"/><stop offset="1" stop-color="#1c1917"/></linearGradient><linearGradient id="fangRoot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#581c87"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="fangVenom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M5 8C7 4 13 3 17 6L10 15C6 13 4 10 5 8Z" fill="url(#fangRoot)" stroke="#c084fc" stroke-width="1"/><path d="M8 10L13 7M6.5 13L11.5 10" stroke="#e9d5ff" stroke-width=".9" stroke-linecap="round"/><path d="M16 5.5C25 10 30.5 19 31 32C22 26.5 14 19.5 9.5 14Z" fill="url(#fangBody)" stroke="#f5f5f4" stroke-width="1.1" stroke-linejoin="round"/><path d="M14 9.5C21 13.5 26.5 21 28.5 29.5" stroke="#ffffff" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/><path class="ic-pulse" d="M13 12.5C19 16.5 24 22.5 26.5 28" stroke="url(#fangVenom)" stroke-width="1.6" fill="none" stroke-linecap="round"/><path class="ic-drip" d="M31 32C32.4 33.8 32.8 34.6 31 35.5C29.2 34.6 29.6 33.8 31 32Z" fill="#a855f7" stroke="#f0abfc" stroke-width=".7"/></svg>`;
 if (!SVG_IC.l) SVG_IC.l = `<svg viewBox="0 0 36 36"><defs><linearGradient id="cyLock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ccfbf1" stop-opacity=".85"/><stop offset=".5" stop-color="#14b8a6" stop-opacity=".55"/><stop offset="1" stop-color="#0f766e" stop-opacity=".85"/></linearGradient></defs><g class="ic-pulse" stroke="#5eead4" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M2 7l9 7M34 7l-9 7M2 29l9-7M34 29l-9-7" stroke-dasharray="3 2"/></g><path d="M12.5 15v-4a5.5 5.5 0 0 1 11 0v4" fill="none" stroke="#99f6e4" stroke-width="2.4" stroke-linecap="round"/><rect x="9" y="15" width="18" height="14.5" rx="3.5" fill="url(#cyLock)" stroke="#5eead4" stroke-width="1.5"/><g class="ic-pulse"><circle cx="18" cy="20.5" r="2.1" fill="#042f2e" stroke="#99f6e4" stroke-width="1"/><path d="M17 22h2l.6 4.2h-3.2z" fill="#042f2e" stroke="#99f6e4" stroke-width=".8"/></g></svg>`;
-SVG_IC.H = `<svg class="ic-wave" viewBox="0 0 36 36"><defs><linearGradient id="wvG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#0284c7"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><path d="M3 26C7 22 10 15 17 11C23 7.5 29 9 30 14C31 18 27 20 24 18C21 16 22 12.5 25 12C21 11 16 14 15 19C14 23 18 26 24 25C28 24.5 31 22 33 19L33 30C24 33 11 33 3 30Z" fill="url(#wvG)" stroke="#bae6fd" stroke-width="1.1" stroke-linejoin="round"/><path d="M16 10.5C21 7 28 8 30 13M11 16C13 13 16 11 20 10.5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><g class="ic-spark" fill="#fff"><circle cx="29" cy="8" r="1.5"/><circle cx="32.5" cy="11.5" r="1.2"/><circle cx="25" cy="6.5" r="1"/><circle cx="8" cy="21" r="1.3"/></g></svg>`;
-SVG_IC.D = `<svg viewBox="0 0 36 36"><defs><radialGradient id="slRock" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></radialGradient><linearGradient id="slLth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></linearGradient></defs><path d="M6 31C10 23 13 17 16 13M30 31C26 23 23 17 20 13" stroke="#92400e" stroke-width="2.2" fill="none" stroke-linecap="round"/><g class="ic-float"><path d="M11 16C14 21 22 21 25 16C23 22 13 22 11 16Z" fill="url(#slLth)" stroke="#fde68a" stroke-width=".9"/><circle cx="18" cy="12.5" r="6.2" fill="url(#slRock)" stroke="#f8fafc" stroke-width="1"/><path d="M15.5 10.5C16.5 9.5 18 9.2 19.5 9.8" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".8"/></g><g class="ic-spark" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round"><path d="M7 9l3 1.5M29 9l-3 1.5M18 3v2.5"/></g></svg>`;
+SVG_IC.H = `<svg class="ic-wave" viewBox="0 0 36 36"><defs><linearGradient id="dc_H_wv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="48%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient><linearGradient id="dc_H_cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M3 26.2C6.8 21.8 10 14.4 17.2 10.2C23.4 6.8 29.4 8.4 30.6 13.6C31.6 17.8 27.6 20 24.4 17.8C21.6 15.8 22.6 12.2 25.4 12C21.2 10.8 16.4 14 15.4 19C14.4 23.2 18.4 26 24.4 25C28.4 24.4 31.2 22 33.2 19.2L33.2 30.2C24.4 33.4 11.4 33.4 3 30.2Z" fill="url(#dc_H_wv)" stroke="#bae6fd" stroke-width="1.35" stroke-linejoin="round"/><path d="M15.4 10.6C20.8 7 27.8 8 30 13.2M9.8 17.2C12.4 13.8 15.8 11.4 20 10.4" fill="none" stroke="url(#dc_H_cr)" stroke-width="1.9" stroke-linecap="round"/><path d="M6.4 28.4C13.6 30.2 22.6 30.2 30 27.8" fill="none" stroke="#38bdf8" stroke-width="1.15" opacity="0.75" stroke-linecap="round"/><g class="ic-spark" fill="#ffffff"><circle cx="29.2" cy="7.6" r="1.55"/><circle cx="32.6" cy="11.4" r="1.25"/><circle cx="24.8" cy="6.2" r="1.1"/><circle cx="8.2" cy="21" r="1.35"/></g></svg>`;
+SVG_IC.D = `<svg viewBox="0 0 36 36"><defs><radialGradient id="dc_D_rk" cx="35%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#1e293b"/></radialGradient><linearGradient id="dc_D_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="52%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M5.6 31.6C9.8 23.2 12.8 17.2 15.8 13M30.4 31.6C26.2 23.2 23.2 17.2 20.2 13" fill="none" stroke="#451a03" stroke-width="4" stroke-linecap="round"/><path d="M5.6 31.6C9.8 23.2 12.8 17.2 15.8 13M30.4 31.6C26.2 23.2 23.2 17.2 20.2 13" fill="none" stroke="url(#dc_D_gd)" stroke-width="2" stroke-linecap="round"/><g class="ic-float"><path d="M10.2 15.8C13.6 21.8 22.4 21.8 25.8 15.8C23.6 22.8 12.4 22.8 10.2 15.8Z" fill="url(#dc_D_gd)" stroke="#fef9c3" stroke-width="1.15" stroke-linejoin="round"/><polygon points="18,6.2 23.6,9.6 23.6,15.6 18,19 12.4,15.6 12.4,9.6" fill="url(#dc_D_rk)" stroke="#e0f2fe" stroke-width="1.25" stroke-linejoin="round"/><path d="M15.2 10.2C16.6 8.8 18.8 8.6 20.4 9.6" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.9"/><circle class="ic-pulse" cx="18" cy="12.6" r="2.2" fill="#38bdf8" fill-opacity="0.55"/></g><g class="ic-spark" stroke="#fde047" stroke-width="1.35" stroke-linecap="round"><path d="M6.4 8.8L9.8 10.6M29.6 8.8L26.2 10.6M18 2.2V4.8"/></g></svg>`;
 if (!SVG_IC.A) SVG_IC.A = `<svg viewBox="0 0 36 36"><defs><radialGradient id="tarG" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#52525b"/><stop offset=".45" stop-color="#18181b"/><stop offset="1" stop-color="#09090b"/></radialGradient></defs><g class="ic-smoke" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-linecap="round" opacity=".85"><path d="M11 11C9 8 13 6 11 3"/><path d="M25 12C27 9 23 6 25 3"/><path d="M18 8C16 5 20 3 18 1"/></g><path d="M18 6C13 13 8 18 8 24.5A10 10 0 0 0 28 24.5C28 18 23 13 18 6Z" fill="url(#tarG)" stroke="#a855f7" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 21C12 24 13.5 27 16 28" stroke="#e9d5ff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/><circle class="ic-pulse" cx="22" cy="25" r="1.4" fill="#c084fc" opacity=".8"/></svg>`;
 if (!SVG_IC.C) SVG_IC.C = `<svg class="chaos-svg" viewBox="0 0 36 36"><defs><linearGradient id="blade_chaos" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="30%" stop-color="#4c1d95"/><stop offset="70%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#09090b"/></linearGradient><radialGradient id="core_chaos" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.95"/><stop offset="55%" stop-color="#9461c9" stop-opacity="0.65"/><stop offset="100%" stop-color="#2e1065" stop-opacity="0"/></radialGradient></defs><circle cx="18" cy="18" r="14" fill="url(#core_chaos)"/><g class="ch-top"><polygon points="28,4 21,9 24,14 29,11" fill="url(#blade_chaos)" stroke="#e9d5ff" stroke-width="0.9" stroke-linejoin="round"/><line x1="27.5" y1="5" x2="23" y2="11" stroke="#f8fafc" stroke-width="0.8" opacity="0.85"/></g><g class="ch-mid"><polygon points="20,11 13,17 16,22 23,16" fill="url(#blade_chaos)" stroke="#9461c9" stroke-width="1" stroke-linejoin="round"/><line x1="19.5" y1="12" x2="14.5" y2="18.5" stroke="#e9d5ff" stroke-width="0.8" opacity="0.8"/></g><g class="ch-bot"><polygon points="12,19 7,25 10,27 14,23" fill="url(#blade_chaos)" stroke="#9461c9" stroke-width="0.9" stroke-linejoin="round"/><path d="M5,24 L13,31 M7.5,27.5 L4,31" stroke="#9461c9" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="31" r="1.5" fill="#e9d5ff"/></g><g class="ch-arc" fill="none" stroke="#e9d5ff" stroke-width="1.1" stroke-linecap="round"><path d="M19,9 L21,12 L18,14"/><path d="M13,16 L15,19 L12,21"/><circle cx="25" cy="15" r="0.9" fill="#e9d5ff" stroke="none"/><circle cx="11" cy="14" r="0.8" fill="#9461c9" stroke="none"/><circle cx="22" cy="22" r="0.8" fill="#e9d5ff" stroke="none"/></g></svg>`;
 if (!SVG_IC.S) SVG_IC.S = `<svg class="sisyphus-svg" viewBox="0 0 36 36"><defs><radialGradient id="sis_rock_g" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></radialGradient></defs><line x1="4" y1="31" x2="32" y2="19" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><line x1="15" y1="22" x2="21" y2="29" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><path d="M11 11V4M8 7l3-3 3 3" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g class="sis-rock"><circle cx="19" cy="17" r="9.5" fill="url(#sis_rock_g)" stroke="#cbd5e1" stroke-width="1.2"/><path d="M14 13l4 3-2 4M22 12l-2 4 3 3" fill="none" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/></g></svg>`;
 if (!SVG_IC.P) SVG_IC.P = `<svg class="scorp-svg" viewBox="0 0 36 36"><defs><linearGradient id="scorp_g" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="55%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient></defs><g class="sc-tail"><path d="M8 31C5 25 6 16 12 11C17 7 24 7 27 11C29 14 27 18 23 17C20 16 20 13 22 12" fill="none" stroke="url(#scorp_g)" stroke-width="4.5" stroke-linecap="round"/><path d="M22 12L28 8L24 15Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="0.8"/></g><circle class="sc-drop" cx="28" cy="13" r="2" fill="#4ade80"/></svg>`;
-SVG_IC.F = `<svg class="asclep-svg" viewBox="0 0 36 36"><defs><linearGradient id="asc_liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="14" y="4" width="8" height="4" rx="1.5" fill="#d97706" stroke="#fde68a" stroke-width="0.8"/><path d="M13 8h10l3 8v12a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5V16l3-8z" fill="rgba(186,230,253,0.18)" stroke="#bae6fd" stroke-width="1.4"/><path d="M11 20h14v8a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4v-8z" fill="url(#asc_liq)"/><path class="asc-snake" d="M10 27C7 24 29 22 25 18C21 15 10 14 14 10" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="10" r="1.6" fill="#fde047"/></svg>`;
-SVG_IC.T = `<svg class="turtle-svg" viewBox="0 0 36 36"><defs><radialGradient id="turt_g" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="65%" stop-color="#0369a1"/><stop offset="100%" stop-color="#0c4a6e"/></radialGradient></defs><ellipse cx="18" cy="18" rx="12.5" ry="14.5" fill="url(#turt_g)" stroke="#bae6fd" stroke-width="1.6"/><polygon points="18,10.5 23.5,13.8 23.5,20.2 18,23.5 12.5,20.2 12.5,13.8" fill="none" stroke="#e0f2fe" stroke-width="1.2"/><path d="M18 3.5v7M18 23.5v9M6.5 13l6 2M29.5 13l-6 2M6.5 23l6-2M29.5 23l-6-2" stroke="#bae6fd" stroke-width="1.1"/></svg>`;
+SVG_IC.F = `<svg class="asclep-svg" viewBox="0 0 36 36"><defs><linearGradient id="dc_F_lq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="52%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient><linearGradient id="dc_F_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="52%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><rect x="13.6" y="2.8" width="8.8" height="4.4" rx="1.6" fill="url(#dc_F_gd)" stroke="#fffbeb" stroke-width="0.95"/><path d="M12.6 7.4H23.4L26.8 15.8V27.6A5.4 5.4 0 0 1 21.4 33H14.6A5.4 5.4 0 0 1 9.2 27.6V15.8Z" fill="#0c2a4d" fill-opacity="0.45" stroke="#bae6fd" stroke-width="1.45" stroke-linejoin="round"/><path d="M10.6 19.6C13.6 18.2 15.8 20.8 18 19.6C20.2 18.4 22.4 18.4 25.4 19.6V27.6A4 4 0 0 1 21.4 31.6H14.6A4 4 0 0 1 10.6 27.6Z" fill="url(#dc_F_lq)" stroke="#d1fae5" stroke-width="0.75"/><path d="M12.4 16.4V27.2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/><path class="asc-snake" d="M9.6 28.4C5.8 25.2 29.8 22.6 25.6 18C21.8 14 9.6 13.8 14.2 9.4" fill="none" stroke="url(#dc_F_gd)" stroke-width="2.6" stroke-linecap="round"/><polygon class="ic-pulse" points="14.2,7.8 16.8,9.4 14.2,11 11.8,9.4" fill="#fef08a" stroke="#78350f" stroke-width="0.65" stroke-linejoin="round"/><circle class="ic-spark" cx="27.2" cy="11.2" r="1.3" fill="#a7f3d0"/></svg>`;
+SVG_IC.T = `<svg class="turtle-svg" viewBox="0 0 36 36"><defs><radialGradient id="dc_T_sh" cx="40%" cy="34%" r="68%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="52%" stop-color="#0284c7"/><stop offset="100%" stop-color="#082f49"/></radialGradient><linearGradient id="dc_T_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="52%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><ellipse cx="18" cy="18" rx="13.2" ry="15.2" fill="url(#dc_T_sh)" stroke="url(#dc_T_gd)" stroke-width="2"/><ellipse cx="18" cy="18" rx="10.8" ry="12.8" fill="none" stroke="#bae6fd" stroke-width="0.85" opacity="0.6"/><polygon points="18,9.4 24.4,13.2 24.4,22.8 18,26.6 11.6,22.8 11.6,13.2" fill="#0c4a6e" fill-opacity="0.55" stroke="#e0f2fe" stroke-width="1.35" stroke-linejoin="round"/><path d="M18 3V9.4M18 26.6V33M5.8 12.6L11.6 14.8M30.2 12.6L24.4 14.8M5.8 23.4L11.6 21.2M30.2 23.4L24.4 21.2" fill="none" stroke="#7dd3fc" stroke-width="1.25" stroke-linecap="round"/><polygon class="ic-pulse" points="18,13.4 21.4,18 18,22.6 14.6,18" fill="#38bdf8" stroke="#f0f9ff" stroke-width="0.95" stroke-linejoin="round"/><path d="M11 9.6C12.8 7.2 15.2 6 17.6 5.8" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/></svg>`;
 if (!SVG_IC.W) SVG_IC.W = `<svg class="fury-svg" viewBox="0 0 36 36"><rect x="5" y="25" width="4" height="8" rx="1.5" transform="rotate(35 7 29)" fill="#78350f" stroke="#fbbf24" stroke-width="0.8"/><g class="fur-whip" fill="none" stroke-linecap="round"><path d="M9 25C14 16 11 9 21 5" stroke="#c084fc" stroke-width="2.2"/><path d="M10 26C19 20 18 12 29 10" stroke="#9461c9" stroke-width="2.2"/><path d="M11 27C21 25 23 19 32 18" stroke="#7e22ce" stroke-width="2.2"/><circle class="fur-tip" cx="21" cy="5" r="1.8" fill="#fde047"/><circle class="fur-tip" cx="29" cy="10" r="1.8" fill="#fde047"/><circle class="fur-tip" cx="32" cy="18" r="1.8" fill="#fde047"/></g></svg>`;
-SVG_IC.G = `<svg class="helios-svg" viewBox="0 0 36 36"><defs><radialGradient id="hel_sun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="65%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></radialGradient></defs><circle cx="18" cy="11" r="6" fill="url(#hel_sun)" stroke="#fffbeb" stroke-width="1"/><g stroke="#fde047" stroke-width="1.4" stroke-linecap="round"><line x1="18" y1="2" x2="18" y2="4"/><line x1="10" y1="5" x2="12" y2="7"/><line x1="26" y1="5" x2="24" y2="7"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="28" y1="11" x2="26" y2="11"/></g><path d="M7 18h18l4 7H9z" fill="#b91c1c" stroke="#fbbf24" stroke-width="1.3" stroke-linejoin="round"/><g class="hel-w1"><circle cx="12" cy="28" r="5" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><line x1="12" y1="23" x2="12" y2="33" stroke="#fbbf24" stroke-width="1"/><line x1="7" y1="28" x2="17" y2="28" stroke="#fbbf24" stroke-width="1"/></g><g class="hel-w2"><circle cx="24" cy="28" r="5" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><line x1="24" y1="23" x2="24" y2="33" stroke="#fbbf24" stroke-width="1"/><line x1="19" y1="28" x2="29" y2="28" stroke="#fbbf24" stroke-width="1"/></g></svg>`;
-SVG_IC.L = `<svg class="achilles-svg" viewBox="0 0 36 36"><defs><linearGradient id="ach_tip" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ffffff"/></linearGradient></defs><line x1="5" y1="31" x2="24" y2="12" stroke="#78350f" stroke-width="2.6" stroke-linecap="round"/><rect x="20" y="12" width="4" height="4" transform="rotate(45 22 14)" fill="#d97706" stroke="#fef3c7" stroke-width="0.7"/><polygon points="33,3 21,10 26,15" fill="url(#ach_tip)" stroke="#fef08a" stroke-width="0.9" stroke-linejoin="round"/><line class="ach-glint" x1="31" y1="5" x2="24" y2="12" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/></svg>`;
-SVG_IC.E = `<svg class="erebus-svg" viewBox="0 0 36 36"><defs><radialGradient id="ere_bg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#09090b"/><stop offset="60%" stop-color="#3b0764"/><stop offset="100%" stop-color="#9333ea" stop-opacity="0"/></radialGradient></defs><circle cx="18" cy="18" r="16" fill="url(#ere_bg)"/><g class="ere-vort" fill="none" stroke="#a855f7" stroke-width="1.5" stroke-linecap="round"><path d="M18 4a14 14 0 0 1 14 14"/><path d="M32 18a14 14 0 0 1-14 14"/><path d="M18 32A14 14 0 0 1 4 18"/><path d="M4 18A14 14 0 0 1 18 4" stroke-dasharray="4 3"/></g><g class="ere-heart"><path d="M18 11c-4 3.5-7 6.5-7 10a4 4 0 0 0 7 2.5A4 4 0 0 0 25 21c0-3.5-3-6.5-7-10z" fill="#18181b" stroke="#f43f5e" stroke-width="1.5"/></g></svg>`;
-SVG_IC.B = `<svg class="hebe-svg" viewBox="0 0 36 36"><defs><linearGradient id="heb_gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><path d="M9 12h18c0 7-4 11-9 11s-9-4-9-11z" fill="url(#heb_gold)" stroke="#fffbeb" stroke-width="1.2"/><rect x="16.5" y="23" width="3" height="6" fill="#d97706"/><path d="M11 31h14l-2-2H13z" fill="url(#heb_gold)" stroke="#fffbeb" stroke-width="0.8"/><circle cx="18" cy="17" r="2.2" fill="#4ade80"/><circle class="heb-drop" cx="15" cy="7" r="1.4" fill="#86efac"/><circle class="heb-drop" cx="21" cy="5" r="1.2" fill="#fde047"/></svg>`;
-SVG_IC.K = `<svg class="titan-svg" viewBox="0 0 36 36"><defs><radialGradient id="tit_g" cx="38%" cy="38%" r="65%"><stop offset="0%" stop-color="#fca5a5"/><stop offset="45%" stop-color="#dc2626"/><stop offset="100%" stop-color="#450a0a"/></radialGradient></defs><g class="tit-drop"><path d="M18 4C12 13 8 18 8 24a10 10 0 0 0 20 0c0-6-4-11-10-20z" fill="url(#tit_g)" stroke="#fecaca" stroke-width="1.4"/><path d="M14 20l4 3-2 5M21 18l-2 4 3 3" fill="none" stroke="#fef08a" stroke-width="1.1" stroke-linecap="round"/><path d="M13 18c-1 2.5-1 5 0 7" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/></g></svg>`;
-SVG_IC.N = `<svg class="nemesis-svg" viewBox="0 0 36 36"><rect x="16.8" y="6" width="2.4" height="24" rx="1" fill="#fbbf24"/><path d="M11 32h14l-2-2H13z" fill="#d97706" stroke="#fef3c7" stroke-width="0.8"/><circle cx="18" cy="6" r="2.2" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/><g class="nem-beam"><line x1="6" y1="11" x2="30" y2="11" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><path d="M6 11L3 20h6zM30 11l-3 9h6z" fill="none" stroke="#cbd5e1" stroke-width="1"/><path d="M2 20h8a4 4 0 0 1-8 0z" fill="#fbbf24" stroke="#fffbeb" stroke-width="0.8"/><path d="M26 20h8a4 4 0 0 1-8 0z" fill="#cbd5e1" stroke="#f8fafc" stroke-width="0.8"/></g></svg>`;
+SVG_IC.G = `<svg class="helios-svg" viewBox="0 0 36 36"><defs><radialGradient id="dc_G_sn" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#fffbeb"/><stop offset="52%" stop-color="#f97316"/><stop offset="100%" stop-color="#b91c1c"/></radialGradient><linearGradient id="dc_G_ch" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="52%" stop-color="#991b1b"/><stop offset="100%" stop-color="#450a0a"/></linearGradient><linearGradient id="dc_G_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><circle class="ic-pulse" cx="18" cy="11.2" r="6.2" fill="url(#dc_G_sn)" stroke="#fffbeb" stroke-width="1.2"/><g stroke="#fde047" stroke-width="1.5" stroke-linecap="round"><line x1="18" y1="1.8" x2="18" y2="4"/><line x1="9.4" y1="4.8" x2="11.4" y2="6.8"/><line x1="26.6" y1="4.8" x2="24.6" y2="6.8"/><line x1="6.8" y1="11.2" x2="9.4" y2="11.2"/><line x1="29.2" y1="11.2" x2="26.6" y2="11.2"/></g><path d="M5.6 17.6H26.4L30.8 25.4H8.2Z" fill="url(#dc_G_ch)" stroke="url(#dc_G_gd)" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.6 21.4H26.4" fill="none" stroke="#fde047" stroke-width="1.15" opacity="0.85" stroke-linecap="round"/><g class="hel-w1"><circle cx="11.8" cy="28" r="5.2" fill="#18181b" stroke="url(#dc_G_gd)" stroke-width="1.8"/><line x1="11.8" y1="22.8" x2="11.8" y2="33.2" stroke="#fde047" stroke-width="1.1"/><line x1="6.6" y1="28" x2="17" y2="28" stroke="#fde047" stroke-width="1.1"/><circle cx="11.8" cy="28" r="1.5" fill="#fef08a"/></g><g class="hel-w2"><circle cx="24.4" cy="28" r="5.2" fill="#18181b" stroke="url(#dc_G_gd)" stroke-width="1.8"/><line x1="24.4" y1="22.8" x2="24.4" y2="33.2" stroke="#fde047" stroke-width="1.1"/><line x1="19.2" y1="28" x2="29.6" y2="28" stroke="#fde047" stroke-width="1.1"/><circle cx="24.4" cy="28" r="1.5" fill="#fef08a"/></g></svg>`;
+SVG_IC.L = `<svg class="achilles-svg" viewBox="0 0 36 36"><defs><linearGradient id="dc_L_tp" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b45309"/><stop offset="48%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ffffff"/></linearGradient><linearGradient id="dc_L_cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#991b1b"/></linearGradient></defs><path d="M4.6 31.4L23.4 12.6" fill="none" stroke="#451a03" stroke-width="4.6" stroke-linecap="round"/><path d="M4.6 31.4L23.4 12.6" fill="none" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/><path d="M16.2 15.8C13.6 13.8 11.4 13.6 8.8 14.4C10.8 16.4 12.8 17.8 15.6 18.4Z" fill="url(#dc_L_cr)" stroke="#fecdd3" stroke-width="0.9" stroke-linejoin="round"/><path d="M20.2 19.8C22.2 22.4 22.4 24.6 21.6 27.2C19.6 25.2 18.2 23.2 17.6 20.4Z" fill="url(#dc_L_cr)" stroke="#fecdd3" stroke-width="0.9" stroke-linejoin="round"/><polygon points="18.8,14 22,10.8 25.2,14 22,17.2" fill="#fbbf24" stroke="#fffbeb" stroke-width="0.9" stroke-linejoin="round"/><polygon points="33.4,2.6 19.8,9.8 23,13 26.2,16.2" fill="url(#dc_L_tp)" stroke="#fef9c3" stroke-width="1.25" stroke-linejoin="round"/><line class="ach-glint" x1="31.4" y1="4.6" x2="23.2" y2="12.8" stroke="#ffffff" stroke-width="1.45" stroke-linecap="round"/><circle cx="4.4" cy="31.6" r="1.9" fill="#fbbf24" stroke="#fffbeb" stroke-width="0.75"/></svg>`;
+SVG_IC.E = `<svg class="erebus-svg" viewBox="0 0 36 36"><defs><radialGradient id="dc_E_bg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#09090b"/><stop offset="56%" stop-color="#4c0519"/><stop offset="100%" stop-color="#9333ea" stop-opacity="0"/></radialGradient><linearGradient id="dc_E_ht" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3f3f46"/><stop offset="55%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/></linearGradient></defs><circle cx="18" cy="18" r="16" fill="url(#dc_E_bg)"/><g class="ere-vort" fill="none" stroke-linecap="round"><path d="M18 3.6A14.4 14.4 0 0 1 32.4 18M18 32.4A14.4 14.4 0 0 1 3.6 18" stroke="#e11d48" stroke-width="1.85"/><path d="M32.4 18A14.4 14.4 0 0 1 18 32.4M3.6 18A14.4 14.4 0 0 1 18 3.6" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 3"/></g><g class="ere-heart"><path d="M18 26.8C13.6 23.2 10.2 20 10.2 16.2A4.4 4.4 0 0 1 18 13.4A4.4 4.4 0 0 1 25.8 16.2C25.8 20 22.4 23.2 18 26.8Z" fill="url(#dc_E_ht)" stroke="#f43f5e" stroke-width="1.65" stroke-linejoin="round"/><path class="ic-pulse" d="M18 13.2L16.2 17.4L19.4 19.6L17.4 25.6" fill="none" stroke="#fda4af" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+SVG_IC.B = `<svg class="hebe-svg" viewBox="0 0 36 36"><defs><linearGradient id="dc_B_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="48%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient><radialGradient id="dc_B_el" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#dcfce7"/><stop offset="55%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></radialGradient></defs><ellipse cx="18" cy="12" rx="9.6" ry="2.8" fill="url(#dc_B_el)" stroke="#a7f3d0" stroke-width="1.15"/><path d="M8.4 12H27.6C27.2 19.4 23.2 23.6 18 23.6C12.8 23.6 8.8 19.4 8.4 12Z" fill="url(#dc_B_gd)" stroke="#fffbeb" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 15.2H25" fill="none" stroke="#fef9c3" stroke-width="0.95" opacity="0.75" stroke-linecap="round"/><polygon class="ic-pulse" points="18,15.6 20.6,18.4 18,21.2 15.4,18.4" fill="#34d399" stroke="#ecfdf5" stroke-width="0.85" stroke-linejoin="round"/><rect x="16.2" y="23.6" width="3.6" height="5.8" fill="url(#dc_B_gd)" stroke="#fef08a" stroke-width="0.7"/><path d="M10.4 32.2H25.6L23.6 29.2H12.4Z" fill="url(#dc_B_gd)" stroke="#fffbeb" stroke-width="0.95" stroke-linejoin="round"/><circle class="heb-drop" cx="14.4" cy="6.6" r="1.6" fill="#86efac" stroke="#ecfdf5" stroke-width="0.5"/><circle class="heb-drop" cx="21.8" cy="4.6" r="1.4" fill="#fde047" stroke="#fffbeb" stroke-width="0.5"/></svg>`;
+SVG_IC.K = `<svg class="titan-svg" viewBox="0 0 36 36"><defs><radialGradient id="dc_K_bd" cx="36%" cy="34%" r="68%"><stop offset="0%" stop-color="#fda4af"/><stop offset="44%" stop-color="#dc2626"/><stop offset="100%" stop-color="#450a0a"/></radialGradient><radialGradient id="dc_K_au" cx="50%" cy="55%" r="50%"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.45"/><stop offset="100%" stop-color="#ef4444" stop-opacity="0"/></radialGradient></defs><circle class="ic-pulse" cx="18" cy="21" r="14.5" fill="url(#dc_K_au)"/><g class="tit-drop"><path d="M18 3C11.8 12.2 7.6 17.6 7.6 24A10.4 10.4 0 0 0 28.4 24C28.4 17.6 24.2 12.2 18 3Z" fill="url(#dc_K_bd)" stroke="#fecaca" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 5.2C14 12.8 10.4 17.8 10.4 23.6C10.4 27.6 13.6 30.8 17.6 31.2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.48"/><path class="ic-pulse" d="M13.6 19.6L18.4 22.8L16.2 28.6M22.2 17.4L19.6 21.8L23 25.2" fill="none" stroke="#fef08a" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><circle class="ic-spark" cx="18" cy="14.2" r="1.35" fill="#fef08a"/></g></svg>`;
+SVG_IC.N = `<svg class="nemesis-svg" viewBox="0 0 36 36"><defs><linearGradient id="dc_nem_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient><linearGradient id="dc_nem_sl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><rect x="16.4" y="7.2" width="3.2" height="22.4" rx="1.2" fill="url(#dc_nem_gd)" stroke="#fef9c3" stroke-width="0.7"/><path d="M9.6 32.8H26.4L23.8 29.4H12.2Z" fill="url(#dc_nem_gd)" stroke="#fffbeb" stroke-width="0.95" stroke-linejoin="round"/><polygon class="ic-pulse" points="18,2.6 20.6,5.8 18,9 15.4,5.8" fill="#fef08a" stroke="#f59e0b" stroke-width="0.85" stroke-linejoin="round"/><g class="nem-beam"><path d="M5.8 11.4Q18 9.2 30.2 11.4" fill="none" stroke="url(#dc_nem_gd)" stroke-width="2.4" stroke-linecap="round"/><path d="M6.2 11.4L3 20.2H9.4ZM29.8 11.4L26.6 20.2H33Z" fill="none" stroke="#e2e8f0" stroke-width="1.05" stroke-linejoin="round"/><path d="M2.2 20.2H10.2A4 4 0 0 1 2.2 20.2Z" fill="url(#dc_nem_gd)" stroke="#fffbeb" stroke-width="0.95" stroke-linejoin="round"/><path d="M25.8 20.2H33.8A4 4 0 0 1 25.8 20.2Z" fill="url(#dc_nem_sl)" stroke="#ffffff" stroke-width="0.95" stroke-linejoin="round"/></g></svg>`;
 
 async function waveSurfFx(act, isTide, onHeal) {
  const C = seatC(act), pl = $("p" + act);
@@ -790,7 +790,7 @@ async function pitchTarFx(act, def, onHit) {
  await sl(380);
 }
 
-SVG_IC.c = `<svg class="ic-float" viewBox="0 0 36 36"><defs><linearGradient id="mimL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient><linearGradient id="mimR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#78350f"/></linearGradient></defs><path d="M18 3C10 3 6 8.5 6 16.5 6 25 11.5 31 18 33V3z" fill="url(#mimL)" stroke="#e2e8f0" stroke-width="1.1"/><path d="M18 3c8 0 12 5.5 12 13.5C30 25 24.5 31 18 33V3z" fill="url(#mimR)" stroke="#fde047" stroke-width="1.1"/><ellipse cx="12.5" cy="15.5" rx="2.8" ry="1.8" fill="#0f172a"/><circle class="ic-pulse" cx="12.5" cy="15.5" r="1" fill="#c084fc"/><ellipse cx="23.5" cy="15.5" rx="2.8" ry="1.8" fill="#0f172a"/><circle class="ic-pulse" cx="23.5" cy="15.5" r="1" fill="#fde047"/><path d="M11 23.5q3.5 3 7 0" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M18 23.5q3.5-2.5 7 0" stroke="#451a03" stroke-width="1.5" fill="none" stroke-linecap="round"/><path class="ic-spark" d="M18 1.5v33" stroke="#fff" stroke-width="1.3" stroke-dasharray="2 1.5"/></svg>`;
+SVG_IC.c = `<svg class="ic-float" viewBox="0 0 36 36"><defs><linearGradient id="dc_c_lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#334155"/></linearGradient><linearGradient id="dc_c_rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M18 3.2C9.8 3.2 5.6 8.6 5.6 16.6C5.6 25.2 11.4 31.2 18 33.4V3.2Z" fill="url(#dc_c_lt)" stroke="#f8fafc" stroke-width="1.35" stroke-linejoin="round"/><path d="M18 3.2C26.2 3.2 30.4 8.6 30.4 16.6C30.4 25.2 24.6 31.2 18 33.4V3.2Z" fill="url(#dc_c_rt)" stroke="#fef08a" stroke-width="1.35" stroke-linejoin="round"/><path d="M8.8 11.4Q12.6 8.8 15.8 10.6" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/><path d="M27.2 11.4Q23.4 8.8 20.2 10.6" fill="none" stroke="#92400e" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="12.4" cy="15.8" rx="3" ry="2" fill="#0f172a" stroke="#e2e8f0" stroke-width="0.65"/><circle class="ic-pulse" cx="12.4" cy="15.8" r="1.25" fill="#c084fc"/><ellipse cx="23.6" cy="15.8" rx="3" ry="2" fill="#1c0a02" stroke="#fef08a" stroke-width="0.65"/><circle class="ic-pulse" cx="23.6" cy="15.8" r="1.25" fill="#fef08a"/><path d="M10.4 24.4Q14.2 21.4 18 24.4" stroke="#0f172a" stroke-width="1.75" fill="none" stroke-linecap="round"/><path d="M18 23.2Q21.8 26.8 25.6 23.2" stroke="#451a03" stroke-width="1.75" fill="none" stroke-linecap="round"/><path class="ic-spark" d="M18 1.6V34.4" stroke="#ffffff" stroke-width="1.45" stroke-dasharray="2.4 1.6" stroke-linecap="round"/><polygon class="ic-pulse" points="18,4.6 19.6,6.8 18,9 16.4,6.8" fill="#e879f9" stroke="#ffffff" stroke-width="0.6"/></svg>`;
 
 const FAFNIR_BLADE_SVG = `<svg viewBox="0 0 120 120" style="overflow:visible"><defs><linearGradient id="fbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="40%" stop-color="#e7e5e4"/><stop offset="78%" stop-color="#44403c"/><stop offset="100%" stop-color="#0c0a09"/></linearGradient><linearGradient id="fbV" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#c084fc"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><path d="M14 22C20 10 38 8 50 18L28 44C16 38 11 30 14 22Z" fill="#3b0764" stroke="#c084fc" stroke-width="2.5"/><path d="M46 16C78 30 98 60 104 106C70 88 42 64 26 42Z" fill="url(#fbG)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 30C64 44 82 68 92 94" stroke="url(#fbV)" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="104" cy="106" r="4.5" fill="#fde047"/></svg>`;
 
@@ -1001,9 +1001,9 @@ async function mimicMorphFx(act, clonedCard) {
  await sl(260);
 }
 
-SVG_IC.n = `<svg viewBox="0 0 36 36"><defs><radialGradient id="snG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbeb"/><stop offset=".55" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></radialGradient></defs><g class="ic-spin" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 1.5px #f59e0b)"><path d="M18 2v5M18 29v5M2 18h5M29 18h5M6.7 6.7l3.5 3.5M25.8 25.8l3.5 3.5M29.3 6.7l-3.5 3.5M10.2 25.8l-3.5 3.5"/></g><circle class="ic-pulse" cx="18" cy="18" r="8" fill="url(#snG)" stroke="#fef3c7" stroke-width="1.2"/><path d="M14.5 17.5q1.2-1.2 2.4 0M19.1 17.5q1.2-1.2 2.4 0" stroke="#92400e" stroke-width="1" fill="none" stroke-linecap="round"/></svg>`;
+SVG_IC.n = `<svg viewBox="0 0 36 36"><defs><radialGradient id="dc_n_au" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fffbeb" stop-opacity="0.92"/><stop offset="55%" stop-color="#facc15" stop-opacity="0.45"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient><radialGradient id="dc_n_sn" cx="42%" cy="38%" r="60%"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#fde047"/><stop offset="100%" stop-color="#d97706"/></radialGradient><linearGradient id="dc_n_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="52%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><circle cx="18" cy="18" r="16" fill="url(#dc_n_au)"/><g class="ic-spin"><polygon points="18,1.8 19.8,7.8 16.2,7.8" fill="url(#dc_n_gd)" stroke="#fffbeb" stroke-width="0.65" stroke-linejoin="round"/><polygon points="18,34.2 19.8,28.2 16.2,28.2" fill="url(#dc_n_gd)" stroke="#fffbeb" stroke-width="0.65" stroke-linejoin="round"/><polygon points="1.8,18 7.8,16.2 7.8,19.8" fill="url(#dc_n_gd)" stroke="#fffbeb" stroke-width="0.65" stroke-linejoin="round"/><polygon points="34.2,18 28.2,16.2 28.2,19.8" fill="url(#dc_n_gd)" stroke="#fffbeb" stroke-width="0.65" stroke-linejoin="round"/><path d="M6.6 6.6L10.4 10.4M29.4 6.6L25.6 10.4M6.6 29.4L10.4 25.6M29.4 29.4L25.6 25.6" stroke="#fde047" stroke-width="1.9" stroke-linecap="round"/></g><circle cx="18" cy="18" r="9.6" fill="none" stroke="url(#dc_n_gd)" stroke-width="1.5"/><circle class="ic-pulse" cx="18" cy="18" r="7.4" fill="url(#dc_n_sn)" stroke="#ffffff" stroke-width="1.25"/><path d="M12.6 18C14.8 15.2 21.2 15.2 23.4 18C21.2 20.8 14.8 20.8 12.6 18Z" fill="#78350f" fill-opacity="0.28" stroke="#92400e" stroke-width="1" stroke-linejoin="round"/><circle cx="18" cy="18" r="2.2" fill="#fffbeb" stroke="#d97706" stroke-width="0.8"/></svg>`;
 if (!SVG_IC.q) SVG_IC.q = `<svg viewBox="0 0 36 36"><defs><radialGradient id="mdE" cx=".4" cy=".4" r=".65"><stop offset="0" stop-color="#d1fae5"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#064e3b"/></radialGradient></defs><ellipse cx="18" cy="18" rx="15" ry="11" fill="#3f3f46" stroke="#71717a" stroke-width="1.4"/><path d="M5 18c2-3 6-3 8 0M23 18c2-3 6-3 8 0" stroke="#71717a" stroke-width="1" opacity=".6" fill="none"/><ellipse cx="18" cy="18" rx="10" ry="7.2" fill="url(#mdE)" stroke="#022c22" stroke-width="1"/><ellipse class="ic-pupil" cx="18" cy="18" rx="2.1" ry="6.4" fill="#022c22"/><g class="ic-sway" stroke="#4ade80" stroke-width="1.1" fill="none" opacity=".85"><path d="M3 11q4 2 2 7M33 11q-4 2-2 7M4 25q4-1 3-6M32 25q-4-1-3-6"/></g></svg>`;
-SVG_IC.y = `<svg class="ic-chill" viewBox="0 0 36 36"><defs><linearGradient id="icN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f9ff"/><stop offset=".5" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><path d="M18 2L23 13L20 30L18 34L16 30L13 13L18 2Z" fill="url(#icN)" stroke="#e0f2fe" stroke-width="1"/><path d="M18 6v22" stroke="#fff" stroke-width="1" opacity=".55"/><g class="ic-spark"><path d="M9 9l3 3M27 9l-3 3M11 25l2-3M25 25l-2-3" stroke="#bae6fd" stroke-width="1.1" stroke-linecap="round"/></g></svg>`;
+SVG_IC.y = `<svg class="ic-chill" viewBox="0 0 36 36"><defs><linearGradient id="dc_y_ic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></linearGradient><linearGradient id="dc_y_sd" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#0c4a6e"/></linearGradient></defs><polygon points="18,2 24.4,13.2 20.6,29.6 18,34.4 15.4,29.6 11.6,13.2" fill="url(#dc_y_ic)" stroke="#f0f9ff" stroke-width="1.35" stroke-linejoin="round"/><polygon points="18,2 24.4,13.2 20.6,29.6 18,34.4" fill="url(#dc_y_sd)" fill-opacity="0.48"/><path d="M18 4.4V31.6M13.2 13.6L18 16.4L22.8 13.6" fill="none" stroke="#ffffff" stroke-width="1.15" opacity="0.88" stroke-linecap="round"/><polygon points="7.4,12.2 11.4,15.6 9.8,20.4 6.2,17.2" fill="#7dd3fc" fill-opacity="0.72" stroke="#e0f2fe" stroke-width="0.9" stroke-linejoin="round"/><polygon points="28.6,12.2 24.6,15.6 26.2,20.4 29.8,17.2" fill="#38bdf8" fill-opacity="0.72" stroke="#e0f2fe" stroke-width="0.9" stroke-linejoin="round"/><g class="ic-spark" stroke="#bae6fd" stroke-width="1.3" stroke-linecap="round"><path d="M8.5 7.5L11.5 10.5M27.5 7.5L24.5 10.5M10.5 27.5L12.8 24.5M25.5 27.5L23.2 24.5"/></g></svg>`;
 
 async function sunFx(act, onClean, onHeal) {
  const C = seatC(act), cx = C.x, cy = C.y;
@@ -1219,20 +1219,21 @@ function previewCard(c) {
  if (!P[0] || !P[0].alive || CU.a < 0 || CU.d < 0) return;
  const foe = CU.a === 0 ? CU.d : CU.a;
  if (foe < 0 || !P[foe] || !P[foe].alive) return;
- if (P[0].frost && isSp(c.t)) return;
- if (c.pz > 0) return;
+ if ((P[0].frost || P[0].specFreeze > 0) && isSp(c.t)) return;
+ if (c.pz > 0 || c.twLock > 0) return;
  const k = P[0].frost ? .5 : 1;
+ const fgMult = (P[0].forgeBuff > 0 && c.t !== "f") ? 1.25 : 1;
  if (c.t === "C") {
- const minD = dmgAmt(Math.round((5 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((35 + (c.b || 0)) * k), c);
+ const minD = dmgAmt(Math.ceil((5 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((35 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}..${maxD}`);
  } else if (c.t === "Ч") {
- const minD = dmgAmt(Math.round((10 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((28 + (c.b || 0)) * k), c);
+ const minD = dmgAmt(Math.ceil((10 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((28 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  } else if (c.t === "Є") {
- const minD = dmgAmt(Math.round((25 + (c.b || 0)) * k), c), maxD = dmgAmt(Math.round((45 + (c.b || 0)) * k), c);
+ const minD = dmgAmt(Math.ceil((25 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((45 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
- if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
+ if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
  let v = val(c, P[0].hp);
  if (c.t === "Ф" && P[0].hp < 40) v += 7;
  if (c.t === "Й") {
@@ -1262,7 +1263,9 @@ function previewCard(c) {
    const stCnt = Object.keys(EFFECT_DEFS).filter(key => EFFECT_DEFS[key].active(P[foe])).length + (P[foe].relicShield > 0 ? 1 : 0);
    if (stCnt >= 2) v += 15;
  }
- if (c.t === "x" && P[foe].hp <= 50) v *= 2;
+ if (c.t === "x" && P[foe].hp <= 30) v = Math.max(1, Math.round((65 + (c.b || 0)) * (c.twNerf || 1)));
+ if (P[0].valkyrieBuff > 0 && v > 0) v += P[0].valkyrieBuff;
+ if (fgMult > 1 && v > 0) v = Math.ceil(v * fgMult);
  if (typeof hasRelic === "function") {
    if (hasRelic(0, "whetstone_ares") && c.r <= 1 && v > 0) v += 4;
    if (hasRelic(0, "blood_altar") && c.r >= 3 && v > 0) v += 12;
@@ -1272,17 +1275,20 @@ function previewCard(c) {
  const effK = (c.t === "η") ? 1 : k;
  v = dmgAmt(Math.round(v * effK), c);
  const charonExecPrev = (c.t === "ω" && P[foe].hp <= 35);
- if (P[foe].shellDef > 0 && v > 0 && c.t !== "ξ" && !charonExecPrev) v = Math.round(v * 0.75);
+ if (P[foe].stoneSkinRounds > 0 && v > 0 && c.t !== "Χ" && !charonExecPrev) v = Math.max(0, v - 5);
+ if (P[foe].shellDef > 0 && v > 0 && c.t !== "ξ" && c.t !== "Χ" && !charonExecPrev) v = Math.round(v * 0.75);
  if (c.t === "λ" && hasAnyDebuff(P[foe])) v += 12;
  if (charonExecPrev) v = Math.max(v, P[foe].hp);
- setGhost(foe, v, "dmg", charonExecPrev ? "СТРАТА" : ("−" + v + (v >= P[foe].hp ? " " : "")));
+ setGhost(foe, v, "dmg", charonExecPrev ? "СТРАТА" : (c.t === "Χ" ? `−${v} (×3)` : ("−" + v + (v >= P[foe].hp ? " " : ""))));
+ if (c.t === "x" && v >= P[foe].hp) setGhost(0, healAmt(15, c), "heal", `+${healAmt(15, c)} ЖНИВА`);
  if (c.t === "μ") setGhost(0, 8, "dmg", "−8 ВІДДАЧА");
  }
  if (isColosseumHex(c, P[0].hp)) {
  let hd = dmgAmt(Math.round(colosseumHexDmg(c, P[0].hp) * k), c);
+ if (P[foe].stoneSkinRounds > 0 && hd > 0) hd = Math.max(0, hd - 5);
  if (P[foe].shellDef > 0 && hd > 0) hd = Math.round(hd * 0.75);
  setGhost(foe, hd, "dmg", `−${hd}` + (hd >= P[foe].hp ? " " : ""));
- } else if ("hHF1234568TBKtnrπρστυφχψΓΔΦΩ".includes(c.t)) {
+ } else if ("hHF1234568TBKtnrπρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t)) {
  let v = val(c, P[0].hp);
  if (c.t === "H" && P[0].hp < 40) v += 8;
  if (c.t === "6" && P[0].hp < 30) v += 7;
@@ -1292,6 +1298,9 @@ function previewCard(c) {
  if (c.t === "φ" && (P[foe].lastHeal || 0) > 0) v += Math.min(10, Math.round(P[foe].lastHeal * 0.25));
  if (c.t === "Γ" && P[0].attackedThisRound) v += 8;
  if (c.t === "Φ" && (P[0].fx || []).some(f => f.t === "b")) v += 10;
+ if (c.t === "б" && (P[0].lastRoundDmgTaken || 0) > 0) v += 4;
+ if (c.t === "ж") v += (P[0].healsPlayedCount || 0) * 2;
+ if (c.t === "л" && P[0].hp < 35) v += 10;
  if (P[0].revHeal > 0) setGhost(0, v, "dmg", `−${v}`);
  else {
    let hv = healAmt(v, c);
@@ -1299,20 +1308,39 @@ function previewCard(c) {
      if (hasRelic(0, "depth_silence") && ((CU.tar ? CU.a : CU.d) === 0)) hv += 6;
      if (hasRelic(0, "cup_asclepius")) hv = Math.round(hv * 1.2);
    }
+   if (P[0].eternalYouthBonus > 0) hv = Math.ceil(hv * 1.25);
    const isDis = P[0].disorient > 0 && c.t !== "n";
    if (isDis) hv = Math.max(1, Math.round(hv * 0.5));
-   setGhost(0, hv, "heal", "+" + hv + (isDis ? " (½)" : ""));
+   const dbEcho = (P[0].dragonBloodActive > 0 && c.t !== "ф") ? Math.ceil(hv * 0.5) : 0;
+   const totH = hv + dbEcho;
+   let extraTag = isDis ? " (½)" : "";
+   if (dbEcho > 0) extraTag += ` (+${dbEcho} ×1.5)`;
+   if (c.t === "г") extraTag += " · +4 ЩИТ";
+   if (c.t === "и") {
+     const hasSh = ((P[0].relicShield || 0) + (P[0].tempShield || 0) > 0) || P[0].shellDef > 0 || P[0].iceArmor > 0;
+     extraTag += hasSh ? " · +14 ЩИТ" : " · +7 ЩИТ";
+   }
+   if (c.t === "ч") extraTag += " · MAX +15";
+   if (c.t === "ш") extraTag += " · +15 ЩИТ";
+   setGhost(0, totH, "heal", "+" + totH + extraTag);
  }
  if (c.t === "Δ") setGhost(foe, 8, "dmg", "−8 (КІНЕЦЬ КОЛА)");
  }
  if (c.t === "p") { const tot = Math.ceil(15 * k) * (DUR[c.r] + durBonus()); setGhost(foe, tot, "pz", "ОТРУТА −" + tot); }
  if (c.t === "v") { const v = healAmt(Math.round(val(c, P[0].hp) * k), c); setGhost(0, v, "heal", "+" + v); }
  if (c.t === "0") { const v = healAmt(Math.round(15 * k), c); setGhost(0, v, "heal", "+" + v); }
- if (c.t === "Θ") { const td = dmgAmt(Math.round(val(c, P[0].hp) * (P[0].timeLock > 0 ? 0.8 : 1)), c); setGhost(foe, td, "dmg", `−${td} ОКОВИ`); }
- if (c.t === "Ψ") { const hd = dmgAmt(Math.round(val(c, P[0].hp) * (P[0].timeLock > 0 ? 0.8 : 1)), c); setGhost(foe, hd, "dmg", `−${hd}`); setGhost(0, 15, "dmg", (P[0].hp - 15 <= 35 && P[0].hp - 15 > 0) ? "−15 / +15" : "−15 ЖЕРТВА"); }
+ if (c.t === "Θ") { const td = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c); setGhost(foe, td, "dmg", `−${td} ЧАС`); }
+ if (c.t === "Ψ") { const hd = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c); setGhost(foe, hd, "dmg", `−${hd}`); setGhost(0, 15, "dmg", (P[0].hp - 15 <= 35 && P[0].hp - 15 > 0) ? "−15 / +15" : "−15 ЖЕРТВА"); }
  if (c.t === "Σ") {
-  if (P[foe].healedCardThisRound || P[foe].roundHealAmt > 0) { setGhost(foe, dmgAmt(16, c), "dmg", `−${dmgAmt(16, c)}`); setGhost(0, Math.max(1, Math.round((P[foe].roundHealAmt || 12) * 0.5)), "heal", "+50% ХІЛУ"); }
-  else { setGhost(0, healAmt(12, c), "heal", `+${healAmt(12, c)}`); }
+  const fa = P[foe].lastRoundAction;
+  if (fa && fa.kind === "dmg" && fa.val > 0) { const nd = dmgAmt(Math.ceil(Math.max(1, Math.round(fa.val * 0.75)) * fgMult), c); setGhost(foe, nd, "dmg", `−${nd} (75%)`); }
+  else if (fa && fa.kind === "heal" && fa.val > 0) { const nh = healAmt(fa.val, c); setGhost(0, nh, "heal", `+${nh} (100%)`); }
+  else { const sh = healAmt(22, c); setGhost(0, sh, "heal", `+${sh} · +12 БРОНІ`); }
+ }
+ if (c.t === "Λ" && hasAnyDebuff(P[0])) { const ah = healAmt(18, c); setGhost(0, ah, "heal", `+${ah} ОЧИЩ.`); }
+ if (c.t === "Υ") {
+  const sd = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c);
+  setGhost(foe, sd, "dmg", `⇄ / −${sd}`);
  }
  if (c.t === "9" && n > 2) {
    const sp = dmgAmt(Math.round(10 * k), c);
@@ -2189,29 +2217,50 @@ function ashFx(i, name) {
 
 // Іскри горіння інтегровані у throttled auraTick() (без вічного фонового setInterval)
 
-async function tickFx() {
+ async function tickFx() {
  let unlocked = false, statusChanged = false;
  P.forEach(p => { if (p.noHeal > 0) { p.nhAge = (p.nhAge || 0) + 1; if (p.nhAge > 2) { p.noHeal = 0; p.nhAge = 0; statusChanged = true; } } });
  P.forEach(p => { if (p.disorient > 0) { p.dsAge = (p.dsAge || 0) + 1; if (p.dsAge > 1) { p.disorient = 0; p.dsAge = 0; statusChanged = true; } } });
  P.forEach(p => { if (p.boreasCut > 0) { p.boreasCut = 0; statusChanged = true; } });
  P.forEach(p => { (p.hand || []).forEach(c => { if (c.pz > 0) { c.pz--; if (!c.pz) unlocked = true; } }); });
- const hadEffects = P.some(p => p.alive && (p.fx.length || p.timeLock > 0));
+
+ // Лісовий мох (й): «Лісовий спокій» — якщо ворог не завдав шкоди по HP за коло, відновлює +11 HP
+ const mossReady = P.map(p => !!(p.alive && p.forestMossPending > 0 && (p.curRoundDmgTaken || 0) === 0));
+ P.forEach(p => { if (p.forestMossPending > 0) { p.forestMossPending = 0; statusChanged = true; } });
+ const hadEffects = P.some(p => p.alive && p.fx.length) || mossReady.some(Boolean);
  if (hadEffects) {
  $("banner").innerHTML = "Коло завершено — діють ефекти";
  const ev = [];
  for (let i = 0; i < n; i++) {
  const p = P[i];
- if (!p.alive || (!p.fx.length && !(p.timeLock > 0))) continue;
- const isTimeLocked = (p.timeLock || 0) > 0;
- if (isTimeLocked && p.fx.some(f => f.t === "p" || f.t === "b" || f.t === "g" || f.t === "bld")) {
-  pop(i, "ТАЙМЕРИ ЗАМОРОЖЕНО", "#7dd3fc");
-  burst(i, "#7dd3fc");
-  ev.push(`${p.name}: «Окови часу» заморозили лічильники ефектів на це коло!`);
+ if (!p.alive) continue;
+ if (mossReady[i]) {
+  let mHl = healAmt(11);
+  if (typeof hasRelic === "function" && hasRelic(i, "cup_asclepius")) mHl = Math.round(mHl * 1.2);
+  if (p.eternalYouthBonus > 0) mHl = Math.ceil(mHl * 1.25);
+  if (p.revHeal > 0) {
+   p.revHeal = 0;
+   await reverseHealImpact(i, mHl);
+   ev.push(`${p.name}: Прокляття Ереба обертає Лісовий спокій на −${mHl} HP!`);
+  } else if (p.noHeal > 0) {
+   p.noHeal = 0; p.nhAge = 0;
+   pop(i, "ЗЦІЛЕННЯ СПАЛЕНО!", "#5eead4"); burst(i, "#2dd4bf"); snd("shatter");
+   ev.push(`${p.name}: кайдани спалюють +${mHl} HP Лісового спокою!`);
+  } else {
+   p.hp = Math.min(p.maxHp || 100, p.hp + mHl);
+   if (typeof recordHeal === "function") recordHeal(i, mHl, false);
+   const C = seatC(i);
+   ring(C.x, C.y, "#2dd4bf", 130);
+   sparkBurst(C.x, C.y, ["#2dd4bf", "#a7f3d0", "#4ade80"], 18, 85);
+   pop(i, `+${mHl} HP (ЛІСОВИЙ МОХ)`, "#2dd4bf"); snd("heal");
+   ev.push(`${p.name}: «Лісовий спокій» спрацьовує без отриманої шкоди — +${mHl} HP!`);
+  }
+  upd(); await sl(480);
  }
+ if (!p.fx.length) continue;
  let dm = 0, hl = 0, bn = 0, bldDmg = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
  const hasActiveBurn = p.fx.some(f => f.t === "b");
  p.fx.forEach(f => {
-  if (isTimeLocked && (f.t === "p" || f.t === "b" || f.t === "g" || f.t === "bld")) return;
   if (f.wait > 0) { f.wait--; return; }
   if (f.t === "sc") { scDmg += f.v; }
   else if (f.t === "bld") { bldDmg += f.v; }
@@ -2281,7 +2330,8 @@ async function tickFx() {
  ev.forEach(pushLog);
  await sl(500);
  }
- P.forEach(p => { if (p.burnImmune > 0) { p.burnImmune--; statusChanged = true; } if (p.timeLock > 0) { p.timeLock--; statusChanged = true; } });
+ P.forEach(p => { if (p.burnImmune > 0) { p.burnImmune--; statusChanged = true; } });
+ P.forEach(p => { if (p.stoneSkinRounds > 0) { p.stoneSkinRounds--; statusChanged = true; } });
  if (statusChanged) upd();
  if (unlocked && P[0]) renderHand();
 }
@@ -2961,7 +3011,7 @@ async function weirdDealFx(act, def, onSwap) {
 }
 
 if (!SVG_IC["7"]) SVG_IC["7"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="chCore" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff"/><stop offset="28%" stop-color="#e879f9"/><stop offset="65%" stop-color="#6b21a8"/><stop offset="100%" stop-color="#1e1b4b"/></radialGradient></defs><circle cx="18" cy="18" r="15.5" fill="url(#chCore)" stroke="#c084fc" stroke-width="1.3"/><g class="ic-spin" fill="none" stroke-linecap="round"><path d="M18 4a14 14 0 0 1 13.5 10.5A10.5 10.5 0 0 1 21 28a7.5 7.5 0 0 1-7-7.5 4.5 4.5 0 0 1 4.5-4.5" stroke="#e9d5ff" stroke-width="2"/><path d="M18 32A14 14 0 0 1 4.5 21.5 10.5 10.5 0 0 1 15 8a7.5 7.5 0 0 1 7 7.5" stroke="#a855f7" stroke-width="2.2"/><g fill="#f5d0fe" stroke="none"><polygon points="18,3 20,7 16,7"/><polygon points="32,18 28,20 28,16"/><polygon points="18,33 16,29 20,29"/><polygon points="4,18 8,16 8,20"/><polygon points="27,9 23,11 25,13"/><polygon points="9,27 13,25 11,23"/></g></g><circle class="ic-pulse" cx="18" cy="18" r="3.4" fill="#fff"/></svg>`;
-SVG_IC["8"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="dioCup" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M10 8h16c0 7-3.5 11.5-8 11.5S10 15 10 8z" fill="url(#dioCup)" stroke="#fffbeb" stroke-width="1.1"/><rect x="16.6" y="19.5" width="2.8" height="8.5" fill="#d97706"/><path d="M11.5 31h13l-2-3h-9z" fill="url(#dioCup)" stroke="#fffbeb" stroke-width="0.8"/><path class="ic-sway" d="M6 28C8 19 14 15 22 13C27 12 30 9 31 6" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round"/><path d="M13 11c-3-2-6 0-5 3 2 1 4 0 5-3zM24 9c2-3 5-2 5 1-2 2-4 1-5-1z" fill="#fde047" stroke="#92400e" stroke-width="0.6"/><g class="ic-pulse" fill="#9333ea" stroke="#e9d5ff" stroke-width="0.6"><circle cx="24" cy="16" r="2.4"/><circle cx="28" cy="16" r="2.4"/><circle cx="26" cy="19.5" r="2.4"/><circle cx="23" cy="19.5" r="2.1"/><circle cx="25.5" cy="23" r="2.2"/></g></svg>`;
+if (!SVG_IC["8"]) SVG_IC["8"] = `<svg viewBox="0 0 36 36"><defs><linearGradient id="dc_8f_cp" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M10 8h16c0 7-3.5 11.5-8 11.5S10 15 10 8z" fill="url(#dc_8f_cp)" stroke="#fffbeb" stroke-width="1.1"/><rect x="16.6" y="19.5" width="2.8" height="8.5" fill="#d97706"/><path d="M11.5 31h13l-2-3h-9z" fill="url(#dc_8f_cp)" stroke="#fffbeb" stroke-width="0.8"/></svg>`;
 
 async function charybdisFx(act, def, bonusDmg, onHit) {
  try {
@@ -4809,4 +4859,327 @@ async function heliosBeamFx(act, def, stacks, onHit) {
  sparkBurst(D.x, D.y, ["#fffbeb", "#fde047", "#f97316", "#dc2626"], 36, 145);
  shake($("p" + def));
  await sl(220);
+}
+
+// ===== БОЙОВІ АНІМАЦІЇ РЕВОРКУ ТА 3 НОВИХ КАРТ (V90) =====
+
+// Крижаний панцир: відплата 60% крижаною шкодою у відповідь
+async function iceReflectFx(def, act, reflectedDmg) {
+ const D = seatC(def), A = seatC(act);
+ snd("shatter");
+ ring(D.x, D.y, "#7dd3fc", 140);
+ frostShards(D.x, D.y, 12, 65);
+ await orb(def, act, "#7dd3fc");
+ snd("ice");
+ shock(A.x, A.y, "#38bdf8", 135);
+ sparkBurst(A.x, A.y, ["#e0f2fe", "#7dd3fc", "#38bdf8"], 18, 90);
+ shake($("p" + act));
+ await sl(180);
+}
+
+// 1. Тінь Гермеса (Ξ): активація димчастого силуету навколо плашки
+async function hermesShadowActivateFx(act) {
+ const A = seatC(act);
+ const aura = document.createElement("div");
+ aura.style.cssText = `position:fixed;left:${A.x - 68}px;top:${A.y - 68}px;width:136px;height:136px;border-radius:50%;z-index:72;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,0.52) 0%,rgba(159,18,57,0.34) 48%,transparent 74%);border:2px dashed rgba(253,224,71,0.75)`;
+ document.body.appendChild(aura);
+ snd("swap");
+ if (aura.animate) await aura.animate([
+  { transform: "scale(0.45) rotate(0deg)", opacity: 0 },
+  { transform: "scale(1.15) rotate(120deg)", opacity: 1, offset: 0.45 },
+  { transform: "scale(1.38) rotate(220deg)", opacity: 0 }
+ ], { duration: 540, easing: "ease-out" }).finished.catch(() => {});
+ aura.remove();
+ sparkBurst(A.x, A.y, ["#c084fc", "#f43f5e", "#fde047"], 18, 90);
+}
+
+// Тінь Гермеса: успішне ухилення (65%) + блискавична контратака на 20 шкоди
+async function hermesDodgeCounterFx(def, act, onCounter) {
+ const D = seatC(def), A = seatC(act), seatEl = $("p" + def);
+ snd("swap");
+ pop(def, "УХИЛЕННЯ!", "#fde047");
+ if (seatEl && seatEl.animate) {
+  seatEl.animate([
+   { transform: "translate(-50%,-50%) translateX(0)", opacity: 1, filter: "drop-shadow(0 0 0 #c084fc)" },
+   { transform: "translate(-50%,-50%) translateX(-24px) skewX(-8deg)", opacity: 0.35, filter: "drop-shadow(0 0 18px #c084fc)", offset: 0.32 },
+   { transform: "translate(-50%,-50%) translateX(18px) skewX(6deg)", opacity: 0.55, filter: "drop-shadow(0 0 18px #fde047)", offset: 0.68 },
+   { transform: "translate(-50%,-50%) translateX(0)", opacity: 1, filter: "none" }
+  ], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1)" });
+ }
+ sparkBurst(D.x, D.y, ["#c084fc", "#e879f9", "#fde047"], 20, 95);
+ await sl(220);
+ strikeArrow(def, act, "#fde047");
+ const W = innerWidth, H = innerHeight;
+ const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+ svg.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:74;pointer-events:none;filter:drop-shadow(0 0 10px #fde047)";
+ svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+ const mx = (D.x + A.x) / 2 + (Math.random() - 0.5) * 44, my = (D.y + A.y) / 2 - 22;
+ svg.innerHTML = `<polyline points="${D.x},${D.y} ${mx},${my} ${A.x},${A.y}" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/><polyline points="${D.x},${D.y} ${mx},${my} ${A.x},${A.y}" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+ document.body.appendChild(svg);
+ snd("slice");
+ if (svg.animate) await svg.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 320 }).finished.catch(() => {});
+ svg.remove();
+ if (onCounter) onCounter();
+ shock(A.x, A.y, "#c084fc", 155);
+ sparkBurst(A.x, A.y, ["#fde047", "#c084fc", "#f43f5e"], 22, 105);
+ shake($("p" + act));
+ await sl(200);
+}
+
+// Тінь Гермеса: провал ухилення (35%) — м'яке зелене сяйво лікування +15 HP
+async function hermesConsolationHealFx(def) {
+ const D = seatC(def);
+ snd("heal");
+ ring(D.x, D.y, "#4ade80", 130);
+ sparkBurst(D.x, D.y, ["#4ade80", "#a7f3d0", "#fde047"], 16, 80);
+ await sl(180);
+}
+
+// 2. Пісня Сирен (Υ): звукові хвилі + переліт вкраденої карти або звуковий спалах на 30 шкоди
+async function sirenSongFx(act, def, stolenCard, onApply) {
+ const A = seatC(act), D = seatC(def);
+ snd("swap");
+ for (let w = 0; w < 3; w++) {
+  const wv = document.createElement("div");
+  wv.style.cssText = `position:fixed;left:${A.x - 28}px;top:${A.y - 28}px;width:56px;height:56px;border-radius:50%;z-index:72;pointer-events:none;border:2.5px solid ${w % 2 ? "#c084fc" : "#2dd4bf"};box-shadow:0 0 14px ${w % 2 ? "#a855f7" : "#14b8a6"}`;
+  document.body.appendChild(wv);
+  setTimeout(() => {
+   if (wv.animate) {
+    wv.animate([
+     { transform: "translate(0,0) scale(0.5)", opacity: 0.9 },
+     { transform: `translate(${(D.x - A.x) * 0.55}px,${(D.y - A.y) * 0.55}px) scale(1.55)`, opacity: 0.85, offset: 0.55 },
+     { transform: `translate(${D.x - A.x}px,${D.y - A.y}px) scale(2.1)`, opacity: 0 }
+    ], { duration: 480, easing: "ease-out" }).onfinish = () => wv.remove();
+   } else wv.remove();
+  }, w * 110);
+ }
+ await sl(420);
+ if (stolenCard) {
+  const fly = document.createElement("div");
+  fly.style.cssText = `position:fixed;left:${D.x - 24}px;top:${D.y - 34}px;width:48px;height:68px;border-radius:9px;z-index:75;pointer-events:none;background:linear-gradient(155deg,#134e4a,#3b0764);border:2px solid #5eead4;box-shadow:0 0 22px #2dd4bf,0 0 12px #c084fc;display:flex;align-items:center;justify-content:center;padding:6px`;
+  fly.innerHTML = iconFor(stolenCard) || SVG_IC["Υ"];
+  document.body.appendChild(fly);
+  snd("throw");
+  if (fly.animate) await fly.animate([
+   { transform: "translate(0,0) scale(0.75) rotate(-12deg)", opacity: 0.95 },
+   { transform: `translate(${(A.x - D.x) * 0.5}px,${(A.y - D.y) * 0.5 - 55}px) scale(1.22) rotate(10deg)`, opacity: 1, offset: 0.52 },
+   { transform: `translate(${A.x - D.x}px,${A.y - D.y}px) scale(0.85) rotate(0deg)`, opacity: 0.9 }
+  ], { duration: 500, easing: "cubic-bezier(.25,.75,.35,1)" }).finished.catch(() => {});
+  fly.remove();
+  if (onApply) onApply();
+  ring(A.x, A.y, "#2dd4bf", 150);
+  sparkBurst(A.x, A.y, ["#2dd4bf", "#c084fc", "#fde047"], 22, 100);
+ } else {
+  if (onApply) onApply();
+  snd("thunder");
+  shock(D.x, D.y, "#2dd4bf", 185);
+  ring(D.x, D.y, "#c084fc", 145);
+  sparkBurst(D.x, D.y, ["#2dd4bf", "#c084fc", "#f43f5e", "#ffffff"], 26, 120);
+  shake($("p" + def));
+ }
+ await sl(220);
+}
+
+// 3. Паща Цербера (Χ): 3 послідовні швидкі укуси (~200 мс) — розлом щита, кровотеча, чистий удар
+async function cerberusMawFx(act, def, onBite1, onBite2, onBite3) {
+ const D = seatC(def);
+ const bites = [
+  { ang: -32, col: "#38bdf8", glow: "#f43f5e", sndName: "shatter", fn: onBite1 },
+  { ang: 28,  col: "#a3e635", glow: "#e11d48", sndName: "slice",   fn: onBite2 },
+  { ang: 0,   col: "#fde047", glow: "#dc2626", sndName: "thunder", fn: onBite3 }
+ ];
+ for (let k = 0; k < bites.length; k++) {
+  const b = bites[k];
+  const cl = document.createElement("div");
+  cl.style.cssText = `position:fixed;left:${D.x - 62}px;top:${D.y - 62}px;width:124px;height:124px;z-index:74;pointer-events:none;filter:drop-shadow(0 0 12px ${b.glow})`;
+  cl.innerHTML = `<svg viewBox="0 0 120 120" style="transform:rotate(${b.ang}deg)"><path d="M22 24L96 96M40 16L104 80M16 40L80 104" stroke="${b.col}" stroke-width="6.5" stroke-linecap="round"/><path d="M22 24L96 96M40 16L104 80M16 40L80 104" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/></svg>`;
+  document.body.appendChild(cl);
+  snd(b.sndName);
+  if (b.fn) b.fn();
+  shake($("p" + def));
+  sparkBurst(D.x, D.y, [b.col, b.glow, "#ffffff"], 14 + k * 4, 85 + k * 15);
+  if (k === 2) { shock(D.x, D.y, "#dc2626", 190); crackTable(); }
+  else ring(D.x, D.y, b.col, 115 + k * 25);
+  if (cl.animate) {
+   cl.animate([
+    { transform: "scale(0.45)", opacity: 0 },
+    { transform: "scale(1.12)", opacity: 1, offset: 0.35 },
+    { transform: "scale(1.3)", opacity: 0 }
+   ], { duration: 280, easing: "ease-out" }).onfinish = () => cl.remove();
+  } else setTimeout(() => cl.remove(), 260);
+  if (k < 2) await sl(200);
+ }
+ await sl(240);
+}
+
+// ===== БОЙОВІ АНІМАЦІЇ 15 НОВИХ КАРТ ЛІКУВАННЯ (V91) =====
+
+async function healArtifactFx(act, cardCode, col1, col2, onHeal) {
+ const C = seatC(act);
+ const ic = fxBox(SVG_IC[cardCode] || SVG_IC.h, 78, C.x, C.y - 30);
+ ic.style.zIndex = 73;
+ ic.style.filter = `drop-shadow(0 0 16px ${col1})`;
+ snd("heal");
+ await an(ic, [
+  { transform: "translateY(12px) scale(0.65)", opacity: 0 },
+  { transform: "translateY(-8px) scale(1.18)", opacity: 1, offset: 0.45 },
+  { transform: "translateY(-22px) scale(1.05)", opacity: 0 }
+ ], 440, { easing: "ease-out" });
+ ic.remove();
+ if (onHeal) onHeal();
+ ring(C.x, C.y, col1, 138);
+ sparkBurst(C.x, C.y, [col1, col2 || "#4ade80", "#ffffff"], 20, 92);
+ await sl(240);
+}
+
+async function fernUpgradeFx(act, upgradedIdx, newCol, onHeal) {
+ const C = seatC(act);
+ const ic = fxBox(SVG_IC["м"], 84, C.x, C.y - 32);
+ ic.style.zIndex = 73;
+ ic.style.filter = "drop-shadow(0 0 18px #f472b6)";
+ snd("heal");
+ await an(ic, [
+  { transform: "scale(0.55) rotate(-18deg)", opacity: 0 },
+  { transform: "scale(1.22) rotate(8deg)", opacity: 1, offset: 0.48 },
+  { transform: "scale(1.38) rotate(0deg)", opacity: 0 }
+ ], 460, { easing: "ease-out" });
+ ic.remove();
+ if (onHeal) onHeal();
+ ring(C.x, C.y, newCol || "#c084fc", 150);
+ sparkBurst(C.x, C.y, ["#f472b6", "#fde047", newCol || "#c084fc", "#4ade80"], 24, 102);
+ if ((P[act].tourIdx ?? act) === 0 && upgradedIdx >= 0) {
+  renderHand();
+  const cardDom = $("hand") && $("hand").children[upgradedIdx];
+  if (cardDom) {
+   const r = cardDom.getBoundingClientRect();
+   const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+   for (let m = 0; m < 7; m++) {
+    const p = document.createElement("div");
+    p.style.cssText = `position:fixed;left:${C.x}px;top:${C.y}px;width:7px;height:7px;border-radius:50%;background:${m % 2 ? "#fde047" : (newCol || "#c084fc")};box-shadow:0 0 10px #fde047;z-index:76;pointer-events:none`;
+    document.body.appendChild(p);
+    an(p, [
+     { transform: "translate(0,0) scale(1)", opacity: 1 },
+     { transform: `translate(${tx - C.x + (Math.random() - 0.5) * 20}px,${ty - C.y}px) scale(0.5)`, opacity: 0 }
+    ], 380, { delay: m * 28, easing: "ease-in" }).then(() => p.remove());
+   }
+   if (cardDom.animate) {
+    cardDom.animate([
+     { filter: "brightness(1)", boxShadow: `0 0 0px ${newCol || "#c084fc"}` },
+     { filter: "brightness(1.75)", boxShadow: `0 0 26px ${newCol || "#fde047"}` },
+     { filter: "brightness(1)", boxShadow: `0 0 0px ${newCol || "#c084fc"}` }
+    ], { duration: 600 });
+   }
+  }
+ }
+ await sl(300);
+}
+
+async function perunBlessingFx(act, boostedIdx, onHeal) {
+ const C = seatC(act);
+ const ic = fxBox(SVG_IC["ц"], 86, C.x, C.y - 30);
+ ic.style.zIndex = 73;
+ ic.style.filter = "drop-shadow(0 0 20px #facc15)";
+ snd("thunder");
+ await an(ic, [
+  { transform: "scale(0.5) rotate(-14deg)", opacity: 0 },
+  { transform: "scale(1.25) rotate(6deg)", opacity: 1, offset: 0.45 },
+  { transform: "scale(1.42) rotate(0deg)", opacity: 0 }
+ ], 440, { easing: "ease-out" });
+ ic.remove();
+ if (onHeal) onHeal();
+ shock(C.x, C.y, "#facc15", 160);
+ sparkBurst(C.x, C.y, ["#fef08a", "#f59e0b", "#ef4444", "#4ade80"], 24, 108);
+ if ((P[act].tourIdx ?? act) === 0 && boostedIdx >= 0) {
+  renderHand();
+  const cardDom = $("hand") && $("hand").children[boostedIdx];
+  if (cardDom) {
+   const r = cardDom.getBoundingClientRect();
+   const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+   for (let m = 0; m < 7; m++) {
+    const p = document.createElement("div");
+    p.style.cssText = `position:fixed;left:${C.x}px;top:${C.y}px;width:7px;height:7px;border-radius:50%;background:#fde047;box-shadow:0 0 10px #facc15;z-index:76;pointer-events:none`;
+    document.body.appendChild(p);
+    an(p, [
+     { transform: "translate(0,0) scale(1)", opacity: 1 },
+     { transform: `translate(${tx - C.x + (Math.random() - 0.5) * 18}px,${ty - C.y}px) scale(0.55)`, opacity: 0 }
+    ], 360, { delay: m * 26, easing: "ease-in" }).then(() => p.remove());
+   }
+   if (cardDom.animate) {
+    cardDom.animate([
+     { filter: "brightness(1)", boxShadow: "0 0 0px #facc15" },
+     { filter: "brightness(1.8)", boxShadow: "0 0 26px #facc15" },
+     { filter: "brightness(1)", boxShadow: "0 0 0px #facc15" }
+    ], { duration: 560 });
+   }
+  }
+ }
+ await sl(300);
+}
+
+async function dragonBloodEchoFx(act, echoHeal) {
+ const C = seatC(act);
+ snd("heal");
+ shock(C.x, C.y, "#f43f5e", 155);
+ ring(C.x, C.y, "#4ade80", 125);
+ sparkBurst(C.x, C.y, ["#f43f5e", "#fde047", "#4ade80", "#ffffff"], 24, 104);
+ await sl(220);
+}
+
+async function idunnApplesFx(act, newMaxHp, onHeal) {
+ const C = seatC(act);
+ const ic = fxBox(SVG_IC["ч"], 94, C.x, C.y - 32);
+ ic.style.zIndex = 74;
+ ic.style.filter = "drop-shadow(0 0 22px #fde047)";
+ snd("heal");
+ await an(ic, [
+  { transform: "translateY(14px) scale(0.5)", opacity: 0 },
+  { transform: "translateY(-10px) scale(1.26)", opacity: 1, offset: 0.48 },
+  { transform: "translateY(-26px) scale(1.12)", opacity: 0 }
+ ], 560, { easing: "ease-out" });
+ ic.remove();
+ if (onHeal) onHeal();
+ shock(C.x, C.y, "#fde047", 190);
+ ring(C.x, C.y, "#4ade80", 150);
+ sparkBurst(C.x, C.y, ["#fffbeb", "#fef08a", "#f59e0b", "#4ade80"], 30, 120);
+ await sl(280);
+}
+
+async function philosopherStoneFx(act, transmutedCount, onHeal) {
+ const C = seatC(act);
+ const circle = document.createElement("div");
+ circle.style.cssText = `position:fixed;left:${C.x - 66}px;top:${C.y - 66}px;width:132px;height:132px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 18px #fbbf24)`;
+ circle.innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="12 5"/><polygon points="60,12 104,88 16,88" fill="none" stroke="#f43f5e" stroke-width="2.6"/><polygon points="60,108 104,32 16,32" fill="none" stroke="#4ade80" stroke-width="2.2" opacity="0.85"/></svg>`;
+ document.body.appendChild(circle);
+ snd("swap");
+ if (circle.animate) await circle.animate([
+  { transform: "scale(0.35) rotate(0deg)", opacity: 0 },
+  { transform: "scale(1.12) rotate(120deg)", opacity: 1, offset: 0.55 },
+  { transform: "scale(1.35) rotate(220deg)", opacity: 0 }
+ ], { duration: 640, easing: "ease-in-out" }).finished.catch(() => {});
+ circle.remove();
+ if (onHeal) onHeal();
+ snd("heal");
+ shock(C.x, C.y, "#f43f5e", 185);
+ ring(C.x, C.y, "#4ade80", 155);
+ sparkBurst(C.x, C.y, ["#f43f5e", "#fde047", "#4ade80", "#38bdf8"], 28 + Math.min(16, (transmutedCount || 0) * 5), 118);
+ await sl(260);
+}
+
+async function eternalYouthFx(act, onHeal) {
+ const C = seatC(act);
+ const beam = document.createElement("div");
+ beam.style.cssText = `position:fixed;left:${C.x - 36}px;top:0;width:72px;height:${C.y + 42}px;z-index:73;pointer-events:none;background:linear-gradient(90deg,rgba(45,212,191,0) 0%,rgba(110,231,183,0.72) 28%,#fffbeb 50%,rgba(253,224,71,0.72) 72%,rgba(45,212,191,0) 100%);box-shadow:0 0 34px #6ee7b7,0 0 58px #fde047;transform-origin:50% 100%`;
+ document.body.appendChild(beam);
+ snd("heal");
+ if (beam.animate) await beam.animate([
+  { transform: "scaleY(0.1) scaleX(0.4)", opacity: 0 },
+  { transform: "scaleY(1) scaleX(1.15)", opacity: 1, offset: 0.45 },
+  { transform: "scaleY(1) scaleX(0.2)", opacity: 0 }
+ ], { duration: 620, easing: "ease-out" }).finished.catch(() => {});
+ beam.remove();
+ if (onHeal) onHeal();
+ shock(C.x, C.y, "#6ee7b7", 195);
+ ring(C.x, C.y, "#fde047", 155);
+ sparkBurst(C.x, C.y, ["#ffffff", "#6ee7b7", "#fde047", "#34d399"], 32, 125);
+ await sl(260);
 }

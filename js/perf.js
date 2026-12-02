@@ -91,9 +91,9 @@
       _nativeCAF(id);
     },
 
-    trackFirebase(ref, event, cb) {
+    trackFirebase(ref, event, cb, meta = null) {
       if (!ref || typeof ref.on !== "function" || typeof cb !== "function") return null;
-      const entry = { ref, event: event || "value", cb };
+      const entry = { ref, event: event || "value", cb, isRoom: !!(meta && meta.isRoom) };
       _firebaseListeners.push(entry);
       ref.on(entry.event, entry.cb);
       return entry;
@@ -202,12 +202,13 @@
       _rafIds.forEach(id => _nativeCAF(id));
       _rafIds.clear();
 
-      // 4. Відписка від усіх слухачів Firebase RTDB (окрім браузера кімнат, якщо keepBrowser)
+      // 4. Відписка від усіх слухачів Firebase RTDB (якщо keepOnlineRoom=true — зберігаємо room-слухач для наступного раунду турніру)
       for (let i = _firebaseListeners.length - 1; i >= 0; i--) {
         const it = _firebaseListeners[i];
+        if (opts.keepOnlineRoom && it.isRoom) continue;
         try { it.ref.off(it.event, it.cb); } catch (_) {}
+        _firebaseListeners.splice(i, 1);
       }
-      _firebaseListeners.length = 0;
 
       // 5. Зняття всіх DOM-слухачів матчу
       for (let i = _domListeners.length - 1; i >= 0; i--) {

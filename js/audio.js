@@ -57,6 +57,8 @@ function snd(t, v) {
  shatter: () => { N(.22, .3, 8000, 1500, "highpass"); [3520, 2794, 4186].forEach((f, i) => O(f, .16, "square", .035, f * .5, i * .03)); O(120, .2, "triangle", .12, 60); },
  win: () => [523, 659, 784, 1047].forEach((f, i) => O(f, .5, "triangle", .14, f, i * .13)),
  lose: () => [392, 330, 262, 196].forEach((f, i) => O(f, .5, "sawtooth", .1, f * .9, i * .15)),
+ draftIntro: () => { N(.44, .09, 420, 2600, "bandpass", 0, 1.8); O(196, .78, "sine", .1, 194, 0); [392, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => { O(f, .62, "triangle", .075, f * 1.006, i * .065); O(f * 2, .42, "sine", .024, f * 2, i * .065 + .015); }); },
+ draftDeal: () => { const step = Number(v) || 0; N(.14, .11, 700 + step * 180, 2800 + step * 350, "bandpass", 0, 1.6); O(520 + step * 95, .15, "triangle", .068, 780 + step * 120, .03); O(1040 + step * 190, .18, "sine", .028, 1180 + step * 190, .045); },
  draftPick: () => { O(784, .22, "triangle", .11, 1047); O(1568, .28, "sine", .06, 1580, .03); },
  draftPass: () => { N(.22, .12, 600, 2200, "bandpass", 0, 1.5); O(440, .18, "triangle", .07, 294, .02); },
  draftBurn: () => { N(.32, .18, 2800, 420, "bandpass", 0, 1.1); O(210, .28, "sawtooth", .07, 78); O(620, .2, "sine", .05, 190, .05); },
