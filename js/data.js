@@ -635,39 +635,54 @@ const CARD_BACKS = [
 ];
 
 const PROFILE_TITLES = [
-  { id: "citizen_polis",   name: "Громадянин Поліса",   campaignLvl: 3,  color: "#34d399" },
-  { id: "hoplite_cadet",   name: "Учень Фаланги",       campaignLvl: 6,  color: "#60a5fa" },
-  { id: "vanguard_victor", name: "Підкорювач Сходів",   campaignLvl: 9,  color: "#fb923c" },
+  { id: "citizen_polis",   name: "Громадянин Поліса",   color: "#34d399" },
+  { id: "hoplite_cadet",   name: "Учень Фаланги",       color: "#60a5fa" },
+  { id: "vanguard_victor", name: "Підкорювач Сходів",   color: "#fb923c" },
   { id: "polis_conqueror", name: "Підкорювач Поліса",   campaignLvl: 10, color: "#fde047" },
-  { id: "title_storm",     name: "Гроза Арени",         gloryReq: 300,   color: "#38bdf8" },
-  { id: "title_unbeaten",  name: "Непереможний",        gloryReq: 750,   color: "#f59e0b" },
-  { id: "title_olympus",   name: "Володар Олімпу",      gloryReq: 1200,  color: "#e879f9" }
+  { id: "title_storm",     name: "Гроза Арени",         gloryReq: 900,   color: "#38bdf8" },
+  { id: "title_unbeaten",  name: "Непереможний",        gloryReq: 2100,  color: "#f59e0b" },
+  { id: "title_olympus",   name: "Володар Олімпу",      gloryReq: 3250,  color: "#e879f9" }
 ];
 
 const TROPHY_LEAGUES = [
-  { id: "bronze",   name: "Бронзова Агора",    min: 0,    max: 299,      color: "#d98a4e", glow: "rgba(217,138,78,.45)",  icon: () => UI_IC.leagueBronze },
-  { id: "silver",   name: "Срібний Щит",       min: 300,  max: 599,      color: "#cbd5e1", glow: "rgba(203,213,225,.45)", icon: () => UI_IC.leagueSilver },
-  { id: "gold",     name: "Золотий Лавр",      min: 600,  max: 999,      color: "#facc15", glow: "rgba(250,204,21,.50)",  icon: () => UI_IC.leagueGold },
-  { id: "amethyst", name: "Аметистовий Олімп", min: 1000, max: 1499,     color: "#c084fc", glow: "rgba(192,132,252,.50)", icon: () => UI_IC.leagueAmethyst },
-  { id: "titan",    name: "Пантеон Титанів",   min: 1500, max: Infinity, color: "#fbbf24", glow: "rgba(251,191,36,.62)",  icon: () => UI_IC.leagueTitan }
+  { id: "bronze",   name: "Бронзова Агора",    min: 0,    max: 499,      color: "#d98a4e", glow: "rgba(217,138,78,.45)",  icon: () => UI_IC.leagueBronze },
+  { id: "silver",   name: "Срібний Щит",       min: 500,  max: 1199,     color: "#cbd5e1", glow: "rgba(203,213,225,.45)", icon: () => UI_IC.leagueSilver },
+  { id: "gold",     name: "Золотий Лавр",      min: 1200, max: 2199,     color: "#facc15", glow: "rgba(250,204,21,.50)",  icon: () => UI_IC.leagueGold },
+  { id: "amethyst", name: "Аметистовий Олімп", min: 2200, max: 3499,     color: "#c084fc", glow: "rgba(192,132,252,.50)", icon: () => UI_IC.leagueAmethyst },
+  { id: "titan",    name: "Пантеон Титанів",   min: 3500, max: Infinity, color: "#fbbf24", glow: "rgba(251,191,36,.62)",  icon: () => UI_IC.leagueTitan }
 ];
 
 const GLORY_ROAD_REWARDS = [
-  { id: "gl_50",   trophies: 50,   type: "cardBack", itemId: "meander",        label: "Золотий Меандр",    cat: "Сорочка карт" },
-  { id: "gl_150",  trophies: 150,  type: "avatar",   itemId: "gorgon",         label: "Маска Горгони",     cat: "Аватар" },
-  { id: "gl_250",  trophies: 250,  type: "banner",   itemId: "frost",          label: "Крижаний Моноліт",  cat: "Щит-Штандарт" },
-  { id: "gl_300",  trophies: 300,  type: "title",    itemId: "title_storm",    label: "Гроза Арени",       cat: "Титул" },
-  { id: "gl_400",  trophies: 400,  type: "avatar",   itemId: "zeus_eagle",     label: "Орел Зевса",        cat: "Аватар" },
-  { id: "gl_500",  trophies: 500,  type: "cardBack", itemId: "frost_back",     label: "Кришталь Борея",    cat: "Сорочка карт" },
-  { id: "gl_600",  trophies: 600,  type: "banner",   itemId: "magma",          label: "Розпечена Магма",   cat: "Щит-Штандарт" },
-  { id: "gl_750",  trophies: 750,  type: "title",    itemId: "title_unbeaten", label: "Непереможний",      cat: "Титул" },
-  { id: "gl_850",  trophies: 850,  type: "avatar",   itemId: "hades_helm",     label: "Шолом Аїда",        cat: "Аватар" },
-  { id: "gl_1000", trophies: 1000, type: "banner",   itemId: "astral",         label: "Зоряний Астрал",    cat: "Щит-Штандарт" },
-  { id: "gl_1150", trophies: 1150, type: "cardBack", itemId: "astral_back",    label: "Астральна Тканина", cat: "Сорочка карт" },
-  { id: "gl_1200", trophies: 1200, type: "title",    itemId: "title_olympus",  label: "Володар Олімпу",    cat: "Титул" },
-  { id: "gl_1300", trophies: 1300, type: "cardBack", itemId: "forge_back",     label: "Полум'я Гефеста",   cat: "Сорочка карт" },
-  { id: "gl_1400", trophies: 1400, type: "avatar",   itemId: "kronos",         label: "Титан Кронос",      cat: "Аватар" },
-  { id: "gl_1500", trophies: 1500, type: "banner",   itemId: "imperial",       label: "Царський Лавр",     cat: "Щит-Штандарт" }
+  { id: "gl_100",  trophies: 100,  type: "case",     caseRarity: "common",                       label: "Зелений кейс",      cat: "Кейс" },
+  { id: "gl_200",  trophies: 200,  type: "cardBack", itemId: "meander",                          label: "Золотий Меандр",    cat: "Сорочка карт" },
+  { id: "gl_300",  trophies: 300,  type: "tokens",   tokenRarity: "common",    amount: 120,      label: "+120 Звичайних",    cat: "Пак жетонів" },
+  { id: "gl_400",  trophies: 400,  type: "avatar",   itemId: "gorgon",                           label: "Маска Горгони",     cat: "Аватар" },
+  { id: "gl_500",  trophies: 500,  type: "case",     caseRarity: "rare",                         label: "Синій кейс",        cat: "Кейс · Ліга II" },
+  { id: "gl_650",  trophies: 650,  type: "banner",   itemId: "frost",                            label: "Крижаний Моноліт",  cat: "Щит бою" },
+  { id: "gl_800",  trophies: 800,  type: "tokens",   tokenRarity: "rare",      amount: 60,       label: "+60 Рідкісних",     cat: "Пак жетонів" },
+  { id: "gl_900",  trophies: 900,  type: "title",    itemId: "title_storm",                      label: "Гроза Арени",       cat: "Титул" },
+  { id: "gl_1050", trophies: 1050, type: "case",     caseRarity: "rare",                         label: "Синій кейс",        cat: "Кейс" },
+  { id: "gl_1200", trophies: 1200, type: "avatar",   itemId: "zeus_eagle",                       label: "Орел Зевса",        cat: "Аватар · Ліга III" },
+  { id: "gl_1350", trophies: 1350, type: "case",     caseRarity: "epic",                         label: "Фіолетовий кейс",   cat: "Кейс" },
+  { id: "gl_1500", trophies: 1500, type: "cardBack", itemId: "frost_back",                       label: "Кришталь Борея",    cat: "Сорочка карт" },
+  { id: "gl_1650", trophies: 1650, type: "tokens",   tokenRarity: "epic",      amount: 35,       label: "+35 Епічних",       cat: "Пак жетонів" },
+  { id: "gl_1800", trophies: 1800, type: "banner",   itemId: "magma",                            label: "Розпечена Магма",   cat: "Щит бою" },
+  { id: "gl_1950", trophies: 1950, type: "case",     caseRarity: "epic",                         label: "Фіолетовий кейс",   cat: "Кейс" },
+  { id: "gl_2100", trophies: 2100, type: "title",    itemId: "title_unbeaten",                   label: "Непереможний",      cat: "Титул" },
+  { id: "gl_2200", trophies: 2200, type: "case",     caseRarity: "mythic",                       label: "Червоний кейс",     cat: "Кейс · Ліга IV" },
+  { id: "gl_2350", trophies: 2350, type: "avatar",   itemId: "hades_helm",                       label: "Шолом Аїда",        cat: "Аватар" },
+  { id: "gl_2500", trophies: 2500, type: "tokens",   tokenRarity: "mythic",    amount: 20,       label: "+20 Міфічних",      cat: "Пак жетонів" },
+  { id: "gl_2650", trophies: 2650, type: "banner",   itemId: "astral",                           label: "Зоряний Астрал",    cat: "Щит бою" },
+  { id: "gl_2800", trophies: 2800, type: "case",     caseRarity: "epic",                         label: "Фіолетовий кейс",   cat: "Кейс" },
+  { id: "gl_2950", trophies: 2950, type: "cardBack", itemId: "astral_back",                      label: "Астральна Тканина", cat: "Сорочка карт" },
+  { id: "gl_3100", trophies: 3100, type: "case",     caseRarity: "mythic",                       label: "Червоний кейс",     cat: "Кейс" },
+  { id: "gl_3250", trophies: 3250, type: "title",    itemId: "title_olympus",                    label: "Володар Олімпу",    cat: "Титул" },
+  { id: "gl_3400", trophies: 3400, type: "cardBack", itemId: "forge_back",                       label: "Полум'я Гефеста",   cat: "Сорочка карт" },
+  { id: "gl_3500", trophies: 3500, type: "case",     caseRarity: "legendary",                    label: "Легендарний кейс",  cat: "Кейс · Ліга V" },
+  { id: "gl_3650", trophies: 3650, type: "avatar",   itemId: "kronos",                           label: "Титан Кронос",      cat: "Аватар" },
+  { id: "gl_3800", trophies: 3800, type: "tokens",   tokenRarity: "legendary", amount: 5,        label: "+5 Легендарних",    cat: "Пак жетонів" },
+  { id: "gl_3950", trophies: 3950, type: "banner",   itemId: "imperial",                         label: "Царський Лавр",     cat: "Щит бою" },
+  { id: "gl_4100", trophies: 4100, type: "case",     caseRarity: "legendary",                    label: "Легендарний кейс",  cat: "Фінальна скриня" }
 ];
 
 const SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "N", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ"];
@@ -1318,7 +1333,7 @@ const ALTAR_RELICS = [
 const RELIC_BY_ID = Object.fromEntries(ALTAR_RELICS.map(r => [r.id, r]));
 
 
-// ===== КАМПАНІЯ «ШЛЯХ АРЕН» — ГЛАВА I: АРХІПЕЛАГ МАРМУРОВОГО ПОЛІСА (2000×1250 CROWNFALL OVERWORLD) =====
+// ===== КАМПАНІЯ «ШЛЯХ АРЕН» — ГЛАВА I: АРХІПЕЛАГ МАРМУРОВОГО ПОЛІСА (ЛЕГКА ВСТУПНА ГЛАВА + КЕЙСИ) =====
 const CAMPAIGN_CHAPTER_1 = [
   {
     id: 1,
@@ -1328,27 +1343,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Новобранець",
     crestIdx: 1,
     bannerIdx: 0,
-    hp: 70,
+    hp: 45,
     shield: 0,
     x: 310,
     y: 990,
     next: [2],
     deck: [
-      { t: "I", r: 0 }, // Палиця
-      { t: "J", r: 0 }, // Ніж
-      { t: "d", r: 0 }, // Кремінь
-      { t: "M", r: 0 }, // Сокира
-      { t: "O", r: 0 }, // Кастет
-      { t: "S", r: 0 }, // Камінь Сизифа
-      { t: "1", r: 0 }, // Яблуко
-      { t: "2", r: 0 }, // Хліб
-      { t: "h", r: 0 }, // Оливка
-      { t: "g", r: 0 }  // Мирт
+      { t: "I", r: 0 }, { t: "J", r: 0 }, { t: "d", r: 0 }, { t: "M", r: 0 },
+      { t: "α", r: 0 }, { t: "β", r: 0 }, { t: "1", r: 0 }, { t: "2", r: 0 },
+      { t: "π", r: 0 }, { t: "h", r: 0 }
     ],
-    rewardType: "banner",
-    rewardId: "marble",
-    rewardLabel: "Фон плашки: «Античний Мармур»",
-    lore: "Перший крок на смарагдові схили Поліса. Переможи Новобранця у навчальній дуелі!"
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "common", amount: 30 }],
+    rewardId: "camp1_n1",
+    rewardLabel: "Зелений кейс + 30 Звичайних жетонів",
+    lore: "Перший крок на смарагдові схили Поліса. Спокійна навчальна дуель проти Новобранця!"
   },
   {
     id: 2,
@@ -1358,27 +1368,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Списник",
     crestIdx: 1,
     bannerIdx: 1,
-    hp: 75,
+    hp: 48,
     shield: 0,
     x: 540,
     y: 990,
     next: [3, 11],
     deck: [
-      { t: "J", r: 0 }, // Ніж
-      { t: "d", r: 0 }, // Кремінь
-      { t: "M", r: 0 }, // Сокира
-      { t: "Q", r: 1 }, // Дротик
-      { t: "d", r: 1 }, // Кинджал
-      { t: "p", r: 0 }, // Цикута
-      { t: "1", r: 0 }, // Яблуко
-      { t: "h", r: 0 }, // Оливка
-      { t: "3", r: 1 }, // Трави
-      { t: "g", r: 0 }  // Мирт
+      { t: "I", r: 0 }, { t: "J", r: 0 }, { t: "d", r: 0 }, { t: "M", r: 0 },
+      { t: "Б", r: 0 }, { t: "Д", r: 0 }, { t: "1", r: 0 }, { t: "2", r: 0 },
+      { t: "h", r: 0 }, { t: "ρ", r: 0 }
     ],
-    rewardType: "avatar",
-    rewardId: "hoplite",
-    rewardLabel: "Аватар: «Шолом Гопліта»",
-    lore: "Серед мармурових колон Списник тримає дистанцію влучними дротиками."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "common", amount: 35 }],
+    rewardId: "camp1_n2",
+    rewardLabel: "Зелений кейс + 35 Звичайних жетонів",
+    lore: "Серед мармурових колон Списник тренується базовими списами."
   },
   {
     id: 11,
@@ -1390,27 +1395,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Тінь Статуї",
     crestIdx: 2,
     bannerIdx: 4,
-    hp: 85,
+    hp: 52,
     shield: 0,
     x: 340,
     y: 540,
     next: [],
     deck: [
-      { t: "d", r: 0 }, // Кремінь
-      { t: "O", r: 0 }, // Кастет
-      { t: "p", r: 0 }, // Цикута
-      { t: "p", r: 1 }, // Жовч
-      { t: "y", r: 1 }, // Крижана голка
-      { t: "S", r: 0 }, // Камінь Сизифа
-      { t: "h", r: 0 }, // Оливка
-      { t: "g", r: 0 }, // Мирт
-      { t: "F", r: 1 }, // Фіал Асклепія
-      { t: "m", r: 2 }  // Щит Персея
+      { t: "J", r: 0 }, { t: "d", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 },
+      { t: "γ", r: 0 }, { t: "δ", r: 0 }, { t: "1", r: 0 }, { t: "2", r: 0 },
+      { t: "h", r: 0 }, { t: "3", r: 1 }
     ],
-    rewardType: "banner",
-    rewardId: "jade",
-    rewardLabel: "Фон плашки: «Нефритовий Ліс»",
-    lore: "Бічна таємна стежка до стародавнього смарагдового вівтаря!"
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 20 }],
+    rewardId: "camp1_n11",
+    rewardLabel: "Зелений кейс + 20 Рідкісних жетонів",
+    lore: "Бічна таємна стежка до стародавнього вівтаря зі схованим кейсом!"
   },
   {
     id: 3,
@@ -1420,27 +1420,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Травник",
     crestIdx: 2,
     bannerIdx: 4,
-    hp: 80,
+    hp: 52,
     shield: 0,
     x: 740,
     y: 850,
     next: [4],
     deck: [
-      { t: "d", r: 0 }, // Кремінь
-      { t: "O", r: 0 }, // Кастет
-      { t: "V", r: 1 }, // Булава
-      { t: "p", r: 0 }, // Цикута
-      { t: "P", r: 0 }, // Жало Скорпіона
-      { t: "D", r: 1 }, // Праща Давида
-      { t: "h", r: 0 }, // Оливка
-      { t: "g", r: 0 }, // Мирт
-      { t: "4", r: 1 }, // Молоко
-      { t: "g", r: 1 }  // Лотос
+      { t: "I", r: 0 }, { t: "d", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 },
+      { t: "β", r: 0 }, { t: "Г", r: 0 }, { t: "1", r: 0 }, { t: "2", r: 0 },
+      { t: "h", r: 0 }, { t: "σ", r: 0 }
     ],
-    rewardType: "title",
-    rewardId: "citizen_polis",
-    rewardLabel: "Титул: «Громадянин Поліса»",
-    lore: "Травник Поліса покладається на цілющі відвари — пробий його відновлення!"
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "common", amount: 40 }],
+    rewardId: "camp1_n3",
+    rewardLabel: "Зелений кейс + 40 Звичайних жетонів",
+    lore: "Травник Поліса покладається на прості цілющі відвари."
   },
   {
     id: 4,
@@ -1450,28 +1445,23 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Вартовий Воріт",
     crestIdx: 1,
     bannerIdx: 5,
-    hp: 95,
-    shield: 5,
+    hp: 65,
+    shield: 0,
     x: 960,
     y: 720,
     isBoss: true,
     next: [5],
     deck: [
-      { t: "d", r: 1 }, // Кинджал
-      { t: "V", r: 1 }, // Булава
-      { t: "X", r: 1 }, // Молот
-      { t: "Q", r: 1 }, // Дротик
-      { t: "p", r: 1 }, // Жовч
-      { t: "W", r: 2 }, // Батіг Фурії
-      { t: "h", r: 1 }, // Амфора
-      { t: "6", r: 1 }, // Аптечка
-      { t: "F", r: 1 }, // Фіал Асклепія
-      { t: "s", r: 2 }  // Егіда
+      { t: "d", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "d", r: 1 },
+      { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "2", r: 0 }, { t: "h", r: 0 },
+      { t: "3", r: 1 }, { t: "4", r: 1 }
     ],
-    rewardType: "banner",
-    rewardId: "bronze",
-    rewardLabel: "Фон плашки: «Бронза Гефеста»",
-    lore: "МІНІБОС МОСТУ! Вартовий Воріт охороняє переправу зі стартовим щитом +5."
+    rewardType: "case",
+    caseRarity: "rare",
+    bonusTokens: [{ rarity: "rare", amount: 25 }],
+    rewardId: "camp1_n4",
+    rewardLabel: "Синій кейс + 25 Рідкісних жетонів",
+    lore: "МІНІБОС МОСТУ! Вартовий Воріт охороняє переправу — за перемогу ти отримаєш Синій кейс!"
   },
   {
     id: 5,
@@ -1481,27 +1471,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Бронзовий Боєць",
     crestIdx: 3,
     bannerIdx: 5,
-    hp: 90,
+    hp: 56,
     shield: 0,
     x: 1180,
     y: 720,
     next: [6, 12],
     deck: [
-      { t: "M", r: 0 }, // Сокира
-      { t: "V", r: 1 }, // Булава
-      { t: "d", r: 1 }, // Кинджал
-      { t: "R", r: 1 }, // Арбалет
-      { t: "U", r: 1 }, // Лук
-      { t: "y", r: 1 }, // Крижана голка
-      { t: "2", r: 0 }, // Хліб
-      { t: "h", r: 1 }, // Амфора
-      { t: "5", r: 1 }, // Настоянка
-      { t: "T", r: 1 }  // Панцир Черепахи
+      { t: "J", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "ε", r: 0 },
+      { t: "d", r: 1 }, { t: "R", r: 1 }, { t: "1", r: 0 }, { t: "2", r: 0 },
+      { t: "h", r: 0 }, { t: "3", r: 1 }
     ],
-    rewardType: "avatar",
-    rewardId: "wolf",
-    rewardLabel: "Аватар: «Вовк Ареса»",
-    lore: "На гамірній Агорі важкі булави та арбалети вирішують долю дуелі."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "common", amount: 45 }],
+    rewardId: "camp1_n5",
+    rewardLabel: "Зелений кейс + 45 Звичайних жетонів",
+    lore: "На гамірній Агорі прості прямі удари вирішують долю дуелі."
   },
   {
     id: 12,
@@ -1513,27 +1498,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Хранитель Сувоїв",
     crestIdx: 4,
     bannerIdx: 3,
-    hp: 95,
+    hp: 58,
     shield: 0,
     x: 1180,
     y: 1030,
     next: [],
     deck: [
-      { t: "R", r: 1 }, // Арбалет
-      { t: "Z", r: 2 }, // Пробійник
-      { t: "l", r: 2 }, // Кайдани Фантома
-      { t: "C", r: 2 }, // Лезо Хаоса
-      { t: "D", r: 1 }, // Праща Давида
-      { t: "p", r: 1 }, // Жовч
-      { t: "h", r: 1 }, // Амфора
-      { t: "8", r: 2 }, // Лоза Діоніса
-      { t: "T", r: 1 }, // Панцир Черепахи
-      { t: "i", r: 2 }  // Крижаний Щит
+      { t: "d", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "d", r: 1 },
+      { t: "R", r: 1 }, { t: "V", r: 1 }, { t: "2", r: 0 }, { t: "h", r: 0 },
+      { t: "3", r: 1 }, { t: "4", r: 1 }
     ],
-    rewardType: "avatar",
-    rewardId: "crystal",
-    rewardLabel: "Аватар: «Кристал Ефіру»",
-    lore: "Таємне сховище реліквій під склепінням Агори!"
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 25 }],
+    rewardId: "camp1_n12",
+    rewardLabel: "Зелений кейс + 25 Рідкісних жетонів",
+    lore: "Таємне сховище трофеїв під склепінням Агори!"
   },
   {
     id: 6,
@@ -1543,27 +1523,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Наставник Фаланги",
     crestIdx: 1,
     bannerIdx: 1,
-    hp: 95,
+    hp: 58,
     shield: 0,
     x: 1410,
     y: 720,
     next: [7],
     deck: [
-      { t: "R", r: 1 }, // Арбалет
-      { t: "U", r: 1 }, // Лук
-      { t: "X", r: 1 }, // Молот
-      { t: "Y", r: 2 }, // Подвійний клинок
-      { t: "D", r: 1 }, // Праща Давида
-      { t: "j", r: 2 }, // Ікло Фафніра
-      { t: "3", r: 1 }, // Трави
-      { t: "H", r: 1 }, // Хвиля прибою
-      { t: "8", r: 2 }, // Лоза Діоніса
-      { t: "i", r: 2 }  // Крижаний Щит
+      { t: "d", r: 0 }, { t: "O", r: 0 }, { t: "Б", r: 0 }, { t: "R", r: 1 },
+      { t: "U", r: 1 }, { t: "V", r: 1 }, { t: "2", r: 0 }, { t: "h", r: 0 },
+      { t: "3", r: 1 }, { t: "4", r: 1 }
     ],
-    rewardType: "title",
-    rewardId: "hoplite_cadet",
-    rewardLabel: "Титул: «Учень Фаланги»",
-    lore: "Наставник майстерно володіє контратакою та Крижаним Щитом."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 20 }],
+    rewardId: "camp1_n6",
+    rewardLabel: "Зелений кейс + 20 Рідкісних жетонів",
+    lore: "Наставник Фаланги перевіряє твою впевненість у базовому обміні ударами."
   },
   {
     id: 7,
@@ -1573,27 +1548,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Коваль Поліса",
     crestIdx: 5,
     bannerIdx: 5,
-    hp: 100,
+    hp: 60,
     shield: 0,
     x: 1670,
     y: 610,
     next: [8],
     deck: [
-      { t: "V", r: 1 }, // Булава
-      { t: "X", r: 1 }, // Молот
-      { t: "Z", r: 2 }, // Пробійник
-      { t: "d", r: 2 }, // Тризуб
-      { t: "a", r: 3 }, // Аґнеястра
-      { t: "C", r: 2 }, // Лезо Хаоса
-      { t: "h", r: 1 }, // Амфора
-      { t: "h", r: 2 }, // Амброзія
-      { t: "T", r: 1 }, // Панцир Черепахи
-      { t: "f", r: 2 }  // Гефест
+      { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "d", r: 1 }, { t: "R", r: 1 },
+      { t: "V", r: 1 }, { t: "X", r: 1 }, { t: "2", r: 0 }, { t: "h", r: 1 },
+      { t: "3", r: 1 }, { t: "4", r: 1 }
     ],
-    rewardType: "banner",
-    rewardId: "crimson",
-    rewardLabel: "Фон плашки: «Багряний Оксамит»",
-    lore: "Свіжовикувані клинки ще пашать жаром у руках Коваля."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 25 }],
+    rewardId: "camp1_n7",
+    rewardLabel: "Зелений кейс + 25 Рідкісних жетонів",
+    lore: "Коваль Поліса випробовує свіжовикувані молоти та клинки."
   },
   {
     id: 8,
@@ -1603,27 +1573,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Отруйник Агори",
     crestIdx: 2,
     bannerIdx: 4,
-    hp: 100,
+    hp: 62,
     shield: 0,
     x: 1670,
     y: 390,
     next: [9],
     deck: [
-      { t: "d", r: 1 }, // Кинджал
-      { t: "p", r: 1 }, // Жовч
-      { t: "p", r: 2 }, // Іхор Гідри
-      { t: "P", r: 0 }, // Жало Скорпіона
-      { t: "A", r: 2 }, // Смола Аїда
-      { t: "l", r: 2 }, // Кайдани Фантома
-      { t: "4", r: 1 }, // Молоко
-      { t: "g", r: 2 }, // Дар Гігеї
-      { t: "F", r: 1 }, // Фіал Асклепія
-      { t: "m", r: 2 }  // Щит Персея
+      { t: "d", r: 0 }, { t: "O", r: 0 }, { t: "d", r: 1 }, { t: "R", r: 1 },
+      { t: "U", r: 1 }, { t: "V", r: 1 }, { t: "2", r: 0 }, { t: "3", r: 1 },
+      { t: "4", r: 1 }, { t: "5", r: 1 }
     ],
-    rewardType: "avatar",
-    rewardId: "oracle",
-    rewardLabel: "Аватар: «Око Оракула»",
-    lore: "Токсини та дзеркальні чари підстерігають у затінку кипарисів."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 25 }],
+    rewardId: "camp1_n8",
+    rewardLabel: "Зелений кейс + 25 Рідкісних жетонів",
+    lore: "Спокійний кипарисовий сад перед підйомом на Капітолій."
   },
   {
     id: 9,
@@ -1633,27 +1598,22 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Преторіанець",
     crestIdx: 3,
     bannerIdx: 2,
-    hp: 105,
-    shield: 5,
+    hp: 65,
+    shield: 0,
     x: 1350,
     y: 315,
     next: [10],
     deck: [
-      { t: "d", r: 2 }, // Тризуб
-      { t: "Y", r: 2 }, // Подвійний клинок
-      { t: "Z", r: 2 }, // Пробійник
-      { t: "7", r: 2 }, // Вихор Харибди
-      { t: "W", r: 2 }, // Батіг Фурії
-      { t: "L", r: 3 }, // Спис Ахілла
-      { t: "h", r: 2 }, // Амброзія
-      { t: "B", r: 3 }, // Чаша Геби
-      { t: "t", r: 3 }, // Шип рози
-      { t: "z", r: 2 }  // Громовиця
+      { t: "O", r: 0 }, { t: "d", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 },
+      { t: "V", r: 1 }, { t: "X", r: 1 }, { t: "2", r: 0 }, { t: "h", r: 1 },
+      { t: "4", r: 1 }, { t: "5", r: 1 }
     ],
-    rewardType: "title",
-    rewardId: "vanguard_victor",
-    rewardLabel: "Титул: «Підкорювач Сходів»",
-    lore: "Останній рубіж перед вершиною Капітолія. Преторіанець не знає жалю."
+    rewardType: "case",
+    caseRarity: "common",
+    bonusTokens: [{ rarity: "rare", amount: 30 }],
+    rewardId: "camp1_n9",
+    rewardLabel: "Зелений кейс + 30 Рідкісних жетонів",
+    lore: "Останній рубіж перед вершиною Капітолія та зустріччю з Центуріоном."
   },
   {
     id: 10,
@@ -1663,27 +1623,24 @@ const CAMPAIGN_CHAPTER_1 = [
     boss: "Центуріон",
     crestIdx: 0,
     bannerIdx: 2,
-    hp: 110,
-    shield: 15,
+    hp: 80,
+    shield: 0,
     x: 1690,
     y: 195,
     isBoss: true,
     next: [],
     deck: [
-      { t: "d", r: 2 }, // Тризуб
-      { t: "d", r: 3 }, // Серп Ареса
-      { t: "Z", r: 2 }, // Пробійник
-      { t: "G", r: 3 }, // Колісниця Геліоса
-      { t: "L", r: 3 }, // Спис Ахілла
-      { t: "E", r: 3 }, // Прокляття Ереба
-      { t: "h", r: 2 }, // Амброзія
-      { t: "h", r: 3 }, // Нектар
-      { t: "K", r: 3 }, // Кров Титана
-      { t: "s", r: 3 }  // Егіда
+      { t: "d", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "V", r: 1 },
+      { t: "X", r: 1 }, { t: "d", r: 2 }, { t: "3", r: 1 }, { t: "4", r: 1 },
+      { t: "5", r: 1 }, { t: "h", r: 1 }
     ],
-    rewardType: "title",
-    rewardId: "polis_conqueror",
-    rewardLabel: "Титул: «Підкорювач Поліса»",
-    lore: "БОС ГЛАВИ I! Центуріон виходить на мармур Капітолія зі щитом +15."
+    rewardType: "case",
+    caseRarity: "epic",
+    bonusTokens: [{ rarity: "epic", amount: 15 }],
+    bonusTitleId: "polis_conqueror",
+    bonusBannerId: "pb_polis_laurel",
+    rewardId: "camp1_n10",
+    rewardLabel: "Фіолетовий кейс + Титул «Підкорювач Поліса» + Плашка «Лавр Поліса»",
+    lore: "ФІНАЛЬНИЙ БОС ГЛАВИ I! Переможи Центуріона (80 HP), щоб отримати гарантований Фіолетовий кейс та унікальні регалії Поліса!"
   }
 ];

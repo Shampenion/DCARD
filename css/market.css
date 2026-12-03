@@ -1699,3 +1699,628 @@
   max-width: 100%;
 }
 .prof-pill-preview > * { position: relative; z-index: 1; }
+
+
+/* ==========================================================================
+   6. РОЗШИРЕНІ СТИЛІ КОСМЕТИКИ, ІНВЕНТАР КЕЙСІВ ТА 3-ЕТАПНА 60 FPS АНІМАЦІЯ КЕЙСІВ
+   ========================================================================== */
+
+/* Тематичні ефекти для нових плашок профілю */
+.pb-fx-cyber::after,
+.pb-fx-crimson::after,
+.pb-fx-astral::after,
+.pb-fx-frost::after,
+.pb-fx-emerald::after,
+.pb-fx-imperial::after,
+.pb-fx-magma::after,
+.pb-fx-carbon::after,
+.pb-fx-aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  z-index: 0;
+}
+.pb-fx-cyber::after {
+  background-image:
+    linear-gradient(90deg, rgba(34, 211, 238, 0.22) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(34, 211, 238, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.pb-fx-crimson::after {
+  background: repeating-linear-gradient(-45deg, rgba(244, 63, 94, 0.22) 0 4px, transparent 4px 14px);
+}
+.pb-fx-astral::after {
+  background:
+    radial-gradient(circle at 20% 35%, rgba(240, 171, 252, 0.55) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 75% 28%, rgba(255, 255, 255, 0.65) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 52% 72%, rgba(192, 132, 252, 0.6) 0 1.8px, transparent 2.5px);
+}
+.pb-fx-frost::after {
+  background: linear-gradient(125deg, rgba(224, 242, 254, 0.35) 0%, transparent 45%, rgba(56, 189, 248, 0.28) 100%);
+}
+.pb-fx-emerald::after {
+  background: radial-gradient(ellipse at 80% 50%, rgba(52, 211, 153, 0.36), transparent 65%);
+}
+.pb-fx-imperial::after {
+  background: linear-gradient(110deg, transparent 25%, rgba(254, 240, 138, 0.38) 50%, transparent 75%);
+}
+.pb-fx-magma::after {
+  background: radial-gradient(circle at 30% 80%, rgba(251, 146, 60, 0.45), transparent 55%),
+              radial-gradient(circle at 78% 25%, rgba(239, 68, 68, 0.35), transparent 52%);
+}
+.pb-fx-carbon::after {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 3px, transparent 3px 8px);
+}
+.pb-fx-aurora::after {
+  background: linear-gradient(100deg, rgba(45, 212, 191, 0.32), rgba(192, 132, 252, 0.32), rgba(56, 189, 248, 0.26));
+}
+
+.av-frame-svg.fr-anim-pulse {
+  animation: frPulseGlow 2.2s ease-in-out infinite alternate;
+}
+@keyframes frPulseGlow {
+  0% { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.25)); }
+  100% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
+}
+
+/* Прев'ю щита бою у Ринку та Ревілі */
+.mkt-prev-shield {
+  width: 66px;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mkt-prev-shield.sz-sm { width: 48px; height: 54px; }
+.mkt-prev-shield.sz-lg { width: 82px; height: 92px; }
+.mkt-prev-shield.sz-xl { width: 108px; height: 120px; }
+.mkt-shield-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+}
+
+/* Інвентар кейсів на вкладці «Кейси» */
+.mkt-inv-banner {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(212, 162, 74, 0.16), rgba(15, 118, 110, 0.18) 55%, rgba(10, 15, 28, 0.92));
+  border: 1.5px solid rgba(250, 204, 21, 0.52);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mkt-inv-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mkt-inv-title .ui-svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.mkt-inv-title b {
+  display: block;
+  font: 800 13.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  color: #fef08a;
+  letter-spacing: 0.04em;
+}
+.mkt-inv-title span {
+  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  color: rgba(226, 232, 240, 0.8);
+}
+.mkt-inv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mkt-inv-open-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 12px;
+  border: 1.4px solid var(--rb, #fde047);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rc) 32%, #0f172a), #080d18);
+  color: #fffbeb;
+  font: 800 12px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 12px var(--rg);
+  transition: transform 0.14s ease, box-shadow 0.16s ease;
+}
+.mkt-inv-open-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6), 0 0 18px var(--rg);
+}
+.mkt-inv-open-chip .mini-ch {
+  width: 28px;
+  height: 24px;
+}
+.mkt-inv-open-chip b {
+  color: var(--rb);
+  font-family: var(--font-mono, monospace);
+}
+.mkt-case-inv-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #d97706, #facc15);
+  color: #160c02;
+  font: 900 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  box-shadow: 0 4px 12px rgba(250, 204, 21, 0.45);
+}
+.mkt-buy-btn.is-inv-btn {
+  background: linear-gradient(135deg, #0d9488, #14b8a6, #fde047) !important;
+  color: #061314 !important;
+  border-color: #fef08a !important;
+}
+
+/* Фільтри категорій у вікні «Вміст кейсу» */
+.mkt-cb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mkt-cbf-btn {
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(226, 232, 240, 0.78);
+  font: 700 11px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+}
+.mkt-cbf-btn.act {
+  border-color: var(--rb, #fde047);
+  background: color-mix(in srgb, var(--rc, #eab308) 28%, rgba(15, 23, 42, 0.9));
+  color: #fffbeb;
+}
+
+/* Кейс-нагорода в післяматчевому екрані */
+.pm-case-reward {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rc) 24%, #0f172a), rgba(8, 12, 22, 0.96));
+  border: 1.5px solid var(--rb, #fde047);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px var(--rg);
+}
+.pm-case-left .mkt-chest-svg {
+  width: 72px;
+  height: 60px;
+  flex: none;
+}
+.pm-case-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+.pm-case-info b {
+  font: 800 16px/1.2 var(--font-display, "Cormorant Garamond", serif);
+  color: #fffbeb;
+}
+.pm-case-info small {
+  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  color: rgba(226, 232, 240, 0.78);
+}
+.pm-case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+}
+.pm-case-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1.3px solid #fef9c3;
+  background: linear-gradient(135deg, #b45309, #eab308, #fde047);
+  color: #160c02;
+  font: 900 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(234, 179, 8, 0.38);
+}
+.pm-case-open-btn .ui-svg { width: 14px; height: 14px; }
+.pm-case-save-btn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+}
+.pm-case-done-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid #4ade80;
+  color: #bbf7d0;
+  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+}
+
+/* ===== ЕПІЧНА 3-ЕТАПНА 60 FPS АНІМАЦІЯ ВІДКРИТТЯ КЕЙСУ (#case-open-ov) ===== */
+.case-open-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 2650;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  perspective: 1100px;
+}
+.case-open-ov.open {
+  display: flex;
+}
+.co-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--stage-c, #3b82c4) 30%, #070b14), #02040a 84%);
+  transition: background 0.42s ease;
+}
+.co-scene {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* Промені світла (60 FPS GPU-обертання) */
+.co-rays {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--stage-b, #38bdf8) 38%, transparent) 0deg 10deg,
+    transparent 10deg 26deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.7) 42%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.7) 42%, transparent 72%);
+  opacity: 0.45;
+  will-change: transform, opacity;
+  animation: coRaysSpin 11s linear infinite;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.case-open-ov.phase-tease .co-rays {
+  opacity: 0.92;
+  animation-duration: 5.2s;
+}
+.case-open-ov.phase-burst .co-rays,
+.case-open-ov.phase-reveal .co-rays {
+  opacity: 0.85;
+  animation-duration: 14s;
+}
+@keyframes coRaysSpin {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(360deg) scale(1); }
+}
+
+.co-halo {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--stage-g, rgba(56, 189, 248, 0.6)) 0%, transparent 70%);
+  opacity: 0.72;
+  will-change: transform, opacity;
+  animation: coHaloPulse 0.7s ease-in-out infinite alternate;
+  transition: background 0.35s ease;
+}
+.case-open-ov.phase-tease .co-halo {
+  animation-duration: 0.3s;
+  opacity: 1;
+}
+@keyframes coHaloPulse {
+  0% { transform: scale(0.88); opacity: 0.6; }
+  100% { transform: scale(1.18); opacity: 1; }
+}
+
+/* Спалах при вибуху (Етап 3) */
+.co-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, var(--drop-b, #fde047) 36%, transparent 74%);
+  opacity: 0;
+  z-index: 20;
+  will-change: opacity, transform;
+}
+.case-open-ov.phase-burst .co-flash {
+  animation: coFlashBoom 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes coFlashBoom {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 0.95; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+/* Орбітальні частинки енергії (Етапи 1–2) */
+.co-motes {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.co-mote {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  color: var(--stage-b, #38bdf8);
+  transition: color 0.32s ease;
+  will-change: transform, opacity;
+  animation: coMoteOrbit 1.4s ease-in-out infinite;
+  animation-delay: var(--dl, 0s);
+}
+.co-mote svg { width: 100%; height: 100%; display: block; }
+.case-open-ov.phase-reveal .co-motes {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+@keyframes coMoteOrbit {
+  0% {
+    transform: rotate(var(--ang)) translateX(calc(var(--rad) + 34px)) scale(0.45);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(calc(var(--ang) + 72deg)) translateX(18px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* Іскри вибуху (Етап 3) */
+.co-sparks {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.co-spark {
+  position: absolute;
+  width: var(--sz, 12px);
+  height: var(--sz, 12px);
+  margin: calc(var(--sz, 12px) * -0.5) 0 0 calc(var(--sz, 12px) * -0.5);
+  color: var(--drop-b, #fde047);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.co-spark svg { width: 100%; height: 100%; display: block; }
+.case-open-ov.phase-burst .co-spark,
+.case-open-ov.phase-reveal .co-spark {
+  animation: coSparkFly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes coSparkFly {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1.3); }
+  75% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)) scale(0.2); }
+}
+
+.co-phase-label {
+  position: relative;
+  z-index: 6;
+  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--stage-b, #fde047);
+  text-shadow: 0 2px 16px var(--stage-g, rgba(250, 204, 21, 0.6));
+  transition: color 0.3s ease;
+}
+
+.co-upgrade-banner {
+  position: relative;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  border: 1.4px solid var(--drop-b, #fde047);
+  background: color-mix(in srgb, var(--drop-c, #9461c9) 35%, rgba(6, 9, 18, 0.92));
+  color: #fffbeb;
+  font: 900 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.co-upgrade-banner .ui-svg { width: 14px; height: 14px; }
+.case-open-ov.phase-tease .co-upgrade-banner,
+.case-open-ov.phase-burst .co-upgrade-banner,
+.case-open-ov.phase-reveal .co-upgrade-banner {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Скриня в центрі (Етапи 1–3) */
+.co-chest-stage {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 196px;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.co-chest-wrap {
+  width: 196px;
+  height: 164px;
+  will-change: transform, filter;
+}
+.co-chest-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 22px var(--stage-g));
+  transition: filter 0.3s ease;
+}
+.co-chest-svg .ch-lid-grp {
+  transform-origin: 60px 46px;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+.co-chest-svg .ch-lock-gem {
+  transition: fill 0.3s ease;
+}
+
+/* Етап 1: виліт + вібрація + розжарення замка */
+.case-open-ov.phase-charge .co-chest-wrap {
+  animation:
+    coChestFlyIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    coChestVibe 0.14s ease-in-out 0.32s infinite;
+}
+.case-open-ov.phase-charge .co-chest-svg .ch-lock-gem {
+  animation: coLockHeat 0.45s ease-in-out infinite alternate;
+}
+
+/* Етап 2: інтрига рідкості — сильна вібрація і спалах кольору дропу */
+.case-open-ov.phase-tease .co-chest-wrap {
+  animation: coChestTeaseShake 0.09s linear infinite;
+}
+.case-open-ov.phase-tease .co-chest-svg .ch-lock-gem {
+  fill: var(--drop-b, #fde047);
+  filter: drop-shadow(0 0 10px var(--drop-b, #fde047));
+}
+
+/* Етап 3: кришка ефектно відлітає */
+.case-open-ov.phase-burst .co-chest-svg .ch-lid-grp {
+  transform: translate(14px, -54px) rotate(-32deg) scale(1.06);
+  opacity: 0;
+}
+.case-open-ov.phase-reveal .co-chest-stage {
+  display: none;
+}
+
+@keyframes coChestFlyIn {
+  0% { transform: translate3d(0, 95px, 0) scale(0.35); opacity: 0; }
+  75% { transform: translate3d(0, -10px, 0) scale(1.08); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+@keyframes coChestVibe {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  25% { transform: translate3d(-4px, -2px, 0) rotate(-3deg) scale(1.03); }
+  75% { transform: translate3d(4px, 2px, 0) rotate(3deg) scale(1.03); }
+}
+@keyframes coChestTeaseShake {
+  0% { transform: translate3d(-6px, -3px, 0) rotate(-5deg) scale(1.09); }
+  50% { transform: translate3d(6px, 3px, 0) rotate(5deg) scale(1.13); }
+  100% { transform: translate3d(-5px, 2px, 0) rotate(-4deg) scale(1.1); }
+}
+@keyframes coLockHeat {
+  0% { filter: drop-shadow(0 0 3px #ffffff); }
+  100% { filter: drop-shadow(0 0 12px var(--stage-b, #fde047)); }
+}
+
+/* 3D rotateY картка розкриття (Етап 3) */
+.co-card-3d-wrap {
+  display: none;
+  width: 100%;
+  max-width: 410px;
+  perspective: 1100px;
+  position: relative;
+  z-index: 8;
+}
+.case-open-ov.phase-reveal .co-card-3d-wrap {
+  display: block;
+}
+.co-card-3d {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  animation: coCardFlipIn 0.56s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+}
+@keyframes coCardFlipIn {
+  0% { transform: rotateY(180deg) scale(0.52); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+}
+.co-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 22px;
+}
+.co-card-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--drop-c) 45%, #111827), #060911 85%);
+  border: 2px solid var(--drop-b, #fde047);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.co-cb-emblem .ui-svg { width: 64px; height: 64px; }
+.co-card-front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 22px 20px 20px;
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--drop-c) 32%, #131b2e), #070b15 84%);
+  border: 2px solid var(--drop-b, #fde047);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.92), 0 0 42px var(--drop-g);
+  overflow: hidden;
+  --rc: var(--drop-c);
+  --rb: var(--drop-b);
+  --rg: var(--drop-g);
+}
+.co-front-glow {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  top: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--drop-g) 0%, transparent 70%);
+  pointer-events: none;
+  opacity: 0.72;
+}
+.co-skip {
+  position: relative;
+  z-index: 9;
+  margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+  .pm-case-reward { flex-direction: column; text-align: center; }
+  .pm-case-info { text-align: center; align-items: center; }
+  .pm-case-actions { justify-content: center; }
+  .co-card-front { padding: 18px 14px; }
+  .co-rays { width: 380px; height: 380px; }
+}

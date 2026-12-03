@@ -65,6 +65,7 @@
       nick,
       crest: (typeof PROFILE !== "undefined" ? Number(PROFILE.crest) || 0 : 0),
       banner: (typeof PROFILE !== "undefined" ? Number(PROFILE.banner) || 0 : 0),
+      avatarFrame: (typeof PROFILE !== "undefined" && PROFILE.avatarFrame) ? PROFILE.avatarFrame : "none",
       cardBack: (typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic",
       trophies: (typeof PROFILE !== "undefined" ? Number(PROFILE.trophies) || 0 : 0),
       seat,
@@ -436,6 +437,7 @@
         name: s.nick || `Гравець ${idx + 1}`,
         crestIdx: Number(s.crest) || 0,
         bannerIdx: Number(s.banner) || 0,
+        avatarFrame: s.avatarFrame || "none",
         cardBack: s.cardBack || "classic",
         isBot: !!s.isBot,
         hand
@@ -784,6 +786,39 @@
       if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", cb);
       else ref.on("value", cb);
     });
+  }
+
+  async function publishEmote({ emoteId = "", phrase = "" } = {}) {
+    if (!NET.active || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    try {
+      await DCARD_FB.db.ref(`rooms/${NET.roomId}/match/emotes`).push({
+        emoteId: String(emoteId || ""),
+        phrase: String(phrase || ""),
+        senderId: DCARD_FB.uid || "",
+        senderSeat: Number(NET.mySeat) || 0,
+        timestamp: Date.now()
+      });
+    } catch (err) {
+      console.warn("[DCARD_NET] publishEmote error:", err);
+    }
+  }
+
+  function subscribeEmotes(matchId, onEmote) {
+    if (!NET.active || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db || typeof onEmote !== "function") return;
+    const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/emotes`);
+    const startedAt = Date.now();
+    const seenKeys = new Set();
+    const cb = (snap) => {
+      const key = snap.key;
+      if (key && seenKeys.has(key)) return;
+      if (key) seenKeys.add(key);
+      const val = snap.val();
+      if (!val) return;
+      if (val.timestamp && val.timestamp < startedAt - 2500) return;
+      onEmote(val, key);
+    };
+    if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "child_added", cb);
+    else ref.on("child_added", cb);
   }
 
   function finishOnlineMatch() {
@@ -1241,6 +1276,8 @@
     leaveRoom,
     publishMove,
     awaitMove,
+    publishEmote,
+    subscribeEmotes,
     syncRngInt,
     syncRefillHand,
     finishOnlineMatch,

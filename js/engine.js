@@ -81,6 +81,7 @@ let PROFILE = (() => {
         campaignCleared: Array.isArray(saved.campaignCleared) ? saved.campaignCleared : [],
         campaignStars: saved.campaignStars && typeof saved.campaignStars === "object" ? saved.campaignStars : {},
         campaignRewards: Array.isArray(saved.campaignRewards) ? saved.campaignRewards : [],
+        campaignChestsClaimed: Array.isArray(saved.campaignChestsClaimed) ? saved.campaignChestsClaimed : [],
         activeTitle: String(saved.activeTitle || ""),
         trophies: Math.max(0, Number(saved.trophies) || 0),
         claimedRewards: Array.isArray(saved.claimedRewards) ? saved.claimedRewards : [],
@@ -96,13 +97,22 @@ let PROFILE = (() => {
               legendary: Math.max(0, Math.floor(Number(saved.tokens.legendary) || 0))
             }
           : { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 },
+        caseInventory: saved.caseInventory && typeof saved.caseInventory === "object"
+          ? {
+              common: Math.max(0, Math.floor(Number(saved.caseInventory.common) || 0)),
+              rare: Math.max(0, Math.floor(Number(saved.caseInventory.rare) || 0)),
+              epic: Math.max(0, Math.floor(Number(saved.caseInventory.epic) || 0)),
+              mythic: Math.max(0, Math.floor(Number(saved.caseInventory.mythic) || 0)),
+              legendary: Math.max(0, Math.floor(Number(saved.caseInventory.legendary) || 0))
+            }
+          : { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 },
         ownedCosmetics: Array.isArray(saved.ownedCosmetics) ? saved.ownedCosmetics : [],
         history: Array.isArray(saved.history) ? saved.history.slice(0, 15) : [],
         updatedAt: Number(saved.updatedAt) || 0
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
 })();
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
@@ -153,9 +163,13 @@ function getGloryLockInfo(type, itemId) {
     const unlocked = (PROFILE.claimedRewards || []).includes(m.id);
     return { locked: !unlocked, source: "glory", req: m.trophies, milestone: m, badge: `${m.trophies} ${UI_IC.trophy}` };
   }
-  // 2. Перевірка нагород кампанії «Шлях Арен» (аватари, щити, титули)
+  // 2. Перевірка нагород кампанії «Шлях Арен» (аватари, щити, плашки, титули боса)
   if (typeof CAMPAIGN_CHAPTER_1 !== "undefined") {
-    const campNode = CAMPAIGN_CHAPTER_1.find(n => n.rewardType === type && n.rewardId === itemId);
+    const campNode = CAMPAIGN_CHAPTER_1.find(n =>
+      (n.rewardType === type && n.rewardId === itemId) ||
+      (type === "title" && n.bonusTitleId === itemId) ||
+      (type === "profileBanner" && n.bonusBannerId === itemId)
+    );
     if (campNode) {
       const cleared = PROFILE.campaignCleared || [];
       const unlocked = cleared.includes(campNode.lvl);
@@ -1341,8 +1355,13 @@ function initFanCardParallax() {
   });
 }
 
-function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, frameId = null, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false }) {
-  const bId = (PL_BANNERS[bannerIdx] && PL_BANNERS[bannerIdx].id) || "obsidian";
+function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, frameId = null, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false, readOnly = false }) {
+  const bnObj = PL_BANNERS[bannerIdx] || PL_BANNERS[0];
+  const bId = (bnObj && bnObj.id) || "obsidian";
+  const sc = bnObj && bnObj.shieldColors ? bnObj.shieldColors : null;
+  const shStyle = sc
+    ? ` style="--sh-fill:${sc.fill};--sh-stroke:${sc.stroke};--sh-inner:${sc.inner};--sh-glow:${sc.glow};--sh-disc1:${sc.disc1};--sh-disc2:${sc.disc2}"`
+    : "";
   const avSvg = AV_SVG[crestIdx] || AV_SVG[0];
   const activeFrameId = frameId !== null ? frameId : (isMenuPreview ? (PROFILE.avatarFrame || "none") : "none");
   const frameSvgHtml = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
@@ -1353,7 +1372,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
   const arcLen = 169.65;
   const segMaskId = `hp-seg-mask-${uid}`;
   return `
-    <div class="pl pl-medallion banner-${bId}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}">
+    <div class="pl pl-medallion banner-${bId}${sc ? " has-custom-shield" : ""}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
       <!-- Античний геральдичний Щит-Штандарт (полотно скіна позаду медальйона, HP і нікнейму) -->
       <div class="pl-banner-shield" aria-hidden="true">
         <svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none">
@@ -1392,7 +1411,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       </div>
 
       <!-- Охайна табличка нікнейму на нижній частині щита-штандарта -->
-      ${isMenuPreview ? `
+      ${(isMenuPreview && !readOnly) ? `
         <div class="pl-nick pl-nick-edit" title="Натисни, щоб змінити нікнейм">
           <input type="text" class="pl-nick-input" id="prof-name-inp" maxlength="14" value="${nick.replace(/"/g, "&quot;")}" aria-label="Нікнейм гравця">
           <span class="pl-nick-pen">${UI_IC.pen}</span>
@@ -1543,6 +1562,9 @@ const CROWNFALL_EDGE_WAYPOINTS = {
 };
 
 function getRewardMiniVisual(node) {
+  if (node.rewardType === "case" && window.DCARD_MARKET) {
+    return `<span class="cf-rw-case">${window.DCARD_MARKET.chestSvg(node.caseRarity || "common", false)}</span>`;
+  }
   if (node.rewardType === "banner") {
     const bn = PL_BANNERS.find(b => b.id === node.rewardId);
     return `<span class="cf-rw-swatch" style="background:${bn ? bn.preview : "linear-gradient(135deg,#475569,#0f172a)"}"></span>`;
@@ -1717,27 +1739,34 @@ function updateCampaignChestsUI() {
   }
   const starsMap = PROFILE.campaignStars || {};
   const totalStars = Object.values(starsMap).reduce((s, v) => s + (Number(v) || 0), 0);
+  if (!Array.isArray(PROFILE.campaignChestsClaimed)) PROFILE.campaignChestsClaimed = [];
+  const chests = [
+    { id: "ch1_9",  req: 9,  title: "Скриня Новобранця", sub: "Зелений кейс",     rarity: "common" },
+    { id: "ch1_21", req: 21, title: "Скарб Агори",       sub: "Синій кейс",       rarity: "rare" },
+    { id: "ch1_33", req: 33, title: "Лавр Центуріона",   sub: "Фіолетовий кейс",  rarity: "epic" }
+  ];
   slot.innerHTML = `
     <div class="cf-chests-pop" id="cf-chests-pop">
       <div class="cf-cp-head">
         <span>${UI_IC.diamond} СКРИНІ МАРМУРОВОГО ПОЛІСА</span>
         <button type="button" class="cf-dc-close" id="btn-cf-chests-close">${UI_IC.close}</button>
       </div>
-      <div class="cf-ms-row ${totalStars >= 9 ? "ready" : ""}">
-        <span class="cf-ms-ico">${UI_IC.chest}</span>
-        <div class="cf-ms-info"><b>Скриня Новобранця</b><small>Шолом Гопліта</small></div>
-        <span class="cf-ms-req">${totalStars >= 9 ? `${UI_IC.check} 9${UI_IC.star}` : `${totalStars}/9${UI_IC.star}`}</span>
-      </div>
-      <div class="cf-ms-row ${totalStars >= 21 ? "ready" : ""}">
-        <span class="cf-ms-ico">${UI_IC.urn}</span>
-        <div class="cf-ms-info"><b>Скарб Агори</b><small>Нефритовий Ліс</small></div>
-        <span class="cf-ms-req">${totalStars >= 21 ? `${UI_IC.check} 21${UI_IC.star}` : `${totalStars}/21${UI_IC.star}`}</span>
-      </div>
-      <div class="cf-ms-row ${totalStars >= 33 ? "ready" : ""}">
-        <span class="cf-ms-ico">${UI_IC.crown}</span>
-        <div class="cf-ms-info"><b>Лавр Центуріона</b><small>Підкорювач Поліса</small></div>
-        <span class="cf-ms-req">${totalStars >= 33 ? `${UI_IC.check} 33${UI_IC.star}` : `${totalStars}/33${UI_IC.star}`}</span>
-      </div>
+      ${chests.map(ch => {
+        const ready = totalStars >= ch.req;
+        const claimed = PROFILE.campaignChestsClaimed.includes(ch.id);
+        const ico = window.DCARD_MARKET ? window.DCARD_MARKET.chestSvg(ch.rarity, claimed) : UI_IC.chest;
+        return `
+          <div class="cf-ms-row ${ready ? "ready" : ""} ${claimed ? "claimed" : ""}">
+            <span class="cf-ms-ico">${ico}</span>
+            <div class="cf-ms-info"><b>${ch.title}</b><small>${ch.sub}</small></div>
+            ${claimed
+              ? `<span class="cf-ms-req">${UI_IC.check} Відкрито</span>`
+              : ready
+                ? `<button type="button" class="cf-ms-claim-btn" data-camp-chest="${ch.id}" data-camp-rar="${ch.rarity}">Відкрити</button>`
+                : `<span class="cf-ms-req">${totalStars}/${ch.req}${UI_IC.star}</span>`
+            }
+          </div>`;
+      }).join("")}
     </div>
   `;
   const closeC = $("btn-cf-chests-close");
@@ -1749,6 +1778,21 @@ function updateCampaignChestsUI() {
       updateCampaignChestsUI();
     };
   }
+  slot.querySelectorAll("[data-camp-chest]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const cid = btn.getAttribute("data-camp-chest");
+      const rar = btn.getAttribute("data-camp-rar") || "common";
+      if (!PROFILE.campaignChestsClaimed.includes(cid)) {
+        PROFILE.campaignChestsClaimed.push(cid);
+        saveProfile();
+        updateCampaignChestsUI();
+        if (window.DCARD_MARKET) {
+          window.DCARD_MARKET.openDirectCase(rar);
+        }
+      }
+    };
+  });
 }
 
 function selectCampaignNode(lvl, zoomBackOut = false) {
@@ -2714,6 +2758,8 @@ function initCampaignCameraAndEvents() {
 function openProfileModal() {
   const ov = $("profile-ov");
   if (!ov) return;
+  window._profCustomizeOpen = false;
+  window._profWardrobeFilter = "owned";
   renderProfileModal();
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
@@ -2762,9 +2808,19 @@ function renderProfileModal() {
   const activeFr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
   const activeTitleColor = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
   const curTab = window._profWardrobeTab || "pb";
+  const curFilter = window._profWardrobeFilter || "all";
+  const isCustomizing = !!window._profCustomizeOpen;
+  const passFilter = (locked, rarity) => {
+    if (curFilter === "owned") return !locked;
+    if (curFilter === "all") return true;
+    return rarity === curFilter;
+  };
 
-  const avatarBtns = AVATARS.map((av, idx) => {
+  const brushSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 3.7a2.4 2.4 0 0 1 3.4 3.4l-9.2 9.2-4.2 1 1-4.2 9-9.4z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M4 20c1.4-2.2 3-3.2 4.8-2.8 1.5.3 2.2 1.7 1.2 3C9 21.4 6.4 21.4 4 20z" fill="currentColor"/></svg>`;
+
+  const avatarBtns = isCustomizing ? AVATARS.map((av, idx) => {
     const lock = getGloryLockInfo("avatar", av.id);
+    if (!passFilter(lock.locked, av.rarity || "common")) return "";
     const tip = lockTipFor(lock, av.name);
     const clsSrc = lock.locked ? (lock.source === "campaign" ? " is-camp-lock" : lock.source === "market" ? " cos-mkt-lock" : "") : "";
     const lockTxt = lock.source === "market" ? "Ринок" : lock.source === "campaign" ? (lock.campNode?.isSide ? UI_IC.star : "Р." + lock.req) : lock.req;
@@ -2774,26 +2830,30 @@ function renderProfileModal() {
         ${av.svg}
         ${lock.locked ? `<span class="cos-lock-badge${clsSrc}">${UI_IC.lock} ${lockTxt}</span>` : ""}
       </button>`;
-  }).join("");
+  }).join("") : "";
 
-  const profileBannerBtns = mkt ? mkt.PROFILE_BANNERS.map(pb => {
+  const profileBannerBtns = (isCustomizing && mkt) ? mkt.PROFILE_BANNERS.map(pb => {
     const lock = pb.free ? { locked: false } : getGloryLockInfo("profileBanner", pb.id);
+    if (!passFilter(lock.locked, pb.rarity || "common")) return "";
     const isAct = (PROFILE.profileBanner || "default") === pb.id;
     const tip = lockTipFor(lock, pb.name);
+    const clsSrc = lock.locked && lock.source === "campaign" ? " is-camp-lock" : " cos-mkt-lock";
+    const badgeTxt = lock.source === "campaign" ? lock.badge : "Ринок";
     return `
       <button type="button" class="pb-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
               data-pbanner="${pb.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
-        <div class="mkt-prev mkt-prev-banner sz-sm ${pb.fxClass}" style="background:${pb.bg};border-color:${pb.border}">
+        <div class="mkt-prev mkt-prev-banner sz-sm ${pb.fxClass || ""}" style="background:${pb.bg};border-color:${pb.border}">
           <span class="mkt-pb-dot"></span>
           <span class="mkt-pb-lines"><i></i><b></b></span>
         </div>
         <span class="pb-pick-lbl">${pb.name}</span>
-        ${lock.locked ? `<span class="cos-lock-tag cos-mkt-lock">${UI_IC.lock} Ринок</span>` : ""}
+        ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${badgeTxt}</span>` : ""}
       </button>`;
   }).join("") : "";
 
-  const avatarFrameBtns = mkt ? mkt.AVATAR_FRAMES.map(fr => {
+  const avatarFrameBtns = (isCustomizing && mkt) ? mkt.AVATAR_FRAMES.map(fr => {
     const lock = fr.free ? { locked: false } : getGloryLockInfo("avatarFrame", fr.id);
+    if (!passFilter(lock.locked, fr.rarity || "common")) return "";
     const isAct = (PROFILE.avatarFrame || "none") === fr.id;
     const tip = lockTipFor(lock, fr.name);
     return `
@@ -2808,10 +2868,11 @@ function renderProfileModal() {
       </button>`;
   }).join("") : "";
 
-  const bannerBtns = PL_BANNERS.map((bn, idx) => {
+  const bannerBtns = isCustomizing ? PL_BANNERS.map((bn, idx) => {
     const lock = getGloryLockInfo("banner", bn.id);
+    if (!passFilter(lock.locked, bn.rarity || "common")) return "";
     const tip = lockTipFor(lock, bn.name);
-    const clsSrc = lock.locked && lock.source === "campaign" ? " is-camp-lock" : "";
+    const clsSrc = lock.locked ? (lock.source === "campaign" ? " is-camp-lock" : lock.source === "market" ? " cos-mkt-lock" : "") : "";
     return `
       <button type="button" class="bn-pick-btn banner-${bn.id} ${(PROFILE.banner || 0) === idx ? "act" : ""} ${lock.locked ? "is-locked" + clsSrc : ""}"
               data-banner="${idx}" data-locked="${lockDataAttr(lock)}" title="${tip}">
@@ -2819,11 +2880,11 @@ function renderProfileModal() {
         <span class="bn-lbl">${bn.name}</span>
         ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${lock.badge}</span>` : ""}
       </button>`;
-  }).join("");
+  }).join("") : "";
 
-  const curBack = CARD_BACKS.find(c => c.id === (PROFILE.cardBack || "classic")) || CARD_BACKS[0];
-  const cardBackBtns = CARD_BACKS.map(cb => {
+  const cardBackBtns = isCustomizing ? CARD_BACKS.map(cb => {
     const lock = getGloryLockInfo("cardBack", cb.id);
+    if (!passFilter(lock.locked, cb.rarity || "common")) return "";
     const tip = lock.locked ? lockTipFor(lock, cb.name) : `${cb.name} — ${cb.desc}`;
     const clsSrc = lock.locked && lock.source === "market" ? " cos-mkt-lock" : "";
     return `
@@ -2835,15 +2896,16 @@ function renderProfileModal() {
           ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${lock.badge}</span>` : `<span class="cb-sub">${(PROFILE.cardBack || "classic") === cb.id ? "Обрано" : "Доступно"}</span>`}
         </span>
       </button>`;
-  }).join("");
+  }).join("") : "";
 
-  const titleBtns = [
-    { id: "", name: "Авто-ранг", locked: false, source: null, req: 0, badge: "", campNode: null, color: "#cbd5e1" },
+  const titleBtns = isCustomizing ? [
+    { id: "", name: "Авто-ранг", locked: false, source: null, req: 0, badge: "", campNode: null, color: "#cbd5e1", rarity: "common" },
     ...PROFILE_TITLES.map(t => {
       const lock = getGloryLockInfo("title", t.id);
-      return { ...t, locked: lock.locked, source: lock.source, req: lock.req, badge: lock.badge, campNode: lock.campNode, rarity: lock.rarity };
+      return { ...t, locked: lock.locked, source: lock.source, req: lock.req, badge: lock.badge, campNode: lock.campNode, rarity: t.rarity || lock.rarity || "common" };
     })
   ].map(t => {
+    if (!passFilter(t.locked, t.rarity)) return "";
     const val = t.id ? t.name : "";
     const isAct = (PROFILE.activeTitle || "") === val;
     const tip = lockTipFor(t, t.name);
@@ -2855,7 +2917,7 @@ function renderProfileModal() {
         <span>${t.locked ? `${UI_IC.lock} ` : `${UI_IC.diamond} `}${t.name}</span>
         ${t.locked ? `<small>${t.badge}</small>` : ""}
       </button>`;
-  }).join("");
+  }).join("") : "";
 
   const livePlaqueHtml = buildPlayerPlaqueHtml({
     id: "menu-pl-preview",
@@ -2875,6 +2937,10 @@ function renderProfileModal() {
         </span>
       `).join("")}
       <button type="button" class="prof-mkt-shortcut" id="prof-open-market">${mkt.showcaseIconSvg()} Ринок</button>
+      <button type="button" class="prof-customize-btn ${isCustomizing ? "is-open" : ""}" id="prof-toggle-customize">
+        ${brushSvg}
+        <span>${isCustomizing ? "ГОТОВО / ЗГОРНУТИ" : "КАСТОМІЗУВАТИ ПРОФІЛЬ"}</span>
+      </button>
     </div>
   ` : "";
 
@@ -2894,14 +2960,63 @@ function renderProfileModal() {
     </div>
   `;
 
+  const filterChips = [
+    { k: "owned", lbl: "Доступні" },
+    { k: "all", lbl: "Усі" },
+    { k: "common", lbl: "Звичайні", col: "#4ade80" },
+    { k: "rare", lbl: "Рідкісні", col: "#38bdf8" },
+    { k: "epic", lbl: "Епічні", col: "#c084fc" },
+    { k: "mythic", lbl: "Міфічні", col: "#f87171" },
+    { k: "legendary", lbl: "Легендарні", col: "#fde047" }
+  ];
+
+  const wardrobeSectionHtml = isCustomizing ? `
+    <div class="set-section prof-wardrobe-drawer open" id="prof-wardrobe-drawer">
+      <div class="prof-wardrobe-head">
+        <div class="set-sec-lbl">${UI_IC.crown} ГАРДЕРОБ ТА КОСМЕТИКА</div>
+        <button type="button" class="prof-wardrobe-done" id="prof-wardrobe-done">${UI_IC.check} Готово / Згорнути</button>
+      </div>
+      <div class="prof-wardrobe-tabs" id="prof-wardrobe-tabs">
+        <button type="button" class="pw-tab ${curTab === "pb" ? "act" : ""}" data-pwtab="pb">Плашки профілю</button>
+        <button type="button" class="pw-tab ${curTab === "av" ? "act" : ""}" data-pwtab="av">Аватари</button>
+        <button type="button" class="pw-tab ${curTab === "fr" ? "act" : ""}" data-pwtab="fr">Рамки аватара</button>
+        <button type="button" class="pw-tab ${curTab === "bn" ? "act" : ""}" data-pwtab="bn">Щити бою</button>
+        <button type="button" class="pw-tab ${curTab === "cb" ? "act" : ""}" data-pwtab="cb">Сорочки карт</button>
+        <button type="button" class="pw-tab ${curTab === "ttl" ? "act" : ""}" data-pwtab="ttl">Титули</button>
+      </div>
+      <div class="prof-wardrobe-filters" id="prof-wardrobe-filters">
+        ${filterChips.map(fc => `<button type="button" class="pw-flt ${curFilter === fc.k ? "act" : ""}" data-pwflt="${fc.k}" ${fc.col ? `style="--fc:${fc.col}"` : ""}>${fc.lbl}</button>`).join("")}
+      </div>
+
+      <div class="pw-pane ${curTab === "pb" ? "act" : ""}" data-pwpane="pb">
+        <div class="pb-picker-grid" id="pb-picker-row">${profileBannerBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+      <div class="pw-pane ${curTab === "av" ? "act" : ""}" data-pwpane="av">
+        <div class="av-picker-row prof-av-grid" id="av-picker-row">${avatarBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+      <div class="pw-pane ${curTab === "fr" ? "act" : ""}" data-pwpane="fr">
+        <div class="fr-picker-grid" id="fr-picker-row">${avatarFrameBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+      <div class="pw-pane ${curTab === "bn" ? "act" : ""}" data-pwpane="bn">
+        <div class="bn-picker-row prof-bn-grid" id="bn-picker-row">${bannerBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+      <div class="pw-pane ${curTab === "cb" ? "act" : ""}" data-pwpane="cb">
+        <div class="cb-picker-grid" id="cb-picker-row">${cardBackBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+      <div class="pw-pane ${curTab === "ttl" ? "act" : ""}" data-pwpane="ttl">
+        <div class="ttl-picker-row" id="ttl-picker-row">${titleBtns || '<div class="pw-empty">Немає предметів за цим фільтром</div>'}</div>
+      </div>
+    </div>
+  ` : "";
+
   ov.innerHTML = `
-    <div class="set-modal prof-modal">
+    <div class="set-modal prof-modal ${isCustomizing ? "is-customizing" : ""}">
       <div class="set-head">
         <div class="set-title-wrap">
           <span class="set-ico">${UI_IC.shield}</span>
           <div>
             <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА</div>
-            <div class="set-sub">Статистика, гардероб косметики, плашки, рамки та сорочки</div>
+            <div class="set-sub">Статистика, рейтинг Олімпу, хмарне збереження та історія боїв</div>
           </div>
         </div>
         <button type="button" class="icon-btn" id="prof-close">${UI_IC.close}</button>
@@ -2942,40 +3057,10 @@ function renderProfileModal() {
           </div>
         </div>
 
-        ${window.DCARD_CLOUD ? DCARD_CLOUD.renderProfileCloudCardHtml() : ""}
         <div class="prof-lock-hint" id="prof-lock-hint" style="display:none"></div>
-
-        <div class="set-section">
-          <div class="set-sec-lbl">${UI_IC.crown} ГАРДЕРОБ ТА КОСМЕТИКА</div>
-          <div class="prof-wardrobe-tabs" id="prof-wardrobe-tabs">
-            <button type="button" class="pw-tab ${curTab === "pb" ? "act" : ""}" data-pwtab="pb">Плашки профілю</button>
-            <button type="button" class="pw-tab ${curTab === "av" ? "act" : ""}" data-pwtab="av">Аватари</button>
-            <button type="button" class="pw-tab ${curTab === "fr" ? "act" : ""}" data-pwtab="fr">Рамки аватара</button>
-            <button type="button" class="pw-tab ${curTab === "bn" ? "act" : ""}" data-pwtab="bn">Щити бою</button>
-            <button type="button" class="pw-tab ${curTab === "cb" ? "act" : ""}" data-pwtab="cb">Сорочки карт</button>
-            <button type="button" class="pw-tab ${curTab === "ttl" ? "act" : ""}" data-pwtab="ttl">Титули</button>
-          </div>
-
-          <div class="pw-pane ${curTab === "pb" ? "act" : ""}" data-pwpane="pb">
-            <div class="pb-picker-grid" id="pb-picker-row">${profileBannerBtns}</div>
-          </div>
-          <div class="pw-pane ${curTab === "av" ? "act" : ""}" data-pwpane="av">
-            <div class="av-picker-row prof-av-grid" id="av-picker-row">${avatarBtns}</div>
-          </div>
-          <div class="pw-pane ${curTab === "fr" ? "act" : ""}" data-pwpane="fr">
-            <div class="fr-picker-grid" id="fr-picker-row">${avatarFrameBtns}</div>
-          </div>
-          <div class="pw-pane ${curTab === "bn" ? "act" : ""}" data-pwpane="bn">
-            <div class="bn-picker-row prof-bn-grid" id="bn-picker-row">${bannerBtns}</div>
-          </div>
-          <div class="pw-pane ${curTab === "cb" ? "act" : ""}" data-pwpane="cb">
-            <div class="cb-picker-grid" id="cb-picker-row">${cardBackBtns}</div>
-          </div>
-          <div class="pw-pane ${curTab === "ttl" ? "act" : ""}" data-pwpane="ttl">
-            <div class="ttl-picker-row" id="ttl-picker-row">${titleBtns}</div>
-          </div>
-        </div>
-        ${window.DCARD_CLOUD ? DCARD_CLOUD.renderProfileHistoryHtml() : ""}
+        ${wardrobeSectionHtml}
+        ${!isCustomizing && window.DCARD_CLOUD ? DCARD_CLOUD.renderProfileCloudCardHtml() : ""}
+        ${!isCustomizing && window.DCARD_CLOUD ? DCARD_CLOUD.renderProfileHistoryHtml() : ""}
       </div>
     </div>
   `;
@@ -3001,6 +3086,24 @@ function renderProfileModal() {
       if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
     };
   }
+
+  const toggleCustBtn = $("prof-toggle-customize");
+  const doneCustBtn = $("prof-wardrobe-done");
+  const toggleCustomizeMode = () => {
+    window._profCustomizeOpen = !window._profCustomizeOpen;
+    snd("swap");
+    renderProfileModal();
+  };
+  if (toggleCustBtn) toggleCustBtn.onclick = toggleCustomizeMode;
+  if (doneCustBtn) doneCustBtn.onclick = toggleCustomizeMode;
+
+  ov.querySelectorAll("[data-pwflt]").forEach(fb => {
+    fb.onclick = () => {
+      window._profWardrobeFilter = fb.getAttribute("data-pwflt") || "all";
+      snd("throw");
+      renderProfileModal();
+    };
+  });
 
   ov.querySelectorAll("[data-pwtab]").forEach(tb => {
     tb.onclick = () => {
@@ -3058,9 +3161,21 @@ function renderProfileModal() {
   const refreshLivePreview = () => {
     const prevEl = $("menu-pl-preview");
     if (prevEl) {
-      const bId = (PL_BANNERS[PROFILE.banner || 0] && PL_BANNERS[PROFILE.banner || 0].id) || "obsidian";
-      prevEl.className = `pl pl-medallion banner-${bId} pl-preview-card`;
+      const bnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
+      const bId = (bnObj && bnObj.id) || "obsidian";
+      const sc = bnObj && bnObj.shieldColors ? bnObj.shieldColors : null;
+      prevEl.className = `pl pl-medallion banner-${bId}${sc ? " has-custom-shield" : ""} pl-preview-card`;
       prevEl.setAttribute("data-banner-id", bId);
+      if (sc) {
+        prevEl.style.setProperty("--sh-fill", sc.fill);
+        prevEl.style.setProperty("--sh-stroke", sc.stroke);
+        prevEl.style.setProperty("--sh-inner", sc.inner);
+        prevEl.style.setProperty("--sh-glow", sc.glow);
+        prevEl.style.setProperty("--sh-disc1", sc.disc1);
+        prevEl.style.setProperty("--sh-disc2", sc.disc2);
+      } else {
+        ["--sh-fill", "--sh-stroke", "--sh-inner", "--sh-glow", "--sh-disc1", "--sh-disc2"].forEach(k => prevEl.style.removeProperty(k));
+      }
       const avWrap = prevEl.querySelector(".pl-av-wrap");
       if (avWrap) avWrap.innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
       const disc = prevEl.querySelector(".pl-disc");
@@ -3221,16 +3336,40 @@ function showRewardRevealModal(reward, opts = {}) {
   const catMap = {
     cardBack: "СОРОЧКА КАРТ",
     avatar: "НОВИЙ АВАТАР",
-    banner: "ЩИТ-ШТАНДАРТ",
-    title: "ПОЧЕСНИЙ ТИТУЛ"
+    banner: "ЩИТ БОЮ",
+    profileBanner: "ПЛАШКА ПРОФІЛЮ",
+    avatarFrame: "РАМКА АВАТАРА",
+    title: "ПОЧЕСНИЙ ТИТУЛ",
+    case: "ТРОФЕЙНИЙ КЕЙС",
+    tokens: "ПАК ЖЕТОНІВ"
   };
   const catLabel = reward.cat ? String(reward.cat).toUpperCase() : (catMap[type] || "НАГОРОДА");
   const sourceLabel = opts.sourceLabel || "ДОРОГА ОЛІМПУ";
-  const subText = opts.subtitle || "Додано до твоєї колекції в Профілі";
+  const subText = opts.subtitle || (type === "case"
+    ? "Відкрий скриню просто зараз або збережи в інвентарі «Ринку»"
+    : type === "tokens"
+      ? "Жетони вже зараховано на твій баланс Скарбниці!"
+      : "Додано до твоєї колекції в Профілі");
 
   let showcaseHtml = "";
   let accentCol = "#fde047";
-  if (type === "cardBack") {
+  if (type === "case" && window.DCARD_MARKET) {
+    const r = window.DCARD_MARKET.RARITY_BY_KEY[reward.caseRarity] || window.DCARD_MARKET.RARITIES[0];
+    accentCol = r.bright;
+    showcaseHtml = `
+      <div class="rr-stage rr-type-case">
+        <div class="rr-burst-ring"></div>
+        <div class="rr-case-box">${window.DCARD_MARKET.chestSvg(r.key, false)}</div>
+      </div>`;
+  } else if (type === "tokens" && window.DCARD_MARKET) {
+    const r = window.DCARD_MARKET.RARITY_BY_KEY[reward.tokenRarity] || window.DCARD_MARKET.RARITIES[0];
+    accentCol = r.bright;
+    showcaseHtml = `
+      <div class="rr-stage rr-type-tokens">
+        <div class="rr-burst-ring"></div>
+        <div class="rr-tok-box">${window.DCARD_MARKET.tokenSvg(r.key)}<b>+${reward.amount}</b></div>
+      </div>`;
+  } else if (type === "cardBack") {
     const cbObj = CARD_BACKS.find(c => c.id === itemId);
     accentCol = cbObj?.accent || "#fde047";
     showcaseHtml = `
@@ -3283,7 +3422,15 @@ function showRewardRevealModal(reward, opts = {}) {
       </div>`;
   }
 
-  const alreadyEquipped = isGloryRewardEquipped({ type, itemId, label });
+  const alreadyEquipped = (type === "case" || type === "tokens") ? true : isGloryRewardEquipped({ type, itemId, label });
+
+  const actionsHtml = type === "case"
+    ? `<button type="button" class="rr-btn rr-btn-equip" id="rr-open-case-btn">${UI_IC.sparkle} Відкрити зараз</button>
+       <button type="button" class="rr-btn rr-btn-close" id="rr-ok-btn">В інвентар кейсів</button>`
+    : type === "tokens"
+      ? `<button type="button" class="rr-btn rr-btn-equip" id="rr-ok-btn">${UI_IC.check} Забрати жетони</button>`
+      : `${!alreadyEquipped ? `<button type="button" class="rr-btn rr-btn-equip" id="rr-equip-btn">${UI_IC.sparkle} Одягти одразу</button>` : ""}
+         <button type="button" class="rr-btn ${alreadyEquipped ? "rr-btn-equip" : "rr-btn-close"}" id="rr-ok-btn">${alreadyEquipped ? `${UI_IC.check} Чудово!` : "В колекцію"}</button>`;
 
   ov.innerHTML = `
     <div class="rr-backdrop"></div>
@@ -3295,8 +3442,7 @@ function showRewardRevealModal(reward, opts = {}) {
       <h2 class="rr-name">${label}</h2>
       <p class="rr-sub">${subText}</p>
       <div class="rr-actions">
-        ${!alreadyEquipped ? `<button type="button" class="rr-btn rr-btn-equip" id="rr-equip-btn">${UI_IC.sparkle} Одягти одразу</button>` : ""}
-        <button type="button" class="rr-btn ${alreadyEquipped ? "rr-btn-equip" : "rr-btn-close"}" id="rr-ok-btn">${alreadyEquipped ? `${UI_IC.check} Чудово!` : "В колекцію"}</button>
+        ${actionsHtml}
       </div>
     </div>
   `;
@@ -3316,6 +3462,13 @@ function showRewardRevealModal(reward, opts = {}) {
     }
   });
 
+  const openCaseNowBtn = $("rr-open-case-btn");
+  if (openCaseNowBtn && type === "case" && window.DCARD_MARKET) {
+    openCaseNowBtn.onclick = () => {
+      closeRewardRevealModal();
+      window.DCARD_MARKET.openCaseFromInventory(reward.caseRarity || "common");
+    };
+  }
   const equipBtn = $("rr-equip-btn");
   if (equipBtn) {
     equipBtn.onclick = () => {
@@ -3455,6 +3608,14 @@ function equipGloryReward(m) {
 }
 
 function renderGloryRewardPreview(m) {
+  if (m.type === "case" && window.DCARD_MARKET) {
+    const r = window.DCARD_MARKET.RARITY_BY_KEY[m.caseRarity] || window.DCARD_MARKET.RARITIES[0];
+    return `<div class="gn-prev gn-prev-case" style="--rc:${r.color};--rb:${r.bright}">${window.DCARD_MARKET.chestSvg(r.key, false)}</div>`;
+  }
+  if (m.type === "tokens" && window.DCARD_MARKET) {
+    const r = window.DCARD_MARKET.RARITY_BY_KEY[m.tokenRarity] || window.DCARD_MARKET.RARITIES[0];
+    return `<div class="gn-prev gn-prev-tok" style="--rc:${r.color};--rb:${r.bright}">${window.DCARD_MARKET.tokenSvg(r.key)}<b>+${m.amount}</b></div>`;
+  }
   if (m.type === "avatar") {
     const av = AVATARS.find(a => a.id === m.itemId);
     return `<div class="gn-prev gn-prev-av">${av ? av.svg : AV_SVG[0]}</div>`;
@@ -3528,9 +3689,13 @@ function renderGloryModal() {
     if (canClaim) {
       actionBtn = `<button type="button" class="gn-btn claim" data-gl-claim="${m.id}">${UI_IC.sparkle} Забрати</button>`;
     } else if (isClaimed) {
-      actionBtn = equipped
-        ? `<button type="button" class="gn-btn equipped" disabled>${UI_IC.check} Одягнено</button>`
-        : `<button type="button" class="gn-btn equip" data-gl-equip="${m.id}">Одягти</button>`;
+      if (m.type === "case" || m.type === "tokens") {
+        actionBtn = `<button type="button" class="gn-btn equipped" disabled>${UI_IC.check} Отримано</button>`;
+      } else {
+        actionBtn = equipped
+          ? `<button type="button" class="gn-btn equipped" disabled>${UI_IC.check} Одягнено</button>`
+          : `<button type="button" class="gn-btn equip" data-gl-equip="${m.id}">Одягти</button>`;
+      }
     } else {
       actionBtn = `<div class="gn-lock-pill">${UI_IC.lock} ${m.trophies} ${UI_IC.trophy}</div>`;
     }
@@ -3599,13 +3764,18 @@ function renderGloryModal() {
       const id = btn.getAttribute("data-gl-claim");
       const m = GLORY_ROAD_REWARDS.find(x => x.id === id);
       if (!m || (PROFILE.trophies || 0) < m.trophies) return;
-      if (!PROFILE.claimedRewards.includes(id)) PROFILE.claimedRewards.push(id);
+      if (PROFILE.claimedRewards.includes(id)) return;
+      PROFILE.claimedRewards.push(id);
+      if (m.type === "case" && window.DCARD_MARKET) {
+        window.DCARD_MARKET.addCaseToInventory(m.caseRarity || "common", 1);
+      } else if (m.type === "tokens" && window.DCARD_MARKET) {
+        window.DCARD_MARKET.grantTokens(m.tokenRarity || "common", m.amount || 0);
+      }
       saveProfile();
       spawnGlorySparks(btn);
       renderGloryModal();
       showRewardRevealModal(m, {
-        sourceLabel: `ДОРОГА ОЛІМПУ · ${m.trophies} ${UI_IC.trophy}`,
-        subtitle: "Нову нагороду розблоковано та додано до твоєї колекції!"
+        sourceLabel: `ДОРОГА ОЛІМПУ · ${m.trophies} ${UI_IC.trophy}`
       });
     };
   });
@@ -3633,7 +3803,8 @@ function renderBentoHub(resultTitle = "") {
   const nextMile = getNextGloryMilestone(curTr);
   const passedMiles = GLORY_ROAD_REWARDS.filter(m => curTr >= m.trophies);
   const prevMileTr = passedMiles.length ? passedMiles[passedMiles.length - 1].trophies : 0;
-  const goalTr = nextMile ? nextMile.trophies : 1500;
+  const lastMileTr = GLORY_ROAD_REWARDS.length ? GLORY_ROAD_REWARDS[GLORY_ROAD_REWARDS.length - 1].trophies : 4100;
+  const goalTr = nextMile ? nextMile.trophies : lastMileTr;
   const tpPct = nextMile
     ? Math.max(0, Math.min(100, Math.round(((curTr - prevMileTr) / Math.max(1, goalTr - prevMileTr)) * 100)))
     : 100;
@@ -4861,6 +5032,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
      if (staminaCount > 0) maxHpVal += 15 * staminaCount;
      const startHpVal = hasBloodAltar ? Math.max(1, maxHpVal - 25) : maxHpVal;
      P.push({
+       uid: op.uid || "",
        name: op.name || `Гравець ${cSeat + 1}`,
        tourIdx: isSpec ? (i + 1) : i,
        globalTourIdx: gIdx,
@@ -4869,6 +5041,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
        crestIdx: Number(op.crestIdx) || 0,
        bannerIdx: bIdx,
        bannerId: (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian",
+       avatarFrame: op.avatarFrame || "none",
        hp: startHpVal,
        maxHp: maxHpVal,
        relicShield: hasHermes ? 15 : 0,
@@ -5026,13 +5199,16 @@ function start(k, onlineCfg = null, draftCfg = null) {
    nick: p.name,
    crestIdx: p.crestIdx ?? 0,
    bannerIdx: p.bannerIdx ?? 0,
-   frameId: i === 0 ? (PROFILE.avatarFrame || "none") : "none",
+   frameId: i === 0 ? (PROFILE.avatarFrame || "none") : (p.avatarFrame || "none"),
    hpText: `${p.hp} ${UI_IC.heart} · ${p.hand.length} ${UI_IC.card}`,
    relicsHtml: rIcons,
    iciclesHtml: ICICLES,
    isMenuPreview: false
  });
  }).join("");
+ if (onlineCfg && window.NET && NET.active && window.DCARD_NET && typeof DCARD_NET.subscribeEmotes === "function") {
+   DCARD_NET.subscribeEmotes(onlineCfg.matchId, handleIncomingNetEmote);
+ }
  cam = 0;
  place();
  focus(0);
@@ -5152,7 +5328,10 @@ function backSvg(k, styleId = null) {
     mkt_tartarus_rune: ["#fca5a5", "#7f1d1d", "#1a0305", "#ef4444"],
     mkt_olympus_sun:   ["#fef08a", "#854d0e", "#1c0b01", "#facc15"]
   };
-  const pal = themePal[st];
+  const dynStyle = (window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackStyle === "function")
+    ? window.DCARD_MARKET.getCardBackStyle(st)
+    : null;
+  const pal = themePal[st] || (dynStyle ? dynStyle.pal : null);
   const c = origC;
   const borderCol = pal ? pal[0] : origC;
   const m = pal ? pal[1] : origM;
@@ -5161,7 +5340,38 @@ function backSvg(k, styleId = null) {
   const q = f => ["", "translate(100 0) scale(-1 1)", "translate(0 140) scale(1 -1)", "translate(100 140) scale(-1 -1)"].map(t => `<g transform="${t}">${f}</g>`).join("");
   let corner = "", frame = "", emb = "", customDeco = "";
 
-  if (st === "meander") {
+  if (dynStyle && dynStyle.motif) {
+    const mc = pal[0], ac = pal[3] || pal[0];
+    switch (dynStyle.motif) {
+      case "cyber":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".46" stroke-width="1.2"><polygon points="50,12 86,34 86,106 50,128 14,106 14,34"/><path d="M14 34L50 54L86 34M14 106L50 86L86 106M50 12V36M50 104V128"/></g>`;
+        break;
+      case "crimson":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".5" stroke-width="1.3"><path d="M12 18L88 122M88 18L12 122" stroke-opacity=".28"/><polygon points="50,10 86,70 50,130 14,70"/><polygon points="50,24 76,70 50,116 24,70" stroke-dasharray="4 3"/></g>`;
+        break;
+      case "astral":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".44"><circle cx="50" cy="70" r="42" stroke-dasharray="3 4"/><ellipse cx="50" cy="70" rx="40" ry="16" transform="rotate(-30 50 70)"/><ellipse cx="50" cy="70" rx="40" ry="16" transform="rotate(30 50 70)"/></g><g fill="${mc}" opacity=".85"><circle cx="22" cy="24" r="1.5"/><circle cx="78" cy="26" r="1.4"/><circle cx="22" cy="116" r="1.5"/><circle cx="78" cy="114" r="1.4"/></g>`;
+        break;
+      case "frost":
+        customDeco = `<g stroke="${mc}" stroke-opacity=".46" stroke-width="1.15" fill="none"><polygon points="50,12 84,70 50,128 16,70"/><path d="M50 12V128M16 70H84M26 36L74 104M74 36L26 104" stroke-opacity=".28"/></g>`;
+        break;
+      case "emerald":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".45" stroke-width="1.25"><ellipse cx="50" cy="70" rx="36" ry="52"/><ellipse cx="50" cy="70" rx="26" ry="38" stroke-dasharray="5 3"/><path d="M10 34Q50 18 90 34M10 106Q50 122 90 106"/></g>`;
+        break;
+      case "imperial":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".55" stroke-width="1.3"><rect x="9" y="9" width="82" height="122" rx="4" stroke-dasharray="7 2 2 2"/><circle cx="50" cy="70" r="40"/><polygon points="50,14 60,34 82,36 66,50 70,72 50,60 30,72 34,50 18,36 40,34" fill="${ac}" fill-opacity=".14"/></g>`;
+        break;
+      case "magma":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".52" stroke-width="1.3"><path d="M12 28L36 48L18 76L38 108M88 28L64 48L82 76L62 108"/><polygon points="50,14 86,44 74,122 26,122 14,44"/></g>`;
+        break;
+      case "carbon":
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".4" stroke-width="1.2"><rect x="11" y="11" width="78" height="118" rx="6"/><path d="M11 38L50 16L89 38M11 102L50 124L89 102"/><circle cx="50" cy="70" r="34" stroke-dasharray="8 4"/></g>`;
+        break;
+      default: // aurora
+        customDeco = `<g fill="none" stroke="${mc}" stroke-opacity=".48" stroke-width="1.4"><path d="M8 30C28 10 72 50 92 26"/><path d="M8 110C28 90 72 130 92 106"/><circle cx="50" cy="70" r="38" stroke="${ac}" stroke-dasharray="5 3"/></g>`;
+        break;
+    }
+  } else if (st === "meander") {
     customDeco = `<rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="#fde047" stroke-width="1.3" stroke-dasharray="6 2 2 2" opacity=".75"/>` +
       q(`<path d="M9 9h14v5h-9v5h5v-2" fill="none" stroke="#fde047" stroke-width="1.4" opacity=".85"/>`);
   } else if (st === "frost_back") {
@@ -6129,6 +6339,22 @@ function bot(p, seen) {
  }
  // заморожений бот не може викласти спецкарту
  if (P[p].frost || P[p].specFreeze > 0) { const nz = ix.filter(i => !isSp(h[i].t)); if (nz.length) ix = nz; }
+ // Глава I «Шляху Арен» — максимально простий і доброзичливий ШІ для комфортного старту новачків
+ if (CAMPAIGN && CAMPAIGN.chapter === 1 && p !== 0) {
+   const simpleAtk = ix.filter(i => !HEAL_CARDS.includes(h[i].t) && !isSp(h[i].t));
+   const simpleHl = ix.filter(i => HEAL_CARDS.includes(h[i].t));
+   // Прощає помилки: часто грає просту випадкову карту без оптимальних комбо
+   if (simpleHl.length && P[p].hp <= 22 && Math.random() < 0.45) {
+     return simpleHl[rnd(simpleHl.length)];
+   }
+   if (simpleAtk.length && Math.random() < 0.72) {
+     // Переважно бере слабшу або випадкову базову карту атаки
+     const sortedWeak = [...simpleAtk].sort((a, b) => (h[a].r || 0) - (h[b].r || 0));
+     const pool = sortedWeak.slice(0, Math.max(2, Math.ceil(sortedWeak.length * 0.7)));
+     return pool[rnd(pool.length)];
+   }
+   return ix[rnd(ix.length)];
+ }
  const f = types => ix.filter(i => types.includes(h[i].t));
  const colHex = !!(CUR_ARENA && CUR_ARENA.id === "colosseum" && P[p].hp > 60);
  const hl = colHex ? [] : f(HEAL_CARDS), df = f("smiΛΞ"), at = f("dpfvzxuwkboaqyjlcDACSPWGLENIJMOQRUVXYZ790αβγδεζηθικλμνξωΣΘΨΠΥБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ").concat(colHex ? f(HEAL_CARDS) : []);
@@ -9251,6 +9477,8 @@ function end() {
  const myNick = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
  let t = "", w = 0;
  let newlyUnlockedCampaignReward = null;
+ let newlyAwardedCampaignCase = null;
+ let campBonusTokens = [];
  const iAmInMatch = P.some(p => (p.tourIdx ?? 0) === 0);
  const topTourIdx = a.length ? (P[a[0]].tourIdx ?? a[0]) : -1;
 
@@ -9270,24 +9498,47 @@ function end() {
        const earnedStars = myFinalHp >= 65 ? 3 : myFinalHp >= 30 ? 2 : 1;
        PROFILE.campaignStars[cNode.lvl] = Math.max(PROFILE.campaignStars[cNode.lvl] || 0, earnedStars);
        if (!PROFILE.campaignCleared.includes(cNode.lvl)) PROFILE.campaignCleared.push(cNode.lvl);
-       if (!PROFILE.campaignRewards.includes(cNode.rewardId)) {
+       const firstTimeReward = !PROFILE.campaignRewards.includes(cNode.rewardId);
+       if (firstTimeReward) {
          PROFILE.campaignRewards.push(cNode.rewardId);
-         const cleanLabel = cNode.rewardLabel
-           .replace(/^[^:]+:\s*/, "")
-           .replace(/[«»]/g, "")
-           .trim();
-         const catLabel = cNode.rewardType === "avatar" ? "Аватар"
-           : cNode.rewardType === "banner" ? "Щит-Штандарт"
-           : cNode.rewardType === "cardBack" ? "Сорочка карт"
-           : "Титул";
-         newlyUnlockedCampaignReward = {
-           type: cNode.rewardType,
-           itemId: cNode.rewardId,
-           label: cleanLabel,
-           cat: catLabel,
-           nodeTitle: cNode.title,
-           earnedStars
-         };
+         if (cNode.rewardType === "case" && cNode.caseRarity && window.DCARD_MARKET) {
+           window.DCARD_MARKET.addCaseToInventory(cNode.caseRarity, 1);
+           newlyAwardedCampaignCase = {
+             caseRarity: cNode.caseRarity,
+             nodeTitle: cNode.title,
+             earnedStars
+           };
+           if (Array.isArray(cNode.bonusTokens)) {
+             campBonusTokens = cNode.bonusTokens.map(bt => ({ rarity: bt.rarity, amount: bt.amount, bonusTag: cNode.title }));
+           }
+           if (cNode.bonusTitleId || cNode.bonusBannerId) {
+             if (cNode.bonusBannerId && !PROFILE.ownedCosmetics.includes(cNode.bonusBannerId)) {
+               PROFILE.ownedCosmetics.push(cNode.bonusBannerId);
+             }
+             newlyUnlockedCampaignReward = {
+               type: "boss_bundle",
+               label: "Титул «Підкорювач Поліса» + Плашка «Лавр Поліса»",
+               sub: "Ексклюзивні нагороди за першу перемогу над Центуріоном додано до Профілю!"
+             };
+           }
+         } else {
+           const cleanLabel = cNode.rewardLabel
+             .replace(/^[^:]+:\s*/, "")
+             .replace(/[«»]/g, "")
+             .trim();
+           const catLabel = cNode.rewardType === "avatar" ? "Аватар"
+             : cNode.rewardType === "banner" ? "Щит-Штандарт"
+             : cNode.rewardType === "cardBack" ? "Сорочка карт"
+             : "Титул";
+           newlyUnlockedCampaignReward = {
+             type: cNode.rewardType,
+             itemId: cNode.rewardId,
+             label: `${catLabel}: «${cleanLabel}»`,
+             cat: catLabel,
+             nodeTitle: cNode.title,
+             earnedStars
+           };
+         }
        }
        if (!cNode.isSide) {
          PROFILE.campaignMaxLvl = Math.min(10, Math.max(PROFILE.campaignMaxLvl || 1, cNode.lvl + 1));
@@ -9389,7 +9640,8 @@ function end() {
        draw: !a.length,
        mode: _postModeKey,
        isCampaignBoss: !!(_campNodeRef && _campNodeRef.isBoss),
-       isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10)
+       isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10),
+       bonusTokens: campBonusTokens
      })
    : [];
 
@@ -9435,6 +9687,7 @@ function end() {
        trophyReason,
        tokenDrops: _matchTokenDrops,
        campaignReward: newlyUnlockedCampaignReward,
+       campaignCaseReward: newlyAwardedCampaignCase,
        onExit: exitToMainMenu
      });
      return;
@@ -9816,37 +10069,162 @@ const EMOTES_DATA = [
 const EMOTE_PHRASES = ["Ха-ха!", "Гарна гра!", "Ой...", "Тобі кінець!", "Пощастило!", "Дякую!"];
 let EMOTES_MUTED = false;
 let _lastEmoteAt = 0;
+let _lastBotCombatEmoteAt = 0;
+const _activeEmoteBubbles = new Map();
 
-function showEmoteBubble(pIdx, content, isSvg = false, sfxName = "swap") {
-  if (EMOTES_MUTED && pIdx !== 0) return;
-  const seat = $("p" + pIdx);
-  if (!seat) return;
-  seat.querySelectorAll(".emote-bubble").forEach(b => b.remove());
-  const b = document.createElement("div");
-  b.className = "emote-bubble" + (isSvg ? " is-svg" : "");
-  if (isSvg) b.innerHTML = content;
-  else b.textContent = content;
-  seat.appendChild(b);
-  if (sfxName) snd(sfxName);
-  setTimeout(() => b.remove(), 2250);
+function getEmoteLayer() {
+  let layer = $("emote-layer");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "emote-layer";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer);
+  }
+  return layer;
 }
 
-function triggerBotEmoteReply() {
-  if (EMOTES_MUTED || !P || P.length < 2) return;
+function showEmoteBubble(pIdx, content, isSvg = false, sfxName = "swap") {
+  const isOnline = !!(window.NET && NET.active);
+  if (!isOnline && EMOTES_MUTED && pIdx !== 0) return;
+  const seat = $("p" + pIdx);
+  if (!seat) return;
+
+  const prev = _activeEmoteBubbles.get(pIdx);
+  if (prev) {
+    if (prev.timer) clearTimeout(prev.timer);
+    if (prev.el && prev.el.parentNode) prev.el.remove();
+    _activeEmoteBubbles.delete(pIdx);
+  }
+
+  const layer = getEmoteLayer();
+  const r = seat.getBoundingClientRect();
+  const vw = window.innerWidth || 360;
+  const vh = window.innerHeight || 640;
+
+  const b = document.createElement("div");
+  b.className = "emote-bubble emote-speech" + (isSvg ? " is-svg" : " is-phrase");
+  b.innerHTML = isSvg
+    ? `<span class="em-svg-wrap">${content}</span><span class="em-tail" aria-hidden="true"></span>`
+    : `<span class="em-txt-wrap">${String(content).replace(/</g, "&lt;")}</span><span class="em-tail" aria-hidden="true"></span>`;
+
+  // Розумне позиціонування у фіксованому шарі поверх усього столу (без обрізання топбаром чи обертанням #world)
+  let cx = r.left + r.width / 2;
+  let cy = r.top - 10;
+  let placement = "top";
+  if (r.top < 118) {
+    // Верхній суперник біля топбару — показуємо бабл збоку або під плашкою, щоб він 100% був у кадрі
+    if (r.right + 96 < vw) {
+      cx = r.right + 44;
+      cy = Math.max(66, r.top + r.height * 0.42);
+      placement = "right";
+    } else if (r.left - 96 > 0) {
+      cx = r.left - 44;
+      cy = Math.max(66, r.top + r.height * 0.42);
+      placement = "left";
+    } else {
+      cx = r.left + r.width / 2;
+      cy = Math.min(vh - 90, r.bottom + 42);
+      placement = "bottom";
+    }
+  }
+  cx = Math.max(54, Math.min(vw - 54, cx));
+  cy = Math.max(58, Math.min(vh - 58, cy));
+
+  b.classList.add(`em-pos-${placement}`);
+  b.style.left = `${cx.toFixed(1)}px`;
+  b.style.top = `${cy.toFixed(1)}px`;
+  layer.appendChild(b);
+
+  if (sfxName) snd(sfxName);
+  const timer = setTimeout(() => {
+    if (b.parentNode) b.remove();
+    if (_activeEmoteBubbles.get(pIdx)?.el === b) _activeEmoteBubbles.delete(pIdx);
+  }, 2750);
+  _activeEmoteBubbles.set(pIdx, { el: b, timer });
+}
+
+function handleIncomingNetEmote(ev) {
+  if (!ev || !P || !P.length) return;
+  const myUid = (window.DCARD_FB && DCARD_FB.uid) ? DCARD_FB.uid : "";
+  // Власну емоцію ми вже миттєво відобразили локально над #p0
+  if (myUid && ev.senderId && ev.senderId === myUid) return;
+
+  let localIdx = -1;
+  if (ev.senderId) {
+    localIdx = P.findIndex(pl => pl.uid && pl.uid === ev.senderId);
+  }
+  if (localIdx < 0 && typeof ev.senderSeat === "number") {
+    localIdx = P.findIndex(pl => pl.netSeat === ev.senderSeat);
+  }
+  if (localIdx < 0) return;
+
+  if (ev.emoteId) {
+    const em = EMOTES_DATA.find(x => x.id === ev.emoteId);
+    if (em) showEmoteBubble(localIdx, em.svg, true, em.sfx);
+  } else if (ev.phrase) {
+    showEmoteBubble(localIdx, ev.phrase, false, "swap");
+  }
+}
+
+function triggerBotEmoteReply(playerEmoteId = "") {
+  if ((window.NET && NET.active) || EMOTES_MUTED || !P || P.length < 2) return;
   const liveBots = P.map((p, i) => (i > 0 && p.alive) ? i : -1).filter(i => i >= 0);
-  if (!liveBots.length || Math.random() > 0.55) return;
+  if (!liveBots.length || Math.random() > 0.62) return;
   const botIdx = liveBots[rnd(liveBots.length)];
+
+  // Контекстна реакція бота на емоцію гравця
+  const replyMap = {
+    laugh: ["angry", "shock", "laugh"],
+    angry: ["laugh", "shock", "thumb"],
+    cry:   ["laugh", "thumb"],
+    thumb: ["thumb", "laugh"],
+    shock: ["laugh", "skull"],
+    skull: ["angry", "skull", "shock"]
+  };
+  const preferred = replyMap[playerEmoteId] || EMOTES_DATA.map(x => x.id);
+
   setTimeout(() => {
     if (!P[botIdx] || !P[botIdx].alive) return;
-    if (Math.random() < 0.65) {
-      const em = EMOTES_DATA[rnd(EMOTES_DATA.length)];
+    if (Math.random() < 0.72) {
+      const pickId = preferred[rnd(preferred.length)];
+      const em = EMOTES_DATA.find(x => x.id === pickId) || EMOTES_DATA[rnd(EMOTES_DATA.length)];
       showEmoteBubble(botIdx, em.svg, true, em.sfx);
     } else {
       const ph = EMOTE_PHRASES[rnd(EMOTE_PHRASES.length)];
       showEmoteBubble(botIdx, ph, false, "throw");
     }
-  }, 650 + rnd(600));
+  }, 650 + rnd(550));
 }
+
+// Рідкісні контекстні реакції ботів на великий урон у бою
+window.triggerBotCombatEmote = function (targetIdx, dmgVal) {
+  if ((window.NET && NET.active) || EMOTES_MUTED || !P || P.length < 2) return;
+  const now = Date.now();
+  if (now - _lastBotCombatEmoteAt < 6500) return;
+  if (Math.random() > 0.30) return;
+
+  // Якщо бот отримав сильний удар — реагує болем/шоком/злістю
+  if (targetIdx > 0 && P[targetIdx] && P[targetIdx].alive) {
+    _lastBotCombatEmoteAt = now;
+    const pool = dmgVal >= 30 ? ["shock", "cry", "angry"] : ["angry", "shock"];
+    const em = EMOTES_DATA.find(x => x.id === pool[rnd(pool.length)]) || EMOTES_DATA[1];
+    setTimeout(() => {
+      if (P[targetIdx] && P[targetIdx].alive) showEmoteBubble(targetIdx, em.svg, true, em.sfx);
+    }, 420);
+    return;
+  }
+
+  // Якщо гравець отримав сильний удар від бота — атакувальний бот іноді піддражнює
+  if (targetIdx === 0 && CU && CU.a > 0 && P[CU.a] && P[CU.a].alive) {
+    _lastBotCombatEmoteAt = now;
+    const botIdx = CU.a;
+    const pool = ["laugh", "skull"];
+    const em = EMOTES_DATA.find(x => x.id === pool[rnd(pool.length)]) || EMOTES_DATA[0];
+    setTimeout(() => {
+      if (P[botIdx] && P[botIdx].alive) showEmoteBubble(botIdx, em.svg, true, em.sfx);
+    }, 460);
+  }
+};
 
 (function initEmoteUI() {
   const fab = $("emote-fab");
@@ -9885,24 +10263,35 @@ function triggerBotEmoteReply() {
     const btn = ev.target.closest("[data-em-id]");
     if (!btn) return;
     const now = Date.now();
-    if (now - _lastEmoteAt < 1200) return;
+    if (now - _lastEmoteAt < 1000) return;
     _lastEmoteAt = now;
     const em = EMOTES_DATA.find(x => x.id === btn.dataset.emId);
     if (!em) return;
     panel.classList.remove("open");
+    panel.setAttribute("aria-hidden", "true");
     showEmoteBubble(0, em.svg, true, em.sfx);
-    triggerBotEmoteReply();
+    if (window.NET && NET.active && window.DCARD_NET && typeof DCARD_NET.publishEmote === "function") {
+      DCARD_NET.publishEmote({ emoteId: em.id });
+    } else {
+      triggerBotEmoteReply(em.id);
+    }
   };
 
   phrGrid.onclick = (ev) => {
     const btn = ev.target.closest("[data-em-ph]");
     if (!btn) return;
     const now = Date.now();
-    if (now - _lastEmoteAt < 1200) return;
+    if (now - _lastEmoteAt < 1000) return;
     _lastEmoteAt = now;
+    const phrase = btn.dataset.emPh || "";
     panel.classList.remove("open");
-    showEmoteBubble(0, btn.dataset.emPh, false, "swap");
-    triggerBotEmoteReply();
+    panel.setAttribute("aria-hidden", "true");
+    showEmoteBubble(0, phrase, false, "swap");
+    if (window.NET && NET.active && window.DCARD_NET && typeof DCARD_NET.publishEmote === "function") {
+      DCARD_NET.publishEmote({ phrase });
+    } else {
+      triggerBotEmoteReply("");
+    }
   };
 
   document.addEventListener("click", (ev) => {

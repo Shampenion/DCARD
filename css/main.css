@@ -14371,3 +14371,423 @@ body.modal-open #ov .online-fx-bg * {
     border-radius: 5px;
   }
 }
+
+
+/* ==========================================================================
+   DCARD V101 — ЗАЛА СЛАВИ З ПЛАШКАМИ Й ПРОФІЛЯМИ, КОМПАКТНИЙ ПРОФІЛЬ,
+   ВИПРАВЛЕНІ ЕМОЦІЇ У БОЮ, НОВІ ЩИТИ, ДОРОГА ОЛІМПУ ТА ШЛЯХ АРЕН
+   ========================================================================== */
+
+/* 1. Динамічні тематичні щити бою (.pl.has-custom-shield) */
+.pl.has-custom-shield .pl-disc {
+  background: radial-gradient(circle at 32% 28%, var(--sh-disc1, #38bdf8) 0%, var(--sh-disc2, #0b1222) 85%);
+  border-color: var(--sh-stroke, #fde047);
+}
+.pl.has-custom-shield .shield-bg-path {
+  fill: var(--sh-fill, #131926) !important;
+  stroke: var(--sh-stroke, #fde047) !important;
+}
+.pl.has-custom-shield .shield-inner-path {
+  stroke: var(--sh-inner, rgba(255, 255, 255, 0.52)) !important;
+}
+.pl.has-custom-shield .pl-banner-shield {
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 13px var(--sh-glow, rgba(250, 204, 21, 0.45)));
+}
+
+/* 2. Компактний Профіль: кнопка «КАСТОМІЗУВАТИ ПРОФІЛЬ» та розкладний гардероб */
+.prof-customize-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1.5px solid #fef08a;
+  background: linear-gradient(135deg, #b45309 0%, #eab308 55%, #fde047 100%);
+  color: #160c02;
+  font: 900 11px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(234, 179, 8, 0.36);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.prof-customize-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(250, 204, 21, 0.5);
+}
+.prof-customize-btn.is-open {
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  border-color: #99f6e4;
+  color: #041918;
+}
+.prof-customize-btn .ui-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prof-wardrobe-drawer {
+  animation: profDrawerIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes profDrawerIn {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.prof-wardrobe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.prof-wardrobe-head .set-sec-lbl {
+  margin-bottom: 0;
+}
+.prof-wardrobe-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1.3px solid #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+  color: #a7f3d0;
+  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+}
+.prof-wardrobe-done .ui-svg { width: 13px; height: 13px; }
+
+.prof-wardrobe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+.pw-flt {
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 12, 24, 0.72);
+  color: var(--fc, #cbd5e1);
+  font: 700 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.pw-flt.act {
+  opacity: 1;
+  border-color: var(--fc, #fde047);
+  background: color-mix(in srgb, var(--fc, #eab308) 22%, rgba(12, 18, 34, 0.92));
+  color: #fffbeb;
+}
+.pw-empty {
+  grid-column: 1 / -1;
+  padding: 18px;
+  text-align: center;
+  font: 600 12px/1.4 var(--font-ui, Manrope, sans-serif);
+  color: rgba(203, 213, 225, 0.72);
+}
+
+/* 3. Зала Слави: плашки профілю, титули та клікабельний перегляд профілю */
+.lb-row.is-clickable {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  background: var(--lb-bg, rgba(12, 16, 26, 0.92));
+  border-color: var(--lb-border, rgba(255, 255, 255, 0.12));
+  transition: transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.lb-row.is-clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.25);
+  border-color: rgba(253, 224, 71, 0.75);
+}
+.lb-row.is-clickable > * {
+  position: relative;
+  z-index: 2;
+}
+.lb-bg-scrim {
+  position: absolute !important;
+  inset: 0;
+  z-index: 1 !important;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(6, 10, 18, 0.74) 0%, rgba(8, 12, 22, 0.56) 52%, rgba(6, 10, 18, 0.78) 100%);
+}
+.lb-av-wrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lb-av-wrap .lb-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+}
+.lb-av-wrap .lb-av .av-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lb-av-wrap .av-frame-svg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+}
+.lb-name-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-name-line b {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  color: #fffbeb;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.lb-league-tag {
+  font: 700 10px/1 var(--font-ui, Manrope, sans-serif);
+  padding: 2px 6px;
+  border-radius: 99px;
+  color: var(--lg-c, #e2e8f0);
+  background: rgba(5, 9, 18, 0.72);
+  border: 1px solid color-mix(in srgb, var(--lg-c, #e2e8f0) 45%, transparent);
+}
+.lb-sub-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 3px;
+}
+.lb-title-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(6, 10, 20, 0.78);
+  border: 1px solid color-mix(in srgb, var(--ttl-c, #fde047) 55%, transparent);
+  color: var(--ttl-c, #fde047) !important;
+  font: 800 10.5px/1.1 var(--font-ui, Manrope, sans-serif);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.lb-title-badge .ui-svg { width: 10px; height: 10px; }
+.lb-wins-txt {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Модальне вікно перегляду профілю гравця із Зали Слави */
+.lb-inspect-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 2350;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(3, 6, 14, 0.82);
+  backdrop-filter: blur(8px);
+}
+.lb-inspect-ov.open {
+  display: flex;
+}
+.prof-league-mini.is-readonly {
+  cursor: default;
+}
+
+/* 4. Виправлені спливаючі емоції у бою (фіксований шар поверх столу, 60 FPS) */
+#emote-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  pointer-events: none;
+  overflow: hidden;
+}
+.emote-bubble.emote-speech {
+  position: fixed !important;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  z-index: 97;
+  pointer-events: none;
+  padding: 8px 13px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(24, 33, 52, 0.98) 0%, rgba(10, 14, 26, 0.99) 100%);
+  border: 2px solid #fde047;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.88), 0 0 18px rgba(250, 204, 21, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: #fffbeb;
+  font-family: var(--font-ui, Manrope, sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  animation: emoteSpeechLife 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.emote-bubble.emote-speech.is-svg {
+  padding: 8px;
+  border-radius: 22px;
+  width: 68px;
+  height: 68px;
+}
+.emote-bubble.emote-speech.is-svg .em-svg-wrap {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: emoteIconWobble 0.65s ease-in-out 0.25s 3;
+}
+.emote-bubble.emote-speech.is-svg svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+}
+.emote-bubble.emote-speech .em-tail {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #0b101e;
+  border-right: 2px solid #fde047;
+  border-bottom: 2px solid #fde047;
+}
+.emote-bubble.emote-speech.em-pos-top .em-tail {
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.emote-bubble.emote-speech.em-pos-right {
+  transform: translate(0, -50%);
+  animation-name: emoteSpeechLifeRight;
+}
+.emote-bubble.emote-speech.em-pos-right .em-tail {
+  left: -7px;
+  top: 50%;
+  transform: translateY(-50%) rotate(135deg);
+}
+.emote-bubble.emote-speech.em-pos-left {
+  transform: translate(-100%, -50%);
+  animation-name: emoteSpeechLifeLeft;
+}
+.emote-bubble.emote-speech.em-pos-left .em-tail {
+  right: -7px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-45deg);
+}
+.emote-bubble.emote-speech.em-pos-bottom {
+  transform: translate(-50%, 0);
+  animation-name: emoteSpeechLifeBottom;
+}
+.emote-bubble.emote-speech.em-pos-bottom .em-tail {
+  left: 50%;
+  top: -7px;
+  transform: translateX(-50%) rotate(-135deg);
+}
+
+@keyframes emoteSpeechLife {
+  0%   { opacity: 0; transform: translate(-50%, -72%) scale(0.35); }
+  12%  { opacity: 1; transform: translate(-50%, -108%) scale(1.12); }
+  20%  { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+  82%  { opacity: 1; transform: translate(-50%, -104%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -126%) scale(0.84); }
+}
+@keyframes emoteSpeechLifeRight {
+  0%   { opacity: 0; transform: translate(-12px, -50%) scale(0.35); }
+  12%  { opacity: 1; transform: translate(4px, -50%) scale(1.1); }
+  20%  { opacity: 1; transform: translate(0, -50%) scale(1); }
+  82%  { opacity: 1; transform: translate(0, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(12px, -50%) scale(0.84); }
+}
+@keyframes emoteSpeechLifeLeft {
+  0%   { opacity: 0; transform: translate(calc(-100% + 12px), -50%) scale(0.35); }
+  12%  { opacity: 1; transform: translate(calc(-100% - 4px), -50%) scale(1.1); }
+  20%  { opacity: 1; transform: translate(-100%, -50%) scale(1); }
+  82%  { opacity: 1; transform: translate(-100%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-100% - 12px), -50%) scale(0.84); }
+}
+@keyframes emoteSpeechLifeBottom {
+  0%   { opacity: 0; transform: translate(-50%, -14px) scale(0.35); }
+  12%  { opacity: 1; transform: translate(-50%, 6px) scale(1.1); }
+  20%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 16px) scale(0.84); }
+}
+@keyframes emoteIconWobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-9deg) scale(1.09); }
+  65% { transform: rotate(8deg) scale(1.05); }
+}
+
+/* 5. Дорога Олімпу (кейси та жетони) + Шлях Арен (кейси на вузлах і скрині) */
+.gn-prev-case .mkt-chest-svg {
+  width: 68px;
+  height: 56px;
+}
+.gn-prev-tok {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.gn-prev-tok .mkt-tok-svg {
+  width: 34px;
+  height: 34px;
+}
+.gn-prev-tok b {
+  font: 900 18px/1 var(--font-mono, monospace);
+  color: var(--rb, #fde047);
+}
+.rr-case-box .mkt-chest-svg {
+  width: 140px;
+  height: 116px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.8));
+}
+.rr-tok-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.rr-tok-box .mkt-tok-svg {
+  width: 78px;
+  height: 78px;
+}
+.rr-tok-box b {
+  font: 900 28px/1 var(--font-mono, monospace);
+  color: #fffbeb;
+}
+.cf-rw-case .mkt-chest-svg {
+  width: 42px;
+  height: 35px;
+  display: block;
+}
+.cf-ms-ico .mkt-chest-svg {
+  width: 34px;
+  height: 28px;
+  display: block;
+}
+.cf-ms-claim-btn {
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1.2px solid #fef08a;
+  background: linear-gradient(135deg, #b45309, #eab308, #fde047);
+  color: #160c02;
+  font: 900 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+}

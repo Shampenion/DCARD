@@ -1,5 +1,7 @@
 /* ==========================================================================
-   DCARD V71 — CLOUD PROFILE, GOOGLE SIGN-IN, MATCH HISTORY & HALL OF FAME
+   DCARD V71+ — CLOUD PROFILE, GOOGLE SIGN-IN, MATCH HISTORY & HALL OF FAME
+   Оновлено: повна синхронізація косметики/статистики/боїв у Залу Слави,
+   візуальні плашки та титули в рейтингу + клікабельний перегляд профілю гравця.
    ========================================================================== */
 (function () {
   "use strict";
@@ -20,6 +22,34 @@
 
   function uniqArr(a, b) {
     return Array.from(new Set([...safeArr(a), ...safeArr(b)]));
+  }
+
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function resolveAvatarIdx(p) {
+    if (typeof AVATARS !== "undefined" && p && p.avatarId) {
+      const idx = AVATARS.findIndex(a => a.id === p.avatarId);
+      if (idx >= 0) return idx;
+    }
+    const raw = Number(p && p.crest) || 0;
+    if (typeof AV_SVG !== "undefined" && AV_SVG[raw]) return raw;
+    return 0;
+  }
+
+  function resolveBannerIdx(p) {
+    if (typeof PL_BANNERS !== "undefined" && p && p.bannerId) {
+      const idx = PL_BANNERS.findIndex(b => b.id === p.bannerId);
+      if (idx >= 0) return idx;
+    }
+    const raw = Number(p && p.banner) || 0;
+    if (typeof PL_BANNERS !== "undefined" && PL_BANNERS[raw]) return raw;
+    return 0;
   }
 
   function mergeProfiles(localP, cloudP) {
@@ -66,6 +96,20 @@
       legendary: Math.max(0, Math.floor(Number(srcTok.legendary) || 0))
     };
 
+    const localInv = safeObj(localP.caseInventory);
+    const cloudInv = safeObj(cloudP.caseInventory);
+    const hasCloudInv = Object.keys(cloudInv).length > 0;
+    const hasLocalInv = Object.keys(localInv).length > 0;
+    const useCloudInv = hasCloudInv && (!hasLocalInv || (Number(cloudP.updatedAt) || 0) >= (Number(localP.updatedAt) || 0));
+    const srcInv = useCloudInv ? cloudInv : localInv;
+    const mergedInv = {
+      common: Math.max(0, Math.floor(Number(srcInv.common) || 0)),
+      rare: Math.max(0, Math.floor(Number(srcInv.rare) || 0)),
+      epic: Math.max(0, Math.floor(Number(srcInv.epic) || 0)),
+      mythic: Math.max(0, Math.floor(Number(srcInv.mythic) || 0)),
+      legendary: Math.max(0, Math.floor(Number(srcInv.legendary) || 0))
+    };
+
     return {
       name: preferCloudMeta ? String(cloudP.name || localP.name || "ТИ").slice(0, 14) : String(localP.name || "ТИ").slice(0, 14),
       crest: preferCloudMeta && Number.isInteger(cloudP.crest) ? cloudP.crest : (localP.crest || 0),
@@ -75,6 +119,7 @@
       cardBack: preferCloudMeta && typeof cloudP.cardBack === "string" ? cloudP.cardBack : (localP.cardBack || "classic"),
       activeTitle: preferCloudMeta && typeof cloudP.activeTitle === "string" ? cloudP.activeTitle : (localP.activeTitle || ""),
       tokens: mergedTokens,
+      caseInventory: mergedInv,
       ownedCosmetics: uniqArr(localP.ownedCosmetics, cloudP.ownedCosmetics),
       wins: Math.max(localWins, cloudWins),
       games: Math.max(Number(localP.games) || 0, Number(cloudP.games) || 0),
@@ -85,6 +130,7 @@
       campaignCleared: uniqArr(localP.campaignCleared, cloudP.campaignCleared),
       campaignStars: mergedStars,
       campaignRewards: uniqArr(localP.campaignRewards, cloudP.campaignRewards),
+      campaignChestsClaimed: uniqArr(localP.campaignChestsClaimed, cloudP.campaignChestsClaimed),
       trophies: Math.max(localTr, cloudTr),
       claimedRewards: uniqArr(localP.claimedRewards, cloudP.claimedRewards),
       history: mergedHist,
@@ -95,15 +141,34 @@
   function buildLeaderboardEntry() {
     if (typeof PROFILE === "undefined") return null;
     const autoRank = PROFILE.wins >= 15 ? "Чемпіон Олімпу" : PROFILE.wins >= 7 ? "Ветеран Арени" : PROFILE.wins >= 2 ? "Загартований Дуелянт" : "Шукач Слави";
+    const crestIdx = Number(PROFILE.crest) || 0;
+    const bannerIdx = Number(PROFILE.banner) || 0;
+    const avObj = (typeof AVATARS !== "undefined" && AVATARS[crestIdx]) ? AVATARS[crestIdx] : null;
+    const bnObj = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[bannerIdx]) ? PL_BANNERS[bannerIdx] : null;
+    const activeTitle = PROFILE.activeTitle || autoRank;
+    const titleMeta = (window.DCARD_MARKET && PROFILE.activeTitle) ? window.DCARD_MARKET.getTitleMeta(PROFILE.activeTitle) : null;
+    const favCard = typeof getFavoriteCard === "function" ? getFavoriteCard() : { t: "d", r: 3 };
+    const recentHistory = Array.isArray(PROFILE.history) ? PROFILE.history.slice(0, 8) : [];
+
     return {
       name: (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт",
-      crest: Number(PROFILE.crest) || 0,
-      banner: Number(PROFILE.banner) || 0,
+      crest: crestIdx,
+      avatarId: avObj ? avObj.id : "crown",
+      banner: bannerIdx,
+      bannerId: bnObj ? bnObj.id : "obsidian",
+      profileBanner: PROFILE.profileBanner || "default",
+      avatarFrame: PROFILE.avatarFrame || "none",
+      cardBack: PROFILE.cardBack || "classic",
       trophies: Math.max(0, Number(PROFILE.trophies) || 0),
       wins: Math.max(0, Number(PROFILE.wins) || 0),
       games: Math.max(0, Number(PROFILE.games) || 0),
       streak: Math.max(0, Number(PROFILE.streak) || 0),
-      title: PROFILE.activeTitle || autoRank,
+      bestHit: Math.max(0, Number(PROFILE.bestHit) || 0),
+      favCard: { t: favCard.t || "d", r: Number(favCard.r) || 0 },
+      title: activeTitle,
+      titleId: titleMeta ? titleMeta.id : "",
+      titleColor: titleMeta ? titleMeta.color : "",
+      history: recentHistory,
       isGoogle: !!(window.DCARD_FB && DCARD_FB.isGoogle),
       updatedAt: Date.now()
     };
@@ -124,8 +189,8 @@
         if (typeof renderBentoHub === "function" && $("ov") && $("ov").style.display !== "none" && !TOUR) {
           renderBentoHub();
         }
-        if ($("profile-ov") && $("profile-ov").classList.contains("show") && typeof openProfileModal === "function") {
-          openProfileModal();
+        if ($("profile-ov") && $("profile-ov").classList.contains("open") && typeof renderProfileModal === "function") {
+          renderProfileModal();
         }
       }
       await pushToCloudNow();
@@ -249,20 +314,21 @@
     `;
   }
 
-  function renderProfileHistoryHtml() {
-    const hist = (typeof PROFILE !== "undefined" && Array.isArray(PROFILE.history)) ? PROFILE.history : [];
+  function renderHistoryListHtml(histArr, emptyMsg = "Зіграй перший матч, щоб побачити історію боїв.") {
+    const hist = safeArr(histArr);
     const rows = hist.length
       ? hist.slice(0, 10).map((h) => {
           const d = new Date(h.ts || Date.now());
           const tm = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
           const deltaTxt = h.delta > 0 ? `+${h.delta}` : h.delta < 0 ? `${h.delta}` : "";
-          const foesTxt = (h.foes && h.foes.length) ? `vs ${h.foes.join(", ")}` : "";
+          const foesArr = safeArr(h.foes);
+          const foesTxt = foesArr.length ? `vs ${foesArr.join(", ")}` : "";
           return `
             <div class="hist-row ${h.won ? "win" : "lose"}">
               <span class="hist-badge">${h.won ? UI_IC.trophy : UI_IC.skull}</span>
               <div class="hist-main">
-                <b>${h.won ? "Перемога" : "Поразка"} · ${h.mode}</b>
-                <span>${h.arena}${foesTxt ? " · " + foesTxt : ""}</span>
+                <b>${h.won ? "Перемога" : "Поразка"} · ${escHtml(h.mode || "Дуель")}</b>
+                <span>${escHtml(h.arena || "Арена")}${foesTxt ? " · " + escHtml(foesTxt) : ""}</span>
               </div>
               <div class="hist-right">
                 ${deltaTxt ? `<b class="hist-delta ${h.delta > 0 ? "pos" : "neg"}">${deltaTxt} ${UI_IC.trophy}</b>` : ""}
@@ -271,7 +337,7 @@
             </div>
           `;
         }).join("")
-      : `<div class="hist-empty">Зіграй перший матч, щоб побачити історію боїв.</div>`;
+      : `<div class="hist-empty">${escHtml(emptyMsg)}</div>`;
 
     return `
       <div class="set-section">
@@ -279,6 +345,11 @@
         <div class="hist-list">${rows}</div>
       </div>
     `;
+  }
+
+  function renderProfileHistoryHtml() {
+    const hist = (typeof PROFILE !== "undefined" && Array.isArray(PROFILE.history)) ? PROFILE.history : [];
+    return renderHistoryListHtml(hist);
   }
 
   function bindProfileCloudEvents() {
@@ -295,7 +366,128 @@
     };
   }
 
-  // ===== ЗАЛА СЛАВИ (ГЛОБАЛЬНИЙ ТОП-50) =====
+  // ===== ПЕРЕГЛЯД ПРОФІЛЮ ІНШОГО ГРАВЦЯ (ТІЛЬКИ ДЛЯ ЧИТАННЯ З ЗАЛИ СЛАВИ) =====
+  function openPlayerInspectModal(p, rankNum = null) {
+    if (!p) return;
+    if (typeof snd === "function") snd("swap");
+    let modal = $("lb-inspect-ov");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "lb-inspect-ov";
+      modal.className = "lb-inspect-ov";
+      document.body.appendChild(modal);
+    }
+
+    const mkt = window.DCARD_MARKET || null;
+    const crestIdx = resolveAvatarIdx(p);
+    const bannerIdx = resolveBannerIdx(p);
+    const pb = mkt ? mkt.getProfileBannerById(p.profileBanner || "default") : null;
+    const fr = mkt ? mkt.getAvatarFrameById(p.avatarFrame || "none") : null;
+    const lg = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(p.trophies || 0) : null;
+    const titleName = p.title || "Шукач Слави";
+    const titleCol = p.titleColor || (mkt ? mkt.getTitleColor(titleName) : "") || "#fde047";
+    const wins = Math.max(0, Number(p.wins) || 0);
+    const games = Math.max(wins, Number(p.games) || 0);
+    const winRate = games > 0 ? Math.round((wins / games) * 100) : 0;
+    const streak = Math.max(0, Number(p.streak) || 0);
+    const bestHit = Math.max(0, Number(p.bestHit) || 0);
+
+    const fav = (p.favCard && p.favCard.t) ? p.favCard : { t: "d", r: 3 };
+    const favName = typeof cardName === "function" ? cardName(fav) : "Клинок";
+    const favIcon = typeof iconFor === "function" ? iconFor(fav) : "";
+    const favCol = (typeof R !== "undefined" && R[fav.r] && R[fav.r].c) ? R[fav.r].c : "#fbbf24";
+
+    const shieldHtml = typeof buildPlayerPlaqueHtml === "function"
+      ? buildPlayerPlaqueHtml({
+          id: "lb-insp-plaque",
+          nick: p.name || "Дуелянт",
+          crestIdx,
+          bannerIdx,
+          frameId: p.avatarFrame || "none",
+          hpText: `100 ${UI_IC.heart} · 10 ${UI_IC.card}`,
+          isMenuPreview: true,
+          readOnly: true
+        })
+      : "";
+
+    const histHtml = renderHistoryListHtml(p.history, "Історія останніх боїв цього дуелянта поки порожня.");
+
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    modal.innerHTML = `
+      <div class="set-modal prof-modal lb-inspect-modal">
+        <div class="set-head">
+          <div class="set-title-wrap">
+            <span class="set-ico-box">${UI_IC.shield}</span>
+            <div>
+              <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА${rankNum ? ` · #${rankNum}` : ""}</div>
+              <div class="set-sub">Перегляд картки гравця із Зали Слави</div>
+            </div>
+          </div>
+          <button type="button" class="set-close-x" id="lb-insp-close" title="Закрити">${UI_IC.close}</button>
+        </div>
+
+        <div class="set-body prof-modal-body">
+          <div class="prof-hero-row">
+            <div class="dock-live-plaque-wrap">
+              ${shieldHtml}
+            </div>
+            <div class="prof-hero-meta">
+              <div class="prof-badges-line">
+                <div class="prof-rank-pill" style="color:${titleCol};border-color:${titleCol}">${UI_IC.diamond} ${escHtml(titleName)}</div>
+                ${lg ? `<div class="prof-league-mini is-readonly" style="--lg-col:${lg.color}">${lg.icon()}<span>${p.trophies || 0} ${UI_IC.trophy} · ${lg.name}</span></div>` : ""}
+              </div>
+
+              <div class="prof-pill-preview-wrap">
+                <div class="prof-pill-preview ${pb ? pb.fxClass || "" : ""}" style="--pb-bg:${pb ? pb.bg : ""};--pb-border:${pb ? pb.border : ""}">
+                  <span class="hpp-av-wrap">
+                    <span class="hpp-av">${(typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : ""}</span>
+                    <span>${fr ? fr.renderSvg() : ""}</span>
+                  </span>
+                  <span class="hpp-info">
+                    <b class="hpp-nick">${escHtml(p.name || "Дуелянт")}</b>
+                    <small class="hpp-sub" style="color:${titleCol}">${UI_IC.swords} ${wins} перемог · ${escHtml(titleName)}</small>
+                  </span>
+                </div>
+              </div>
+
+              <div class="prof-stats-grid-4">
+                <div class="dock-stat">
+                  <span class="ds-lbl">Перемоги</span>
+                  <b class="ds-val">${wins} <small>(${winRate}%)</small></b>
+                </div>
+                <div class="dock-stat">
+                  <span class="ds-lbl">Серія</span>
+                  <b class="ds-val">${UI_IC.fire} ${streak}</b>
+                </div>
+                <div class="dock-stat">
+                  <span class="ds-lbl">Макс. удар</span>
+                  <b class="ds-val">${bestHit > 0 ? "−" + bestHit : "—"}</b>
+                </div>
+                <div class="dock-stat fav-stat" style="--fav-c:${favCol}">
+                  <span class="ds-lbl">Улюблена</span>
+                  <b class="ds-val ds-fav">${favIcon}<span>${escHtml(favName)}</span></b>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${histHtml}
+        </div>
+      </div>
+    `;
+
+    const closeInspect = () => {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      if (typeof snd === "function") snd("throw");
+    };
+    modal.onclick = (ev) => { if (ev.target === modal) closeInspect(); };
+    const cl = $("lb-insp-close");
+    if (cl) cl.onclick = closeInspect;
+  }
+
+  // ===== ЗАЛА СЛАВИ (ГЛОБАЛЬНИЙ ТОП-50 ІЗ ПЛАШКАМИ, ТИТУЛАМИ ТА ПЕРЕГЛЯДОМ ПРОФІЛІВ) =====
   async function openLeaderboardModal() {
     const ov = $("leaderboard-ov");
     if (!ov) return;
@@ -309,7 +501,7 @@
             <span class="set-ico-box">${UI_IC.trophy}</span>
             <div>
               <div class="set-title">ЗАЛА СЛАВИ</div>
-              <div class="set-sub">Глобальний рейтинг дуелянтів DCARD (Топ-50)</div>
+              <div class="set-sub">Глобальний рейтинг дуелянтів DCARD · Натисни на гравця для перегляду профілю</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="lb-close" title="Закрити (Esc)">${UI_IC.close}</button>
@@ -344,31 +536,71 @@
       }
 
       const myUid = DCARD_FB.uid;
+      const mkt = window.DCARD_MARKET || null;
+
       body.innerHTML = `
         <div class="lb-list">
           ${list.map((p, idx) => {
             const rank = idx + 1;
             const isMe = p.uid === myUid;
-            const av = (typeof AV_SVG !== "undefined" && AV_SVG[p.crest || 0]) ? AV_SVG[p.crest || 0] : "";
+            const crestIdx = resolveAvatarIdx(p);
+            const av = (typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : "";
             const lg = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(p.trophies || 0) : null;
             const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
+
+            // Фон рядка беремо з активної плашки профілю (або щита бою)
+            const pb = mkt ? mkt.getProfileBannerById(p.profileBanner || "default") : null;
+            const bnObj = (typeof PL_BANNERS !== "undefined") ? PL_BANNERS[resolveBannerIdx(p)] : null;
+            const rowBg = (pb && pb.id !== "default")
+              ? pb.bg
+              : (bnObj && bnObj.preview)
+                ? bnObj.preview
+                : (pb ? pb.bg : "");
+            const rowBorder = (pb && pb.id !== "default") ? pb.border : "";
+            const rowFx = (pb && pb.id !== "default") ? (pb.fxClass || "") : "";
+            const fr = (mkt && p.avatarFrame && p.avatarFrame !== "none") ? mkt.getAvatarFrameById(p.avatarFrame) : null;
+
+            const titleName = p.title || "Шукач Слави";
+            const titleCol = p.titleColor || (mkt ? mkt.getTitleColor(titleName) : "") || "#cbd5e1";
+
             return `
-              <div class="lb-row ${rankCls} ${isMe ? "is-me" : ""}">
+              <button type="button" class="lb-row is-clickable ${rankCls} ${isMe ? "is-me" : ""} ${rowFx}"
+                      data-lb-idx="${idx}"
+                      style="${rowBg ? `--lb-bg:${rowBg};` : ""}${rowBorder ? `--lb-border:${rowBorder};` : ""}">
+                <span class="lb-bg-scrim" aria-hidden="true"></span>
                 <div class="lb-rank">${rank <= 3 ? UI_IC.crown : ""}<span>#${rank}</span></div>
-                <div class="lb-av">${av}</div>
+                <div class="lb-av-wrap">
+                  <div class="lb-av">${av}</div>
+                  ${fr ? fr.renderSvg() : ""}
+                </div>
                 <div class="lb-info">
-                  <b>${String(p.name || "Дуелянт").replace(/</g, "&lt;")}${isMe ? ' <em class="lb-you">ТИ</em>' : ""}</b>
-                  <span>${lg ? lg.name : ""} · ${UI_IC.swords} ${p.wins || 0} перемог</span>
+                  <div class="lb-name-line">
+                    <b>${escHtml(p.name || "Дуелянт")}${isMe ? ' <em class="lb-you">ТИ</em>' : ""}</b>
+                    ${lg ? `<span class="lb-league-tag" style="--lg-c:${lg.color}">${lg.name}</span>` : ""}
+                  </div>
+                  <div class="lb-sub-line">
+                    <span class="lb-title-badge" style="--ttl-c:${titleCol}">${UI_IC.diamond} ${escHtml(titleName)}</span>
+                    <span class="lb-wins-txt">${UI_IC.swords} ${p.wins || 0} перемог</span>
+                  </div>
                 </div>
                 <div class="lb-tr">
                   <b>${p.trophies || 0} ${UI_IC.trophy}</b>
                   ${p.streak >= 2 ? `<small>${UI_IC.fire} ${p.streak}</small>` : ""}
                 </div>
-              </div>
+              </button>
             `;
           }).join("")}
         </div>
       `;
+
+      body.querySelectorAll("[data-lb-idx]").forEach((rowBtn) => {
+        rowBtn.onclick = () => {
+          const i = parseInt(rowBtn.getAttribute("data-lb-idx"), 10);
+          if (!Number.isNaN(i) && list[i]) {
+            openPlayerInspectModal(list[i], i + 1);
+          }
+        };
+      });
     } catch (err) {
       console.warn("[DCARD_CLOUD] Leaderboard load error:", err);
       body.innerHTML = `<div class="lb-empty">Не вдалося завантажити рейтинг: ${err && err.message ? err.message : "помилка доступу"}</div>`;
@@ -380,6 +612,11 @@
     if (!ov) return;
     ov.classList.remove("show");
     ov.setAttribute("aria-hidden", "true");
+    const insp = $("lb-inspect-ov");
+    if (insp) {
+      insp.classList.remove("open");
+      insp.setAttribute("aria-hidden", "true");
+    }
   }
 
   window.addEventListener("dcard:auth", () => {
@@ -397,6 +634,7 @@
     renderProfileHistoryHtml,
     bindProfileCloudEvents,
     openLeaderboardModal,
-    closeLeaderboardModal
+    closeLeaderboardModal,
+    openPlayerInspectModal
   };
 })();

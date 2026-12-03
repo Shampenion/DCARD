@@ -2000,6 +2000,9 @@ function hit(y, v) {
  snd("hit", v);
  if ($("fl").animate) $("fl").animate([{ opacity: y === 0 ? .85 : .3 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
  if ($("stage").animate) $("stage").animate([{ transform: "scale(1)" }, { transform: `scale(${1 + Math.min(v, 50) / 500}) rotate(${(Math.random() - .5) * 1.4}deg)` }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
+ if (v >= 22 && typeof window.triggerBotCombatEmote === "function") {
+   window.triggerBotCombatEmote(y, v);
+ }
  if (v >= 25) {
  const b = document.createElement("div");
  b.className = "big";
