@@ -1,0 +1,1934 @@
+/* ==========================================================================
+   DCARD — СИСТЕМА «РИНОК», ЖЕТОНИ, КЕЙСИ, АЛХІМІЯ, КОСМЕТИКА ТА ПІСЛЯМАТЧ
+   Усі іконки та косметика — кастомні 2D векторні SVG з унікальними ID градієнтів.
+   Жодних системних емодзі!
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  let _svgUid = 0;
+  function uid(prefix) {
+    _svgUid += 1;
+    return `${prefix}_${_svgUid}`;
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function randInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  // ===== 1. КОНФІГУРАЦІЯ 5 РІДКОСТЕЙ ЖЕТОНІВ ТА КЕЙСІВ =====
+  const RARITIES = [
+    {
+      key: "common",
+      idx: 0,
+      name: "Звичайний",
+      pluralGen: "Звичайних",
+      caseTitle: "Зелений кейс",
+      caseSub: "Скриня Оливкового Поліса",
+      color: "#3e9b5f",
+      bright: "#4ade80",
+      dark: "#0a2917",
+      glow: "rgba(62, 155, 95, 0.52)",
+      caseCost: 200,
+      directMult: 2.25, // 450
+      directPrice: 450,
+      odds: [
+        { rarity: "common", pct: 85 },
+        { rarity: "rare", pct: 14 },
+        { rarity: "epic", pct: 1 }
+      ]
+    },
+    {
+      key: "rare",
+      idx: 1,
+      name: "Рідкісний",
+      pluralGen: "Рідкісних",
+      caseTitle: "Синій кейс",
+      caseSub: "Релікварій Егейських Хвиль",
+      color: "#3b82c4",
+      bright: "#38bdf8",
+      dark: "#091f38",
+      glow: "rgba(59, 130, 196, 0.56)",
+      caseCost: 100,
+      directMult: 2.3, // 230
+      directPrice: 230,
+      odds: [
+        { rarity: "rare", pct: 75 },
+        { rarity: "epic", pct: 20 },
+        { rarity: "mythic", pct: 5 }
+      ]
+    },
+    {
+      key: "epic",
+      idx: 2,
+      name: "Епічний",
+      pluralGen: "Епічних",
+      caseTitle: "Фіолетовий кейс",
+      caseSub: "Скриня Ткалі Мойр",
+      color: "#9461c9",
+      bright: "#c084fc",
+      dark: "#1f0c38",
+      glow: "rgba(148, 97, 201, 0.58)",
+      caseCost: 50,
+      directMult: 2.3, // 115
+      directPrice: 115,
+      odds: [
+        { rarity: "epic", pct: 75 },
+        { rarity: "mythic", pct: 20 },
+        { rarity: "legendary", pct: 5 }
+      ]
+    },
+    {
+      key: "mythic",
+      idx: 3,
+      name: "Міфічний",
+      pluralGen: "Міфічних",
+      caseTitle: "Червоний кейс",
+      caseSub: "Саркофаг Кузні Тартару",
+      color: "#c4453f",
+      bright: "#f87171",
+      dark: "#360a0c",
+      glow: "rgba(196, 69, 63, 0.62)",
+      caseCost: 25,
+      directMult: 2.4, // 60
+      directPrice: 60,
+      odds: [
+        { rarity: "mythic", pct: 80 },
+        { rarity: "legendary", pct: 20 }
+      ]
+    },
+    {
+      key: "legendary",
+      idx: 4,
+      name: "Легендарний",
+      pluralGen: "Легендарних",
+      caseTitle: "Легендарний кейс",
+      caseSub: "Золота Скарбниця Олімпу",
+      color: "#e0b02c",
+      bright: "#fde047",
+      dark: "#382405",
+      glow: "rgba(224, 176, 44, 0.68)",
+      caseCost: 5,
+      directMult: 2.4, // 12
+      directPrice: 12,
+      odds: [
+        { rarity: "legendary", pct: 100 }
+      ]
+    }
+  ];
+
+  const RARITY_BY_KEY = Object.fromEntries(RARITIES.map(r => [r.key, r]));
+
+  // Курс обмінника (Алхімія): 4 до 1 по вартості кейсів
+  const ALCHEMY_RECIPES = [
+    { id: "c_to_r", from: "common", fromAmt: 800, to: "rare", toAmt: 100, title: "Оливкова Трансмутація" },
+    { id: "r_to_e", from: "rare", fromAmt: 400, to: "epic", toAmt: 50, title: "Егейська Дистиляція" },
+    { id: "e_to_m", from: "epic", fromAmt: 200, to: "mythic", toAmt: 25, title: "Вогняне Переплавлення" },
+    { id: "m_to_l", from: "mythic", fromAmt: 100, to: "legendary", toAmt: 5, title: "Філософський Камінь Олімпу" }
+  ];
+
+  const CAT_LABELS = {
+    profileBanner: "Плашка профілю",
+    avatar: "Аватар",
+    avatarFrame: "Рамка профілю",
+    cardBack: "Сорочка карт",
+    title: "Титул"
+  };
+
+  // ===== 2. КАСТОМНІ 2D ВЕКТОРНІ SVG-ІКОНКИ (УНІКАЛЬНІ ID ГРАДІЄНТІВ) =====
+
+  function tokenSvg(rarityKey, sizeClass = "") {
+    const r = RARITY_BY_KEY[rarityKey] || RARITIES[0];
+    const gBg = uid("tkBg");
+    const gRim = uid("tkRim");
+    const gCore = uid("tkCore");
+    const cls = sizeClass ? `mkt-tok-svg ${sizeClass}` : "mkt-tok-svg";
+
+    if (rarityKey === "common") {
+      // Зелена антична монета-драхма з оливковою гілкою
+      return `<svg class="${cls}" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <radialGradient id="${gBg}" cx="35%" cy="30%" r="72%">
+            <stop offset="0%" stop-color="#86efac"/><stop offset="52%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/>
+          </radialGradient>
+          <linearGradient id="${gRim}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#dcfce7"/><stop offset="50%" stop-color="#3e9b5f"/><stop offset="100%" stop-color="#052e16"/>
+          </linearGradient>
+        </defs>
+        <circle cx="18" cy="18" r="16" fill="url(#${gBg})" stroke="url(#${gRim})" stroke-width="2.2"/>
+        <circle cx="18" cy="18" r="12.2" fill="none" stroke="#dcfce7" stroke-opacity="0.48" stroke-width="1" stroke-dasharray="2.5 2"/>
+        <path d="M18 26V11M18 22c-4.5-1-6.5-4.5-5-8 3.2 1.2 4.8 3.8 5 8zm0-2.5c4.5-1 6.5-4.5 5-8-3.2 1.2-4.8 3.8-5 8z" fill="#ecfdf5" stroke="#064e3b" stroke-width="0.7" stroke-linejoin="round"/>
+      </svg>`;
+    }
+    if (rarityKey === "rare") {
+      // Синій сапфіровий гексагон-жетон із тризубом
+      return `<svg class="${cls}" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gBg}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7dd3fc"/><stop offset="48%" stop-color="#2563eb"/><stop offset="100%" stop-color="#172554"/>
+          </linearGradient>
+          <linearGradient id="${gRim}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+        </defs>
+        <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="url(#${gBg})" stroke="url(#${gRim})" stroke-width="2.1" stroke-linejoin="round"/>
+        <polygon points="18,6 28.5,12 28.5,24 18,30 7.5,24 7.5,12" fill="none" stroke="#bae6fd" stroke-opacity="0.45" stroke-width="1"/>
+        <path d="M18 9v18M12 13v4c0 3 2.5 4.5 6 4.5s6-1.5 6-4.5v-4M18 9l-2 3h4l-2-3zM12 11.5l-1.5 2.5h3L12 11.5zM24 11.5l-1.5 2.5h3L24 11.5z" fill="#f0f9ff" stroke="#f0f9ff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+    if (rarityKey === "epic") {
+      // Фіолетовий аметистовий кристал-жетон із руною Мойр
+      return `<svg class="${cls}" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <radialGradient id="${gBg}" cx="38%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#f0abfc"/><stop offset="48%" stop-color="#9333ea"/><stop offset="100%" stop-color="#2e1065"/>
+          </radialGradient>
+          <linearGradient id="${gRim}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fae8ff"/><stop offset="55%" stop-color="#a855f7"/><stop offset="100%" stop-color="#3b0764"/>
+          </linearGradient>
+        </defs>
+        <polygon points="18,2 30,9 34,18 30,27 18,34 6,27 2,18 6,9" fill="url(#${gBg})" stroke="url(#${gRim})" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="18,8 25,18 18,28 11,18" fill="#fae8ff" fill-opacity="0.28" stroke="#f5d0fe" stroke-width="1.4"/>
+        <circle cx="18" cy="18" r="3.2" fill="#ffffff"/>
+        <path d="M18 5v4M18 27v4M5 18h4M27 18h4" stroke="#f5d0fe" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (rarityKey === "mythic") {
+      // Червоний рубіново-обсидіановий щит-жетон Тартару
+      return `<svg class="${cls}" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <radialGradient id="${gBg}" cx="40%" cy="30%" r="74%">
+            <stop offset="0%" stop-color="#fca5a5"/><stop offset="44%" stop-color="#dc2626"/><stop offset="100%" stop-color="#450a0a"/>
+          </radialGradient>
+          <linearGradient id="${gRim}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef2f2"/><stop offset="50%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/>
+          </linearGradient>
+        </defs>
+        <path d="M18 2L31 7.5v10.2C31 25.5 25.5 31 18 34 10.5 31 5 25.5 5 17.7V7.5L18 2z" fill="url(#${gBg})" stroke="url(#${gRim})" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M18 8c3.6 4.2 6 7.5 6 11.2a6 6 0 1 1-12 0c0-3.7 2.4-7 6-11.2z" fill="#fef2f2" fill-opacity="0.9"/>
+        <path d="M18 14.5c1.7 2.1 2.7 3.8 2.7 5.5a2.7 2.7 0 0 1-5.4 0c0-1.7 1-3.4 2.7-5.5z" fill="#dc2626"/>
+      </svg>`;
+    }
+    // Легендарний золотий солярний медальйон Олімпу
+    return `<svg class="${cls}" viewBox="0 0 36 36" aria-hidden="true">
+      <defs>
+        <radialGradient id="${gBg}" cx="36%" cy="28%" r="74%">
+          <stop offset="0%" stop-color="#fef9c3"/><stop offset="42%" stop-color="#facc15"/><stop offset="82%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/>
+        </radialGradient>
+        <linearGradient id="${gRim}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fffbeb"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/>
+        </linearGradient>
+        <linearGradient id="${gCore}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#fde047"/>
+        </linearGradient>
+      </defs>
+      <circle cx="18" cy="18" r="15.8" fill="url(#${gBg})" stroke="url(#${gRim})" stroke-width="2.2"/>
+      <circle cx="18" cy="18" r="12" fill="none" stroke="#fffbeb" stroke-opacity="0.58" stroke-width="1"/>
+      <polygon points="18,6.5 21.1,13.6 28.8,14.3 23,19.3 24.7,26.8 18,22.9 11.3,26.8 13,19.3 7.2,14.3 14.9,13.6" fill="url(#${gCore})" stroke="#92400e" stroke-width="0.9" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function marketEmblemSvg(cls = "mkt-emblem-svg") {
+    const gGold = uid("mkEmG");
+    const gTeal = uid("mkEmT");
+    const gCoin = uid("mkEmC");
+    // Античні золоті терези Скарбниці з лавровою монетою
+    return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gGold}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d4a24a"/><stop offset="100%" stop-color="#7c4d12"/>
+        </linearGradient>
+        <radialGradient id="${gTeal}" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#5eead4" stop-opacity="0.55"/><stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${gCoin}" cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stop-color="#fffbeb"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/>
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="30" r="26" fill="url(#${gTeal})"/>
+      <path d="M18 54h28l-3-5H21l-3 5z" fill="url(#${gGold})" stroke="#fef9c3" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="29.5" y="18" width="5" height="31" rx="2" fill="url(#${gGold})" stroke="#fef9c3" stroke-width="1"/>
+      <path d="M11 20h42" stroke="url(#${gGold})" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="32" cy="14" r="6.5" fill="url(#${gCoin})" stroke="#fffbeb" stroke-width="1.4"/>
+      <polygon points="32,9.8 33.4,13 36.8,13.3 34.2,15.5 35,18.7 32,17 29,18.7 29.8,15.5 27.2,13.3 30.6,13" fill="#fffbeb"/>
+      <path d="M14 20l-6 15h12l-6-15zM50 20l-6 15h12l-6-15z" fill="none" stroke="#fde68a" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M6.5 35c0 5 3.4 8 7.5 8s7.5-3 7.5-8h-15zM42.5 35c0 5 3.4 8 7.5 8s7.5-3 7.5-8h-15z" fill="url(#${gGold})" stroke="#fef9c3" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="14" cy="33" r="2.2" fill="#2dd4bf"/><circle cx="50" cy="33" r="2.2" fill="#fde047"/>
+    </svg>`;
+  }
+
+  function chestSvg(rarityKey, opened = false) {
+    const r = RARITY_BY_KEY[rarityKey] || RARITIES[0];
+    const gBody = uid("chB");
+    const gLid = uid("chL");
+    const gTrim = uid("chT");
+    const gGlow = uid("chG");
+    const palettes = {
+      common:    { body1: "#1e5631", body2: "#0a2214", trim1: "#bbf7d0", trim2: "#22c55e", gem: "#4ade80", aura: "#3e9b5f" },
+      rare:      { body1: "#1d4ed8", body2: "#0a1c3d", trim1: "#e0f2fe", trim2: "#38bdf8", gem: "#7dd3fc", aura: "#3b82c4" },
+      epic:      { body1: "#6b21a8", body2: "#1d0736", trim1: "#fae8ff", trim2: "#c084fc", gem: "#e879f9", aura: "#9461c9" },
+      mythic:    { body1: "#991b1b", body2: "#260507", trim1: "#fecaca", trim2: "#f87171", gem: "#fb923c", aura: "#c4453f" },
+      legendary: { body1: "#a16207", body2: "#2b1603", trim1: "#fffbeb", trim2: "#facc15", gem: "#fef08a", aura: "#e0b02c" }
+    };
+    const p = palettes[rarityKey] || palettes.common;
+    const lidTransform = opened ? `transform="translate(0 -12) rotate(-14 60 44)"` : "";
+    return `<svg class="mkt-chest-svg" viewBox="0 0 120 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gBody}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${p.body1}"/><stop offset="100%" stop-color="${p.body2}"/>
+        </linearGradient>
+        <linearGradient id="${gLid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${p.body1}"/><stop offset="60%" stop-color="${p.body2}"/><stop offset="100%" stop-color="#05070c"/>
+        </linearGradient>
+        <linearGradient id="${gTrim}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${p.trim1}"/><stop offset="55%" stop-color="${p.trim2}"/><stop offset="100%" stop-color="${p.body2}"/>
+        </linearGradient>
+        <radialGradient id="${gGlow}" cx="50%" cy="55%" r="52%">
+          <stop offset="0%" stop-color="${p.gem}" stop-opacity="${opened ? "0.9" : "0.45"}"/><stop offset="100%" stop-color="${p.aura}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="60" cy="56" rx="52" ry="38" fill="url(#${gGlow})"/>
+      <ellipse cx="60" cy="88" rx="42" ry="7" fill="rgba(0,0,0,0.58)"/>
+      ${opened ? `<polygon points="24,46 96,46 112,8 8,8" fill="${p.gem}" opacity="0.28"/>` : ""}
+      <!-- Корпус скрині -->
+      <path d="M18 46h84l-5 38a6 6 0 0 1-6 5H29a6 6 0 0 1-6-5l-5-38z" fill="url(#${gBody})" stroke="url(#${gTrim})" stroke-width="2.6" stroke-linejoin="round"/>
+      <!-- Металеві стрічки та античний меандр -->
+      <rect x="28" y="47" width="8" height="41" fill="url(#${gTrim})" opacity="0.82"/>
+      <rect x="84" y="47" width="8" height="41" fill="url(#${gTrim})" opacity="0.82"/>
+      <path d="M19 52h82M22 79h76" stroke="${p.trim1}" stroke-opacity="0.55" stroke-width="1.5"/>
+      <!-- Кришка -->
+      <g ${lidTransform}>
+        <path d="M14 46c0-18 14-29 46-29s46 11 46 29H14z" fill="url(#${gLid})" stroke="url(#${gTrim})" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M26 24c4-4 8-6 12-7l-2 29h-9l-1-22zM94 24c-4-4-8-6-12-7l2 29h9l1-22z" fill="url(#${gTrim})" opacity="0.72"/>
+        <path d="M22 39h76" stroke="${p.trim1}" stroke-opacity="0.5" stroke-width="1.4" stroke-dasharray="5 3"/>
+        ${rarityKey === "legendary" ? `<polygon points="60,7 64,16 74,17 66,23 68,32 60,27 52,32 54,23 46,17 56,16" fill="#fef08a" stroke="#92400e" stroke-width="1.2"/>` : ""}
+      </g>
+      <!-- Центральний замок-самоцвіт -->
+      <path d="M50 40h20v17l-10 8-10-8V40z" fill="url(#${gTrim})" stroke="#0b0f19" stroke-width="1.4" stroke-linejoin="round"/>
+      <polygon points="60,44 66,51 60,59 54,51" fill="${p.gem}" stroke="#ffffff" stroke-width="1.1"/>
+      <circle cx="58.5" cy="49.2" r="1.4" fill="#ffffff"/>
+    </svg>`;
+  }
+
+  function bigTrophySvg(isPositive = true, isNeutral = false) {
+    const gCup = uid("pmCup");
+    const gAura = uid("pmAura");
+    const c1 = isNeutral ? "#e2e8f0" : isPositive ? "#fef08a" : "#fca5a5";
+    const c2 = isNeutral ? "#94a3b8" : isPositive ? "#f59e0b" : "#ef4444";
+    const c3 = isNeutral ? "#334155" : isPositive ? "#78350f" : "#7f1d1d";
+    return `<svg class="pm-trophy-svg" viewBox="0 0 72 72" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gCup}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c1}"/><stop offset="52%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/>
+        </linearGradient>
+        <radialGradient id="${gAura}" cx="50%" cy="45%" r="50%">
+          <stop offset="0%" stop-color="${c2}" stop-opacity="0.55"/><stop offset="100%" stop-color="${c2}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="36" cy="34" r="32" fill="url(#${gAura})"/>
+      <path d="M20 14h32v14c0 11-7 19-16 21-9-2-16-10-16-21V14z" fill="url(#${gCup})" stroke="${c1}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M20 18H11c0 10 4 15 11 16M52 18h9c0 10-4 15-11 16" fill="none" stroke="url(#${gCup})" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="32.5" y="48" width="7" height="9" fill="url(#${gCup})"/>
+      <path d="M23 57h26l3 6H20l3-6z" fill="url(#${gCup})" stroke="${c1}" stroke-width="1.3" stroke-linejoin="round"/>
+      <polygon points="36,20 38.6,26 45,26.6 40.2,30.8 41.6,37 36,33.7 30.4,37 31.8,30.8 27,26.6 33.4,26" fill="#fffbeb" opacity="0.92"/>
+    </svg>`;
+  }
+
+  function alchemyIconSvg() {
+    const g1 = uid("alchG");
+    return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#2dd4bf"/>
+        </linearGradient>
+      </defs>
+      <path d="M9 3h6M10 3v5.5L5.2 17a2.5 2.5 0 0 0 2.2 3.7h9.2a2.5 2.5 0 0 0 2.2-3.7L14 8.5V3" fill="none" stroke="url(#${g1})" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M7.5 15h9l1.8 3.2a1 1 0 0 1-.9 1.5H6.6a1 1 0 0 1-.9-1.5L7.5 15z" fill="url(#${g1})" fill-opacity="0.35"/>
+      <circle cx="11" cy="17.2" r="1" fill="#fef08a"/><circle cx="14" cy="16.4" r="0.8" fill="#5eead4"/>
+    </svg>`;
+  }
+
+  function showcaseIconSvg() {
+    const g1 = uid("shwG");
+    return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <polygon points="12,2.5 15,8.5 21.5,9.5 16.8,14 18,20.5 12,17.3 6,20.5 7.2,14 2.5,9.5 9,8.5" fill="url(#${g1})" fill-opacity="0.28" stroke="url(#${g1})" stroke-width="1.7" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function lockSvg() {
+    const g1 = uid("lckG");
+    return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="${g1}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+      <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" fill="none" stroke="url(#${g1})" stroke-width="2" stroke-linecap="round"/>
+      <rect x="5" y="10.5" width="14" height="10.5" rx="2.5" fill="rgba(212,162,74,0.2)" stroke="url(#${g1})" stroke-width="1.8"/>
+      <circle cx="12" cy="15.5" r="1.4" fill="#fef08a"/>
+    </svg>`;
+  }
+
+  // ===== 3. КАТАЛОГ КОСМЕТИКИ (25 ПРЕДМЕТІВ: 5 НА КОЖНУ РІДКІСТЬ, 5 КАТЕГОРІЙ) =====
+
+  // 3A. Плашки профілю (Банери для верхньої панелі профілю в головному меню)
+  const PROFILE_BANNERS = [
+    {
+      id: "default",
+      name: "Обсидіан Агори",
+      rarity: "common",
+      free: true,
+      desc: "Класична обсидіанова плашка дуелянта",
+      bg: "linear-gradient(135deg, #1b2334 0%, #0e1320 100%)",
+      border: "rgba(250, 204, 21, 0.45)",
+      fxClass: "pb-default"
+    },
+    {
+      id: "pb_marble_hall",
+      name: "Мармур Парфенону",
+      rarity: "common",
+      desc: "Світлі античні прожилки мармуру та оливкова позолота",
+      bg: "linear-gradient(135deg, #334155 0%, #1e293b 52%, #0f172a 100%)",
+      border: "#6ee7b7",
+      fxClass: "pb-marble"
+    },
+    {
+      id: "pb_aegean_bronze",
+      name: "Бронза Егейського Моря",
+      rarity: "rare",
+      desc: "Кована бронза з бірюзовими відблисками хвиль Посейдона",
+      bg: "linear-gradient(135deg, #0c4a6e 0%, #1e3a5f 48%, #451a03 100%)",
+      border: "#38bdf8",
+      fxClass: "pb-aegean"
+    },
+    {
+      id: "pb_zeus_storm",
+      name: "Блискавки Зевса",
+      rarity: "epic",
+      desc: "Грозове небо Олімпу з живими електричними дугами",
+      bg: "linear-gradient(135deg, #3b0764 0%, #1e1b4b 52%, #090d24 100%)",
+      border: "#c084fc",
+      fxClass: "pb-zeus"
+    },
+    {
+      id: "pb_tartarus_fire",
+      name: "Вогонь Тартару",
+      rarity: "mythic",
+      desc: "Анімоване полум'я підземної кузні та розпечені вуглини",
+      bg: "linear-gradient(135deg, #7f1d1d 0%, #450a0a 52%, #180404 100%)",
+      border: "#f87171",
+      fxClass: "pb-tartarus"
+    },
+    {
+      id: "pb_olympus_radiance",
+      name: "Золоте Сяйво Олімпу",
+      rarity: "legendary",
+      desc: "Анімоване сонячне сяйво верховного пантеону богів",
+      bg: "linear-gradient(135deg, #a16207 0%, #5c2d06 46%, #1f0e02 100%)",
+      border: "#fde047",
+      fxClass: "pb-olympus"
+    }
+  ];
+
+  // 3B. Рамки профілю / Щити навколо аватара (SVG-оправи)
+  const AVATAR_FRAMES = [
+    {
+      id: "none",
+      name: "Класичне кільце",
+      rarity: "common",
+      free: true,
+      desc: "Стандартна золота оправа дуелянта",
+      renderSvg: () => ""
+    },
+    {
+      id: "fr_bronze_wreath",
+      name: "Оливковий Вінок",
+      rarity: "common",
+      desc: "Смарагдові оливкові листки переможця Агори",
+      renderSvg: () => {
+        const g = uid("frOli");
+        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
+          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g})" stroke-width="2.6"/>
+          <g fill="url(#${g})">
+            <ellipse cx="11" cy="52" rx="5" ry="2.6" transform="rotate(-48 11 52)"/>
+            <ellipse cx="8" cy="40" rx="5.2" ry="2.6" transform="rotate(-85 8 40)"/>
+            <ellipse cx="12" cy="27" rx="5" ry="2.6" transform="rotate(-122 12 27)"/>
+            <ellipse cx="69" cy="52" rx="5" ry="2.6" transform="rotate(48 69 52)"/>
+            <ellipse cx="72" cy="40" rx="5.2" ry="2.6" transform="rotate(85 72 40)"/>
+            <ellipse cx="68" cy="27" rx="5" ry="2.6" transform="rotate(122 68 27)"/>
+          </g>
+          <polygon points="40,2 44,9 36,9" fill="#bbf7d0"/>
+        </svg>`;
+      }
+    },
+    {
+      id: "fr_azure_meander",
+      name: "Сапфіровий Меандр",
+      rarity: "rare",
+      desc: "Античний орнамент у блакитному кришталі",
+      renderSvg: () => {
+        const g = uid("frAzu");
+        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
+          <circle cx="40" cy="40" r="36" fill="none" stroke="url(#${g})" stroke-width="3"/>
+          <circle cx="40" cy="40" r="32" fill="none" stroke="#bae6fd" stroke-width="1.2" stroke-dasharray="5 3"/>
+          <polygon points="40,1 45,8 40,12 35,8" fill="#e0f2fe" stroke="#0284c7" stroke-width="0.8"/>
+          <polygon points="40,79 45,72 40,68 35,72" fill="#e0f2fe" stroke="#0284c7" stroke-width="0.8"/>
+          <polygon points="1,40 8,35 12,40 8,45" fill="#7dd3fc"/>
+          <polygon points="79,40 72,35 68,40 72,45" fill="#7dd3fc"/>
+        </svg>`;
+      }
+    },
+    {
+      id: "fr_moirai_halo",
+      name: "Ореол Мойр",
+      rarity: "epic",
+      desc: "Аметистові сузір'я та золоті нитки долі",
+      renderSvg: () => {
+        const g = uid("frMoi");
+        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient></defs>
+          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g})" stroke-width="3.2"/>
+          <circle cx="40" cy="40" r="38.2" fill="none" stroke="#e879f9" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="7 4"/>
+          <path d="M40 1l3.2 7.5L51 11l-7.8 2.5L40 20l-3.2-6.5L29 11l7.8-2.5z" fill="#fae8ff" transform="scale(0.55) translate(33 -2)"/>
+          <circle cx="14" cy="14" r="2.6" fill="#f0abfc"/><circle cx="66" cy="14" r="2.6" fill="#f0abfc"/>
+          <circle cx="14" cy="66" r="2.6" fill="#fde047"/><circle cx="66" cy="66" r="2.6" fill="#fde047"/>
+        </svg>`;
+      }
+    },
+    {
+      id: "fr_tartarus_fang",
+      name: "Щит Полум'я Тартару",
+      rarity: "mythic",
+      desc: "Гострі багряні шипи та вогняний контур безодні",
+      renderSvg: () => {
+        const g = uid("frTar");
+        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs>
+          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g})" stroke-width="3.4"/>
+          <path d="M40 1l5 9-5 3-5-3 5-9zM40 79l5-9-5-3-5 3 5 9zM1 40l9-5 3 5-3 5-9-5zM79 40l-9-5-3 5 3 5 9-5z" fill="url(#${g})" stroke="#fef2f2" stroke-width="0.7"/>
+          <path d="M13 13l9 4-5 5-4-9zM67 13l-9 4 5 5 4-9zM13 67l9-4-5-5-4 9zM67 67l-9-4 5-5 4 9z" fill="#fb923c"/>
+        </svg>`;
+      }
+    },
+    {
+      id: "fr_olympus_crown",
+      name: "Корона Сонця Олімпу",
+      rarity: "legendary",
+      desc: "Анімована царська золота корона з лаврами та променями",
+      renderSvg: () => {
+        const g = uid("frOly");
+        return `<svg class="av-frame-svg fr-anim-gold" viewBox="0 0 80 80" aria-hidden="true">
+          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>
+          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g})" stroke-width="3.6"/>
+          <circle cx="40" cy="40" r="31.5" fill="none" stroke="#fffbeb" stroke-opacity="0.65" stroke-width="1"/>
+          <path d="M24 13l5-9 6 6 5-9 5 9 6-6 5 9-16 3-16-3z" fill="url(#${g})" stroke="#fffbeb" stroke-width="1" stroke-linejoin="round"/>
+          <polygon points="40,79 45,70 40,66 35,70" fill="#fde047" stroke="#fffbeb" stroke-width="0.9"/>
+          <circle cx="6" cy="40" r="3.4" fill="#fde047" stroke="#fffbeb" stroke-width="1"/>
+          <circle cx="74" cy="40" r="3.4" fill="#fde047" stroke="#fffbeb" stroke-width="1"/>
+        </svg>`;
+      }
+    }
+  ];
+
+  // 3C. Нові унікальні SVG-аватари Ринку (5 рідкостей)
+  const MARKET_AVATARS = [
+    {
+      id: "av_mkt_laurel",
+      name: "Щит Лавра",
+      rarity: "common",
+      marketOnly: true,
+      desc: "Бронзовий щит з оливковим вінком переможця",
+      svg: (() => {
+        const bg = uid("avM0b"), sh = uid("avM0s");
+        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="40%" cy="30%"><stop offset="0%" stop-color="#15803d"/><stop offset="68%" stop-color="#052e16"/><stop offset="100%" stop-color="#02140a"/></radialGradient><linearGradient id="${sh}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="50%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><circle cx="32" cy="32" r="21" fill="none" stroke="#86efac" stroke-width="2" stroke-dasharray="4 3" opacity="0.7"/><path d="M32 12L49 18v13c0 11-7 18-17 22-10-4-17-11-17-22V18l17-6z" fill="url(#${sh})" stroke="#ecfdf5" stroke-width="1.6" stroke-linejoin="round"/><path d="M32 21v22M24 34c2-4 5-6 8-7 3 1 6 3 8 7" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="27" r="3" fill="#fef08a"/></svg>`;
+      })()
+    },
+    {
+      id: "av_mkt_poseidon",
+      name: "Тризуб Посейдона",
+      rarity: "rare",
+      marketOnly: true,
+      desc: "Емблема володаря глибин Егейського моря",
+      svg: (() => {
+        const bg = uid("avM1b"), tr = uid("avM1t");
+        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="35%"><stop offset="0%" stop-color="#0284c7"/><stop offset="68%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#041526"/></radialGradient><linearGradient id="${tr}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><path d="M8 46c8-5 16 5 24 0s16 5 24 0" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0.55"/><path d="M32 10v44M18 16v11c0 6.5 6 10.5 14 10.5s14-4 14-10.5V16" fill="none" stroke="url(#${tr})" stroke-width="3.6" stroke-linecap="round"/><polygon points="32,7 27,16 37,16" fill="#e0f2fe"/><polygon points="18,12 14,19 22,19" fill="#bae6fd"/><polygon points="46,12 42,19 50,19" fill="#bae6fd"/><circle cx="32" cy="37.5" r="3.4" fill="#fde047"/></svg>`;
+      })()
+    },
+    {
+      id: "av_mkt_athena_owl",
+      name: "Сова Афіни",
+      rarity: "epic",
+      marketOnly: true,
+      desc: "Священна мудрість та погляд крізь темряву",
+      svg: (() => {
+        const bg = uid("avM2b"), ow = uid("avM2o");
+        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="32%"><stop offset="0%" stop-color="#7e22ce"/><stop offset="65%" stop-color="#2e1065"/><stop offset="100%" stop-color="#0a0318"/></radialGradient><linearGradient id="${ow}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="55%" stop-color="#a855f7"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><circle cx="32" cy="32" r="24" fill="none" stroke="#e879f9" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M16 14l10 8h12l10-8-2 16c0 12-6 21-14 24-8-3-14-12-14-24l-2-16z" fill="url(#${ow})" stroke="#fae8ff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="24.5" cy="29" r="5.5" fill="#0f0720" stroke="#fde047" stroke-width="1.5"/><circle cx="39.5" cy="29" r="5.5" fill="#0f0720" stroke="#fde047" stroke-width="1.5"/><circle cx="24.5" cy="29" r="2.3" fill="#fde047"/><circle cx="39.5" cy="29" r="2.3" fill="#fde047"/><polygon points="32,33 36,40 32,44 28,40" fill="#f59e0b"/></svg>`;
+      })()
+    },
+    {
+      id: "av_mkt_cerberus",
+      name: "Маска Цербера",
+      rarity: "mythic",
+      marketOnly: true,
+      desc: "Гнівний вартовий воріт Тартару",
+      svg: (() => {
+        const bg = uid("avM3b"), cb = uid("avM3c");
+        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="40%"><stop offset="0%" stop-color="#b91c1c"/><stop offset="62%" stop-color="#450a0a"/><stop offset="100%" stop-color="#0d0203"/></radialGradient><linearGradient id="${cb}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="50%" stop-color="#dc2626"/><stop offset="100%" stop-color="#3f0808"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><path d="M12 10l9 14h22l9-14 3 22-10 17-13 6-13-6L9 32l3-22z" fill="url(#${cb})" stroke="#fecaca" stroke-width="1.5" stroke-linejoin="round"/><path d="M19 30l9 3.5-8 3.5zM45 30l-9 3.5 8 3.5z" fill="#fef08a"/><path d="M23 43l3 5 3-4 3 4 3-4 3 4 3-5" fill="none" stroke="#fffbeb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      })()
+    },
+    {
+      id: "av_mkt_aegis_gold",
+      name: "Егіда Олімпу",
+      rarity: "legendary",
+      marketOnly: true,
+      desc: "Нездоланна золота печатка верховного пантеону",
+      svg: (() => {
+        const bg = uid("avM4b"), gd = uid("avM4g");
+        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="40%"><stop offset="0%" stop-color="#b45309"/><stop offset="60%" stop-color="#451a03"/><stop offset="100%" stop-color="#120701"/></radialGradient><linearGradient id="${gd}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><g stroke="#fde047" stroke-width="1.6" opacity="0.6"><line x1="32" y1="4" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="60"/><line x1="4" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="60" y2="32"/></g><polygon points="32,8 52,18 48,44 32,56 16,44 12,18" fill="url(#${gd})" stroke="#fffbeb" stroke-width="1.7" stroke-linejoin="round"/><polygon points="32,16 44,24 41,40 32,48 23,40 20,24" fill="#451a03" stroke="#fef08a" stroke-width="1.2"/><polygon points="34,20 26,33 32,33 29,44 39,30 33,30" fill="#fffbeb"/></svg>`;
+      })()
+    }
+  ];
+
+  // 3D. Нові сорочки карт Ринку (5 рідкостей)
+  const MARKET_CARD_BACKS = [
+    {
+      id: "mkt_olive_mosaic",
+      name: "Оливкова Мозаїка",
+      rarity: "common",
+      marketOnly: true,
+      desc: "Смарагдовий візерунок античних садів",
+      preview: "linear-gradient(150deg, #15803d 0%, #064e3b 58%, #021810 100%)",
+      accent: "#86efac"
+    },
+    {
+      id: "mkt_poseidon_wave",
+      name: "Хвиля Посейдона",
+      rarity: "rare",
+      marketOnly: true,
+      desc: "Морські спіралі та сапфіровий полиск",
+      preview: "linear-gradient(150deg, #0284c7 0%, #1e3a8a 58%, #041029 100%)",
+      accent: "#7dd3fc"
+    },
+    {
+      id: "mkt_moirai_loom",
+      name: "Верстат Мойр",
+      rarity: "epic",
+      marketOnly: true,
+      desc: "Переплетені аметистові нитки долі",
+      preview: "linear-gradient(150deg, #9333ea 0%, #3b0764 58%, #10021f 100%)",
+      accent: "#f0abfc"
+    },
+    {
+      id: "mkt_tartarus_rune",
+      name: "Печатка Тартару",
+      rarity: "mythic",
+      marketOnly: true,
+      desc: "Розпечені багряні руни підземного світу",
+      preview: "linear-gradient(150deg, #dc2626 0%, #7f1d1d 55%, #1a0305 100%)",
+      accent: "#fca5a5"
+    },
+    {
+      id: "mkt_olympus_sun",
+      name: "Сонце Пантеону",
+      rarity: "legendary",
+      marketOnly: true,
+      desc: "Царське золото та промені божественної слави",
+      preview: "linear-gradient(150deg, #f59e0b 0%, #78350f 55%, #1c0b01 100%)",
+      accent: "#fef08a"
+    }
+  ];
+
+  // 3E. Нові титули гравця Ринку (5 рідкостей)
+  const MARKET_TITLES = [
+    { id: "ttl_mkt_disciple", name: "Учень Арени",     rarity: "common",    marketOnly: true, color: "#4ade80", desc: "Перші кроки на мармуровій арені" },
+    { id: "ttl_mkt_warden",   name: "Вартовий Поліса", rarity: "rare",      marketOnly: true, color: "#38bdf8", desc: "Захисник античної цитаделі" },
+    { id: "ttl_mkt_moirai",   name: "Обранець Мойр",   rarity: "epic",      marketOnly: true, color: "#c084fc", desc: "Той, чию нитку не розірвати" },
+    { id: "ttl_mkt_hades",    name: "Тінь Аїда",       rarity: "mythic",    marketOnly: true, color: "#f87171", desc: "Незримий вісник підземного вогню" },
+    { id: "ttl_mkt_archon",   name: "Архонт Олімпу",   rarity: "legendary", marketOnly: true, color: "#fde047", desc: "Легендарний володар золотої скарбниці" }
+  ];
+
+  // Реєструємо предмети Ринку в глобальних масивах data.js, щоб вони нативно працювали всюди (бої, профіль, топ, онлайн)
+  if (typeof AVATARS !== "undefined" && Array.isArray(AVATARS)) {
+    MARKET_AVATARS.forEach(av => {
+      if (!AVATARS.some(x => x.id === av.id)) {
+        AVATARS.push(av);
+        if (typeof AV_SVG !== "undefined" && Array.isArray(AV_SVG)) AV_SVG.push(av.svg);
+      }
+    });
+  }
+  if (typeof CARD_BACKS !== "undefined" && Array.isArray(CARD_BACKS)) {
+    MARKET_CARD_BACKS.forEach(cb => {
+      if (!CARD_BACKS.some(x => x.id === cb.id)) CARD_BACKS.push(cb);
+    });
+  }
+  if (typeof PROFILE_TITLES !== "undefined" && Array.isArray(PROFILE_TITLES)) {
+    MARKET_TITLES.forEach(t => {
+      if (!PROFILE_TITLES.some(x => x.id === t.id)) PROFILE_TITLES.push(t);
+    });
+  }
+
+  // Зведений каталог 25 предметів Ринку (5 рідкостей × 5 предметів)
+  const MARKET_ITEMS = [
+    ...PROFILE_BANNERS.filter(b => !b.free).map(b => ({
+      id: b.id,
+      type: "profileBanner",
+      itemId: b.id,
+      name: b.name,
+      rarity: b.rarity,
+      desc: b.desc,
+      meta: b
+    })),
+    ...MARKET_AVATARS.map(a => ({
+      id: a.id,
+      type: "avatar",
+      itemId: a.id,
+      name: a.name,
+      rarity: a.rarity,
+      desc: a.desc,
+      meta: a
+    })),
+    ...AVATAR_FRAMES.filter(f => !f.free).map(f => ({
+      id: f.id,
+      type: "avatarFrame",
+      itemId: f.id,
+      name: f.name,
+      rarity: f.rarity,
+      desc: f.desc,
+      meta: f
+    })),
+    ...MARKET_CARD_BACKS.map(c => ({
+      id: c.id,
+      type: "cardBack",
+      itemId: c.id,
+      name: c.name,
+      rarity: c.rarity,
+      desc: c.desc,
+      meta: c
+    })),
+    ...MARKET_TITLES.map(t => ({
+      id: t.id,
+      type: "title",
+      itemId: t.id,
+      name: t.name,
+      rarity: t.rarity,
+      desc: t.desc,
+      meta: t
+    }))
+  ];
+
+  const ITEM_BY_ID = Object.fromEntries(MARKET_ITEMS.map(it => [it.id, it]));
+
+  // ===== 4. ДОСТУП ДО БАЛАНСУ ТА ВЛАСНОСТІ В PROFILE =====
+
+  function ensureProfileEconomy(prof) {
+    const p = prof || (typeof PROFILE !== "undefined" ? PROFILE : null);
+    if (!p) return null;
+    if (!p.tokens || typeof p.tokens !== "object") {
+      p.tokens = { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 };
+    }
+    RARITIES.forEach(r => {
+      p.tokens[r.key] = Math.max(0, Math.floor(Number(p.tokens[r.key]) || 0));
+    });
+    if (!Array.isArray(p.ownedCosmetics)) p.ownedCosmetics = [];
+    if (typeof p.profileBanner !== "string" || !PROFILE_BANNERS.some(b => b.id === p.profileBanner)) {
+      p.profileBanner = "default";
+    }
+    if (typeof p.avatarFrame !== "string" || !AVATAR_FRAMES.some(f => f.id === p.avatarFrame)) {
+      p.avatarFrame = "none";
+    }
+    return p;
+  }
+
+  function getTokens() {
+    const p = ensureProfileEconomy();
+    return p ? p.tokens : { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 };
+  }
+
+  function isOwned(itemId) {
+    const p = ensureProfileEconomy();
+    if (!p) return false;
+    return p.ownedCosmetics.includes(itemId);
+  }
+
+  function isMarketLocked(type, itemId) {
+    const it = MARKET_ITEMS.find(x => x.type === type && x.itemId === itemId);
+    if (!it) return null;
+    return {
+      locked: !isOwned(it.id),
+      source: "market",
+      rarity: it.rarity,
+      item: it,
+      badge: "Ринок"
+    };
+  }
+
+  function canAffordAnyCase() {
+    const tk = getTokens();
+    return RARITIES.some(r => (tk[r.key] || 0) >= r.caseCost);
+  }
+
+  function getProfileBannerById(id) {
+    return PROFILE_BANNERS.find(b => b.id === id) || PROFILE_BANNERS[0];
+  }
+
+  function getAvatarFrameById(id) {
+    return AVATAR_FRAMES.find(f => f.id === id) || AVATAR_FRAMES[0];
+  }
+
+  function getTitleColor(titleName) {
+    if (!titleName || typeof PROFILE_TITLES === "undefined") return "";
+    const t = PROFILE_TITLES.find(x => x.name === titleName);
+    return t ? t.color : "";
+  }
+
+  function equipItem(item) {
+    const p = ensureProfileEconomy();
+    if (!p || !item) return false;
+    if (!isOwned(item.id)) return false;
+    if (item.type === "profileBanner") {
+      p.profileBanner = item.itemId;
+    } else if (item.type === "avatarFrame") {
+      p.avatarFrame = item.itemId;
+    } else if (item.type === "avatar" && typeof AVATARS !== "undefined") {
+      const idx = AVATARS.findIndex(a => a.id === item.itemId);
+      if (idx >= 0) p.crest = idx;
+    } else if (item.type === "cardBack") {
+      p.cardBack = item.itemId;
+    } else if (item.type === "title") {
+      p.activeTitle = item.name;
+    }
+    if (typeof saveProfile === "function") saveProfile();
+    if (typeof renderBentoHub === "function" && document.getElementById("ov")?.style.display !== "none" && !window.TOUR) {
+      renderBentoHub("");
+    }
+    return true;
+  }
+
+  // ===== 5. РЕНДЕР ПРЕВ'Ю КОСМЕТИЧНИХ ПРЕДМЕТІВ (100% КАСТОМНІ SVG) =====
+
+  function renderItemPreviewHtml(item, size = "md") {
+    if (!item) return "";
+    const r = RARITY_BY_KEY[item.rarity] || RARITIES[0];
+    if (item.type === "avatar") {
+      return `<div class="mkt-prev mkt-prev-av sz-${size}" style="--rc:${r.color}">${item.meta.svg}</div>`;
+    }
+    if (item.type === "avatarFrame") {
+      const baseAv = (typeof AV_SVG !== "undefined" && AV_SVG[0]) ? AV_SVG[0] : "";
+      return `<div class="mkt-prev mkt-prev-frame sz-${size}" style="--rc:${r.color}">
+        <div class="mkt-pf-inner">${baseAv}</div>
+        ${item.meta.renderSvg()}
+      </div>`;
+    }
+    if (item.type === "profileBanner") {
+      return `<div class="mkt-prev mkt-prev-banner sz-${size} ${item.meta.fxClass}" style="background:${item.meta.bg};border-color:${item.meta.border}">
+        <span class="mkt-pb-dot"></span>
+        <span class="mkt-pb-lines"><i></i><b></b></span>
+      </div>`;
+    }
+    if (item.type === "cardBack") {
+      const svgHtml = typeof backSvg === "function"
+        ? backSvg("s", item.itemId)
+        : `<div class="mkt-cb-fallback" style="background:${item.meta.preview}"></div>`;
+      return `<div class="mkt-prev mkt-prev-cback sz-${size} cback-${item.itemId}">${svgHtml}</div>`;
+    }
+    if (item.type === "title") {
+      const g1 = uid("ttlRibbon");
+      return `<div class="mkt-prev mkt-prev-title sz-${size}" style="--ttl-c:${item.meta.color}">
+        <svg class="mkt-ttl-svg" viewBox="0 0 120 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="${item.meta.color}" stop-opacity="0.12"/>
+              <stop offset="50%" stop-color="${item.meta.color}" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="${item.meta.color}" stop-opacity="0.12"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 8h104l-7 14 7 14H8l7-14L8 8z" fill="url(#${g1})" stroke="${item.meta.color}" stroke-width="1.4"/>
+        </svg>
+        <span class="mkt-ttl-txt" style="color:${item.meta.color}">${esc(item.name)}</span>
+      </div>`;
+    }
+    return "";
+  }
+
+  // ===== 6. ЕКОНОМІКА ВИПАДІННЯ ЖЕТОНІВ ПІСЛЯ МАТЧУ =====
+  /**
+   * opts: {
+   *   won: boolean,
+   *   draw?: boolean,
+   *   mode?: "quick" | "tournament" | "moirai" | "campaign" | "online",
+   *   tourPlayers?: number,
+   *   tourOutcome?: "champion" | "finalist" | "eliminated",
+   *   isCampaignBoss?: boolean,
+   *   isChapterClear?: boolean
+   * }
+   */
+  function rollAndGrantMatchTokens(opts = {}) {
+    const p = ensureProfileEconomy();
+    if (!p) return [];
+
+    const won = !!opts.won;
+    const draw = !!opts.draw;
+    const guaranteedMythic = !!(
+      (opts.mode === "tournament" && (opts.tourOutcome === "champion" || opts.tourOutcome === "finalist")) ||
+      (opts.mode === "campaign" && won && opts.isCampaignBoss)
+    );
+    const boostedLegend = !!(
+      (opts.mode === "tournament" && opts.tourOutcome === "champion" && (opts.tourPlayers || 3) >= 4) ||
+      (opts.mode === "campaign" && won && opts.isChapterClear)
+    );
+
+    const drops = [];
+
+    // 1. Звичайний (Зелений): 100% після кожного матчу (15-25 за перемогу, 8-12 за поразку)
+    const commonAmt = won ? randInt(15, 25) : draw ? randInt(10, 14) : randInt(8, 12);
+    drops.push({ rarity: "common", amount: commonAmt, bonusTag: "" });
+
+    // 2. Рідкісний (Синій): 60% (5-10 шт.)
+    if (Math.random() < 0.60) {
+      drops.push({ rarity: "rare", amount: randInt(5, 10), bonusTag: "" });
+    }
+
+    // 3. Епічний (Фіолетовий): 30% (2-4 шт.)
+    if (Math.random() < 0.30) {
+      drops.push({ rarity: "epic", amount: randInt(2, 4), bonusTag: "" });
+    }
+
+    // 4. Міфічний (Червоний): 15% (1-2 шт.), ГАРАНТОВАНО у фіналі Турніру або за босів «Шляху Арен»
+    if (guaranteedMythic || Math.random() < 0.15) {
+      const tag = guaranteedMythic
+        ? (opts.mode === "tournament" ? "Фінал Турніру" : "Бос Арени")
+        : "";
+      drops.push({ rarity: "mythic", amount: randInt(1, 2), bonusTag: tag });
+    }
+
+    // 5. Легендарний (Золотий): 5% (1 шт.), підвищений шанс (45%) за перемогу у Турнірі на 4 гравці або проходження глави «Шляху Арен»
+    const legChance = boostedLegend ? 0.45 : 0.05;
+    if (Math.random() < legChance) {
+      const tag = boostedLegend
+        ? (opts.mode === "tournament" ? "Чемпіон 4×" : "Глава підкорена")
+        : "";
+      drops.push({ rarity: "legendary", amount: 1, bonusTag: tag });
+    }
+
+    // Нарахування в профіль + збереження (localStorage + Firebase)
+    drops.forEach(d => {
+      p.tokens[d.rarity] = (p.tokens[d.rarity] || 0) + d.amount;
+    });
+    if (typeof saveProfile === "function") saveProfile();
+
+    return drops;
+  }
+
+  // ===== 7. ПІСЛЯМАТЧЕВИЙ ЕКРАН (ОБОВ'ЯЗКОВИЙ ПІСЛЯ КОЖНОГО МАТЧУ) =====
+
+  function getPostMatchOverlay() {
+    let ov = document.getElementById("postmatch-ov");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "postmatch-ov";
+      ov.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function showPostMatchModal(cfg = {}) {
+    const ov = getPostMatchOverlay();
+    const p = ensureProfileEconomy();
+    const curTr = p ? (Number(p.trophies) || 0) : 0;
+    const curLeague = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(curTr) : null;
+
+    const outcome = cfg.outcome || (cfg.won ? "win" : cfg.draw ? "draw" : "lose");
+    const headline = cfg.headline || (outcome === "win" ? "ПЕРЕМОГА" : outcome === "draw" ? "НІЧИЯ" : "ПОРАЗКА");
+    const kicker = cfg.kicker || (cfg.modeLabel ? `ПІДСУМКИ · ${cfg.modeLabel.toUpperCase()}` : "ПІДСУМКИ МАТЧУ");
+    const subtitle = cfg.subtitle || "";
+
+    const trRes = cfg.trophyRes || null;
+    const trDelta = trRes ? Number(trRes.delta) || 0 : 0;
+    const trIsPos = trDelta > 0;
+    const trIsNeg = trDelta < 0;
+    const trStateCls = trIsPos ? "pos" : trIsNeg ? "neg" : "neu";
+    const trSign = trIsPos ? "+" : "";
+    const trDeltaLabel = trRes
+      ? (trRes.newbieShield
+          ? "0 кубків"
+          : `${trSign}${trDelta} кубків`)
+      : "0 кубків";
+    const trNote = trRes
+      ? (trRes.newbieShield
+          ? "Захист новачка (< 200 кубків)"
+          : trRes.streakBonus > 0
+            ? `Бонус за серію перемог: +${trRes.streakBonus}`
+            : "")
+      : (cfg.trophyReason || "Рейтинг без змін");
+
+    const drops = Array.isArray(cfg.tokenDrops) ? cfg.tokenDrops.filter(d => d && d.amount > 0) : [];
+    const dropsHtml = drops.map((d, idx) => {
+      const r = RARITY_BY_KEY[d.rarity] || RARITIES[0];
+      return `
+        <div class="pm-tok-card pm-tok-enter" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow};--stagger:${180 + idx * 120}ms">
+          <div class="pm-tok-ico">${tokenSvg(r.key)}</div>
+          <div class="pm-tok-info">
+            <b class="pm-tok-amt">+${d.amount}</b>
+            <span class="pm-tok-lbl">${r.pluralGen}</span>
+            ${d.bonusTag ? `<em class="pm-tok-bonus">${esc(d.bonusTag)}</em>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const campRewardHtml = cfg.campaignReward ? `
+      <div class="pm-camp-reward">
+        <span class="pm-cr-badge">${typeof UI_IC !== "undefined" ? UI_IC.star : ""} НОВА НАГОРОДА КАМПАНІЇ</span>
+        <b>${esc(cfg.campaignReward.cat)}: «${esc(cfg.campaignReward.label)}»</b>
+        <small>Додано до гардеробу у твоєму Профілі</small>
+      </div>
+    ` : "";
+
+    const extraTableHtml = cfg.tourTableHtml ? `
+      <div class="pm-tour-table-wrap">${cfg.tourTableHtml}</div>
+    ` : "";
+
+    ov.className = `pm-ov open pm-state-${outcome}`;
+    ov.setAttribute("aria-hidden", "false");
+    ov.innerHTML = `
+      <div class="pm-backdrop" aria-hidden="true"></div>
+      <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pm-headline">
+        <div class="pm-top-glow" aria-hidden="true"></div>
+        <div class="pm-head">
+          <div class="pm-kicker">${esc(kicker)}</div>
+          <h2 class="pm-title" id="pm-headline">${esc(headline)}</h2>
+          ${subtitle ? `<div class="pm-sub">${esc(subtitle)}</div>` : ""}
+        </div>
+
+        <div class="pm-section pm-trophy-box ${trStateCls}">
+          <div class="pm-trophy-left">
+            ${bigTrophySvg(trIsPos, !trIsPos && !trIsNeg)}
+          </div>
+          <div class="pm-trophy-right">
+            <div class="pm-sec-kicker">РЕЙТИНГ ОЛІМПУ</div>
+            <div class="pm-trophy-delta ${trStateCls}">${trDeltaLabel}</div>
+            ${trNote ? `<div class="pm-trophy-note">${esc(trNote)}</div>` : ""}
+            <div class="pm-trophy-total">
+              <span>Загальний баланс:</span>
+              <b>${curTr}</b>
+              ${curLeague ? `<span class="pm-league-chip" style="--lg-c:${curLeague.color}">${curLeague.name}</span>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="pm-section pm-tokens-box">
+          <div class="pm-sec-kicker">ОТРИМАНІ ЖЕТОНИ СКАРБНИЦІ</div>
+          <div class="pm-tokens-grid">
+            ${dropsHtml}
+          </div>
+        </div>
+
+        ${campRewardHtml}
+        ${extraTableHtml}
+
+        <div class="pm-actions">
+          <button type="button" class="pm-exit-btn" id="btn-pm-exit">
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>ВИЙТИ</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Заборона закриття кліком повз — реагує ТІЛЬКИ кнопка «ВИЙТИ»
+    ov.onclick = (ev) => {
+      ev.stopPropagation();
+    };
+
+    const exitBtn = document.getElementById("btn-pm-exit");
+    if (exitBtn) {
+      exitBtn.onclick = () => {
+        if (typeof snd === "function") snd("swap");
+        closePostMatchModal();
+        if (typeof cfg.onExit === "function") {
+          cfg.onExit();
+        } else if (typeof window.showMenu === "function") {
+          window.showMenu();
+        }
+      };
+    }
+
+    if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+  }
+
+  function closePostMatchModal() {
+    const ov = document.getElementById("postmatch-ov");
+    if (!ov) return;
+    ov.classList.remove("open");
+    ov.setAttribute("aria-hidden", "true");
+    ov.innerHTML = "";
+  }
+
+  // ===== 8. ВІТРИНА ДНЯ (24-ГОДИННА РОТАЦІЯ ЗА ПОТОЧНОЮ ДАТОЮ) =====
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getDailyShowcaseItems() {
+    const dateKey = getTodayKey();
+    const rng = mulberry32(hashString("DCARD_DAILY_MARKET_" + dateKey));
+
+    // 4 слоти різної рідкості: 1) Звичайна/Рідкісна, 2) Рідкісна/Епічна, 3) Епічна/Міфічна, 4) Міфічна/Легендарна
+    const slotPools = [
+      ["common", "rare"],
+      ["rare", "epic"],
+      ["epic", "mythic"],
+      ["mythic", "legendary"]
+    ];
+    const picked = [];
+    const usedIds = new Set();
+
+    slotPools.forEach((rarPool, idx) => {
+      const chosenRar = rarPool[Math.floor(rng() * rarPool.length)];
+      let candidates = MARKET_ITEMS.filter(it => it.rarity === chosenRar && !usedIds.has(it.id));
+      if (!candidates.length) {
+        candidates = MARKET_ITEMS.filter(it => rarPool.includes(it.rarity) && !usedIds.has(it.id));
+      }
+      if (candidates.length) {
+        const item = candidates[Math.floor(rng() * candidates.length)];
+        usedIds.add(item.id);
+        const r = RARITY_BY_KEY[item.rarity] || RARITIES[0];
+        // Ціна прямого викупу: 2.2x - 2.5x від вартості відповідного кейсу
+        const multStep = 2.2 + Math.floor(rng() * 7) * 0.05; // 2.20..2.50
+        const rawPrice = r.key === "epic"
+          ? 115
+          : r.key === "legendary"
+            ? Math.round(r.caseCost * (2.2 + (idx % 2) * 0.2)) // 11-12
+            : Math.round((r.caseCost * multStep) / 5) * 5;
+        picked.push({
+          slot: idx + 1,
+          item,
+          rarityKey: r.key,
+          price: Math.max(r.directPrice - 10, rawPrice)
+        });
+      }
+    });
+
+    return { dateKey, slots: picked };
+  }
+
+  function getCountdownToMidnight() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setHours(24, 0, 0, 0);
+    const diffSec = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 1000));
+    const hh = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+    const ss = String(diffSec % 60).padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  // ===== 9. ЛОГІКА ВІДКРИТТЯ КЕЙСУ ТА ЗАХИСТ ВІД ДУБЛІКАТІВ =====
+
+  function rollCaseDrop(caseRarityKey) {
+    const caseDef = RARITY_BY_KEY[caseRarityKey] || RARITIES[0];
+    const roll = Math.random() * 100;
+    let acc = 0;
+    let dropRarityKey = caseDef.odds[0].rarity;
+    for (const o of caseDef.odds) {
+      acc += o.pct;
+      if (roll < acc) {
+        dropRarityKey = o.rarity;
+        break;
+      }
+    }
+    const pool = MARKET_ITEMS.filter(it => it.rarity === dropRarityKey);
+    const item = pool[Math.floor(Math.random() * pool.length)] || MARKET_ITEMS[0];
+    return { caseDef, dropRarityKey, item };
+  }
+
+  function getCasePool(caseRarityKey) {
+    const caseDef = RARITY_BY_KEY[caseRarityKey] || RARITIES[0];
+    return caseDef.odds.map(o => ({
+      rarity: RARITY_BY_KEY[o.rarity],
+      pct: o.pct,
+      items: MARKET_ITEMS.filter(it => it.rarity === o.rarity)
+    }));
+  }
+
+  // ===== 10. КАРТКА «РИНОК» ДЛЯ ГОЛОВНОГО МЕНЮ =====
+
+  function buildMarketMenuCardHtml() {
+    const tk = getTokens();
+    const affordable = canAffordAnyCase();
+
+    const tokenStrip = RARITIES.map(r => `
+      <span class="mkt-mini-tok" style="--rc:${r.color};--rb:${r.bright}" title="${r.name}: ${tk[r.key] || 0} (Кейс: ${r.caseCost})">
+        ${tokenSvg(r.key, "xs")}
+        <b>${tk[r.key] || 0}</b>
+      </span>
+    `).join("");
+
+    const marketBgParticles = `
+      <div class="market-fx-bg" aria-hidden="true">
+        <div class="mkfx-orb o1"></div>
+        <div class="mkfx-orb o2"></div>
+        <svg class="mkfx-grid-svg" viewBox="0 0 240 280" preserveAspectRatio="none">
+          <path class="mkfx-arc" d="M16 62 Q 120 14 224 68"/>
+          <path class="mkfx-arc" d="M16 218 Q 120 172 224 224"/>
+          <circle class="mkfx-pt" cx="44" cy="54" r="3"/>
+          <circle class="mkfx-pt" cx="196" cy="60" r="3"/>
+          <circle class="mkfx-pt" cx="56" cy="208" r="2.8"/>
+          <circle class="mkfx-pt" cx="184" cy="210" r="3.2"/>
+        </svg>
+      </div>
+    `;
+
+    return `
+      <!-- 6. РИНОК (ГЛИБОКИЙ ТЕМНО-БІРЮЗОВО-БРОНЗОВИЙ З ЗОЛОТИМИ АКЦЕНТАМИ, ПОРУЧ ІЗ «ОНЛАЙН») -->
+      <div class="fan-artifact-card market-artifact fan-p6 ${affordable ? "can-open-case" : ""}" id="card-market-mode" role="button" tabindex="0" data-rot="0" data-dot-col="#2dd4bf">
+        <div class="fac-inner-frame"></div>
+        <div class="fac-corner-rune tl">${alchemyIconSvg()}</div>
+        <div class="fac-corner-rune tr">VI</div>
+        <div class="sc-sheen"></div>
+        ${marketBgParticles}
+
+        ${affordable ? `<div class="mkt-ready-beacon" title="Вистачає жетонів на відкриття кейсу!"><i></i><span>КЕЙС ДОСТУПНИЙ</span></div>` : ""}
+
+        <div class="fac-content">
+          <div class="sc-badge market-badge"><i class="mkt-badge-dot"></i> СКАРБНИЦЯ</div>
+
+          <div class="fac-art-medallion market-emblem">
+            <div class="fac-ring-orbit"></div>
+            ${marketEmblemSvg("mkt-medallion-svg")}
+          </div>
+
+          <div class="fac-title-block">
+            <div class="fac-title">РИНОК</div>
+            <div class="fac-divider market-div"></div>
+            <div class="fac-desc">Кейси 5 рідкостей, Вітрина дня та Алхімія жетонів</div>
+          </div>
+
+          <div class="fac-bottom-controls">
+            <div class="market-tokens-preview" aria-label="Баланс жетонів">
+              ${tokenStrip}
+            </div>
+            <button type="button" class="showcase-cta-btn market-cta" id="btn-market-open">
+              ${showcaseIconSvg()} ВІДКРИТИ РИНОК
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== 11. ПОВНОЕКРАННЕ ВІКНО «РИНОК» (3 ВКЛАДКИ + КЕЙС-РУЛЕТКА + ВМІСТ КЕЙСУ) =====
+
+  let _activeTab = "cases";
+  let _dailyTimerId = null;
+  let _isOpeningCase = false;
+
+  function clearDailyTimer() {
+    if (_dailyTimerId) {
+      clearInterval(_dailyTimerId);
+      _dailyTimerId = null;
+    }
+  }
+
+  function getMarketOverlay() {
+    let ov = document.getElementById("market-ov");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "market-ov";
+      ov.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function openMarketModal(initialTab = "cases") {
+    ensureProfileEconomy();
+    _activeTab = initialTab || _activeTab || "cases";
+    const ov = getMarketOverlay();
+    ov.classList.add("open");
+    ov.setAttribute("aria-hidden", "false");
+    if (typeof snd === "function") snd("swap");
+    renderMarketModal();
+  }
+
+  function closeMarketModal() {
+    if (_isOpeningCase) return;
+    clearDailyTimer();
+    const ov = document.getElementById("market-ov");
+    if (!ov) return;
+    ov.classList.remove("open");
+    ov.setAttribute("aria-hidden", "true");
+    if (typeof snd === "function") snd("throw");
+    if (typeof renderBentoHub === "function" && document.getElementById("ov")?.style.display !== "none" && !window.TOUR) {
+      renderBentoHub("");
+    }
+  }
+
+  function renderTopBalanceBarHtml() {
+    const p = ensureProfileEconomy();
+    const tk = getTokens();
+    const trophies = p ? (Number(p.trophies) || 0) : 0;
+    const tokenPills = RARITIES.map(r => `
+      <div class="mkt-bal-pill" style="--rc:${r.color};--rb:${r.bright}" title="${r.name} жетон">
+        ${tokenSvg(r.key, "sm")}
+        <span>${tk[r.key] || 0}</span>
+      </div>
+    `).join("");
+
+    return `
+      <div class="mkt-topbar">
+        <div class="mkt-top-left">
+          <div class="mkt-top-ico">${marketEmblemSvg("mkt-hdr-svg")}</div>
+          <div>
+            <div class="mkt-top-title">РИНОК · СКАРБНИЦЯ</div>
+            <div class="mkt-top-sub">Кейси, Вітрина дня та Алхімія жетонів</div>
+          </div>
+        </div>
+        <div class="mkt-bal-strip">
+          <div class="mkt-bal-pill mkt-bal-trophy" title="Баланс кубків">
+            ${typeof UI_IC !== "undefined" ? UI_IC.trophy : ""}
+            <span>${trophies}</span>
+          </div>
+          ${tokenPills}
+        </div>
+        <button type="button" class="mkt-back-btn" id="btn-mkt-close" title="Повернутись у головне меню (Esc)">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>У меню</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderCasesTabHtml() {
+    const tk = getTokens();
+    return `
+      <div class="mkt-pane-head">
+        <div>
+          <h3>КЕЙСИ СКАРБНИЦІ</h3>
+          <p>Відкривай скрині за жетони відповідної рідкості. За дублікат повертається 40% вартості кейсу.</p>
+        </div>
+      </div>
+      <div class="mkt-cases-grid">
+        ${RARITIES.map(r => {
+          const bal = tk[r.key] || 0;
+          const canBuy = bal >= r.caseCost;
+          const pctFill = Math.min(100, Math.round((bal / r.caseCost) * 100));
+          const oddsHtml = r.odds.map(o => {
+            const or = RARITY_BY_KEY[o.rarity];
+            return `<span class="mkt-odd-chip" style="--oc:${or.bright}">${o.pct}% ${or.name}</span>`;
+          }).join("");
+
+          return `
+            <div class="mkt-case-card ${canBuy ? "is-ready" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
+              <div class="mkt-case-rar-tag">${r.name}</div>
+              <div class="mkt-case-art">
+                ${chestSvg(r.key, false)}
+              </div>
+              <div class="mkt-case-name">${r.caseTitle}</div>
+              <div class="mkt-case-sub">${r.caseSub}</div>
+              <div class="mkt-case-odds">${oddsHtml}</div>
+              <div class="mkt-case-prog">
+                <div class="mkt-case-prog-bar"><i style="width:${pctFill}%"></i></div>
+                <span>${bal} / ${r.caseCost}</span>
+              </div>
+              <div class="mkt-case-btns">
+                <button type="button" class="mkt-sec-btn" data-case-inspect="${r.key}">
+                  <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12C5 6.8 8.5 4.5 12 4.5S19 6.8 22 12c-3 5.2-6.5 7.5-10 7.5S5 17.2 2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                  Вміст кейсу
+                </button>
+                <button type="button" class="mkt-buy-btn ${canBuy ? "ready" : "disabled"}" data-case-buy="${r.key}" ${canBuy ? "" : "disabled"}>
+                  ${tokenSvg(r.key, "xs")}
+                  <span>Відкрити · ${r.caseCost}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderDailyTabHtml() {
+    const tk = getTokens();
+    const { slots } = getDailyShowcaseItems();
+    return `
+      <div class="mkt-pane-head">
+        <div>
+          <h3>ВІТРИНА ДНЯ</h3>
+          <p>Гарантований прямий викуп конкретної косметики без рандому. Асортимент оновлюється кожні 24 години.</p>
+        </div>
+        <div class="mkt-daily-timer">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2.2" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Оновлення через <b id="mkt-daily-cd">${getCountdownToMidnight()}</b></span>
+        </div>
+      </div>
+      <div class="mkt-daily-grid">
+        ${slots.map(s => {
+          const it = s.item;
+          const r = RARITY_BY_KEY[s.rarityKey] || RARITIES[0];
+          const owned = isOwned(it.id);
+          const bal = tk[r.key] || 0;
+          const canBuy = !owned && bal >= s.price;
+          return `
+            <div class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
+              <div class="mkt-dc-top">
+                <span class="mkt-dc-rar">${r.name}</span>
+                <span class="mkt-dc-cat">${CAT_LABELS[it.type] || ""}</span>
+              </div>
+              <div class="mkt-dc-preview">
+                ${renderItemPreviewHtml(it, "lg")}
+              </div>
+              <div class="mkt-dc-name">${esc(it.name)}</div>
+              <div class="mkt-dc-desc">${esc(it.desc)}</div>
+              <div class="mkt-dc-foot">
+                ${owned
+                  ? `<button type="button" class="mkt-owned-btn" data-quick-equip="${it.id}">
+                      <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      У колекції · Одягнути
+                    </button>`
+                  : `<button type="button" class="mkt-buy-btn ${canBuy ? "ready" : "disabled"}" data-daily-buy="${it.id}" data-daily-rar="${r.key}" data-daily-price="${s.price}" ${canBuy ? "" : "disabled"}>
+                      ${tokenSvg(r.key, "xs")}
+                      <span>Придбати · ${s.price}</span>
+                    </button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderAlchemyTabHtml() {
+    const tk = getTokens();
+    return `
+      <div class="mkt-pane-head">
+        <div>
+          <h3>ОБМІННИК · АЛХІМІЯ ЖЕТОНІВ</h3>
+          <p>Переплавляй надлишок дешевших жетонів у вищу рідкість за точним курсом 4 до 1 (вартість 4 кейсів = 1 кейс вищого рівня).</p>
+        </div>
+      </div>
+      <div class="mkt-alchemy-list">
+        ${ALCHEMY_RECIPES.map(rec => {
+          const rf = RARITY_BY_KEY[rec.from];
+          const rt = RARITY_BY_KEY[rec.to];
+          const have = tk[rec.from] || 0;
+          const canCraft = have >= rec.fromAmt;
+          const pct = Math.min(100, Math.round((have / rec.fromAmt) * 100));
+          return `
+            <div class="mkt-alch-card ${canCraft ? "is-ready" : ""}" style="--rf:${rf.bright};--rt:${rt.bright};--rtg:${rt.glow}">
+              <div class="mkt-alch-side from">
+                <div class="mkt-alch-tok">${tokenSvg(rf.key, "lg")}</div>
+                <div class="mkt-alch-meta">
+                  <b>${rec.fromAmt}</b>
+                  <span>${rf.pluralGen}</span>
+                  <small class="mkt-alch-have ${canCraft ? "ok" : ""}">У тебе: ${have}</small>
+                </div>
+              </div>
+              <div class="mkt-alch-mid">
+                <div class="mkt-alch-title">${rec.title}</div>
+                <div class="mkt-alch-arrow">
+                  <svg viewBox="0 0 64 20" aria-hidden="true">
+                    <path d="M4 10h50M46 4l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="mkt-alch-prog"><i style="width:${pct}%"></i></div>
+              </div>
+              <div class="mkt-alch-side to">
+                <div class="mkt-alch-tok">${tokenSvg(rt.key, "lg")}</div>
+                <div class="mkt-alch-meta">
+                  <b>+${rec.toAmt}</b>
+                  <span>${rt.pluralGen}</span>
+                  <small>1 ${rt.caseTitle}</small>
+                </div>
+              </div>
+              <div class="mkt-alch-act">
+                <button type="button" class="mkt-buy-btn ${canCraft ? "ready" : "disabled"}" data-alch-id="${rec.id}" ${canCraft ? "" : "disabled"}>
+                  ${alchemyIconSvg()}
+                  <span>Обміняти</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderMarketModal() {
+    clearDailyTimer();
+    const ov = getMarketOverlay();
+    const paneHtml = _activeTab === "daily"
+      ? renderDailyTabHtml()
+      : _activeTab === "alchemy"
+        ? renderAlchemyTabHtml()
+        : renderCasesTabHtml();
+
+    ov.innerHTML = `
+      <div class="mkt-shell">
+        ${renderTopBalanceBarHtml()}
+        <div class="mkt-tabs" role="tablist">
+          <button type="button" class="mkt-tab ${_activeTab === "cases" ? "act" : ""}" data-mtab="cases">
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9zM3 9c0-3 3-5 9-5s9 2 9 5H3z" fill="rgba(212,162,74,0.2)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/></svg>
+            <span>КЕЙСИ</span>
+          </button>
+          <button type="button" class="mkt-tab ${_activeTab === "daily" ? "act" : ""}" data-mtab="daily">
+            ${showcaseIconSvg()}
+            <span>ВІТРИНА ДНЯ</span>
+          </button>
+          <button type="button" class="mkt-tab ${_activeTab === "alchemy" ? "act" : ""}" data-mtab="alchemy">
+            ${alchemyIconSvg()}
+            <span>ОБМІННИК (АЛХІМІЯ)</span>
+          </button>
+        </div>
+        <div class="mkt-body" id="mkt-body">
+          ${paneHtml}
+        </div>
+        <div class="mkt-submodal" id="mkt-submodal" aria-hidden="true"></div>
+      </div>
+    `;
+
+    bindMarketEvents(ov);
+
+    if (_activeTab === "daily") {
+      _dailyTimerId = setInterval(() => {
+        const el = document.getElementById("mkt-daily-cd");
+        if (el) el.textContent = getCountdownToMidnight();
+      }, 1000);
+    }
+  }
+
+  function bindMarketEvents(ov) {
+    const closeBtn = document.getElementById("btn-mkt-close");
+    if (closeBtn) closeBtn.onclick = closeMarketModal;
+
+    ov.querySelectorAll("[data-mtab]").forEach(btn => {
+      btn.onclick = () => {
+        if (_isOpeningCase) return;
+        const tab = btn.getAttribute("data-mtab");
+        if (tab === _activeTab) return;
+        _activeTab = tab;
+        if (typeof snd === "function") snd("throw");
+        renderMarketModal();
+      };
+    });
+
+    // Вміст кейсу
+    ov.querySelectorAll("[data-case-inspect]").forEach(btn => {
+      btn.onclick = () => {
+        const rKey = btn.getAttribute("data-case-inspect");
+        if (typeof snd === "function") snd("throw");
+        openCaseContentsModal(rKey);
+      };
+    });
+
+    // Відкриття кейсу
+    ov.querySelectorAll("[data-case-buy]").forEach(btn => {
+      btn.onclick = () => {
+        const rKey = btn.getAttribute("data-case-buy");
+        purchaseAndOpenCase(rKey);
+      };
+    });
+
+    // Прямий викуп у Вітрині дня
+    ov.querySelectorAll("[data-daily-buy]").forEach(btn => {
+      btn.onclick = () => {
+        const itemId = btn.getAttribute("data-daily-buy");
+        const rarKey = btn.getAttribute("data-daily-rar");
+        const price = parseInt(btn.getAttribute("data-daily-price"), 10) || 0;
+        purchaseDailyItem(itemId, rarKey, price);
+      };
+    });
+
+    // Швидко одягнути з Вітрини дня
+    ov.querySelectorAll("[data-quick-equip]").forEach(btn => {
+      btn.onclick = () => {
+        const item = ITEM_BY_ID[btn.getAttribute("data-quick-equip")];
+        if (!item) return;
+        equipItem(item);
+        if (typeof snd === "function") snd("swap");
+        showToastNotification(`Застосовано: «${item.name}»`);
+      };
+    });
+
+    // Алхімія (4 до 1)
+    ov.querySelectorAll("[data-alch-id]").forEach(btn => {
+      btn.onclick = () => {
+        const recId = btn.getAttribute("data-alch-id");
+        executeAlchemy(recId);
+      };
+    });
+  }
+
+  function showToastNotification(msg) {
+    const body = document.getElementById("mkt-body");
+    if (!body) return;
+    let toast = document.getElementById("mkt-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "mkt-toast";
+      toast.className = "mkt-toast";
+      document.getElementById("market-ov")?.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.remove("show");
+    void toast.offsetWidth;
+    toast.classList.add("show");
+    clearTimeout(toast._tid);
+    toast._tid = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function openCaseContentsModal(caseRarityKey) {
+    const sub = document.getElementById("mkt-submodal");
+    if (!sub) return;
+    const caseDef = RARITY_BY_KEY[caseRarityKey] || RARITIES[0];
+    const groups = getCasePool(caseRarityKey);
+
+    sub.classList.add("open");
+    sub.setAttribute("aria-hidden", "false");
+    sub.innerHTML = `
+      <div class="mkt-contents-box" style="--rc:${caseDef.color};--rb:${caseDef.bright}">
+        <div class="mkt-cb-head">
+          <div class="mkt-cb-title">
+            ${chestSvg(caseRarityKey, false)}
+            <div>
+              <b>ВМІСТ: ${caseDef.caseTitle.toUpperCase()}</b>
+              <span>Ціна: ${caseDef.caseCost} ${caseDef.pluralGen} · Дублікат повертає +${Math.round(caseDef.caseCost * 0.4)} жетонів</span>
+            </div>
+          </div>
+          <button type="button" class="set-close-x" id="btn-cb-close" title="Закрити">${typeof UI_IC !== "undefined" ? UI_IC.close : "×"}</button>
+        </div>
+        <div class="mkt-cb-scroll">
+          ${groups.map(g => `
+            <div class="mkt-cb-group" style="--gc:${g.rarity.color};--gb:${g.rarity.bright}">
+              <div class="mkt-cb-ghead">
+                <b>${g.rarity.name}</b>
+                <span>Шанс: ${g.pct}%</span>
+              </div>
+              <div class="mkt-cb-items">
+                ${g.items.map(it => {
+                  const own = isOwned(it.id);
+                  return `
+                    <div class="mkt-cb-item ${own ? "owned" : ""}">
+                      ${renderItemPreviewHtml(it, "sm")}
+                      <div class="mkt-cbi-name">${esc(it.name)}</div>
+                      <div class="mkt-cbi-cat">${CAT_LABELS[it.type] || ""}</div>
+                      ${own ? `<span class="mkt-cbi-own">Є</span>` : ""}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    sub.onclick = (ev) => {
+      if (ev.target === sub) closeSubmodal();
+    };
+    const cl = document.getElementById("btn-cb-close");
+    if (cl) cl.onclick = closeSubmodal;
+  }
+
+  function closeSubmodal() {
+    if (_isOpeningCase) return;
+    const sub = document.getElementById("mkt-submodal");
+    if (!sub) return;
+    sub.classList.remove("open");
+    sub.setAttribute("aria-hidden", "true");
+    sub.innerHTML = "";
+  }
+
+  function purchaseAndOpenCase(caseRarityKey) {
+    if (_isOpeningCase) return;
+    const p = ensureProfileEconomy();
+    const caseDef = RARITY_BY_KEY[caseRarityKey];
+    if (!p || !caseDef) return;
+    if ((p.tokens[caseDef.key] || 0) < caseDef.caseCost) {
+      if (typeof snd === "function") snd("thud");
+      return;
+    }
+
+    // Списання жетонів та розрахунок дропу одразу (захист від втрати при перезавантаженні)
+    p.tokens[caseDef.key] -= caseDef.caseCost;
+    const { dropRarityKey, item } = rollCaseDrop(caseRarityKey);
+    const isDuplicate = p.ownedCosmetics.includes(item.id);
+    let refundAmt = 0;
+
+    if (isDuplicate) {
+      refundAmt = Math.max(1, Math.round(caseDef.caseCost * 0.4));
+      p.tokens[caseDef.key] += refundAmt;
+    } else {
+      p.ownedCosmetics.push(item.id);
+    }
+
+    if (typeof saveProfile === "function") saveProfile();
+    if (typeof snd === "function") snd("swap");
+
+    launchCaseOpeningAnimation({ caseDef, dropRarityKey, item, isDuplicate, refundAmt });
+  }
+
+  function launchCaseOpeningAnimation({ caseDef, dropRarityKey, item, isDuplicate, refundAmt }) {
+    const sub = document.getElementById("mkt-submodal");
+    if (!sub) {
+      renderMarketModal();
+      return;
+    }
+    _isOpeningCase = true;
+
+    const dropR = RARITY_BY_KEY[dropRarityKey] || RARITIES[0];
+
+    // Формуємо стрічку прокрутки з 28 карток; цільовий предмет на позиції 22
+    const WIN_IDX = 22;
+    const TOTAL = 28;
+    const poolAll = getCasePool(caseDef.key).flatMap(g => g.items);
+    const reelItems = [];
+    for (let i = 0; i < TOTAL; i++) {
+      if (i === WIN_IDX) {
+        reelItems.push(item);
+      } else {
+        const rndIt = poolAll[Math.floor(Math.random() * poolAll.length)] || item;
+        reelItems.push(rndIt);
+      }
+    }
+
+    sub.classList.add("open");
+    sub.setAttribute("aria-hidden", "false");
+    sub.onclick = null;
+
+    sub.innerHTML = `
+      <div class="mkt-open-stage" style="--rc:${dropR.color};--rb:${dropR.bright};--rg:${dropR.glow};--cc:${caseDef.bright}">
+        <div class="mkt-open-head">
+          <div class="mkt-open-chest-anim">${chestSvg(caseDef.key, true)}</div>
+          <div class="mkt-open-title">ВІДКРИТТЯ: ${caseDef.caseTitle.toUpperCase()}</div>
+        </div>
+
+        <div class="mkt-reel-viewport" id="mkt-reel-vp">
+          <div class="mkt-reel-pointer" aria-hidden="true"></div>
+          <div class="mkt-reel-track" id="mkt-reel-track">
+            ${reelItems.map((it, i) => {
+              const rr = RARITY_BY_KEY[it.rarity] || RARITIES[0];
+              return `
+                <div class="mkt-reel-card ${i === WIN_IDX ? "is-winner" : ""}" style="--ic:${rr.color};--ib:${rr.bright}">
+                  ${renderItemPreviewHtml(it, "sm")}
+                  <div class="mkt-rc-name">${esc(it.name)}</div>
+                  <div class="mkt-rc-rar">${rr.name}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="mkt-reveal-panel" id="mkt-reveal-panel" style="display:none">
+          <div class="mkt-reveal-rays" aria-hidden="true"></div>
+          <div class="mkt-reveal-badge">${dropR.name} · ${CAT_LABELS[item.type] || ""}</div>
+          <div class="mkt-reveal-art">${renderItemPreviewHtml(item, "xl")}</div>
+          <div class="mkt-reveal-name">${esc(item.name)}</div>
+          <div class="mkt-reveal-desc">${esc(item.desc)}</div>
+          ${isDuplicate
+            ? `<div class="mkt-dup-pill">
+                ${tokenSvg(caseDef.key, "sm")}
+                <span>Дублікат: +${refundAmt} ${caseDef.pluralGen}</span>
+              </div>`
+            : `<div class="mkt-new-pill">НОВИЙ ПРЕДМЕТ У КОЛЕКЦІЇ</div>`
+          }
+          <div class="mkt-reveal-actions">
+            ${!isDuplicate
+              ? `<button type="button" class="mkt-sec-btn mkt-equip-now" id="btn-mkt-equip-now">Одягнути зараз</button>`
+              : ""
+            }
+            <button type="button" class="mkt-claim-btn" id="btn-mkt-claim">Забрати</button>
+          </div>
+        </div>
+
+        <button type="button" class="mkt-skip-btn" id="btn-mkt-skip">Пропустити анімацію</button>
+      </div>
+    `;
+
+    let revealDone = false;
+    let timerId = null;
+
+    const showFinalReveal = () => {
+      if (revealDone) return;
+      revealDone = true;
+      clearTimeout(timerId);
+      const vp = document.getElementById("mkt-reel-vp");
+      const skipBtn = document.getElementById("btn-mkt-skip");
+      const rev = document.getElementById("mkt-reveal-panel");
+      if (vp) vp.style.display = "none";
+      if (skipBtn) skipBtn.style.display = "none";
+      if (rev) {
+        rev.style.display = "flex";
+        rev.classList.add("show");
+      }
+      if (typeof snd === "function") snd(dropR.idx >= 3 ? "win" : "swap");
+
+      const claimBtn = document.getElementById("btn-mkt-claim");
+      if (claimBtn) {
+        claimBtn.onclick = () => {
+          _isOpeningCase = false;
+          if (typeof snd === "function") snd("throw");
+          closeSubmodal();
+          renderMarketModal();
+        };
+      }
+      const eqBtn = document.getElementById("btn-mkt-equip-now");
+      if (eqBtn) {
+        eqBtn.onclick = () => {
+          equipItem(item);
+          _isOpeningCase = false;
+          if (typeof snd === "function") snd("swap");
+          closeSubmodal();
+          renderMarketModal();
+          showToastNotification(`Застосовано: «${item.name}»`);
+        };
+      }
+    };
+
+    const skipBtn = document.getElementById("btn-mkt-skip");
+    if (skipBtn) skipBtn.onclick = showFinalReveal;
+
+    // Запускаємо GPU-анімацію рулетки (60 FPS translate3d)
+    requestAnimationFrame(() => {
+      const vp = document.getElementById("mkt-reel-vp");
+      const track = document.getElementById("mkt-reel-track");
+      if (!vp || !track) {
+        showFinalReveal();
+        return;
+      }
+      const cardEl = track.children[WIN_IDX];
+      if (!cardEl) {
+        showFinalReveal();
+        return;
+      }
+      void track.offsetWidth;
+      const cardCenter = cardEl.offsetLeft + cardEl.offsetWidth / 2;
+      const vpCenter = vp.clientWidth / 2;
+      const jitter = (Math.random() - 0.5) * Math.min(28, cardEl.offsetWidth * 0.22);
+      const targetX = -(cardCenter - vpCenter + jitter);
+      requestAnimationFrame(() => {
+        track.style.transform = `translate3d(${targetX.toFixed(1)}px, 0, 0)`;
+      });
+      timerId = setTimeout(showFinalReveal, 2380);
+    });
+  }
+
+  function purchaseDailyItem(itemId, rarKey, price) {
+    const p = ensureProfileEconomy();
+    const item = ITEM_BY_ID[itemId];
+    const r = RARITY_BY_KEY[rarKey];
+    if (!p || !item || !r) return;
+    if (p.ownedCosmetics.includes(item.id)) return;
+    if ((p.tokens[r.key] || 0) < price) {
+      if (typeof snd === "function") snd("thud");
+      return;
+    }
+
+    p.tokens[r.key] -= price;
+    p.ownedCosmetics.push(item.id);
+    if (typeof saveProfile === "function") saveProfile();
+    if (typeof snd === "function") snd("win");
+    renderMarketModal();
+    showToastNotification(`Придбано: «${item.name}»!`);
+  }
+
+  function executeAlchemy(recId) {
+    const p = ensureProfileEconomy();
+    const rec = ALCHEMY_RECIPES.find(x => x.id === recId);
+    if (!p || !rec) return;
+    if ((p.tokens[rec.from] || 0) < rec.fromAmt) {
+      if (typeof snd === "function") snd("thud");
+      return;
+    }
+
+    p.tokens[rec.from] -= rec.fromAmt;
+    p.tokens[rec.to] = (p.tokens[rec.to] || 0) + rec.toAmt;
+    if (typeof saveProfile === "function") saveProfile();
+    if (typeof snd === "function") snd("swap");
+    const rt = RARITY_BY_KEY[rec.to];
+    renderMarketModal();
+    showToastNotification(`Алхімія завершена: +${rec.toAmt} ${rt.pluralGen}!`);
+  }
+
+  // ===== 12. ПУБЛІЧНИЙ API =====
+
+  window.DCARD_MARKET = {
+    RARITIES,
+    RARITY_BY_KEY,
+    ALCHEMY_RECIPES,
+    CAT_LABELS,
+    PROFILE_BANNERS,
+    AVATAR_FRAMES,
+    MARKET_AVATARS,
+    MARKET_CARD_BACKS,
+    MARKET_TITLES,
+    MARKET_ITEMS,
+    ITEM_BY_ID,
+    ensureProfileEconomy,
+    getTokens,
+    isOwned,
+    isMarketLocked,
+    canAffordAnyCase,
+    getProfileBannerById,
+    getAvatarFrameById,
+    getTitleColor,
+    equipItem,
+    tokenSvg,
+    chestSvg,
+    marketEmblemSvg,
+    bigTrophySvg,
+    alchemyIconSvg,
+    showcaseIconSvg,
+    lockSvg,
+    renderItemPreviewHtml,
+    rollAndGrantMatchTokens,
+    showPostMatchModal,
+    closePostMatchModal,
+    buildMarketMenuCardHtml,
+    openMarketModal,
+    closeMarketModal,
+    isOpeningCase: () => _isOpeningCase
+  };
+})();

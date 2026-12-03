@@ -85,13 +85,26 @@ let PROFILE = (() => {
         trophies: Math.max(0, Number(saved.trophies) || 0),
         claimedRewards: Array.isArray(saved.claimedRewards) ? saved.claimedRewards : [],
         cardBack: typeof saved.cardBack === "string" && CARD_BACKS.some(cb => cb.id === saved.cardBack) ? saved.cardBack : "classic",
+        profileBanner: typeof saved.profileBanner === "string" ? saved.profileBanner : "default",
+        avatarFrame: typeof saved.avatarFrame === "string" ? saved.avatarFrame : "none",
+        tokens: saved.tokens && typeof saved.tokens === "object"
+          ? {
+              common: Math.max(0, Math.floor(Number(saved.tokens.common) || 0)),
+              rare: Math.max(0, Math.floor(Number(saved.tokens.rare) || 0)),
+              epic: Math.max(0, Math.floor(Number(saved.tokens.epic) || 0)),
+              mythic: Math.max(0, Math.floor(Number(saved.tokens.mythic) || 0)),
+              legendary: Math.max(0, Math.floor(Number(saved.tokens.legendary) || 0))
+            }
+          : { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 },
+        ownedCosmetics: Array.isArray(saved.ownedCosmetics) ? saved.ownedCosmetics : [],
         history: Array.isArray(saved.history) ? saved.history.slice(0, 15) : [],
         updatedAt: Number(saved.updatedAt) || 0
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
 })();
+if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
 function saveProfile() {
   PROFILE.updatedAt = Date.now();
@@ -150,6 +163,11 @@ function getGloryLockInfo(type, itemId) {
       return { locked: !unlocked, source: "campaign", req: campNode.lvl, campNode, badge: shortBadge };
     }
   }
+  // 3. Перевірка косметики Ринку (кейси та вітрина дня)
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.isMarketLocked === "function") {
+    const ml = window.DCARD_MARKET.isMarketLocked(type, itemId);
+    if (ml) return ml;
+  }
   return { locked: false, source: null, req: 0, milestone: null, campNode: null, badge: "" };
 }
 
@@ -190,6 +208,14 @@ function sanitizeLockedProfileCosmetics() {
       PROFILE.activeTitle = "";
       changed = true;
     }
+  }
+  if (PROFILE.profileBanner && PROFILE.profileBanner !== "default" && getGloryLockInfo("profileBanner", PROFILE.profileBanner).locked) {
+    PROFILE.profileBanner = "default";
+    changed = true;
+  }
+  if (PROFILE.avatarFrame && PROFILE.avatarFrame !== "none" && getGloryLockInfo("avatarFrame", PROFILE.avatarFrame).locked) {
+    PROFILE.avatarFrame = "none";
+    changed = true;
   }
   if (changed) saveProfile();
 }
@@ -606,8 +632,14 @@ function syncSettingsUI() {
   // Клавіша Escape закриває активні модалки або відкриває Паузу під час бою
   window.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
+    // Післяматчевий екран не можна випадково закрити Escape — лише кнопкою «ВИЙТИ»
+    if ($("postmatch-ov")?.classList.contains("open")) return;
     if ($("confirm-exit-ov")?.classList.contains("open")) { window.ExitGuard?.closeConfirm(true); return; }
     if ($("reward-reveal-ov")?.classList.contains("open")) { closeRewardRevealModal(); return; }
+    if ($("market-ov")?.classList.contains("open")) {
+      if (window.DCARD_MARKET && !window.DCARD_MARKET.isOpeningCase()) window.DCARD_MARKET.closeMarketModal();
+      return;
+    }
     if ($("glory-ov")?.classList.contains("open")) { closeGloryModal(); return; }
     if ($("profile-ov")?.classList.contains("open")) { closeProfileModal(); return; }
     if ($("settings-ov")?.classList.contains("open")) { closeSettings(); return; }
@@ -1309,9 +1341,13 @@ function initFanCardParallax() {
   });
 }
 
-function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false }) {
+function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, frameId = null, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false }) {
   const bId = (PL_BANNERS[bannerIdx] && PL_BANNERS[bannerIdx].id) || "obsidian";
   const avSvg = AV_SVG[crestIdx] || AV_SVG[0];
+  const activeFrameId = frameId !== null ? frameId : (isMenuPreview ? (PROFILE.avatarFrame || "none") : "none");
+  const frameSvgHtml = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
+    ? window.DCARD_MARKET.getAvatarFrameById(activeFrameId).renderSvg()
+    : "";
   const uid = id || "prev";
   // 10 сегментів по 10 HP на дузі 270° (r=36, довжина дуги 169.65px: 10 сегментів × (13.465px заповнення + 3.5px проміжок))
   const arcLen = 169.65;
@@ -1345,6 +1381,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
           <circle class="hp-fill-arc" cx="42" cy="42" r="36" fill="none" stroke="hsl(120, 82%, 48%)" stroke-width="6" stroke-dasharray="${arcLen} 226.2" mask="url(#${segMaskId})" transform="rotate(135 42 42)"/>
         </svg>
         <div class="pl-av-wrap" ${isMenuPreview ? 'id="prof-medallion" title="Натисни, щоб змінити аватар"' : ""}>${avSvg}</div>
+        ${frameSvgHtml}
         ${iciclesHtml}
       </div>
 
@@ -2708,6 +2745,9 @@ function renderProfileModal() {
 
   const lockTipFor = (lock, name) => {
     if (!lock.locked) return name;
+    if (lock.source === "market") {
+      return `Заблоковано: відкрий у кейсах або «Вітрині дня» на Ринку`;
+    }
     if (lock.source === "campaign" && lock.campNode) {
       const cn = lock.campNode;
       return cn.isSide
@@ -2716,19 +2756,57 @@ function renderProfileModal() {
     }
     return `Заблоковано: потрібно ${lock.req} кубків на Дорозі Олімпу`;
   };
-  const lockDataAttr = (lock) => lock.locked ? `${lock.source}:${lock.req}` : "";
+  const lockDataAttr = (lock) => lock.locked ? `${lock.source}:${lock.req || lock.rarity || ""}` : "";
+  const mkt = window.DCARD_MARKET || null;
+  const activePb = mkt ? mkt.getProfileBannerById(PROFILE.profileBanner || "default") : null;
+  const activeFr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
+  const activeTitleColor = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
+  const curTab = window._profWardrobeTab || "pb";
 
   const avatarBtns = AVATARS.map((av, idx) => {
     const lock = getGloryLockInfo("avatar", av.id);
     const tip = lockTipFor(lock, av.name);
-    const clsSrc = lock.locked && lock.source === "campaign" ? " is-camp-lock" : "";
+    const clsSrc = lock.locked ? (lock.source === "campaign" ? " is-camp-lock" : lock.source === "market" ? " cos-mkt-lock" : "") : "";
+    const lockTxt = lock.source === "market" ? "Ринок" : lock.source === "campaign" ? (lock.campNode?.isSide ? UI_IC.star : "Р." + lock.req) : lock.req;
     return `
       <button type="button" class="av-pick-btn ${PROFILE.crest === idx ? "act" : ""} ${lock.locked ? "is-locked" + clsSrc : ""}"
               data-crest="${idx}" data-locked="${lockDataAttr(lock)}" title="${tip}">
         ${av.svg}
-        ${lock.locked ? `<span class="cos-lock-badge${clsSrc}">${UI_IC.lock} ${lock.source === "campaign" ? (lock.campNode?.isSide ? UI_IC.star : "Р." + lock.req) : lock.req}</span>` : ""}
+        ${lock.locked ? `<span class="cos-lock-badge${clsSrc}">${UI_IC.lock} ${lockTxt}</span>` : ""}
       </button>`;
   }).join("");
+
+  const profileBannerBtns = mkt ? mkt.PROFILE_BANNERS.map(pb => {
+    const lock = pb.free ? { locked: false } : getGloryLockInfo("profileBanner", pb.id);
+    const isAct = (PROFILE.profileBanner || "default") === pb.id;
+    const tip = lockTipFor(lock, pb.name);
+    return `
+      <button type="button" class="pb-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
+              data-pbanner="${pb.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
+        <div class="mkt-prev mkt-prev-banner sz-sm ${pb.fxClass}" style="background:${pb.bg};border-color:${pb.border}">
+          <span class="mkt-pb-dot"></span>
+          <span class="mkt-pb-lines"><i></i><b></b></span>
+        </div>
+        <span class="pb-pick-lbl">${pb.name}</span>
+        ${lock.locked ? `<span class="cos-lock-tag cos-mkt-lock">${UI_IC.lock} Ринок</span>` : ""}
+      </button>`;
+  }).join("") : "";
+
+  const avatarFrameBtns = mkt ? mkt.AVATAR_FRAMES.map(fr => {
+    const lock = fr.free ? { locked: false } : getGloryLockInfo("avatarFrame", fr.id);
+    const isAct = (PROFILE.avatarFrame || "none") === fr.id;
+    const tip = lockTipFor(lock, fr.name);
+    return `
+      <button type="button" class="fr-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
+              data-aframe="${fr.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
+        <div class="mkt-prev mkt-prev-frame sz-sm">
+          <div class="mkt-pf-inner">${AV_SVG[PROFILE.crest || 0] || AV_SVG[0]}</div>
+          ${fr.renderSvg()}
+        </div>
+        <span class="pb-pick-lbl">${fr.name}</span>
+        ${lock.locked ? `<span class="cos-lock-tag cos-mkt-lock">${UI_IC.lock} Ринок</span>` : ""}
+      </button>`;
+  }).join("") : "";
 
   const bannerBtns = PL_BANNERS.map((bn, idx) => {
     const lock = getGloryLockInfo("banner", bn.id);
@@ -2747,13 +2825,14 @@ function renderProfileModal() {
   const cardBackBtns = CARD_BACKS.map(cb => {
     const lock = getGloryLockInfo("cardBack", cb.id);
     const tip = lock.locked ? lockTipFor(lock, cb.name) : `${cb.name} — ${cb.desc}`;
+    const clsSrc = lock.locked && lock.source === "market" ? " cos-mkt-lock" : "";
     return `
       <button type="button" class="cb-pick-btn ${(PROFILE.cardBack || "classic") === cb.id ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
               data-cback="${cb.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
         <span class="cb-mini-card cback-${cb.id}">${backSvg("s", cb.id)}</span>
         <span class="cb-meta">
           <span class="cb-lbl">${cb.name}</span>
-          ${lock.locked ? `<span class="cos-lock-tag">${UI_IC.lock} ${lock.badge}</span>` : `<span class="cb-sub">${(PROFILE.cardBack || "classic") === cb.id ? "Обрано" : "Доступно"}</span>`}
+          ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${lock.badge}</span>` : `<span class="cb-sub">${(PROFILE.cardBack || "classic") === cb.id ? "Обрано" : "Доступно"}</span>`}
         </span>
       </button>`;
   }).join("");
@@ -2762,13 +2841,13 @@ function renderProfileModal() {
     { id: "", name: "Авто-ранг", locked: false, source: null, req: 0, badge: "", campNode: null, color: "#cbd5e1" },
     ...PROFILE_TITLES.map(t => {
       const lock = getGloryLockInfo("title", t.id);
-      return { ...t, locked: lock.locked, source: lock.source, req: lock.req, badge: lock.badge, campNode: lock.campNode };
+      return { ...t, locked: lock.locked, source: lock.source, req: lock.req, badge: lock.badge, campNode: lock.campNode, rarity: lock.rarity };
     })
   ].map(t => {
     const val = t.id ? t.name : "";
     const isAct = (PROFILE.activeTitle || "") === val;
     const tip = lockTipFor(t, t.name);
-    const clsSrc = t.locked && t.source === "campaign" ? " is-camp-lock" : "";
+    const clsSrc = t.locked ? (t.source === "campaign" ? " is-camp-lock" : t.source === "market" ? " cos-mkt-lock" : "") : "";
     return `
       <button type="button" class="ttl-pick-btn ${isAct ? "act" : ""} ${t.locked ? "is-locked" + clsSrc : ""}"
               data-title-val="${val}" data-locked="${lockDataAttr(t)}"
@@ -2783,9 +2862,37 @@ function renderProfileModal() {
     nick: PROFILE.name || "ТИ",
     crestIdx: PROFILE.crest || 0,
     bannerIdx: PROFILE.banner || 0,
+    frameId: PROFILE.avatarFrame || "none",
     hpText: `100 ${UI_IC.heart} · 10 ${UI_IC.card}`,
     isMenuPreview: true
   });
+
+  const profTokensHtml = mkt ? `
+    <div class="prof-tokens-strip">
+      ${mkt.RARITIES.map(r => `
+        <span class="prof-tok-chip" style="--rc:${r.color};--rb:${r.bright}" title="${r.name} жетон">
+          ${mkt.tokenSvg(r.key, "xs")}<span>${mkt.getTokens()[r.key] || 0}</span>
+        </span>
+      `).join("")}
+      <button type="button" class="prof-mkt-shortcut" id="prof-open-market">${mkt.showcaseIconSvg()} Ринок</button>
+    </div>
+  ` : "";
+
+  const pillPreviewHtml = `
+    <div class="prof-pill-preview-wrap">
+      <div class="prof-pill-preview ${activePb ? activePb.fxClass : ""}" id="prof-pill-prev"
+           style="--pb-bg:${activePb ? activePb.bg : ""};--pb-border:${activePb ? activePb.border : ""}">
+        <span class="hpp-av-wrap">
+          <span class="hpp-av" id="prof-pill-av">${AV_SVG[PROFILE.crest || 0] || AV_SVG[0]}</span>
+          <span id="prof-pill-fr">${activeFr ? activeFr.renderSvg() : ""}</span>
+        </span>
+        <span class="hpp-info">
+          <b class="hpp-nick" id="prof-pill-nick">${(PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ"}</b>
+          <small class="hpp-sub" id="prof-pill-sub" ${activeTitleColor ? `style="color:${activeTitleColor}"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${rankTitle}</small>
+        </span>
+      </div>
+    </div>
+  `;
 
   ov.innerHTML = `
     <div class="set-modal prof-modal">
@@ -2794,7 +2901,7 @@ function renderProfileModal() {
           <span class="set-ico">${UI_IC.shield}</span>
           <div>
             <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА</div>
-            <div class="set-sub">Статистика, ліга, аватари, щити, сорочки та титули</div>
+            <div class="set-sub">Статистика, гардероб косметики, плашки, рамки та сорочки</div>
           </div>
         </div>
         <button type="button" class="icon-btn" id="prof-close">${UI_IC.close}</button>
@@ -2807,11 +2914,13 @@ function renderProfileModal() {
           </div>
           <div class="prof-hero-meta">
             <div class="prof-badges-line">
-              <div class="prof-rank-pill" id="prof-rank-pill">${UI_IC.diamond} ${rankTitle}</div>
+              <div class="prof-rank-pill" id="prof-rank-pill" ${activeTitleColor ? `style="color:${activeTitleColor};border-color:${activeTitleColor}"` : ""}>${UI_IC.diamond} ${rankTitle}</div>
               <button type="button" class="prof-league-mini" id="prof-open-glory" style="--lg-col:${curLeague.color}" title="Відкрити Дорогу Олімпу">
                 ${curLeague.icon()}<span>${PROFILE.trophies || 0} ${UI_IC.trophy} · ${curLeague.name}</span>
               </button>
             </div>
+            ${pillPreviewHtml}
+            ${profTokensHtml}
             <div class="prof-stats-grid-4">
               <div class="dock-stat">
                 <span class="ds-lbl">Перемоги</span>
@@ -2837,23 +2946,34 @@ function renderProfileModal() {
         <div class="prof-lock-hint" id="prof-lock-hint" style="display:none"></div>
 
         <div class="set-section">
-          <div class="set-sec-lbl">${UI_IC.mask} АВАТАР <span class="prof-sec-cur" id="prof-av-cur">(${AVATARS[PROFILE.crest || 0]?.name || "Корона Олімпу"})</span></div>
-          <div class="av-picker-row prof-av-grid" id="av-picker-row">${avatarBtns}</div>
-        </div>
+          <div class="set-sec-lbl">${UI_IC.crown} ГАРДЕРОБ ТА КОСМЕТИКА</div>
+          <div class="prof-wardrobe-tabs" id="prof-wardrobe-tabs">
+            <button type="button" class="pw-tab ${curTab === "pb" ? "act" : ""}" data-pwtab="pb">Плашки профілю</button>
+            <button type="button" class="pw-tab ${curTab === "av" ? "act" : ""}" data-pwtab="av">Аватари</button>
+            <button type="button" class="pw-tab ${curTab === "fr" ? "act" : ""}" data-pwtab="fr">Рамки аватара</button>
+            <button type="button" class="pw-tab ${curTab === "bn" ? "act" : ""}" data-pwtab="bn">Щити бою</button>
+            <button type="button" class="pw-tab ${curTab === "cb" ? "act" : ""}" data-pwtab="cb">Сорочки карт</button>
+            <button type="button" class="pw-tab ${curTab === "ttl" ? "act" : ""}" data-pwtab="ttl">Титули</button>
+          </div>
 
-        <div class="set-section">
-          <div class="set-sec-lbl">${UI_IC.shield} СКІН ЩИТА-ШТАНДАРТА <span class="prof-sec-cur" id="prof-bn-cur">(${PL_BANNERS[PROFILE.banner || 0]?.name || "Темний Обсидіан"})</span></div>
-          <div class="bn-picker-row prof-bn-grid" id="bn-picker-row">${bannerBtns}</div>
-        </div>
-
-        <div class="set-section">
-          <div class="set-sec-lbl">${UI_IC.card} СОРОЧКА КАРТ <span class="prof-sec-cur" id="prof-cb-cur">(${curBack.name})</span></div>
-          <div class="cb-picker-grid" id="cb-picker-row">${cardBackBtns}</div>
-        </div>
-
-        <div class="set-section">
-          <div class="set-sec-lbl">${UI_IC.crown} ТИТУЛ ПІД НІКНЕЙМ</div>
-          <div class="ttl-picker-row" id="ttl-picker-row">${titleBtns}</div>
+          <div class="pw-pane ${curTab === "pb" ? "act" : ""}" data-pwpane="pb">
+            <div class="pb-picker-grid" id="pb-picker-row">${profileBannerBtns}</div>
+          </div>
+          <div class="pw-pane ${curTab === "av" ? "act" : ""}" data-pwpane="av">
+            <div class="av-picker-row prof-av-grid" id="av-picker-row">${avatarBtns}</div>
+          </div>
+          <div class="pw-pane ${curTab === "fr" ? "act" : ""}" data-pwpane="fr">
+            <div class="fr-picker-grid" id="fr-picker-row">${avatarFrameBtns}</div>
+          </div>
+          <div class="pw-pane ${curTab === "bn" ? "act" : ""}" data-pwpane="bn">
+            <div class="bn-picker-row prof-bn-grid" id="bn-picker-row">${bannerBtns}</div>
+          </div>
+          <div class="pw-pane ${curTab === "cb" ? "act" : ""}" data-pwpane="cb">
+            <div class="cb-picker-grid" id="cb-picker-row">${cardBackBtns}</div>
+          </div>
+          <div class="pw-pane ${curTab === "ttl" ? "act" : ""}" data-pwpane="ttl">
+            <div class="ttl-picker-row" id="ttl-picker-row">${titleBtns}</div>
+          </div>
         </div>
         ${window.DCARD_CLOUD ? DCARD_CLOUD.renderProfileHistoryHtml() : ""}
       </div>
@@ -2874,6 +2994,23 @@ function renderProfileModal() {
       openGloryModal();
     };
   }
+  const openMktBtn = $("prof-open-market");
+  if (openMktBtn) {
+    openMktBtn.onclick = () => {
+      closeProfileModal();
+      if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
+    };
+  }
+
+  ov.querySelectorAll("[data-pwtab]").forEach(tb => {
+    tb.onclick = () => {
+      const k = tb.getAttribute("data-pwtab");
+      window._profWardrobeTab = k;
+      ov.querySelectorAll("[data-pwtab]").forEach(x => x.classList.toggle("act", x === tb));
+      ov.querySelectorAll("[data-pwpane]").forEach(p => p.classList.toggle("act", p.getAttribute("data-pwpane") === k));
+      snd("throw");
+    };
+  });
 
   const showLockHint = (lockSpec, btn) => {
     snd("thud");
@@ -2885,7 +3022,11 @@ function renderProfileModal() {
     const [src, rawReq] = String(lockSpec || "").split(":");
     const req = Number(rawReq || lockSpec || 0);
     hint.style.display = "flex";
-    if (src === "campaign") {
+    if (src === "market") {
+      hint.innerHTML = `${UI_IC.lock} Цей предмет відкривається у <b>«Ринку»</b> (кейси або «Вітрина дня»). <button type="button" class="prof-mkt-shortcut" id="hint-go-mkt">Відкрити Ринок</button>`;
+      const goMkt = $("hint-go-mkt");
+      if (goMkt) goMkt.onclick = () => { closeProfileModal(); if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases"); };
+    } else if (src === "campaign") {
       const cn = typeof CAMPAIGN_CHAPTER_1 !== "undefined" ? CAMPAIGN_CHAPTER_1.find(n => n.lvl === req) : null;
       const lvlDesc = cn
         ? (cn.isSide ? `таємне випробування <b>«${cn.title}»</b>` : `рівень <b>${cn.lvl} («${cn.title}»)</b>`)
@@ -2903,29 +3044,82 @@ function renderProfileModal() {
   if (nameInp) {
     nameInp.oninput = () => {
       PROFILE.name = (nameInp.value || "").slice(0, 14);
+      if ($("prof-pill-nick")) $("prof-pill-nick").textContent = PROFILE.name.trim() || "ТИ";
       saveProfile();
     };
     nameInp.onblur = () => {
       if (!PROFILE.name.trim()) PROFILE.name = "ТИ";
       nameInp.value = PROFILE.name;
+      if ($("prof-pill-nick")) $("prof-pill-nick").textContent = PROFILE.name;
       saveProfile();
     };
   }
 
   const refreshLivePreview = () => {
     const prevEl = $("menu-pl-preview");
-    if (!prevEl) return;
-    const bId = (PL_BANNERS[PROFILE.banner || 0] && PL_BANNERS[PROFILE.banner || 0].id) || "obsidian";
-    prevEl.className = `pl pl-medallion banner-${bId} pl-preview-card`;
-    prevEl.setAttribute("data-banner-id", bId);
-    const avWrap = prevEl.querySelector(".pl-av-wrap");
-    if (avWrap) avWrap.innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
-    if ($("prof-av-cur")) $("prof-av-cur").textContent = `(${AVATARS[PROFILE.crest || 0]?.name || ""})`;
-    if ($("prof-bn-cur")) $("prof-bn-cur").textContent = `(${PL_BANNERS[PROFILE.banner || 0]?.name || ""})`;
-    const cbObj = CARD_BACKS.find(c => c.id === (PROFILE.cardBack || "classic")) || CARD_BACKS[0];
-    if ($("prof-cb-cur")) $("prof-cb-cur").textContent = `(${cbObj.name})`;
-    if ($("prof-rank-pill")) $("prof-rank-pill").innerHTML = `${UI_IC.diamond} ${PROFILE.activeTitle || autoRank}`;
+    if (prevEl) {
+      const bId = (PL_BANNERS[PROFILE.banner || 0] && PL_BANNERS[PROFILE.banner || 0].id) || "obsidian";
+      prevEl.className = `pl pl-medallion banner-${bId} pl-preview-card`;
+      prevEl.setAttribute("data-banner-id", bId);
+      const avWrap = prevEl.querySelector(".pl-av-wrap");
+      if (avWrap) avWrap.innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+      const disc = prevEl.querySelector(".pl-disc");
+      if (disc) {
+        disc.querySelectorAll(".av-frame-svg").forEach(el => el.remove());
+        const fr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
+        if (fr && fr.id !== "none") disc.insertAdjacentHTML("beforeend", fr.renderSvg());
+      }
+    }
+    const pillEl = $("prof-pill-prev");
+    if (pillEl && mkt) {
+      const pb = mkt.getProfileBannerById(PROFILE.profileBanner || "default");
+      const fr = mkt.getAvatarFrameById(PROFILE.avatarFrame || "none");
+      pillEl.className = `prof-pill-preview ${pb.fxClass}`;
+      pillEl.style.setProperty("--pb-bg", pb.bg);
+      pillEl.style.setProperty("--pb-border", pb.border);
+      if ($("prof-pill-av")) $("prof-pill-av").innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+      if ($("prof-pill-fr")) $("prof-pill-fr").innerHTML = fr ? fr.renderSvg() : "";
+    }
+    const curTitle = PROFILE.activeTitle || autoRank;
+    const tCol = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
+    const rankEl = $("prof-rank-pill");
+    if (rankEl) {
+      rankEl.innerHTML = `${UI_IC.diamond} ${curTitle}`;
+      rankEl.style.color = tCol || "";
+      rankEl.style.borderColor = tCol || "";
+    }
+    const pillSub = $("prof-pill-sub");
+    if (pillSub) {
+      pillSub.innerHTML = `${UI_IC.swords} ${PROFILE.wins} · ${curTitle}`;
+      pillSub.style.color = tCol || "";
+    }
   };
+
+  ov.querySelectorAll("[data-pbanner]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const lockReq = btn.getAttribute("data-locked");
+      if (lockReq) { showLockHint(lockReq, btn); return; }
+      PROFILE.profileBanner = btn.getAttribute("data-pbanner") || "default";
+      saveProfile();
+      refreshLivePreview();
+      ov.querySelectorAll("[data-pbanner]").forEach(b => b.classList.toggle("act", b === btn));
+      snd("throw");
+    };
+  });
+
+  ov.querySelectorAll("[data-aframe]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const lockReq = btn.getAttribute("data-locked");
+      if (lockReq) { showLockHint(lockReq, btn); return; }
+      PROFILE.avatarFrame = btn.getAttribute("data-aframe") || "none";
+      saveProfile();
+      refreshLivePreview();
+      ov.querySelectorAll("[data-aframe]").forEach(b => b.classList.toggle("act", b === btn));
+      snd("throw");
+    };
+  });
 
   ov.querySelectorAll("[data-crest]").forEach(btn => {
     btn.onclick = (ev) => {
@@ -3564,16 +3758,27 @@ function renderBentoHub(resultTitle = "") {
     </div>
   `;
 
+  const mktHub = window.DCARD_MARKET || null;
+  const hubBanner = mktHub ? mktHub.getProfileBannerById(PROFILE.profileBanner || "default") : null;
+  const hubHasCustomBanner = !!(hubBanner && hubBanner.id !== "default");
+  const hubFrameSvg = mktHub ? mktHub.getAvatarFrameById(PROFILE.avatarFrame || "none").renderSvg() : "";
+  const hubTitleCol = mktHub ? mktHub.getTitleColor(PROFILE.activeTitle) : "";
+
   root.innerHTML = `
     <!-- ВЕРХНЯ МОБІЛЬНА ІГРОВА ПАНЕЛЬ: КНОПКА ПРОФІЛЮ ЗЛІВА + ЛОГО + КОМПАКТНІ ІКОНКИ СПРАВА -->
     <div class="fan-top-bar">
       <div class="hub-game-bar">
         <div class="hub-left-cluster">
-          <button type="button" class="hub-prof-pill" id="btn-open-profile" title="Відкрити Профіль, статистику та скіни">
-            <span class="hpp-av">${avSvg}</span>
+          <button type="button" class="hub-prof-pill ${hubHasCustomBanner ? "has-custom-banner " + hubBanner.fxClass : ""}" id="btn-open-profile"
+                  ${hubHasCustomBanner ? `style="--pb-bg:${hubBanner.bg};--pb-border:${hubBanner.border}"` : ""}
+                  title="Відкрити Профіль, статистику та гардероб косметики">
+            <span class="hpp-av-wrap">
+              <span class="hpp-av">${avSvg}</span>
+              ${hubFrameSvg}
+            </span>
             <span class="hpp-info">
               <b class="hpp-nick">${pNick}</b>
-              <small class="hpp-sub">${UI_IC.swords} ${PROFILE.wins} · ${rankTitle}</small>
+              <small class="hpp-sub" ${hubTitleCol ? `style="color:${hubTitleCol} !important"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${rankTitle}</small>
             </span>
           </button>
 
@@ -3777,17 +3982,17 @@ function renderBentoHub(resultTitle = "") {
           </div>
         </section>
 
-        <!-- НИЖНІЙ РЯД: ПОКИ ЩО ОНЛАЙН (ГОТОВИЙ ДО СВАЙПУ ТА ДОДАВАННЯ НОВИХ РЕЖИМІВ) -->
-        <section class="mode-row-block mode-row-bottom" aria-label="Онлайн та додаткові режими">
+        <!-- НИЖНІЙ РЯД: ОНЛАЙН ТА РИНОК (СКАРБНИЦЯ) -->
+        <section class="mode-row-block mode-row-bottom" aria-label="Онлайн та Ринок">
           <div class="mode-row-head">
-            <span class="mode-row-title">${UI_IC.globe} ОНЛАЙН</span>
+            <span class="mode-row-title">${UI_IC.globe} ОНЛАЙН ТА РИНОК</span>
             <div class="mode-row-meta">
               <span class="mode-swipe-hint">свайп ↔</span>
               <div class="mode-row-dots" data-dots-for="mode-row-bottom" aria-label="Навігація по нижньому ряду"></div>
             </div>
           </div>
           <div class="artifact-fan-row" id="mode-row-bottom" data-row="bottom">
-            <!-- 5. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА, НИЖНІЙ РЯД З ЗАПАСОМ ПІД МАЙБУТНІ РЕЖИМИ) -->
+            <!-- 5. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА, НИЖНІЙ РЯД) -->
             <div class="fan-artifact-card online-artifact fan-p5" id="card-online-mode" role="button" tabindex="0" data-rot="0" data-dot-col="#10b981">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.globe}</div>
@@ -3818,6 +4023,8 @@ function renderBentoHub(resultTitle = "") {
                 </div>
               </div>
             </div>
+
+            ${mktHub ? mktHub.buildMarketMenuCardHtml() : ""}
           </div>
         </section>
       </div>
@@ -4062,6 +4269,29 @@ function bindMenuButtons() {
       if (wasRowRecentlySwiped(onlineOpenBtn)) return;
       ev.stopPropagation();
       if (window.DCARD_NET) DCARD_NET.openNetModal();
+    };
+  }
+
+  const marketModeCard = $("card-market-mode");
+  if (marketModeCard) {
+    marketModeCard.onclick = (ev) => {
+      if (wasRowRecentlySwiped(marketModeCard)) return;
+      ev.stopPropagation();
+      if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
+    };
+    marketModeCard.onkeydown = (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
+      }
+    };
+  }
+  const marketOpenBtn = $("btn-market-open");
+  if (marketOpenBtn) {
+    marketOpenBtn.onclick = (ev) => {
+      if (wasRowRecentlySwiped(marketOpenBtn)) return;
+      ev.stopPropagation();
+      if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
     };
   }
 
@@ -4796,6 +5026,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
    nick: p.name,
    crestIdx: p.crestIdx ?? 0,
    bannerIdx: p.bannerIdx ?? 0,
+   frameId: i === 0 ? (PROFILE.avatarFrame || "none") : "none",
    hpText: `${p.hp} ${UI_IC.heart} · ${p.hand.length} ${UI_IC.card}`,
    relicsHtml: rIcons,
    iciclesHtml: ICICLES,
@@ -4911,10 +5142,15 @@ function backSvg(k, styleId = null) {
  const build = () => {
   const [origC, origM, origB] = BK[k] || BK.s;
   const themePal = {
-    meander:     ["#fde047", "#5c2b06", "#160902", "#f59e0b"],
-    frost_back:  ["#bae6fd", "#0c4a6e", "#041426", "#38bdf8"],
-    astral_back: ["#e879f9", "#3b0764", "#090318", "#a855f7"],
-    forge_back:  ["#fdba74", "#7f1d1d", "#180404", "#f97316"]
+    meander:           ["#fde047", "#5c2b06", "#160902", "#f59e0b"],
+    frost_back:        ["#bae6fd", "#0c4a6e", "#041426", "#38bdf8"],
+    astral_back:       ["#e879f9", "#3b0764", "#090318", "#a855f7"],
+    forge_back:        ["#fdba74", "#7f1d1d", "#180404", "#f97316"],
+    mkt_olive_mosaic:  ["#86efac", "#14532d", "#03150a", "#22c55e"],
+    mkt_poseidon_wave: ["#7dd3fc", "#1e3a8a", "#041029", "#0284c7"],
+    mkt_moirai_loom:   ["#f0abfc", "#4c1d95", "#0e031c", "#a855f7"],
+    mkt_tartarus_rune: ["#fca5a5", "#7f1d1d", "#1a0305", "#ef4444"],
+    mkt_olympus_sun:   ["#fef08a", "#854d0e", "#1c0b01", "#facc15"]
   };
   const pal = themePal[st];
   const c = origC;
@@ -4936,6 +5172,17 @@ function backSvg(k, styleId = null) {
       `<g fill="#fae8ff" opacity=".85"><circle cx="20" cy="24" r="1.4"/><circle cx="80" cy="28" r="1.3"/><circle cx="22" cy="116" r="1.5"/><circle cx="78" cy="112" r="1.2"/><circle cx="50" cy="18" r="1.7"/><circle cx="50" cy="122" r="1.7"/></g>`;
   } else if (st === "forge_back") {
     customDeco = `<g fill="none" stroke="#fb923c" stroke-opacity=".45" stroke-width="1.2"><path d="M12 36L34 52L20 76L36 96"/><path d="M88 36L66 52L80 76L64 96"/><polygon points="50,14 86,34 86,106 50,126 14,106 14,34" stroke="#fde047" stroke-opacity=".45"/></g>`;
+  } else if (st === "mkt_olive_mosaic") {
+    customDeco = `<g fill="none" stroke="#86efac" stroke-opacity=".45" stroke-width="1.2"><rect x="10" y="10" width="80" height="120" rx="4" stroke-dasharray="4 3"/><ellipse cx="50" cy="70" rx="34" ry="48"/></g>` +
+      q(`<path d="M12 18c6 0 11 5 11 11-6 0-11-5-11-11z" fill="#4ade80" fill-opacity=".35"/>`);
+  } else if (st === "mkt_poseidon_wave") {
+    customDeco = `<g fill="none" stroke="#7dd3fc" stroke-opacity=".45" stroke-width="1.3"><path d="M8 28c14-10 28 10 42 0s28 10 42 0"/><path d="M8 112c14-10 28 10 42 0s28 10 42 0"/><circle cx="50" cy="70" r="39" stroke-dasharray="6 3"/></g>`;
+  } else if (st === "mkt_moirai_loom") {
+    customDeco = `<g fill="none" stroke="#f0abfc" stroke-opacity=".44" stroke-width="1.15"><path d="M10 24C36 52 64 52 90 24"/><path d="M10 116C36 88 64 88 90 116"/><polygon points="50,12 88,70 50,128 12,70" stroke-dasharray="3 3"/></g>`;
+  } else if (st === "mkt_tartarus_rune") {
+    customDeco = `<g fill="none" stroke="#fca5a5" stroke-opacity=".48" stroke-width="1.3"><polygon points="50,10 88,36 74,122 26,122 12,36"/><path d="M20 42L50 18L80 42M20 98L50 122L80 98"/></g>`;
+  } else if (st === "mkt_olympus_sun") {
+    customDeco = `<g fill="none" stroke="#fef08a" stroke-opacity=".55" stroke-width="1.25"><circle cx="50" cy="70" r="42"/><circle cx="50" cy="70" r="35" stroke-dasharray="5 3"/><polygon points="50,12 58,28 76,28 62,40 68,56 50,46 32,56 38,40 24,28 42,28" fill="#fde047" fill-opacity=".14"/></g>`;
   }
 
   if (k === "d") {
@@ -9117,7 +9364,46 @@ function end() {
    }
  }
 
+ const _campNodeRef = (CAMPAIGN && CAMPAIGN.chapter === 1)
+   ? CAMPAIGN_CHAPTER_1.find(x => x.lvl === CAMPAIGN.lvl)
+   : null;
+ const _postModeKey = CAMPAIGN
+   ? "campaign"
+   : window._ACTIVE_DRAFT_MATCH
+     ? "moirai"
+     : _wasOnlineMatch
+       ? "online"
+       : "quick";
+ const _postModeLabel = window._ACTIVE_DRAFT_MATCH
+   ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
+   : _wasOnlineMatch
+     ? "Онлайн-бій"
+     : CAMPAIGN
+       ? "Шлях Арен"
+       : (P.length === 2 ? "Швидка дуель" : P.length === 3 ? "Трикутник" : "Коло");
+ const _postArenaName = CUR_ARENA ? CUR_ARENA.name : "Арена";
+ const _postWinnerName = a.length ? P[a[0]].name : "";
+ const _matchTokenDrops = (!TOUR && iAmInMatch && window.DCARD_MARKET)
+   ? window.DCARD_MARKET.rollAndGrantMatchTokens({
+       won: w === 1,
+       draw: !a.length,
+       mode: _postModeKey,
+       isCampaignBoss: !!(_campNodeRef && _campNodeRef.isBoss),
+       isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10)
+     })
+   : [];
+
  snd(w ? "win" : "tartarus");
+ const exitToMainMenu = () => {
+   CAMPAIGN = null;
+   P = [];
+   window._ACTIVE_DRAFT_MATCH = false;
+   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+   $("ov").style.display = "flex";
+   renderBentoHub(t);
+   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+ };
+
  const menu = () => {
    if (gid !== gameId) return;
    if (TOUR) {
@@ -9125,30 +9411,38 @@ function end() {
      if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
      return tourScreen();
    }
-   const wasCampaign = !!CAMPAIGN;
-   CAMPAIGN = null;
-   P = [];
-   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
-   $("ov").style.display = "flex";
-   renderBentoHub(t);
-   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
-   if (wasCampaign) {
-     openCampaignMap(window._selCampaignLvl || PROFILE.campaignMaxLvl || 1);
-     if (newlyUnlockedCampaignReward) {
-       const rw = newlyUnlockedCampaignReward;
-       setTimeout(() => {
-         showRewardRevealModal(rw, {
-           sourceLabel: `ШЛЯХ АРЕН · ${rw.nodeTitle} (${rw.earnedStars} ${UI_IC.star})`,
-           subtitle: "Трофей за перемогу на арені додано до твоєї колекції!",
-           onClose: () => renderCampaignMap()
-         });
-       }, 260);
-     }
+   if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showPostMatchModal === "function") {
+     const outcome = !a.length ? "draw" : (w === 1 ? "win" : "lose");
+     const headline = !a.length ? "НІЧИЯ" : (w === 1 ? "ПЕРЕМОГА" : "ПОРАЗКА");
+     const subText = !a.length
+       ? `${_postArenaName} · Взаємне знищення`
+       : w === 1
+         ? (_campNodeRef ? `${_campNodeRef.title} · ${_campNodeRef.boss} переможений` : `${_postArenaName} · Арена підкорена`)
+         : `${_postArenaName} · Переміг ${_postWinnerName}`;
+     const trophyReason = CAMPAIGN
+       ? "PvE-кампанія · кубки без змін"
+       : (_wasOnlineMatch && !_allowTrophies)
+         ? "Товариський онлайн-бій · без змін"
+         : "Рейтинг без змін";
+     window.DCARD_MARKET.showPostMatchModal({
+       outcome,
+       won: w === 1,
+       draw: !a.length,
+       headline,
+       modeLabel: _postModeLabel,
+       subtitle: subText,
+       trophyRes,
+       trophyReason,
+       tokenDrops: _matchTokenDrops,
+       campaignReward: newlyUnlockedCampaignReward,
+       onExit: exitToMainMenu
+     });
+     return;
    }
+   exitToMainMenu();
  };
  if (!a.length) {
-   if (trophyRes) endFx(false, "Нічия!", menu, trophyRes);
-   else menu();
+   endFx(false, "Нічия!", menu, trophyRes);
  } else {
    const winTitleSub = CAMPAIGN
      ? "Арена підкорена"
@@ -9248,9 +9542,20 @@ function tourScreen(isLiveRefresh = false) {
    }).join("");
    const table = `<table class="tour-tbl"><tr><th>Гравець</th><th>Перемоги</th><th>Шкода</th><th>Макс. удар</th><th>Спецкарт</th></tr>${rows}</table>`;
    const name = names[champ];
-   const winHeadline = isChamp
-     ? "ТИ ПЕРЕМІГ У ТУРНІРІ!"
-     : `${name} виграє турнір!`;
+   const tourN = TOUR.n || names.length || 3;
+   const placeHeadline = isChamp
+     ? "1 МІСЦЕ · ЧЕМПІОН ТУРНІРУ"
+     : isFinalist
+       ? "2 МІСЦЕ · ФІНАЛІСТ ТУРНІРУ"
+       : (tourN >= 4 ? "3–4 МІСЦЕ У ТУРНІРІ" : "3 МІСЦЕ У ТУРНІРІ");
+   const tourTokenDrops = window.DCARD_MARKET
+     ? window.DCARD_MARKET.rollAndGrantMatchTokens({
+         won: isChamp,
+         mode: "tournament",
+         tourPlayers: tourN,
+         tourOutcome
+       })
+     : [];
 
    if (isOnlineTour && window.DCARD_NET) {
      DCARD_NET.finishOnlineMatch();
@@ -9260,10 +9565,31 @@ function tourScreen(isLiveRefresh = false) {
    if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
    if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 
+   if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showPostMatchModal === "function") {
+     renderBentoHub("");
+     window.DCARD_MARKET.showPostMatchModal({
+       outcome: isChamp ? "win" : "lose",
+       won: isChamp,
+       headline: placeHeadline,
+       modeLabel: isOnlineTour ? `Онлайн · Турнір (${tourN} гр.)` : `Турнір (${tourN} гр.)`,
+       subtitle: isChamp ? "Ти підкорив усі раунди Турніру Олімпу!" : `Чемпіон турніру: ${name}`,
+       trophyRes: tourTrophyRes,
+       trophyReason: allowTourTrophies ? "Рейтинг без змін" : "Товариський онлайн-турнір",
+       tokenDrops: tourTokenDrops,
+       tourTableHtml: table,
+       onExit: () => {
+         $("ov").style.display = "flex";
+         renderBentoHub(`${UI_IC.trophy} Чемпіон турніру: ${name}`);
+         if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+       }
+     });
+     return;
+   }
+
    if (root) {
      root.innerHTML = `
        <div class="tour-hub tour-final-reveal">
-         <h1 class="res">${UI_IC.trophy} ${winHeadline}</h1>
+         <h1 class="res">${UI_IC.trophy} ${placeHeadline}</h1>
          ${tourTrophyHtml}
          ${table}
          <div class="tour-hub-actions">

@@ -528,10 +528,11 @@
     const menuVisible = ov && ov.style.display !== "none";
     const winShow = document.getElementById("win-ov")?.classList.contains("show");
     const loseShow = document.getElementById("lose-ov")?.classList.contains("show");
+    const postMatchShow = document.getElementById("postmatch-ov")?.classList.contains("open");
     const hasPlayers = (typeof window.isActiveBattleState === "function")
       ? window.isActiveBattleState()
       : (typeof P !== "undefined" && Array.isArray(P) && P.length > 0);
-    return !menuVisible && !winShow && !loseShow && hasPlayers;
+    return !menuVisible && !winShow && !loseShow && !postMatchShow && hasPlayers;
   }
 
   function isMatchOrDraftActive() {

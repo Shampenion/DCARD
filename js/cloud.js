@@ -52,12 +52,30 @@
     const localTr = Number(localP.trophies) || 0;
     const preferCloudMeta = (Number(cloudP.updatedAt) || 0) > (Number(localP.updatedAt) || 0) || (localP.name === "ТИ" && cloudP.name && cloudP.name !== "ТИ");
 
+    const localTok = safeObj(localP.tokens);
+    const cloudTok = safeObj(cloudP.tokens);
+    const hasCloudTok = Object.keys(cloudTok).length > 0;
+    const hasLocalTok = Object.keys(localTok).length > 0;
+    const useCloudTok = hasCloudTok && (!hasLocalTok || (Number(cloudP.updatedAt) || 0) >= (Number(localP.updatedAt) || 0));
+    const srcTok = useCloudTok ? cloudTok : localTok;
+    const mergedTokens = {
+      common: Math.max(0, Math.floor(Number(srcTok.common) || 0)),
+      rare: Math.max(0, Math.floor(Number(srcTok.rare) || 0)),
+      epic: Math.max(0, Math.floor(Number(srcTok.epic) || 0)),
+      mythic: Math.max(0, Math.floor(Number(srcTok.mythic) || 0)),
+      legendary: Math.max(0, Math.floor(Number(srcTok.legendary) || 0))
+    };
+
     return {
       name: preferCloudMeta ? String(cloudP.name || localP.name || "ТИ").slice(0, 14) : String(localP.name || "ТИ").slice(0, 14),
       crest: preferCloudMeta && Number.isInteger(cloudP.crest) ? cloudP.crest : (localP.crest || 0),
       banner: preferCloudMeta && Number.isInteger(cloudP.banner) ? cloudP.banner : (localP.banner || 0),
+      profileBanner: preferCloudMeta && typeof cloudP.profileBanner === "string" ? cloudP.profileBanner : (localP.profileBanner || "default"),
+      avatarFrame: preferCloudMeta && typeof cloudP.avatarFrame === "string" ? cloudP.avatarFrame : (localP.avatarFrame || "none"),
       cardBack: preferCloudMeta && typeof cloudP.cardBack === "string" ? cloudP.cardBack : (localP.cardBack || "classic"),
       activeTitle: preferCloudMeta && typeof cloudP.activeTitle === "string" ? cloudP.activeTitle : (localP.activeTitle || ""),
+      tokens: mergedTokens,
+      ownedCosmetics: uniqArr(localP.ownedCosmetics, cloudP.ownedCosmetics),
       wins: Math.max(localWins, cloudWins),
       games: Math.max(Number(localP.games) || 0, Number(cloudP.games) || 0),
       streak: (Number(cloudP.updatedAt) || 0) > (Number(localP.updatedAt) || 0) ? (Number(cloudP.streak) || 0) : (Number(localP.streak) || 0),
