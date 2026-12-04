@@ -1179,6 +1179,7 @@ const FX_MINI_SVG = {
 };
 
 const SPEC_BADGE_HTML = `<span class="spec-badge" title="Унікальна спецкарта"><svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1.2 18.8,10 10,18.8 1.2,10" fill="rgba(28,16,2,0.55)" stroke="currentColor" stroke-width="1.5"/><path d="M10 4.2l1.35 3.85 3.85 1.35-3.85 1.35L10 14.6l-1.35-3.85-3.85-1.35 3.85-1.35z" fill="currentColor"/></svg><span>СПЕЦ</span></span>`;
+const FIRST_PRIO_BADGE_HTML = `<span class="fp-badge" title="Перший номер: спрацьовує реактивно під час атаки ворога, навіть у захисті"><svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="11.4,1.6 5.2,10.6 9.6,10.6 8.4,18.4 14.8,9.2 10.4,9.2" fill="currentColor"/></svg><span>№1</span></span>`;
 
 function specOctFrameSvg() {
   const build = () => `<svg class="spec-oct-frame" viewBox="0 0 100 144" preserveAspectRatio="none" aria-hidden="true">
@@ -1314,7 +1315,8 @@ function buildCardInnerHtml(c, hp, hexed, sp) {
  const bdg = c.t === "p" ? `<i class="bdg">${SVG_IC.p}</i>` : c.t === "g" ? `<i class="bdg">${SVG_IC.g}</i>` : "";
  const fx = cardEffectMeta(c, hexed);
  const fxPill = `<span class="fx-pill fx-${fx.kind}" title="${fx.tip}">${fx.ic}</span>`;
- const specChrome = sp ? `${specOctFrameSvg()}${SPEC_BADGE_HTML}` : "";
+ const fpBadge = (sp && typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? FIRST_PRIO_BADGE_HTML : "";
+ const specChrome = sp ? `${specOctFrameSvg()}${fpBadge}${SPEC_BADGE_HTML}` : "";
  const rTag = sp ? "" : `<span class="r-tag" style="--rc:${R[c.r].c}">${R[c.r].n}</span>`;
  return `${specChrome}${rTag}<span class="ic">${iconFor(c)}${bdg}</span><div class="v-wrap"><span class="v">${cardLabel(c, hp)}</span>${fxPill}</div><small>${cardName(c)}</small>`;
 }
@@ -4621,11 +4623,25 @@ function renderCodexRules(grid, q = "") {
       items: [
         "<b>Ланцюжок дуелей:</b> гра відбувається по колу. У своїй фазі ти атакуєш сусіда ліворуч (ходиш першим), а коли черга доходить до сусіда праворуч — він атакує тебе першим.",
         "<b>Порядок розіграшу:</b> перший гравець викладає карту закритою (видно лише тип сорочки: червона — атака, зелена — здоров'я, золота — спец), другий відповідає своєю картою, після чого обидві відкриваються.",
-        "<b>Смертельний удар:</b> дія першого гравця застосовується першою. Якщо ти знизив HP захисника до 0 до його ходу — він вибуває і не встигає зіграти свою карту."
+        "<b>Смертельний удар:</b> дія першого гравця застосовується першою. Якщо ти знизив HP захисника до 0 до його ходу — він вибуває і не встигає зіграти свою карту (крім перехоплення картами «Першого номера»)."
       ]
     },
     {
-      title: "4. Позитивні ефекти (Бафи)",
+      title: `${UI_IC.firstPriority} 4. Перший номер (Реактивні спецкарти)`,
+      highlight: "fp",
+      items: [
+        "<b>Як працює пріоритет №1:</b> 5 особливих спецкарт порушують стандартний порядок ходу — вони спрацьовують <b>миттєво під час удару атакуючого</b>, навіть якщо захисник виклав їх у слот захисту (до розрахунку шкоди й до власного кроку захисника).",
+        `<b>1. Егіда (s):</b> миттєво перехоплює й блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (якщо ворог не атакував — на власному кроці дає +6 HP).`,
+        `<b>2. Щит Персея (m):</b> миттєво перехоплює вхідну атаку або отруту й дзеркально відбиває 100% шкоди назад у нападника.`,
+        `<b>3. Крижаний Щит (i):</b> його «Крижаний панцир» спрацьовує першим номером — поглинає 60% шкоди й відбиває її кригою в нападника; а блок спецкарт ворога на 1 хід накладається вже на власному кроці захисника.`,
+        `<b>4. Тінь Гермеса (Ξ):</b> «Примарний крок» спрацьовує миттєво на вхідний удар — 65% шанс повністю ухилитися й контратакувати на −20 HP, або при провалі (35%) відновити +15 HP після удару, якщо захисник вижив.`,
+        `<b>5. Нить Аріадни (Λ):</b> активується ще до початку кроків і миттєво ріже вхідну шкоду дуелі на −65%; повне очищення дебафів (+18 HP) та заміна найслабшої карти виконуються вже на власному кроці.`,
+        `<b>Обмеження та контргра:</b> заморозка або блок спецкарт вимикає реактивне спрацювання. Щити пробивають або знімають <b>Мйольнір</b>, <b>Длань Зевса</b>, ${UI_IC.suitSpade} <b>Піка Преферансу</b>, <b>Пробійник</b> (проти Егіди) та <b>Паща Цербера</b>.`
+      ],
+      fpCards: ["s", "m", "i", "Ξ", "Λ"]
+    },
+    {
+      title: "5. Позитивні ефекти (Бафи)",
       items: [
         `<b>${UI_IC.shield} Панцир Черепахи (25%):</b> поглинає 25% шкоди від наступної вхідної атаки.`,
         `<b>${UI_IC.rose} Шипи (35%):</b> діють на 2 вхідні удари — повертають 35% отриманої шкоди назад нападнику.`,
@@ -4636,7 +4652,7 @@ function renderCodexRules(grid, q = "") {
       ]
     },
     {
-      title: "5. Негативні ефекти (Дебафи)",
+      title: "6. Негативні ефекти (Дебафи)",
       items: [
         `<b>${UI_IC.skull} Отрута (DoT) та ${UI_IC.fire} Горіння:</b> знімають HP наприкінці кожного кола. Кілька отрут складаються між собою.`,
         `<b>${UI_IC.snow} Крижаний Щит:</b> накладає Крижаний панцир (отримуєш 40% вхідної шкоди, а 60% відбивається кригою у нападника) і заморожує спецкарту ворога на 1 хід.`,
@@ -4647,7 +4663,7 @@ function renderCodexRules(grid, q = "") {
       ]
     },
     {
-      title: "6. Взаємодія щитів, дзеркал і очищення",
+      title: "7. Взаємодія щитів, дзеркал і очищення",
       items: [
         "<b>Егіда (s):</b> блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (або дає +6 HP, якщо ворог не атакував).",
         "<b>Щит Персея (m):</b> повністю відбиває 100% шкоди або отрути назад в атакуючого.",
@@ -4669,8 +4685,11 @@ function renderCodexRules(grid, q = "") {
   wrap.className = "cx-rules-wrap";
   filtered.forEach(sec => {
     const el = document.createElement("div");
-    el.className = "cx-rule-card";
-    el.innerHTML = `<h3>${sec.title}</h3><ul>${sec.items.map(li => `<li>${li}</li>`).join("")}</ul>`;
+    el.className = "cx-rule-card" + (sec.highlight === "fp" ? " cx-rule-fp" : "");
+    const chipsHtml = Array.isArray(sec.fpCards)
+      ? `<div class="cx-fp-chips">${sec.fpCards.map(t => `<span class="cx-fp-chip"><span class="cx-fp-ico">${SVG_IC[t] || ""}</span><span>${NAMES[t] || t}</span></span>`).join("")}</div>`
+      : "";
+    el.innerHTML = `<h3>${sec.title}</h3>${chipsHtml}<ul>${sec.items.map(li => `<li>${li}</li>`).join("")}</ul>`;
     wrap.appendChild(el);
   });
   grid.appendChild(wrap);
@@ -4704,7 +4723,8 @@ function renderCodex(filter = CX_CAT) {
       const ds = DESC[c.t] ? DESC[c.t](c, v) : "";
       const tacArr = CODEX_TACTICS[c.t];
       const tac = Array.isArray(tacArr) ? (tacArr[c.r] || tacArr[0] || "") : "";
-      return `${nm} ${R[it.r].n} ${it.tier} ${ds} ${tac}`.toLowerCase().includes(q);
+      const fpKw = (typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? " перший номер реактивна пріоритет №1" : "";
+      return `${nm} ${R[it.r].n} ${it.tier} ${ds} ${tac}${fpKw}`.toLowerCase().includes(q);
     })
     .sort((a, b) => a.r - b.r);
 
@@ -4760,6 +4780,7 @@ function renderCodex(filter = CX_CAT) {
     card.style.setProperty("--c", col);
     card.innerHTML = buildCardInnerHtml(c, 100, false, sp);
 
+    const isFp = typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t);
     const meta = document.createElement("div");
     meta.className = "cx-meta";
     meta.innerHTML = `
@@ -4770,7 +4791,9 @@ function renderCodex(filter = CX_CAT) {
       <div class="cx-stats">
         <span class="cx-stat-pill">${catTxt}</span>
         <span class="cx-stat-pill hi">${it.tier}</span>
+        ${isFp ? `<span class="cx-stat-pill fp">${UI_IC.firstPriority} Перший номер</span>` : ""}
       </div>
+      ${isFp ? `<div class="cx-fp-note">${UI_IC.firstPriority} <span><b>Пріоритет №1 (реактивна):</b> перехоплює атаку ворога миттєво, навіть зі слота захисту — ще до власного ходу.</span></div>` : ""}
       <div class="cx-desc">${descHtml}</div>
       ${tacTxt ? `<div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div>` : ""}
     `;
@@ -5691,7 +5714,7 @@ const DESC = {
  p: (c) => `Отрута: −15 HP щокола протягом ${DUR[c.r] + durBonus()} кіл. Ефекти складаються. Щит блокує, Дзеркало повертає.`,
  h: (c, v) => `Одразу відновлює +${healAmt(v)} HP.`,
  g: (c) => `Відновлення: +${healAmt(20)} HP щокола протягом ${DUR[c.r] + durBonus()} кіл.`,
- s: (c, v) => `Блокує удар і б'є у відповідь на ${v}. Якщо ворог не атакує — +${healAmt(6)} HP.`,
+ s: (c, v) => `Перший номер (реактивно): миттєво перехоплює й блокує вхідний удар або отруту та б'є у відповідь на ${v}. Якщо ворог не атакує — +${healAmt(6)} HP.`,
  v: (c, v) => `Завдає ${v} шкоди й лікує тебе на ${healAmt(v)}.`,
  f: (c, v) => `Розжарення кузні: завдає ${dmgAmt(v, c)} шкоди, накладає «Горіння» ${UI_IC.fire} (−7 HP × ${2 + durBonus()} раунди) та баф «Розжарена зброя» (+25% до наступної карти шкоди).`,
  I: (c, v) => `Зелена карта: завдає ${v} прямої шкоди палицею.`,
@@ -5742,21 +5765,21 @@ const DESC = {
  Δ: (c, v) => `Червона карта здоров’я: миттєво відновлює +${healAmt(v, c)} HP та накладає жертву, яка забирає −8 HP у суперника наприкінці поточного кола.`,
  Φ: (c, v) => `Червона карта здоров’я: відновлює +${healAmt(v, c)} HP та дає імунітет до «Горіння» на 2 кола; якщо ти вже гориш, гасить полум’я й додає +${healAmt(10, c)} HP (разом +${healAmt(v + 10, c)} HP).`,
  Ω: (c, v) => `Легендарна карта здоров’я: миттєво відновлює +${healAmt(v, c)} HP, дає регенерацію +${healAmt(12, c)} HP на ${3 + durBonus()} кола та пасив «Коріння Життя» (1 раз за бій рятує при падінні HP до 0, відновлюючи до 15 HP).`,
- m: () => `Повністю відбиває шкоду або отруту назад в атакуючого.`,
+ m: () => `Перший номер (реактивно): миттєво перехоплює вхідну атаку або отруту й дзеркально відбиває 100% назад в атакуючого.`,
  z: (c, v) => `Завдає ${v} шкоди й оглушує ціль: вона пропускає свій хід.`,
  x: (c, v) => `Межа смерті: завдає ${dmgAmt(v, c)} шкоди, а якщо у цілі ≤ 30 HP — страчує на ${dmgAmt(65 + (c.b || 0), c)} шкоди! За добивання цілі відновлює +${healAmt(15, c)} HP.`,
  u: (c, v) => `Ультимейт «Хускад»: шкода дорівнює твоєму втраченому HP (100 − HP = ${v}).`,
  w: () => `Ультимейт «Дивна угода»: ви з опонентом міняєтеся всіма картами на руках!`,
  k: (c, v) => `Легендарна карта шкоди: Сковорода б’є ціль по голові на ${v} шкоди.`,
  b: (c, v) => `Легендарна карта шкоди: барабан гримить і розбивається об голову цілі на ${v} шкоди.`,
- i: () => `Крижаний Щит: накладає «Крижаний панцир» на наступну вхідну атаку (ти отримуєш 40% шкоди, а 60% миттєво відбивається у нападника кригою) та заморожує спецкарту ворога на 1 хід.`,
+ i: () => `Перший номер (реактивно): «Крижаний панцир» миттєво спрацьовує на вхідну атаку (ти отримуєш 40% шкоди, а 60% відбивається кригою у нападника), а на власному кроці заморожує спецкарту ворога на 1 хід.`,
  r: () => `Легендарна карта здоров’я: +${healAmt(30)} HP одразу і +${healAmt(10)} HP щокола до кінця гри. Навколо тебе повільно літають три криваві камені.`,
  Σ: (c) => `Сліпуче самолюбство: якщо остання зіграна карта опонента в раунді — атака, завдає йому 75% її шкоди; якщо лікування — лікує тебе на 100% її значення; інакше дає +${healAmt(22, c)} HP та +12 броні.`,
  Θ: (c, v) => `Петля часу: завдає ${dmgAmt(v, c)} шкоди та накладає «Викривлення часу» — блокує найсильнішу карту шкоди в руці ворога на 1 хід, знижує її базову силу на −25% до кінця матчу та подовжує всі негативні ефекти на +1 раунд.`,
- Λ: (c) => `Порятунок з Лабіринту: зменшує вхідну шкоду в дуелі на 65%, повністю очищає всі дебафи (+${healAmt(18, c)} HP, якщо був хоч 1 дебаф) та замінює 1 найслабшу карту в руці на нову випадкову.`,
+ Λ: (c) => `Перший номер (реактивно): миттєво зменшує вхідну шкоду дуелі на 65% ще до власного ходу, а на своєму кроці повністю очищає всі дебафи (+${healAmt(18, c)} HP за наявності дебафа) та замінює 1 найслабшу карту в руці.`,
  Ψ: (c, v) => `Легендарна спецкарта: ти втрачаєш 15 HP, але завдаєш ${dmgAmt(v, c)} шкоди; якщо після цього у тебе залишилося ≤ 35 HP, додатково відновлюєш +${healAmt(15, c)} HP (ефект віддачі темряви).`,
  Π: () => `Легендарна спецкарта: оновлює твою руку новими картами й дає +15 до сили першої зіграної атаки або лікування в цьому раунді.`,
- Ξ: (c) => `Примарний крок: накладає статус «Тінь Гермеса» до наступної вхідної атаки — 65% шанс повністю ухилитися й контратакувати на ${dmgAmt(20, c)} шкоди; при провалі (35%) ти отримуєш +${healAmt(15, c)} HP після удару, якщо вижив.`,
+ Ξ: (c) => `Перший номер (реактивно): «Примарний крок» миттєво спрацьовує на вхідну атаку — 65% шанс повністю ухилитися й контратакувати на ${dmgAmt(20, c)} шкоди; при провалі (35%) відновлює +${healAmt(15, c)} HP після удару, якщо ти вижив.`,
  Υ: (c) => `Поклик безодні: викрадає найсильнішу карту лікування або захисту з руки ворога та додає її тобі (замінюючи найслабшу при повній руці); якщо таких карт немає — завдає ${dmgAmt(30, c)} прямої шкоди.`,
  Χ: (c, v) => `Потрійне розтерзання (3 укуси по ${dmgAmt(Math.round(v / 3), c)} шкоди): 1-й укус знімає щити й захисні бафи цілі, 2-й накладає кровотечу (−6 HP × ${2 + durBonus()} раунди), 3-й завдає чистої шкоди напряму в HP.`,
  Б: (c, v) => `Зелена карта: завдає ${v} прямої шкоди бронзовим списом гопліта.`,
@@ -6687,8 +6710,26 @@ async function fight(a, d, pl) {
   [a]: !!(pl[a] && pl[a].t === "Λ" && !fz[a] && !sfz[a]),
   [d]: !!(pl[d] && pl[d].t === "Λ" && !fz[d] && !sfz[d])
  };
+ const ariadneUsed = { [a]: false, [d]: false };
  const iceArmorUsed = { [a]: false, [d]: false };
  const hermesUsed = { [a]: false, [d]: false };
+ const triggerReactiveUlt = async (defIdx, type) => {
+  if (shown[defIdx]) return true;
+  shown[defIdx] = true;
+  await ultFx(type, { reactive: true, actorIdx: defIdx });
+  return myGame === gameId;
+ };
+ const applyAriadneCut = async (defIdx, incomingDmg, logEv = false) => {
+  if (!ariadneMap[defIdx] || incomingDmg <= 0) return { dmg: incomingDmg, abort: false };
+  const ok = await triggerReactiveUlt(defIdx, "Λ");
+  if (!ok) return { dmg: incomingDmg, abort: true };
+  ariadneUsed[defIdx] = true;
+  const cut = Math.round(incomingDmg * 0.65);
+  const rem = Math.max(0, incomingDmg - cut);
+  pop(defIdx, `НИТЬ −65% (−${cut})`, "#fde047");
+  if (logEv) ev.push(`${P[defIdx].name}: Нить Аріадни зменшує шкоду на 65% (−${cut})`);
+  return { dmg: rem, abort: false };
+ };
  const hadTempShield = { [a]: (P[a].tempShield || 0) > 0, [d]: (P[d].tempShield || 0) > 0 };
  const thaw = p => {
   let handDirty = false;
@@ -6786,8 +6827,13 @@ async function fight(a, d, pl) {
   const hasBuff = (P[defIdx].hermesShadow || 0) > 0;
   const fromCard = !hasBuff && !!(pl[defIdx] && pl[defIdx].t === "Ξ" && !fz[defIdx] && !sfz[defIdx] && !hermesUsed[defIdx]);
   if (!hasBuff && !fromCard) return "none";
-  if (hasBuff) P[defIdx].hermesShadow = 0;
-  else hermesUsed[defIdx] = true;
+  if (fromCard) {
+   const ok = await triggerReactiveUlt(defIdx, "Ξ");
+   if (!ok) return "abort";
+   hermesUsed[defIdx] = true;
+  } else {
+   P[defIdx].hermesShadow = 0;
+  }
   const roll = await syncRng(defIdx, "hermes_dodge", 100);
   if (myGame !== gameId) return "abort";
   if (roll < 65) {
@@ -6830,17 +6876,22 @@ async function fight(a, d, pl) {
  };
 
  // Крижаний панцир (i): поглинає 60% шкоди й повертає її кригою нападнику (без циклів)
- const consumeIceArmor = (defIdx, incomingDmg) => {
-  if (incomingDmg <= 0) return { taken: incomingDmg, reflected: 0 };
+ const consumeIceArmor = async (defIdx, incomingDmg) => {
+  if (incomingDmg <= 0) return { taken: incomingDmg, reflected: 0, abort: false };
   const hasBuff = (P[defIdx].iceArmor || 0) > 0;
   const fromCard = !hasBuff && !!(pl[defIdx] && pl[defIdx].t === "i" && !fz[defIdx] && !sfz[defIdx] && !iceArmorUsed[defIdx]);
-  if (!hasBuff && !fromCard) return { taken: incomingDmg, reflected: 0 };
-  if (hasBuff) P[defIdx].iceArmor = 0;
-  else iceArmorUsed[defIdx] = true;
+  if (!hasBuff && !fromCard) return { taken: incomingDmg, reflected: 0, abort: false };
+  if (fromCard) {
+   const ok = await triggerReactiveUlt(defIdx, "i");
+   if (!ok) return { taken: incomingDmg, reflected: 0, abort: true };
+   iceArmorUsed[defIdx] = true;
+  } else {
+   P[defIdx].iceArmor = 0;
+  }
   const reflected = Math.round(incomingDmg * 0.6);
   const taken = Math.max(0, incomingDmg - reflected);
   pop(defIdx, `ПАНЦИР −60% (⇄${reflected})`, "#7dd3fc");
-  return { taken, reflected };
+  return { taken, reflected, abort: false };
  };
 
  const triggerIceReflect = async (actIdx, defIdx, reflected) => {
@@ -6948,9 +6999,10 @@ async function fight(a, d, pl) {
  let phoenixBoost = false, gorgonDet = 0, nemBonus = 0, diceD1 = 0, diceD2 = 0, diceDouble = false, minosBonus = false, troyBonus = 0, pandoraEffects = [];
  let thanatosExec = false, piercerBrokeAegis = false, sparkHitShield = false;
 
- if (!"dhpgkbroatvnqyjlHDACSPWGLFBKTENIJMOQRUVXYZ1234567890αβγδεζηθικλμνξωπρστυφχψΓΔΦΩΧБДГПЦЖШЮФЙИЧЩЯЇЛЄҐбгджзийлмпфцчшщ".includes(c.t) && !shown[act]) {
+ if (isSp(c.t) && ULT_DATA[c.t] && !shown[act]) {
  shown[act] = true;
- await ultFx(c.t);
+ await ultFx(c.t, { reactive: false, actorIdx: act });
+ if (myGame !== gameId) return;
  }
  // МІМІКРІЯ (c): копіює карту опонента з коефіцієнтом 125%
  if (c.t === "c") {
@@ -6968,12 +7020,8 @@ async function fight(a, d, pl) {
  }
  }
  if (c.t === "m" || c.t === "s") P[act].lastRoundAction = { kind: "other", val: 0 };
- if ((c._colHex || ["p", "d", "f", "v", "z", "x", "u", "k", "b", "a", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(c.t)) && (opp.t === "s" || opp.t === "m") && !shown[def]) {
- shown[def] = true;
- await ultFx(opp.t);
- }
 
- if (c.t === "Z" && opp.t === "s") { piercerBrokeAegis = true; opp = { t: "_", r: opp.r }; pop(def, "БЛОК ПРОБИТО", "#a78bfa"); }
+ if (c.t === "Z" && opp.t === "s") { piercerBrokeAegis = true; shown[def] = true; opp = { t: "_", r: opp.r }; pop(def, "БЛОК ПРОБИТО", "#a78bfa"); }
  const wk = P[act].weak;
  if (wk) {
   P[act].weak = false;
@@ -6984,7 +7032,7 @@ async function fight(a, d, pl) {
  P[def].fx = P[def].fx.filter(x => x.t === "p" || x.t === "b" || x.t === "bld");
  P[def].thorn = 0; P[def].shellDef = 0; P[def].iceArmor = 0; P[def].hermesShadow = 0; P[def].forgeBuff = 0;
  P[def].stoneSkinRounds = 0; P[def].dragonBloodActive = 0; P[def].valkyrieBuff = 0; P[def].tempShield = 0;
- if (opp.t === "s" || opp.t === "m") { opp = { t: "_", r: opp.r }; pop(def, "ЗАХИСТ ЗНИЩЕНО", "#38bdf8"); }
+ if (opp.t === "s" || opp.t === "m") { shown[def] = true; opp = { t: "_", r: opp.r }; pop(def, "ЗАХИСТ ЗНИЩЕНО", "#38bdf8"); }
  ev.push(`${P[act].name}: Мйольнір розсіює бафи ${P[def].name}`);
  }
  if (c.t === "ξ") {
@@ -7005,14 +7053,14 @@ async function fight(a, d, pl) {
   P[def].thorn = 0; P[def].shellDef = 0; P[def].relicShield = 0; P[def].tempShield = 0;
   P[def].iceArmor = 0; P[def].hermesShadow = 0; P[def].forgeBuff = 0;
   P[def].stoneSkinRounds = 0; P[def].dragonBloodActive = 0; P[def].valkyrieBuff = 0;
-  if (opp.t === "s" || opp.t === "m") { opp = { t: "_", r: opp.r }; pop(def, "БАР'ЄР ЗНИЩЕНО", "#fde047"); }
+  if (opp.t === "s" || opp.t === "m") { shown[def] = true; opp = { t: "_", r: opp.r }; pop(def, "БАР'ЄР ЗНИЩЕНО", "#fde047"); }
   if (zeusStrippedCols.length) ev.push(`${P[act].name}: Длань Зевса розсіює всі бафи й щити ${P[def].name}!`);
  }
  if (c.t === "e") {
  const sIdx = await syncRng(act, "suit", 4);
  if (myGame !== gameId) return;
  const S = SUITS[sIdx % 4]; suit = S.k; sc = S.c; await suitFx(S);
- if (suit === "spade" && (opp.t === "s" || opp.t === "m")) { opp = { t: "_", r: opp.r }; pop(def, "ЩИТ ПРОБИТО", "#a78bfa"); }
+ if (suit === "spade" && (opp.t === "s" || opp.t === "m")) { shown[def] = true; opp = { t: "_", r: opp.r }; pop(def, "ЩИТ ПРОБИТО", "#a78bfa"); }
  ev.push(`${P[act].name}: Преферанс ${S.k} ${S.n}`);
  }
  // КРИЖАНИЙ ЩИТ (i): «Крижаний панцир» (40% вхідної шкоди / 60% відбиття кригою) + блок спецкарти ворога на 1 хід
@@ -7026,7 +7074,9 @@ async function fight(a, d, pl) {
  if (act === steps[0].act) sfz[def] = true;
  pop(def, "БЛОК СПЕЦКАРТ (1)", "#7dd3fc");
  P[act].lastRoundAction = { kind: "other", val: 0 };
- ev.push(`${P[act].name}: Крижаний Щит активує «Крижаний панцир» (60% відбиття кригою) та блокує спецкарту ${P[def].name} на 1 хід!`);
+ ev.push(iceArmorUsed[act]
+  ? `${P[act].name}: Крижаний Щит заморожує спецкарту ${P[def].name} на 1 хід!`
+  : `${P[act].name}: Крижаний Щит активує «Крижаний панцир» (60% відбиття кригою) та блокує спецкарту ${P[def].name} на 1 хід!`);
  thaw(act);
  upd();
  await sl(620);
@@ -7105,12 +7155,11 @@ async function fight(a, d, pl) {
    sDmg = Math.max(0, sDmg - blocked); P[def].shellDef = 0;
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
-  if (ariadneMap[def] && sDmg > 0) {
-   const cut = Math.round(sDmg * 0.65);
-   sDmg = Math.max(0, sDmg - cut);
-   pop(def, `НИТЬ −65% (−${cut})`, "#fde047");
-  }
+  const arS = await applyAriadneCut(def, sDmg);
+  if (arS.abort) return;
+  sDmg = arS.dmg;
   if (opp.t === "s") {
+   if (!(await triggerReactiveUlt(def, "s"))) return;
    const counter = dmgAmt(val(opp, P[def].hp), opp);
    pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
    await sl(300);
@@ -7120,6 +7169,7 @@ async function fight(a, d, pl) {
    ev.push(`${P[def].name} блокує Пісню Сирен та б’є у відповідь −${counter}`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else if (opp.t === "m") {
+   if (!(await triggerReactiveUlt(def, "m"))) return;
    await perseusMirrorFx(act, def, () => {
     pop(def, "ВІДБИТТЯ!", "#e879f9"); burst(def, "#e879f9");
     P[act].hp -= sDmg; hit(act, sDmg);
@@ -7127,7 +7177,8 @@ async function fight(a, d, pl) {
    ev.push(`${P[def].name} відбиває Пісню Сирен (−${sDmg} HP) назад у ${P[act].name}!`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else {
-   const iceRes = consumeIceArmor(def, sDmg);
+   const iceRes = await consumeIceArmor(def, sDmg);
+   if (iceRes.abort) return;
    sDmg = iceRes.taken;
    await sirenSongFx(act, def, null, () => {
     const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
@@ -7210,12 +7261,11 @@ async function fight(a, d, pl) {
     nDmg = Math.max(0, nDmg - blocked); P[def].shellDef = 0;
     pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
    }
-   if (ariadneMap[def] && nDmg > 0) {
-    const cut = Math.round(nDmg * 0.65);
-    nDmg = Math.max(0, nDmg - cut);
-    pop(def, `НИТЬ −65% (−${cut})`, "#fde047");
-   }
-   const iceRes = consumeIceArmor(def, nDmg);
+   const arN = await applyAriadneCut(def, nDmg);
+   if (arN.abort) return;
+   nDmg = arN.dmg;
+   const iceRes = await consumeIceArmor(def, nDmg);
+   if (iceRes.abort) return;
    nDmg = iceRes.taken;
    await narcissusMirrorFx(act, def, true, () => {
     const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
@@ -7315,12 +7365,11 @@ async function fight(a, d, pl) {
    kDmg = Math.max(0, kDmg - blocked); P[def].shellDef = 0;
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
-  if (ariadneMap[def] && kDmg > 0) {
-   const cut = Math.round(kDmg * 0.65);
-   kDmg = Math.max(0, kDmg - cut);
-   pop(def, `НИТЬ −65% (−${cut})`, "#fde047");
-  }
+  const arK = await applyAriadneCut(def, kDmg);
+  if (arK.abort) return;
+  kDmg = arK.dmg;
   if (opp.t === "s") {
+   if (!(await triggerReactiveUlt(def, "s"))) return;
    const counter = dmgAmt(val(opp, P[def].hp), opp);
    pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
    await sl(300);
@@ -7330,6 +7379,7 @@ async function fight(a, d, pl) {
    ev.push(`${P[def].name} блокує Кайдани Кроноса та б’є у відповідь −${counter}`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else if (opp.t === "m") {
+   if (!(await triggerReactiveUlt(def, "m"))) return;
    await perseusMirrorFx(act, def, () => {
     pop(def, "ВІДБИТТЯ!", "#e879f9"); burst(def, "#e879f9");
     P[act].hp -= kDmg; hit(act, kDmg);
@@ -7337,7 +7387,8 @@ async function fight(a, d, pl) {
    });
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else {
-   const iceRes = consumeIceArmor(def, kDmg);
+   const iceRes = await consumeIceArmor(def, kDmg);
+   if (iceRes.abort) return;
    kDmg = iceRes.taken;
    await kronosChainsFx(act, def, () => {
     const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
@@ -7380,7 +7431,7 @@ async function fight(a, d, pl) {
   await ariadneThreadFx(act, def, hadDebuff ? "cleanse" : null, () => {
    clearAllNegativeEffects(P[act]);
    if (hadFrost) { fz[act] = false; sfz[act] = false; }
-   pop(act, "НИТЬ −65%", "#fde047");
+   if (!ariadneUsed[act]) pop(act, "НИТЬ −65%", "#fde047");
    if (hadDebuff) {
     P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + cleanHeal);
     recordHeal(act, cleanHeal, false);
@@ -7436,13 +7487,12 @@ async function fight(a, d, pl) {
    hDmg = Math.max(0, hDmg - blocked); P[def].shellDef = 0;
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
-  if (ariadneMap[def] && hDmg > 0) {
-   const cut = Math.round(hDmg * 0.65);
-   hDmg = Math.max(0, hDmg - cut);
-   pop(def, `НИТЬ −65% (−${cut})`, "#fde047");
-  }
+  const arH = await applyAriadneCut(def, hDmg);
+  if (arH.abort) return;
+  hDmg = arH.dmg;
   const willRecoilHeal = (P[act].hp - 15) > 0 && (P[act].hp - 15) <= 35;
   if (opp.t === "s") {
+   if (!(await triggerReactiveUlt(def, "s"))) return;
    P[act].hp -= 15;
    pop(act, "−15 ЖЕРТВА", "#f43f5e");
    const counter = dmgAmt(val(opp, P[def].hp), opp);
@@ -7453,6 +7503,7 @@ async function fight(a, d, pl) {
    hit(act, counter);
    ev.push(`${P[def].name} блокує Скипетр Аїда та б’є у відповідь −${counter}`);
   } else if (opp.t === "m") {
+   if (!(await triggerReactiveUlt(def, "m"))) return;
    P[act].hp -= 15;
    pop(act, "−15 ЖЕРТВА", "#f43f5e");
    await perseusMirrorFx(act, def, () => {
@@ -7461,7 +7512,8 @@ async function fight(a, d, pl) {
    });
    ev.push(`${P[def].name} відбиває Скипетр Аїда (−${hDmg} HP) назад у ${P[act].name}!`);
   } else {
-   const iceRes = consumeIceArmor(def, hDmg);
+   const iceRes = await consumeIceArmor(def, hDmg);
+   if (iceRes.abort) return;
    hDmg = iceRes.taken;
    await hadesScepterFx(act, def, willRecoilHeal,
     () => {
@@ -7539,9 +7591,13 @@ async function fight(a, d, pl) {
   continue;
  }
  if (opp.t === "s") {
+ if (!(await triggerReactiveUlt(def, "s"))) return;
  pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
  ev.push(`${P[def].name} блокує отруту`);
  } else {
+ if (opp.t === "m") {
+  if (!(await triggerReactiveUlt(def, "m"))) return;
+ }
  const victim = opp.t === "m" ? act : def;
  await orb(act, victim, "#8bd35a");
  addFx(victim, c, half, act);
@@ -7712,7 +7768,7 @@ async function fight(a, d, pl) {
      P[def].hermesShadow = 0; hermesUsed[def] = true;
      P[def].stoneSkinRounds = 0;
      ariadneMap[def] = false;
-     if (opp.t === "s" || opp.t === "m") opp = { t: "_", r: opp.r };
+     if (opp.t === "s" || opp.t === "m") { shown[def] = true; opp = { t: "_", r: opp.r }; }
      strippedAny = true;
      pop(def, "ЩИТ РОЗІРВАНО!", "#38bdf8");
     }
@@ -7782,10 +7838,9 @@ async function fight(a, d, pl) {
  ev.push(`${P[def].name}: Панцир Черепахи поглинає 25% шкоди (−${blocked})`);
  }
  if (ariadneMap[def] && dmg > 0 && !charonExec) {
-  const cut = Math.round(dmg * 0.65);
-  dmg = Math.max(0, dmg - cut);
-  pop(def, `НИТЬ −65% (−${cut})`, "#fde047");
-  ev.push(`${P[def].name}: Нить Аріадни зменшує шкоду на 65% (−${cut})`);
+  const arM = await applyAriadneCut(def, dmg, true);
+  if (arM.abort) return;
+  dmg = arM.dmg;
  }
  if (charonExec) {
   dmg = Math.max(dmg, P[def].hp);
@@ -7804,6 +7859,7 @@ async function fight(a, d, pl) {
 
  if (dmg > 0) {
  if (opp.t === "s") {
+ if (!(await triggerReactiveUlt(def, "s"))) return;
  const counter = dmgAmt(val(opp, P[def].hp), opp);
  if (c.t === "Ж") {
   P[def].hp -= 3;
@@ -7821,6 +7877,7 @@ async function fight(a, d, pl) {
  ev.push(`${P[def].name} блокує та б’є у відповідь −${counter}`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
  } else if (opp.t === "m") {
+ if (!(await triggerReactiveUlt(def, "m"))) return;
  await perseusMirrorFx(act, def, () => {
  pop(def, "ВІДБИТТЯ!", "#e879f9");
  burst(def, "#e879f9");
@@ -7830,7 +7887,8 @@ async function fight(a, d, pl) {
  ev.push(`${P[def].name} дзеркалить −${dmg} назад у ${P[act].name}!`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
  } else {
- const mainIceRes = charonExec ? { taken: dmg, reflected: 0 } : consumeIceArmor(def, dmg);
+ const mainIceRes = charonExec ? { taken: dmg, reflected: 0, abort: false } : await consumeIceArmor(def, dmg);
+ if (mainIceRes.abort) return;
  dmg = mainIceRes.taken;
  const orbCol = c.t === "e" ? sc : c.t === "o" ? "#38bdf8" : c.t === "a" ? "#f97316" : c.t === "u" ? "#ef4444" : c.t === "f" ? "#fb923c" : c.t === "z" ? "#facc15" : c.t === "x" ? "#f43f5e" : "#6fe0cf";
  const strike = () => { const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act; if (STAT[sIdxD]) { STAT[sIdxD].dmg += dmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, dmg); }

@@ -495,29 +495,91 @@ function reforgeAnvilFx(pIdx, cardIdx, newCard) {
 
 async function announceArenaIntro(arena, myGame) {
  const el = $("arena-announce");
+ if (!el || !arena) return;
  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- if (!el || !arena || reduce) return;
- el.style.background = arena.bg;
- el.style.color = arena.col;
- el.innerHTML = `
- <div class="aa-tag">АРЕНА БИТВИ</div>
- <div class="aa-ico">${arena.icon}</div>
- <div class="aa-title">${arena.name}</div>
- <div class="aa-rule">${arena.rule}</div>
- `;
- el.style.display = "flex";
- snd(arena.id === "permafrost" ? "ice" : "swap");
- if (el.animate) {
- await el.animate([
- { opacity: 0, transform: "scale(0.9)" },
- { opacity: 1, transform: "scale(1.02)", offset: 0.18 },
- { opacity: 1, transform: "scale(1)", offset: 0.8 },
- { opacity: 0, transform: "scale(1.06)" }
- ], { duration: 1550, easing: "ease-out" }).finished.catch(() => {});
- } else {
- await sl(1400);
+ const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+ const moteCount = reduce ? 0 : Math.max(0, Math.round(16 * pScale));
+
+ // Контекстний підзаголовок залежно від режиму матчу
+ let stageLabel = "ПОЛЕ БОЮ";
+ if (typeof CAMPAIGN_ACTIVE !== "undefined" && CAMPAIGN_ACTIVE) {
+  stageLabel = "ШЛЯХ АРЕН · ВИПРОБУВАННЯ";
+ } else if (typeof TOUR !== "undefined" && TOUR) {
+  stageLabel = TOUR.finalDuel ? "ТУРНІР · ФІНАЛЬНА ДУЕЛЬ" : `ТУРНІР · РАУНД ${TOUR.round || 1}`;
+ } else if (window.NET && NET.active) {
+  stageLabel = "ОНЛАЙН-АРЕНА · БИТВА";
+ } else if (typeof P !== "undefined" && Array.isArray(P)) {
+  const modeName = P.length === 2 ? "ДУЕЛЬ" : P.length === 3 ? "ТРИКУТНИК" : "КОЛО";
+  stageLabel = `ПОЛЕ БОЮ · ${modeName}`;
  }
- if (myGame === gameId) el.style.display = "none";
+
+ let motesHtml = "";
+ for (let i = 0; i < moteCount; i++) {
+  const x = (6 + (i * 88) / Math.max(1, moteCount - 1) + ((i % 3) - 1) * 3.5).toFixed(1);
+  const y = (18 + ((i * 29) % 68)).toFixed(1);
+  const dx = (((i % 5) - 2) * 18).toFixed(1);
+  const dy = (-36 - (i % 4) * 18).toFixed(1);
+  const sz = (2.8 + (i % 4) * 1.3).toFixed(1);
+  const del = (i * 55) + "ms";
+  const dur = (1450 + (i % 4) * 240) + "ms";
+  motesHtml += `<span class="aa-mote" style="--x:${x}%;--y:${y}%;--dx:${dx}px;--dy:${dy}px;--sz:${sz}px;--del:${del};--dur:${dur}"></span>`;
+ }
+
+ el.className = `aa-arena-${arena.id || "classic"}${reduce ? " aa-reduced" : ""}`;
+ el.style.setProperty("--aa-c", arena.col || "#e2b86b");
+ el.style.setProperty("--aa-bg", arena.bg || "radial-gradient(circle, rgba(212,162,74,0.38) 0%, rgba(12,18,28,0.95) 68%, #04060a 100%)");
+ el.style.background = "";
+ el.style.color = arena.col || "#e2b86b";
+
+ const shortHtml = arena.shortRule ? `<div class="aa-short">${arena.shortRule}</div>` : "";
+ el.innerHTML = `
+  <div class="aa-bg" aria-hidden="true"></div>
+  <div class="aa-rays" aria-hidden="true"></div>
+  <div class="aa-aura" aria-hidden="true"></div>
+  <div class="aa-particles" aria-hidden="true">${motesHtml}</div>
+  <div class="aa-vignette" aria-hidden="true"></div>
+  <div class="aa-stage">
+   <div class="aa-emblem-wrap">
+    <span class="aa-halo-outer" aria-hidden="true"></span>
+    <span class="aa-shock" aria-hidden="true"></span>
+    <div class="aa-ico">${arena.icon || ""}</div>
+   </div>
+   <div class="aa-divider top" aria-hidden="true"><span class="aa-line"></span><i class="aa-gem"></i><span class="aa-line"></span></div>
+   <div class="aa-kicker">${stageLabel}</div>
+   <div class="aa-title-wrap">
+    <div class="aa-title">${arena.name}</div>
+    <span class="aa-title-sheen" aria-hidden="true"></span>
+   </div>
+   <div class="aa-divider bot" aria-hidden="true"><span class="aa-line"></span><i class="aa-gem"></i><span class="aa-line"></span></div>
+   <div class="aa-rule-wrap">
+    ${shortHtml}
+    <div class="aa-rule">${arena.rule}</div>
+   </div>
+  </div>
+ `;
+
+ el.style.display = "flex";
+ snd(arena.id === "permafrost" ? "ice" : arena.id === "forge" ? "thunder" : "swap");
+
+ void el.offsetWidth;
+ el.classList.add("is-in");
+
+ const holdMs = reduce ? 620 : 1760;
+ const exitMs = reduce ? 240 : 480;
+ await sl(holdMs);
+ if (myGame !== gameId) {
+  el.className = "";
+  el.innerHTML = "";
+  el.style.display = "none";
+  return;
+ }
+ el.classList.add("is-exit");
+ await sl(exitMs);
+ if (myGame === gameId) {
+  el.className = "";
+  el.innerHTML = "";
+  el.style.display = "none";
+ }
 }
 
 function orb(x, y, col) {
@@ -535,23 +597,110 @@ function orb(x, y, col) {
  ], { duration: 400, easing: "ease-in" }).finished.then(() => o.remove()).catch(() => o.remove());
 }
 
-function ultFx(type) {
+function ultFx(type, opts = {}) {
  const data = ULT_DATA[type];
  if (!data) return Promise.resolve();
+ const isReactive = !!opts.reactive;
+ const actorIdx = Number.isInteger(opts.actorIdx) ? opts.actorIdx : -1;
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const allowShake = typeof SETTINGS === "undefined" || SETTINGS.shake !== false;
+ const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
+ const sparkCount = reduce ? 0 : Math.max(0, Math.round((isReactive ? 10 : 8) * pScale));
+
  const d = document.createElement("div");
- d.className = "ult-ov";
- d.style.background = `radial-gradient(circle, ${data.bg} 0%, rgba(10,5,25,0.92) 65%, #020108 100%)`;
- d.style.color = data.col;
- d.innerHTML = `${SVG_IC[type]}<b>${data.name}</b><span>${data.desc}</span>`;
+ const kindCls = isReactive ? "ult-reactive" : `ult-kind-${data.kind || "arcane"}`;
+ d.className = `ult-ov ${kindCls}${reduce ? " ult-reduced" : ""}${allowShake && (isReactive || data.kind === "strike") ? " ult-impact" : ""}`;
+ d.style.setProperty("--ult-c", data.col || "#fbbf24");
+ d.style.setProperty("--ult-c2", data.col2 || "#fef9c3");
+ d.style.setProperty("--ult-bg", data.bg || "rgba(251, 191, 36, 0.36)");
+
+ const kickerIcon = (isReactive || data.reactive) ? UI_IC.firstPriority : UI_IC.bolt;
+ const kickerText = isReactive
+  ? "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ"
+  : (data.reactive ? "ПЕРШИЙ НОМЕР · АКТИВАЦІЯ" : (data.tag || "СПЕЦКАРТА"));
+ const actorName = (actorIdx >= 0 && typeof P !== "undefined" && P[actorIdx]) ? P[actorIdx].name : "";
+
+ let sparksHtml = "";
+ for (let k = 0; k < sparkCount; k++) {
+  const ang = (Math.PI * 2 * k) / sparkCount + (k % 2 ? 0.24 : -0.16);
+  const dist = (isReactive ? 64 : 56) + (k % 3) * 18;
+  const dx = Math.cos(ang) * dist;
+  const dy = Math.sin(ang) * dist;
+  const sz = (3 + (k % 3) * 1.4).toFixed(1);
+  const del = (60 + k * 24) + "ms";
+  sparksHtml += `<i class="ult-spark" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--sz:${sz}px;--del:${del}"></i>`;
+ }
+
+ d.innerHTML = `
+  <div class="ult-backdrop" aria-hidden="true"></div>
+  ${isReactive ? `<div class="ult-intercept-flash" aria-hidden="true"></div><div class="ult-shield-wave" aria-hidden="true"></div>` : ""}
+  <div class="ult-stage">
+   <span class="ult-rule-line top" aria-hidden="true"></span>
+   <div class="ult-panel">
+    <span class="ult-sheen" aria-hidden="true"></span>
+    ${isReactive ? `<span class="ult-counter-chev l" aria-hidden="true"></span><span class="ult-counter-chev r" aria-hidden="true"></span>` : ""}
+    <div class="ult-emblem-box">
+     <span class="ult-halo" aria-hidden="true"></span>
+     <span class="ult-ring" aria-hidden="true"></span>
+     <div class="ult-ico">${SVG_IC[type] || ""}</div>
+     <div class="ult-sparks" aria-hidden="true">${sparksHtml}</div>
+    </div>
+    <div class="ult-copy">
+     <div class="ult-kicker">${kickerIcon}<span>${kickerText}</span>${actorName ? `<em class="ult-actor">${actorName}</em>` : ""}</div>
+     <div class="ult-name-row">
+      <b class="ult-title">${data.name}</b>
+      ${data.sub ? `<em class="ult-sub">${data.sub}</em>` : ""}
+     </div>
+     <span class="ult-desc">${data.desc}</span>
+    </div>
+   </div>
+   <span class="ult-rule-line bot" aria-hidden="true"></span>
+  </div>
+ `;
+
  snd(data.s);
- document.body.appendChild(d);
- if (!d.animate) { setTimeout(() => d.remove(), 1100); return sl(1100); }
- return d.animate([
- { opacity: 0, transform: "scale(0.85)" },
- { opacity: 1, transform: "scale(1.03)", offset: 0.22 },
- { opacity: 1, transform: "scale(1)", offset: 0.8 },
- { opacity: 0, transform: "scale(1.12)" }
- ], { duration: 1100, easing: "ease-out" }).finished.then(() => d.remove()).catch(() => d.remove());
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
+ layer.appendChild(d);
+ if (window.MatchCleanup) MatchCleanup.trackVfx(d);
+
+ // Підсвічуємо плашку власника спецкарти та даємо легкий контр-імпульс
+ if (actorIdx >= 0 && !reduce) {
+  const sc = seatC(actorIdx);
+  if (sc) ring(sc.x, sc.y, data.col || "#fbbf24", isReactive ? 156 : 124);
+  const seatEl = $("p" + actorIdx);
+  if (seatEl && seatEl.animate) {
+   seatEl.animate([
+    { filter: "brightness(1) drop-shadow(0 0 0px transparent)" },
+    { filter: `brightness(1.38) drop-shadow(0 0 22px ${data.col || "#fbbf24"})`, offset: 0.28 },
+    { filter: "brightness(1) drop-shadow(0 0 0px transparent)" }
+   ], { duration: isReactive ? 520 : 460, easing: "ease-out" });
+  }
+ }
+
+ const totalMs = reduce ? 520 : (isReactive ? 880 : 960);
+ d.style.setProperty("--ult-dur", totalMs + "ms");
+ void d.offsetWidth;
+ d.classList.add("is-active");
+
+ return new Promise(resolve => {
+  let done = false;
+  const finish = () => {
+   if (done) return;
+   done = true;
+   if (window.MatchCleanup) MatchCleanup.untrackVfx(d);
+   d.remove();
+   resolve();
+  };
+  const exitAt = Math.max(220, totalMs - 210);
+  const tExit = () => { if (d.isConnected) d.classList.add("is-exit"); };
+  if (window.MatchCleanup && MatchCleanup.setTimeout) {
+   MatchCleanup.setTimeout(tExit, exitAt);
+   MatchCleanup.setTimeout(finish, totalMs);
+  } else {
+   setTimeout(tExit, exitAt);
+   setTimeout(finish, totalMs);
+  }
+ });
 }
 
 const SAT_JAW_TOP = `<svg viewBox="0 0 200 120" width="100%" height="100%" style="overflow:visible;display:block"><defs><linearGradient id="vFangGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/><stop offset="35%" stop-color="#f43f5e" stop-opacity="0.6"/><stop offset="100%" stop-color="#881337" stop-opacity="0.85"/></linearGradient><filter id="neonRedGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#neonRedGlow)" stroke="#ff2a55" stroke-width="1.8" stroke-linejoin="round"><path d="M 28 20 C 26 50 32 80 44 110 C 47 75 52 50 56 25 Z" fill="url(#vFangGrad)"/><path d="M 58 24 C 60 48 76 48 78 24 Z" fill="url(#vFangGrad)"/><path d="M 80 23 C 82 50 98 50 100 23 Z" fill="url(#vFangGrad)"/><path d="M 102 23 C 104 50 120 50 122 23 Z" fill="url(#vFangGrad)"/><path d="M 124 24 C 126 48 142 48 144 24 Z" fill="url(#vFangGrad)"/><path d="M 146 25 C 150 50 155 75 158 110 C 170 80 176 50 174 20 Z" fill="url(#vFangGrad)"/><path d="M 44 110 Q 42 125 45 132 Q 47 125 45 112" fill="#ef4444" stroke="#dc2626" stroke-width="1"/><path d="M 158 110 Q 160 128 157 135 Q 155 127 157 112" fill="#ef4444" stroke="#dc2626" stroke-width="1"/></g></svg>`;
@@ -1588,12 +1737,16 @@ function showTip(c, e) {
  if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.appendChild(t); }
  const r = e.getBoundingClientRect(), v = val(c, P[0] ? P[0].hp : 100);
  previewCard(c);
+ const isFp = typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t);
+ const fpNote = isFp
+  ? `<div class="tip-fp-badge">${UI_IC.firstPriority} <span><b>ПЕРШИЙ НОМЕР:</b> спрацьовує реактивно на атаку ворога ще до власного ходу, навіть у захисті</span></div>`
+  : "";
  const hexNote = isColosseumHex(c, P[0] ? P[0].hp : 100)
  ? `<br><span style="color:#fda4af">${UI_IC.blood} <b>Спрага Колізею (HP > 60):</b> лікування заблоковане — карта працює як слабка атака на <b>−${colosseumHexDmg(c, P[0].hp)} HP</b>!</span>`
  : "";
- t.innerHTML = `<b style="color:${R[c.r].c}">${cardName(c)}</b> <small>${R[c.r].n}</small><br>${DESC[c.t](c, v)}${hexNote}`;
+ t.innerHTML = `<b style="color:${R[c.r].c}">${cardName(c)}</b> <small>${R[c.r].n}</small>${fpNote}<div class="tip-desc">${DESC[c.t](c, v)}${hexNote}</div>`;
  t.style.display = "block";
- t.style.left = Math.max(115, Math.min(innerWidth - 115, r.left + r.width / 2)) + "px";
+ t.style.left = Math.max(124, Math.min(innerWidth - 124, r.left + r.width / 2)) + "px";
  t.style.bottom = (innerHeight - r.top + 14) + "px";
 }
 function hideTip() { const t = $("tip"); if (t) t.style.display = "none"; }

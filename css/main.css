@@ -915,8 +915,6 @@ body::after {
  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
  }
  .big { font-size: 54px; }
- .ult-ov b { font-size: 22px; }
- .ult-ov svg { width: 96px; height: 96px; }
  .tour-tbl { font-size: 11.5px; }
  .tour-tbl td, .tour-tbl th { padding: 4px 6px; }
 }
@@ -1019,34 +1017,455 @@ body.cine .lb { height: 5vh; }
  pointer-events: none;
 }
 
-/* Fullscreen Ultimate Overlays */
+/* ===== РЕДИЗАЙН МІНІ-АНІМАЦІЙ АКТИВАЦІЇ СПЕЦКАРТ (DCARD V76) ===== */
 .ult-ov {
  position: fixed;
  inset: 0;
- z-index: 65;
+ z-index: 68;
  pointer-events: none;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ padding: 16px;
+ --ult-c: #fbbf24;
+ --ult-c2: #fef9c3;
+ --ult-bg: rgba(251, 191, 36, 0.38);
+ opacity: 0;
+ transition: opacity 190ms ease-out;
+}
+.ult-ov.is-active { opacity: 1; }
+.ult-ov.is-exit { opacity: 0; transition: opacity 210ms cubic-bezier(0.4, 0, 1, 1); }
+
+/* М'яка стихійна аура по краях — не перекриває повністю поле бою */
+.ult-backdrop {
+ position: absolute;
+ inset: 0;
+ background:
+  radial-gradient(ellipse 68% 36% at 50% 50%, var(--ult-bg) 0%, rgba(7, 10, 18, 0.64) 58%, rgba(4, 6, 12, 0.82) 100%);
+ opacity: 0;
+ transform: scale(1.06);
+ transition: opacity 220ms ease-out, transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ult-ov.is-active .ult-backdrop { opacity: 1; transform: scale(1); }
+.ult-ov.is-exit .ult-backdrop { opacity: 0; transform: scale(1.04); }
+
+/* Реактивний перехоплюючий спалах та хвиля щита для 5 карт «Перший номер» */
+.ult-intercept-flash {
+ position: absolute;
+ inset: -20%;
+ background: linear-gradient(112deg, transparent 36%, color-mix(in srgb, var(--ult-c) 38%, transparent) 46%, rgba(255, 255, 255, 0.72) 50%, color-mix(in srgb, var(--ult-c2) 34%, transparent) 54%, transparent 64%);
+ opacity: 0;
+ transform: translate3d(-45%, 0, 0) skewX(-16deg);
+ will-change: transform, opacity;
+}
+.ult-ov.ult-reactive.is-active .ult-intercept-flash {
+ animation: ultInterceptSlash 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ult-shield-wave {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ width: min(560px, 92vw);
+ height: 150px;
+ border-radius: 999px;
+ border: 2px solid color-mix(in srgb, var(--ult-c) 85%, #fff);
+ box-shadow: 0 0 28px color-mix(in srgb, var(--ult-c) 55%, transparent), inset 0 0 20px color-mix(in srgb, var(--ult-c) 30%, transparent);
+ transform: translate3d(-50%, -50%, 0) scale(0.62);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+.ult-ov.ult-reactive.is-active .ult-shield-wave {
+ animation: ultShieldWave 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Головний тактичний кат-ін банер */
+.ult-stage {
+ position: relative;
+ z-index: 2;
+ width: min(520px, calc(100vw - 24px));
  display: flex;
  flex-direction: column;
  align-items: center;
- justify-content: center;
+ gap: 0;
+ transform: translate3d(0, 14px, 0) scale(0.92);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-stage {
+ animation: ultStageIn 360ms cubic-bezier(0.2, 1.32, 0.32, 1) forwards;
+}
+.ult-ov.ult-impact.is-active .ult-stage {
+ animation: ultStageInImpact 440ms cubic-bezier(0.2, 1.32, 0.32, 1) forwards;
+}
+.ult-ov.is-exit .ult-stage {
+ animation: ultStageOut 210ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.ult-rule-line {
+ width: 100%;
+ height: 2px;
+ border-radius: 999px;
+ background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--ult-c) 80%, transparent) 18%, var(--ult-c2) 50%, color-mix(in srgb, var(--ult-c) 80%, transparent) 82%, transparent 100%);
+ box-shadow: 0 0 14px var(--ult-c);
+ transform: scaleX(0);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-rule-line {
+ animation: ultRuleDraw 340ms cubic-bezier(0.16, 1, 0.3, 1) 40ms forwards;
+}
+
+.ult-panel {
+ position: relative;
+ width: 100%;
+ overflow: hidden;
+ display: flex;
+ align-items: center;
  gap: 16px;
+ padding: 14px 20px 14px 16px;
+ border-radius: 14px;
+ margin: 4px 0;
+ background:
+  radial-gradient(circle at 14% 50%, color-mix(in srgb, var(--ult-c) 24%, transparent) 0%, transparent 56%),
+  linear-gradient(135deg, rgba(16, 22, 36, 0.94) 0%, rgba(8, 12, 22, 0.97) 62%, rgba(14, 18, 30, 0.95) 100%);
+ border: 1px solid color-mix(in srgb, var(--ult-c) 62%, rgba(255, 255, 255, 0.16));
+ box-shadow:
+  0 18px 46px rgba(0, 0, 0, 0.78),
+  0 0 32px color-mix(in srgb, var(--ult-c) 32%, transparent),
+  inset 0 1px 0 rgba(255, 255, 255, 0.18),
+  inset 0 -1px 0 color-mix(in srgb, var(--ult-c) 26%, transparent);
 }
-.ult-ov svg { width: 130px; height: 130px; filter: drop-shadow(0 0 32px currentColor); }
-.ult-ov b {
- font: 900 30px var(--font-display);
- letter-spacing: .14em;
- text-transform: uppercase;
- text-shadow: 0 0 24px currentColor, 0 4px 10px #000;
- text-align: center;
- padding: 0 20px;
+.ult-ov.ult-reactive .ult-panel {
+ border-color: color-mix(in srgb, var(--ult-c) 84%, #fde047);
+ box-shadow:
+  0 18px 48px rgba(0, 0, 0, 0.82),
+  0 0 40px color-mix(in srgb, var(--ult-c) 46%, transparent),
+  inset 0 1px 0 rgba(255, 255, 255, 0.28),
+  inset 0 0 22px color-mix(in srgb, var(--ult-c) 18%, transparent);
 }
-.ult-ov span {
+
+/* Світловий блік по панелі */
+.ult-sheen {
+ position: absolute;
+ inset: 0;
+ background: linear-gradient(108deg, transparent 28%, rgba(255, 255, 255, 0.22) 48%, color-mix(in srgb, var(--ult-c2) 32%, transparent) 52%, transparent 72%);
+ transform: translate3d(-115%, 0, 0);
+ will-change: transform;
+ pointer-events: none;
+}
+.ult-ov.is-active .ult-sheen {
+ animation: ultSheenGlide 620ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards;
+}
+
+/* Перехоплюючі шеврони на панелі для реактивних карт */
+.ult-counter-chev {
+ position: absolute;
+ top: 50%;
+ width: 10px;
+ height: 34px;
+ margin-top: -17px;
+ border-top: 2px solid var(--ult-c2);
+ border-bottom: 2px solid var(--ult-c2);
+ opacity: 0;
+ pointer-events: none;
+}
+.ult-counter-chev.l {
+ left: 5px;
+ border-left: 2px solid var(--ult-c);
+ border-radius: 4px 0 0 4px;
+ transform: translate3d(-10px, 0, 0);
+}
+.ult-counter-chev.r {
+ right: 5px;
+ border-right: 2px solid var(--ult-c);
+ border-radius: 0 4px 4px 0;
+ transform: translate3d(10px, 0, 0);
+}
+.ult-ov.ult-reactive.is-active .ult-counter-chev {
+ animation: ultChevSnap 380ms cubic-bezier(0.2, 1.35, 0.32, 1) 70ms forwards;
+}
+
+/* Емблема карти */
+.ult-emblem-box {
+ position: relative;
+ flex: 0 0 74px;
+ width: 74px;
+ height: 74px;
+ display: grid;
+ place-items: center;
+}
+.ult-halo {
+ position: absolute;
+ inset: -4px;
+ border-radius: 50%;
+ border: 1.5px dashed color-mix(in srgb, var(--ult-c) 72%, #fff);
+ background: radial-gradient(circle, color-mix(in srgb, var(--ult-c) 32%, transparent) 0%, transparent 70%);
+ opacity: 0;
+ transform: scale(0.55) rotate(-35deg);
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-halo {
+ animation: ultHaloSpin 880ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ult-ring {
+ position: absolute;
+ inset: 2px;
+ border-radius: 50%;
+ border: 2px solid var(--ult-c2);
+ opacity: 0;
+ transform: scale(0.45);
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-ring {
+ animation: ultRingBurst 560ms cubic-bezier(0.16, 1, 0.3, 1) 50ms forwards;
+}
+.ult-ico {
+ position: relative;
+ z-index: 2;
+ width: 62px;
+ height: 62px;
+ display: grid;
+ place-items: center;
+ border-radius: 16px;
+ background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--ult-c) 32%, #182034) 0%, rgba(8, 12, 24, 0.96) 80%);
+ border: 1.5px solid color-mix(in srgb, var(--ult-c) 76%, #fff);
+ box-shadow: 0 0 22px color-mix(in srgb, var(--ult-c) 52%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+ transform: scale(0.45) rotate(-14deg);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-ico {
+ animation: ultIcoPop 420ms cubic-bezier(0.18, 1.42, 0.34, 1) 30ms forwards;
+}
+.ult-ico svg {
+ width: 46px;
+ height: 46px;
+ filter: drop-shadow(0 0 12px var(--ult-c));
+}
+
+.ult-sparks {
+ position: absolute;
+ inset: 0;
+ pointer-events: none;
+}
+.ult-spark {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ width: var(--sz, 4px);
+ height: var(--sz, 4px);
+ margin: calc(var(--sz, 4px) * -0.5) 0 0 calc(var(--sz, 4px) * -0.5);
+ border-radius: 50%;
+ background: var(--ult-c2);
+ box-shadow: 0 0 8px var(--ult-c);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-spark {
+ animation: ultSparkFly 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--del, 60ms) forwards;
+}
+
+/* Текстова частина кат-іна */
+.ult-copy {
+ position: relative;
+ z-index: 2;
+ flex: 1 1 auto;
+ min-width: 0;
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ text-align: left;
+}
+.ult-kicker {
+ display: inline-flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 6px;
  font-family: var(--font-ui);
- font-size: 15px;
- letter-spacing: .04em;
- opacity: .92;
- color: #fff;
- text-shadow: 0 2px 6px #000;
+ font-size: 10.5px;
+ font-weight: 800;
+ letter-spacing: 0.1em;
+ text-transform: uppercase;
+ color: var(--ult-c2);
+ opacity: 0;
+ transform: translate3d(-10px, 0, 0);
+ will-change: transform, opacity;
+}
+.ult-kicker .ui-svg {
+ width: 14px;
+ height: 14px;
+ flex: none;
+}
+.ult-ov.ult-reactive .ult-kicker {
+ color: #fde047;
+ text-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+.ult-actor {
+ font-style: normal;
+ font-weight: 700;
+ font-size: 10px;
+ letter-spacing: 0.04em;
+ padding: 1.5px 7px;
+ border-radius: 999px;
+ background: rgba(255, 255, 255, 0.08);
+ border: 1px solid rgba(255, 255, 255, 0.16);
+ color: #f3ead6;
+}
+.ult-ov.is-active .ult-kicker {
+ animation: ultTextSlide 300ms cubic-bezier(0.16, 1, 0.3, 1) 70ms forwards;
+}
+
+.ult-name-row {
+ display: flex;
+ align-items: baseline;
+ flex-wrap: wrap;
+ gap: 8px;
+ opacity: 0;
+ transform: translate3d(14px, 0, 0) scale(0.96);
+ will-change: transform, opacity;
+}
+.ult-ov.is-active .ult-name-row {
+ animation: ultTitlePop 360ms cubic-bezier(0.18, 1.32, 0.32, 1) 110ms forwards;
+}
+.ult-ov b.ult-title {
+ font-family: var(--font-display);
+ font-size: clamp(20px, 4.8vw, 28px);
+ font-weight: 800;
+ letter-spacing: 0.08em;
+ text-transform: uppercase;
+ color: var(--ult-c);
+ text-shadow: 0 0 20px color-mix(in srgb, var(--ult-c) 65%, transparent), 0 3px 10px rgba(0, 0, 0, 0.92);
+ line-height: 1.06;
+ padding: 0;
+ text-align: left;
+}
+.ult-sub {
+ font-family: var(--font-ui);
+ font-style: normal;
+ font-size: 12px;
+ font-weight: 700;
+ letter-spacing: 0.04em;
+ color: #e2d6bc;
+ opacity: 0.88;
+}
+
+.ult-ov span.ult-desc {
+ font-family: var(--font-ui);
+ font-size: 12.5px;
+ font-weight: 600;
+ line-height: 1.35;
+ color: #f3ead6;
+ text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+ opacity: 0;
+ transform: translate3d(0, 6px, 0);
+ will-change: transform, opacity;
+}
+.ult-ov.is-active span.ult-desc {
+ animation: ultDescRise 320ms cubic-bezier(0.16, 1, 0.3, 1) 170ms forwards;
+}
+
+@keyframes ultStageIn {
+ 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.88); }
+ 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ultStageInImpact {
+ 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.86); }
+ 46% { opacity: 1; transform: translate3d(-4px, -2px, 0) scale(1.035); }
+ 68% { opacity: 1; transform: translate3d(3px, 1px, 0) scale(0.99); }
+ 84% { opacity: 1; transform: translate3d(-1.5px, 0, 0) scale(1.006); }
+ 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ultStageOut {
+ 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+ 100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(1.03); }
+}
+@keyframes ultRuleDraw {
+ 0% { opacity: 0; transform: scaleX(0); }
+ 100% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes ultSheenGlide {
+ 0% { transform: translate3d(-115%, 0, 0); }
+ 100% { transform: translate3d(135%, 0, 0); }
+}
+@keyframes ultInterceptSlash {
+ 0% { opacity: 0; transform: translate3d(-50%, 0, 0) skewX(-16deg); }
+ 28% { opacity: 0.95; }
+ 100% { opacity: 0; transform: translate3d(55%, 0, 0) skewX(-16deg); }
+}
+@keyframes ultShieldWave {
+ 0% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.66); }
+ 30% { opacity: 0.9; }
+ 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.22); }
+}
+@keyframes ultChevSnap {
+ 0% { opacity: 0; }
+ 100% { opacity: 0.92; transform: translate3d(0, 0, 0); }
+}
+@keyframes ultHaloSpin {
+ 0% { opacity: 0; transform: scale(0.55) rotate(-40deg); }
+ 35% { opacity: 0.95; transform: scale(1.04) rotate(22deg); }
+ 100% { opacity: 0.72; transform: scale(1) rotate(90deg); }
+}
+@keyframes ultRingBurst {
+ 0% { opacity: 0.95; transform: scale(0.48); }
+ 100% { opacity: 0; transform: scale(1.62); }
+}
+@keyframes ultIcoPop {
+ 0% { opacity: 0; transform: scale(0.42) rotate(-14deg); }
+ 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes ultSparkFly {
+ 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
+ 22% { opacity: 1; }
+ 100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.2); }
+}
+@keyframes ultTextSlide {
+ 0% { opacity: 0; transform: translate3d(-10px, 0, 0); }
+ 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ultTitlePop {
+ 0% { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.94); }
+ 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ultDescRise {
+ 0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+ 100% { opacity: 0.94; transform: translate3d(0, 0, 0); }
+}
+
+.ult-ov.ult-reduced .ult-stage,
+.ult-ov.ult-reduced .ult-ico,
+.ult-ov.ult-reduced .ult-kicker,
+.ult-ov.ult-reduced .ult-name-row,
+.ult-ov.ult-reduced span.ult-desc,
+.ult-ov.ult-reduced .ult-rule-line {
+ animation: none !important;
+ opacity: 1 !important;
+ transform: none !important;
+}
+
+@media (max-width: 560px) {
+ .ult-panel {
+  gap: 12px;
+  padding: 11px 14px 11px 12px;
+ }
+ .ult-emblem-box {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+ }
+ .ult-ico {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+ }
+ .ult-ico svg {
+  width: 36px;
+  height: 36px;
+ }
+ .ult-kicker { font-size: 9.5px; }
+ .ult-ov b.ult-title { font-size: 19px; }
+ .ult-sub { font-size: 11px; }
+ .ult-ov span.ult-desc { font-size: 11.5px; }
 }
 
 #ov {
@@ -1171,6 +1590,31 @@ body.cine .lb { height: 5vh; }
 }
 #tip b { font-family: var(--font-display); letter-spacing: 0.4px; }
 #tip small { color: #b8a682; }
+#tip .tip-desc { margin-top: 4px; }
+#tip .tip-fp-badge {
+ margin-top: 6px;
+ padding: 5px 8px;
+ border-radius: 8px;
+ display: flex;
+ align-items: flex-start;
+ gap: 6px;
+ background: linear-gradient(135deg, rgba(14, 48, 72, 0.92), rgba(16, 26, 48, 0.94));
+ border: 1px solid rgba(56, 189, 248, 0.62);
+ box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 12px rgba(56, 189, 248, 0.22);
+ color: #e0f2fe;
+ font-size: 11px;
+ line-height: 1.35;
+}
+#tip .tip-fp-badge .ui-svg {
+ width: 15px;
+ height: 15px;
+ flex: none;
+ margin-top: 1px;
+}
+#tip .tip-fp-badge b {
+ color: #fde047;
+ letter-spacing: 0.05em;
+}
 
 /* ===== КНОПКА ШВИДКОГО ВИХОДУ СПОСТЕРІГАЧА В #topbar ===== */
 .tour-skip-btn {
@@ -2646,6 +3090,70 @@ body.fx-tartarus-collapse .pl:not(.pl-tartarus-victim) {
  flex-direction: column;
  gap: 5px;
 }
+.cx-rule-card.cx-rule-fp {
+ grid-column: 1 / -1;
+ background:
+  radial-gradient(ellipse 65% 45% at 10% 0%, rgba(56, 189, 248, 0.18) 0%, transparent 65%),
+  linear-gradient(180deg, rgba(16, 28, 46, 0.96), rgba(9, 14, 24, 0.98));
+ border: 1px solid rgba(56, 189, 248, 0.52);
+ box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(186, 230, 253, 0.2);
+}
+.cx-rule-card.cx-rule-fp h3 {
+ color: #7dd3fc;
+}
+.cx-fp-chips {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 7px;
+ margin: 2px 0 6px;
+}
+.cx-fp-chip {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ padding: 4px 10px 4px 6px;
+ border-radius: 999px;
+ background: rgba(7, 16, 30, 0.88);
+ border: 1px solid rgba(56, 189, 248, 0.45);
+ color: #f3ead6;
+ font-family: var(--font-ui);
+ font-size: 11.5px;
+ font-weight: 700;
+ box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.cx-fp-ico {
+ width: 18px;
+ height: 18px;
+ display: grid;
+ place-items: center;
+}
+.cx-fp-ico svg { width: 18px; height: 18px; }
+.cx-stat-pill.fp {
+ background: linear-gradient(135deg, rgba(14, 52, 78, 0.92), rgba(20, 32, 56, 0.95));
+ border: 1px solid rgba(56, 189, 248, 0.65);
+ color: #fde047;
+ font-weight: 800;
+ box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+}
+.cx-fp-note {
+ display: flex;
+ align-items: flex-start;
+ gap: 7px;
+ padding: 6px 9px;
+ border-radius: 9px;
+ background: linear-gradient(135deg, rgba(12, 36, 58, 0.85), rgba(12, 20, 36, 0.92));
+ border: 1px solid rgba(56, 189, 248, 0.42);
+ color: #e0f2fe;
+ font-size: 11.5px;
+ line-height: 1.38;
+}
+.cx-fp-note .ui-svg {
+ width: 16px;
+ height: 16px;
+ flex: none;
+ margin-top: 1px;
+}
+.cx-fp-note b { color: #fde047; }
 
 /* ===== КНОПКА ПЕРЕКОВКИ ДЛЯ АРЕНИ «КУЗНЯ ГЕФЕСТА» ===== */
 #reforge-bar {
@@ -8064,6 +8572,34 @@ body.gfx-no-card-idle .ic-midas .mid-drop {
   flex: none;
 }
 
+/* Бейдж «№1» (Перший номер) у лівому верхньому куті 5 реактивних спецкарт */
+.card.spec .fp-badge {
+  position: absolute;
+  top: 3.5px;
+  left: 8px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+  padding: 1.5px 4.5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 62%, #0c4a6e 100%);
+  color: #fffbeb;
+  font-family: var(--font-display);
+  font-size: 6px;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  line-height: 1;
+  border: 1px solid #bae6fd;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.82), 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+.card.spec .fp-badge svg {
+  width: 7.5px;
+  height: 7.5px;
+  color: #fde047;
+  flex: none;
+}
+
 .card.spec .ic,
 .card.spec.ice .ic {
   width: 88%;
@@ -8123,6 +8659,13 @@ body.gfx-no-card-idle .ic-midas .mid-drop {
     padding: 1.5px 5.5px;
   }
   .card.spec .spec-badge svg { width: 9px; height: 9px; }
+  .card.spec .fp-badge {
+    top: 4.5px;
+    left: 11px;
+    font-size: 6.5px;
+    padding: 1.5px 5.5px;
+  }
+  .card.spec .fp-badge svg { width: 8.5px; height: 8.5px; }
 
   .tc .card .ic { height: 58px; }
   .tc .card .v { font-size: 20px; }
@@ -8148,6 +8691,11 @@ body.gfx-no-card-idle .ic-midas .mid-drop {
 .cx-item .card.spec .spec-badge {
   top: 3px;
   right: 8px;
+  font-size: 5.5px;
+}
+.cx-item .card.spec .fp-badge {
+  top: 3px;
+  left: 8px;
   font-size: 5.5px;
 }
 

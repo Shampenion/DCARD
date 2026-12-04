@@ -226,6 +226,7 @@ UI_IC.alch = `<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r=
 UI_IC.flask = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v4.8L5.6 16a3 3 0 0 0 2.6 4.5h7.6a3 3 0 0 0 2.6-4.5l-4.9-8.2V3" fill="rgba(52,211,153,0.28)" stroke="#6ee7b7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.8 14.8h8.4" stroke="#34d399" stroke-width="1.6"/></svg>`;
 UI_IC.leaf = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M19 5C10 5 5 10 5 19c9 0 14-5 14-14z" fill="#34d399" stroke="#a7f3d0" stroke-width="1.3"/><path d="M6 18L16 8" stroke="#064e3b" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 UI_IC.fountain = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 4v8M12 7c-2.5-2.5-5.5-1.5-5.5 1.5M12 7c2.5-2.5 5.5-1.5 5.5 1.5" fill="none" stroke="#6ee7b7" stroke-width="1.7" stroke-linecap="round"/><path d="M5 13h14c0 3.5-2.5 5.5-7 5.5S5 16.5 5 13z" fill="#fbbf24" fill-opacity=".35" stroke="#fde047" stroke-width="1.5"/><path d="M8 20.5h8" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+UI_IC.firstPriority = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4L4.2 5.8v5.8c0 5.1 3.3 8.8 7.8 10 4.5-1.2 7.8-4.9 7.8-10V5.8L12 2.4z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.65" stroke-linejoin="round"/><polygon points="13.2,5.6 8.3,12.5 11.7,12.5 10.6,18.2 15.8,11.1 12.4,11.1" fill="#fde047" stroke="#fffbeb" stroke-width="0.7" stroke-linejoin="round"/></svg>`;
 
 // ===== ВЕКТОРНІ SVG-ГЕРБИ 5 ЛІГ («ДОРОГА ОЛІМПУ») =====
 UI_IC.leagueBronze = `<svg class="ui-svg league-svg" viewBox="0 0 40 40"><defs><linearGradient id="lgBr1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6c18b"/><stop offset="50%" stop-color="#b4632c"/><stop offset="100%" stop-color="#5a290c"/></linearGradient></defs><path d="M20 3L34 8.5V20c0 8.5-5.8 14.3-14 17C11.8 34.3 6 28.5 6 20V8.5L20 3z" fill="url(#lgBr1)" stroke="#fde2c4" stroke-width="1.6"/><path d="M20 7.5L30 11.4V20c0 6.2-4.1 10.6-10 12.7-5.9-2.1-10-6.5-10-12.7v-8.6L20 7.5z" fill="#2b1205" fill-opacity=".48" stroke="#d98a4e" stroke-width="1"/><path d="M13 15h14M15 17.5v8M20 17.5v8M25 17.5v8M13 26.5h14" stroke="#fde2c4" stroke-width="1.7" stroke-linecap="round"/></svg>`;
@@ -687,6 +688,8 @@ const GLORY_ROAD_REWARDS = [
 
 const SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "N", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ"];
 function isSp(t) { return SPEC_POOL.includes(t); }
+const FIRST_PRIORITY_SPECS = ["s", "m", "i", "Ξ", "Λ"];
+function isFirstPrioritySpec(t) { return FIRST_PRIORITY_SPECS.includes(t); }
 
 const $ = id => document.getElementById(id);
 
@@ -1196,41 +1199,25 @@ const durBonus = () => (CUR_ARENA && CUR_ARENA.durBonus) ? CUR_ARENA.durBonus : 
 const HEAL_CARDS = "hgrtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ";
 
 const ULT_DATA = {
- s: { name: "ЕГІДА: НЕПОХИТНИЙ БАСТІОН", desc: "Повний блок атаки та нищівний контрудар!", col: "#38bdf8", bg: "rgba(56, 189, 248, 0.55)", s: "shield" },
- f: { name: "ГЕФЕСТ: РОЗЖАРЕННЯ КУЗНІ", desc: "−34 HP, Горіння −7×2 та баф +25% до наступної атаки!", col: "#fb923c", bg: "rgba(251, 146, 60, 0.55)", s: "thunder" },
- m: { name: "ЩИТ ПЕРСЕЯ: ВІДБИТТЯ", desc: "100% шкоди або отрути дзеркально летить назад!", col: "#c084fc", bg: "rgba(192, 132, 252, 0.55)", s: "shield" },
- z: { name: "ГРОМОВИЦЯ: ШОКОВИЙ РОЗРЯД", desc: "Удар блискавкою та оглушення супротивника!", col: "#facc15", bg: "rgba(250, 204, 21, 0.55)", s: "stun" },
- x: { name: "ТАНАТОС: МЕЖА СМЕРТІ", desc: "−32 HP, страта −65 HP при ≤ 30 HP та +15 HP за вбивство!", col: "#e2e8f0", bg: "rgba(226, 232, 240, 0.55)", s: "slice" },
- w: { name: "ДИВНА УГОДА: ОБМІН РУКАМИ", desc: "Повний обмін усіма картами між дуелянтами!", col: "#a855f7", bg: "rgba(168, 85, 247, 0.65)", s: "swap" },
- i: { name: "КРИЖАНИЙ ЩИТ: ВІДПЛАТА", desc: "Панцир блокує та відбиває 60% шкоди + заморозка спецкарт!", col: "#7dd3fc", bg: "rgba(125, 211, 252, 0.5)", s: "ice" },
- c: { name: "МІМІКРІЯ: РТУТНИЙ ДВІЙНИК", desc: "Копіює карту опонента з посиленням 125%!", col: "#fbbf24", bg: "rgba(251, 191, 36, 0.55)", s: "swap" },
- Σ: { name: "ДЗЕРКАЛО НАРЦИСА", desc: "Копіює 75% атаки або 100% лікування опонента, або дає +22 HP і +12 броні!", col: "#34d399", bg: "rgba(52, 211, 153, 0.45)", s: "shield" },
- Θ: { name: "КАЙДАНИ КРОНОСА", desc: "−22 HP, блок найсильнішої атаки (−25% назавжди) та дебафи +1 раунд!", col: "#7dd3fc", bg: "rgba(56, 189, 248, 0.5)", s: "ice" },
- Λ: { name: "НИТЬ АРІАДНИ", desc: "−65% шкоди, повне очищення (+18 HP) та заміна найслабшої карти!", col: "#fde047", bg: "rgba(250, 204, 21, 0.45)", s: "swap" },
- Ψ: { name: "СКИПЕТР АЇДА", desc: "Жертва −15 HP заради удару −38 HP і віддачі темряви при ≤ 35 HP!", col: "#e879f9", bg: "rgba(147, 51, 234, 0.58)", s: "thunder" },
- Π: { name: "КОЛЕСО ФОРТУНИ", desc: "Повне оновлення руки та +15 до першої атаки або лікування!", col: "#facc15", bg: "rgba(245, 158, 11, 0.55)", s: "coins" },
- Ξ: { name: "ТІНЬ ГЕРМЕСА: ПРИМАРНИЙ КРОК", desc: "65% ухилення з контратакою −20 HP або +15 HP втішного хілу!", col: "#c084fc", bg: "rgba(168, 85, 247, 0.52)", s: "swap" },
- Υ: { name: "ПІСНЯ СИРЕН: ПОКЛИК БЕЗОДНІ", desc: "Викрадає найсильнішу карту хілу/захисту ворога або б’є на −30 HP!", col: "#2dd4bf", bg: "rgba(20, 184, 166, 0.5)", s: "swap" }
+ s: { name: "ЕГІДА", sub: "Непохитний бастіон", tag: "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ", desc: "Повний блок атаки та нищівний контрудар!", col: "#38bdf8", col2: "#e0f2fe", bg: "rgba(56, 189, 248, 0.42)", s: "shield", reactive: true, kind: "reactive" },
+ f: { name: "ГЕФЕСТ", sub: "Розжарення кузні", tag: "СПЕЦКАРТА · ПОЛУМ'Я", desc: "−34 HP, Горіння −7×2 та +25% до наступної атаки!", col: "#fb923c", col2: "#fde047", bg: "rgba(251, 146, 60, 0.44)", s: "thunder", kind: "strike" },
+ m: { name: "ЩИТ ПЕРСЕЯ", sub: "Дзеркальне відбиття", tag: "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ", desc: "100% шкоди або отрути дзеркально летить назад!", col: "#c084fc", col2: "#f5d0fe", bg: "rgba(192, 132, 252, 0.44)", s: "shield", reactive: true, kind: "reactive" },
+ z: { name: "ГРОМОВИЦЯ", sub: "Шоковий розряд", tag: "СПЕЦКАРТА · КОНТРОЛЬ", desc: "Удар блискавкою та оглушення супротивника!", col: "#facc15", col2: "#fef9c3", bg: "rgba(250, 204, 21, 0.42)", s: "stun", kind: "strike" },
+ x: { name: "ТАНАТОС", sub: "Межа смерті", tag: "СПЕЦКАРТА · СТРАТА", desc: "−32 HP, страта −65 HP при ≤ 30 HP та +15 HP за добивання!", col: "#f43f5e", col2: "#e2e8f0", bg: "rgba(244, 63, 94, 0.4)", s: "slice", kind: "strike" },
+ u: { name: "ХУСКАД", sub: "Лють пораненого", tag: "СПЕЦКАРТА · УЛЬТИМЕЙТ", desc: "Завдає шкоди, що дорівнює твоєму втраченому здоров'ю!", col: "#ef4444", col2: "#fde047", bg: "rgba(239, 68, 68, 0.44)", s: "thud", kind: "strike" },
+ w: { name: "ДИВНА УГОДА", sub: "Обмін руками", tag: "СПЕЦКАРТА · АРКАНА", desc: "Повний обмін усіма картами між дуелянтами!", col: "#a855f7", col2: "#f0abfc", bg: "rgba(168, 85, 247, 0.46)", s: "swap", kind: "arcane" },
+ i: { name: "КРИЖАНИЙ ЩИТ", sub: "Крижаний панцир", tag: "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ", desc: "Панцир поглинає та відбиває 60% шкоди кригою + блок спецкарт!", col: "#7dd3fc", col2: "#e0f2fe", bg: "rgba(125, 211, 252, 0.42)", s: "ice", reactive: true, kind: "reactive" },
+ e: { name: "ПРЕФЕРАНС", sub: "Рулетка мастей", tag: "СПЕЦКАРТА · ФОРТУНА", desc: "Випадкова масть вирішує долю удару, щита або колоди!", col: "#fbbf24", col2: "#a78bfa", bg: "rgba(251, 191, 36, 0.4)", s: "swap", kind: "arcane" },
+ c: { name: "МІМІКРІЯ", sub: "Ртутний двійник", tag: "СПЕЦКАРТА · ТРАНСФОРМАЦІЯ", desc: "Копіює карту опонента з посиленням ×1.25!", col: "#fbbf24", col2: "#fef08a", bg: "rgba(251, 191, 36, 0.42)", s: "swap", kind: "arcane" },
+ N: { name: "ТЕРЕЗИ НЕМЕЗИДИ", sub: "Рівновага долі", tag: "СПЕЦКАРТА · БАЛАНС", desc: "Вирівнює здоров'я обох дуелянтів до спільного середнього!", col: "#fde047", col2: "#38bdf8", bg: "rgba(250, 204, 21, 0.38)", s: "swap", kind: "arcane" },
+ Σ: { name: "ДЗЕРКАЛО НАРЦИСА", sub: "Сліпуче самолюбство", tag: "СПЕЦКАРТА · ВІДЛУННЯ", desc: "Копіює 75% атаки чи 100% хілу ворога, або дарує +22 HP і +12 броні!", col: "#34d399", col2: "#a7f3d0", bg: "rgba(52, 211, 153, 0.4)", s: "shield", kind: "arcane" },
+ Θ: { name: "КАЙДАНИ КРОНОСА", sub: "Петля часу", tag: "СПЕЦКАРТА · КОНТРОЛЬ", desc: "−22 HP, блок найсильнішої атаки (−25% назавжди) та дебафи +1 раунд!", col: "#38bdf8", col2: "#bae6fd", bg: "rgba(56, 189, 248, 0.44)", s: "ice", kind: "control" },
+ Λ: { name: "НИТЬ АРІАДНИ", sub: "Порятунок з Лабіринту", tag: "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ", desc: "−65% вхідної шкоди, повне очищення (+18 HP) та заміна найслабшої карти!", col: "#fde047", col2: "#fef9c3", bg: "rgba(250, 204, 21, 0.4)", s: "swap", reactive: true, kind: "reactive" },
+ Ψ: { name: "СКИПЕТР АЇДА", sub: "Жертва безодні", tag: "СПЕЦКАРТА · УДАР", desc: "Жертва −15 HP заради удару −38 HP і віддачі темряви при ≤ 35 HP!", col: "#e879f9", col2: "#f43f5e", bg: "rgba(168, 85, 247, 0.46)", s: "thunder", kind: "strike" },
+ Π: { name: "КОЛЕСО ФОРТУНИ", sub: "Оновлення долі", tag: "СПЕЦКАРТА · АРКАНА", desc: "Повне оновлення руки та +15 до першої атаки або лікування!", col: "#facc15", col2: "#fde68a", bg: "rgba(245, 158, 11, 0.44)", s: "coins", kind: "arcane" },
+ Ξ: { name: "ТІНЬ ГЕРМЕСА", sub: "Примарний крок", tag: "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ", desc: "65% ухилення з контратакою −20 HP або +15 HP втішного хілу!", col: "#c084fc", col2: "#fde047", bg: "rgba(168, 85, 247, 0.44)", s: "swap", reactive: true, kind: "reactive" },
+ Υ: { name: "ПІСНЯ СИРЕН", sub: "Поклик безодні", tag: "СПЕЦКАРТА · КОНТРОЛЬ", desc: "Викрадає найсильнішу карту хілу/захисту ворога або б'є на −30 HP!", col: "#2dd4bf", col2: "#99f6e4", bg: "rgba(20, 184, 166, 0.42)", s: "swap", kind: "control" }
 };
-
-function ultFx(type) {
- const data = ULT_DATA[type];
- if (!data) return Promise.resolve();
- const d = document.createElement("div");
- d.className = "ult-ov";
- d.style.background = `radial-gradient(circle, ${data.bg} 0%, rgba(10,5,25,0.92) 65%, #020108 100%)`;
- d.style.color = data.col;
- d.innerHTML = `${SVG_IC[type]}<b>${data.name}</b><span>${data.desc}</span>`;
- snd(data.s);
- document.body.appendChild(d);
- if (!d.animate) { setTimeout(() => d.remove(), 1100); return sl(1100); }
- return d.animate([
- { opacity: 0, transform: "scale(0.85)" },
- { opacity: 1, transform: "scale(1.03)", offset: 0.22 },
- { opacity: 1, transform: "scale(1)", offset: 0.8 },
- { opacity: 0, transform: "scale(1.12)" }
- ], { duration: 1100, easing: "ease-out" }).finished.then(() => d.remove()).catch(() => d.remove());
-}
 
 
 

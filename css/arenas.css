@@ -942,52 +942,404 @@ body.arena-astral #hand .card.astral-res {
   inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
 }
 
-/* Повноекранний анонс Арени перед початком матчу */
+/* ===== ГРАНДІОЗНИЙ КІНЕМАТОГРАФІЧНИЙ АНОНС АРЕНИ ПЕРЕД БОЄМ (DCARD V76) ===== */
 #arena-announce {
  position: fixed;
  inset: 0;
  z-index: 78;
  display: none;
+ align-items: center;
+ justify-content: center;
+ text-align: center;
+ padding: 24px 20px;
+ pointer-events: none;
+ overflow: hidden;
+ --aa-c: #e2b86b;
+ --aa-bg: radial-gradient(circle, rgba(212,162,74,0.38) 0%, rgba(12,18,28,0.95) 68%, #04060a 100%);
+ background-color: transparent;
+ opacity: 0;
+ transition: opacity 280ms ease-out;
+}
+#arena-announce.is-in { opacity: 1; }
+#arena-announce.is-exit {
+ opacity: 0;
+ transition: opacity 460ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#arena-announce .aa-bg {
+ position: absolute;
+ inset: 0;
+ background: var(--aa-bg);
+ opacity: 0;
+ transform: scale(1.08);
+ transition: opacity 420ms ease-out, transform 1800ms cubic-bezier(0.16, 1, 0.3, 1);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-bg {
+ opacity: 1;
+ transform: scale(1);
+}
+#arena-announce.is-exit .aa-bg {
+ opacity: 0;
+ transform: scale(1.05);
+ transition: opacity 460ms ease-in, transform 460ms ease-in;
+}
+
+#arena-announce .aa-vignette {
+ position: absolute;
+ inset: 0;
+ background:
+  linear-gradient(180deg, rgba(2, 4, 10, 0.92) 0%, rgba(4, 7, 14, 0.14) 22%, rgba(4, 7, 14, 0.14) 78%, rgba(2, 4, 10, 0.94) 100%),
+  radial-gradient(ellipse 75% 68% at 50% 50%, transparent 32%, rgba(2, 4, 10, 0.78) 100%);
+ pointer-events: none;
+}
+
+#arena-announce .aa-rays {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ width: min(125vmax, 1360px);
+ height: min(125vmax, 1360px);
+ margin: calc(min(125vmax, 1360px) * -0.5) 0 0 calc(min(125vmax, 1360px) * -0.5);
+ background: repeating-conic-gradient(
+  from 0deg,
+  color-mix(in srgb, var(--aa-c) 14%, transparent) 0deg 9deg,
+  transparent 9deg 26deg
+ );
+ -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.28) 44%, transparent 72%);
+ mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.28) 44%, transparent 72%);
+ opacity: 0;
+ transform: rotate(-18deg) scale(0.84);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-rays {
+ animation: aaRaysBloom 2300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#arena-announce .aa-aura {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ width: min(760px, 118vw);
+ height: min(440px, 68vh);
+ transform: translate3d(-50%, -50%, 0) scale(0.72);
+ border-radius: 50%;
+ background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--aa-c) 36%, transparent) 0%, color-mix(in srgb, var(--aa-c) 12%, transparent) 45%, transparent 74%);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-aura {
+ animation: aaAuraPulse 1900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#arena-announce .aa-particles {
+ position: absolute;
+ inset: 0;
+ overflow: hidden;
+ pointer-events: none;
+}
+#arena-announce .aa-mote {
+ position: absolute;
+ left: var(--x, 50%);
+ top: var(--y, 50%);
+ width: var(--sz, 4px);
+ height: var(--sz, 4px);
+ border-radius: 50%;
+ background: color-mix(in srgb, var(--aa-c) 72%, #fff);
+ box-shadow: 0 0 10px var(--aa-c);
+ opacity: 0;
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-mote {
+ animation: aaMoteFloat var(--dur, 1700ms) cubic-bezier(0.22, 1, 0.36, 1) var(--del, 0ms) forwards;
+}
+
+#arena-announce .aa-stage {
+ position: relative;
+ z-index: 3;
+ width: min(680px, 100%);
+ display: flex;
  flex-direction: column;
  align-items: center;
  justify-content: center;
  gap: 10px;
- text-align: center;
- padding: 20px;
- pointer-events: none;
- background-color: #05070c;
+ will-change: transform, opacity;
 }
-#arena-announce .aa-tag {
- font-family: var(--font-display);
- font-size: 13px;
- font-weight: 800;
- letter-spacing: 0.28em;
- text-transform: uppercase;
- opacity: 0.9;
+#arena-announce.is-exit .aa-stage {
+ animation: aaStageExit 440ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Емблема арени з рунічним ореолом і ударним кільцем */
+#arena-announce .aa-emblem-wrap {
+ position: relative;
+ width: 92px;
+ height: 92px;
+ display: grid;
+ place-items: center;
+ margin-bottom: 4px;
+}
+#arena-announce .aa-halo-outer {
+ position: absolute;
+ inset: -6px;
+ border-radius: 50%;
+ border: 1.5px dashed color-mix(in srgb, var(--aa-c) 72%, #fff);
+ background: radial-gradient(circle, color-mix(in srgb, var(--aa-c) 24%, transparent) 0%, transparent 70%);
+ opacity: 0;
+ transform: scale(0.55) rotate(-45deg);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-halo-outer {
+ animation: aaHaloSpin 2200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+#arena-announce .aa-shock {
+ position: absolute;
+ inset: 4px;
+ border-radius: 50%;
+ border: 2px solid color-mix(in srgb, var(--aa-c) 82%, #fff);
+ opacity: 0;
+ transform: scale(0.5);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-shock {
+ animation: aaShockExpand 820ms cubic-bezier(0.16, 1, 0.3, 1) 80ms forwards;
 }
 #arena-announce .aa-ico {
- font-size: 56px;
- filter: drop-shadow(0 0 22px currentColor);
+ position: relative;
+ z-index: 2;
+ width: 76px;
+ height: 76px;
+ border-radius: 50%;
+ display: grid;
+ place-items: center;
+ background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--aa-c) 28%, #162033) 0%, rgba(6, 10, 18, 0.94) 80%);
+ border: 1.5px solid color-mix(in srgb, var(--aa-c) 76%, #fff);
+ box-shadow: 0 0 30px color-mix(in srgb, var(--aa-c) 46%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+ font-size: 46px;
+ opacity: 0;
+ transform: scale(0.55);
+ will-change: transform, opacity;
+}
+#arena-announce .aa-ico .ui-svg {
+ width: 42px;
+ height: 42px;
+ filter: drop-shadow(0 0 14px var(--aa-c));
+}
+#arena-announce.is-in .aa-ico {
+ animation: aaEmblemPop 520ms cubic-bezier(0.18, 1.36, 0.32, 1) 40ms forwards;
+}
+
+/* Декоративні лінії рамки, що розходяться від центру */
+#arena-announce .aa-divider {
+ width: min(460px, 86vw);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 10px;
+ opacity: 0;
+ transform: scaleX(0.15);
+ will-change: transform, opacity;
+}
+#arena-announce .aa-divider .aa-line {
+ flex: 1 1 auto;
+ height: 1.5px;
+ background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--aa-c) 82%, #fde047) 100%);
+ box-shadow: 0 0 10px color-mix(in srgb, var(--aa-c) 55%, transparent);
+}
+#arena-announce .aa-divider .aa-line:last-child {
+ background: linear-gradient(90deg, color-mix(in srgb, var(--aa-c) 82%, #fde047) 0%, transparent 100%);
+}
+#arena-announce .aa-divider .aa-gem {
+ width: 7px;
+ height: 7px;
+ transform: rotate(45deg);
+ background: color-mix(in srgb, var(--aa-c) 72%, #fffbeb);
+ box-shadow: 0 0 12px var(--aa-c);
+ flex: none;
+}
+#arena-announce.is-in .aa-divider.top {
+ animation: aaDividerDraw 540ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
+}
+#arena-announce.is-in .aa-divider.bot {
+ animation: aaDividerDraw 540ms cubic-bezier(0.16, 1, 0.3, 1) 420ms forwards;
+}
+
+/* Поетапна поява підзаголовка, головної назви (з бліком) та опису */
+#arena-announce .aa-kicker {
+ font-family: var(--font-ui);
+ font-size: clamp(11px, 2.4vw, 13.5px);
+ font-weight: 800;
+ letter-spacing: 0.3em;
+ text-transform: uppercase;
+ color: color-mix(in srgb, var(--aa-c) 65%, #fffbeb);
+ text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+ opacity: 0;
+ transform: translate3d(0, 12px, 0);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-kicker {
+ animation: aaKickerIn 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+#arena-announce .aa-title-wrap {
+ position: relative;
+ overflow: hidden;
+ padding: 2px 14px 4px;
 }
 #arena-announce .aa-title {
  font-family: var(--font-display);
- font-size: clamp(28px, 8vw, 48px);
+ font-size: clamp(30px, 7.6vw, 60px);
  font-weight: 900;
- letter-spacing: 0.1em;
+ letter-spacing: 0.12em;
+ line-height: 1.08;
  text-transform: uppercase;
- text-shadow: 0 0 26px currentColor, 0 4px 12px #000;
+ color: #fffbeb;
+ text-shadow:
+  0 0 28px color-mix(in srgb, var(--aa-c) 75%, transparent),
+  0 0 10px color-mix(in srgb, var(--aa-c) 55%, transparent),
+  0 5px 16px rgba(0, 0, 0, 0.94);
+ opacity: 0;
+ transform: scale(1.16) translate3d(0, 8px, 0);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-title {
+ animation: aaTitleKinetic 560ms cubic-bezier(0.16, 1, 0.3, 1) 310ms forwards;
+}
+#arena-announce .aa-title-sheen {
+ position: absolute;
+ inset: 0;
+ background: linear-gradient(106deg, transparent 30%, rgba(255, 255, 255, 0.58) 49%, color-mix(in srgb, var(--aa-c) 45%, transparent) 55%, transparent 72%);
+ transform: translate3d(-130%, 0, 0);
+ pointer-events: none;
+ will-change: transform;
+}
+#arena-announce.is-in .aa-title-sheen {
+ animation: aaTitleSheen 760ms cubic-bezier(0.22, 1, 0.36, 1) 620ms forwards;
+}
+
+#arena-announce .aa-rule-wrap {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 8px;
+ margin-top: 4px;
+ opacity: 0;
+ transform: translate3d(0, 16px, 0);
+ will-change: transform, opacity;
+}
+#arena-announce.is-in .aa-rule-wrap {
+ animation: aaRuleRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 580ms forwards;
+}
+#arena-announce .aa-short {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ padding: 4px 14px;
+ border-radius: 999px;
+ background: color-mix(in srgb, var(--aa-c) 18%, rgba(6, 10, 18, 0.88));
+ border: 1px solid color-mix(in srgb, var(--aa-c) 68%, #fff);
+ color: #fffbeb;
+ font-family: var(--font-ui);
+ font-size: 12px;
+ font-weight: 800;
+ letter-spacing: 0.04em;
+ box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+#arena-announce .aa-short .ui-svg {
+ width: 14px;
+ height: 14px;
 }
 #arena-announce .aa-rule {
  font-family: var(--font-ui);
- font-size: 15px;
- font-weight: 700;
- max-width: 360px;
- padding: 8px 18px;
- border-radius: 99px;
- background: rgba(6, 10, 18, 0.78);
- border: 1px solid currentColor;
- color: #fff;
- box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+ font-size: clamp(13px, 2.8vw, 15.5px);
+ font-weight: 600;
+ line-height: 1.44;
+ max-width: min(500px, 88vw);
+ padding: 10px 20px;
+ border-radius: 14px;
+ background: linear-gradient(180deg, rgba(14, 20, 34, 0.88), rgba(6, 10, 18, 0.94));
+ border: 1px solid color-mix(in srgb, var(--aa-c) 48%, rgba(255, 255, 255, 0.16));
+ color: #f3ead6;
+ box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+@keyframes aaRaysBloom {
+ 0% { opacity: 0; transform: rotate(-18deg) scale(0.84); }
+ 24% { opacity: 0.85; }
+ 82% { opacity: 0.72; }
+ 100% { opacity: 0.25; transform: rotate(16deg) scale(1.04); }
+}
+@keyframes aaAuraPulse {
+ 0% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.68); }
+ 30% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1.02); }
+ 100% { opacity: 0.82; transform: translate3d(-50%, -50%, 0) scale(1.12); }
+}
+@keyframes aaMoteFloat {
+ 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.4); }
+ 25% { opacity: 0.9; }
+ 80% { opacity: 0.65; }
+ 100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.2); }
+}
+@keyframes aaHaloSpin {
+ 0% { opacity: 0; transform: scale(0.52) rotate(-45deg); }
+ 26% { opacity: 0.92; transform: scale(1.02) rotate(12deg); }
+ 100% { opacity: 0.78; transform: scale(1) rotate(95deg); }
+}
+@keyframes aaShockExpand {
+ 0% { opacity: 0.95; transform: scale(0.5); }
+ 100% { opacity: 0; transform: scale(2.15); }
+}
+@keyframes aaEmblemPop {
+ 0% { opacity: 0; transform: scale(0.48); }
+ 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes aaDividerDraw {
+ 0% { opacity: 0; transform: scaleX(0.08); }
+ 100% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes aaKickerIn {
+ 0% { opacity: 0; transform: translate3d(0, 12px, 0); }
+ 100% { opacity: 0.96; transform: translate3d(0, 0, 0); }
+}
+@keyframes aaTitleKinetic {
+ 0% { opacity: 0; transform: scale(1.18) translate3d(0, 8px, 0); }
+ 65% { opacity: 1; transform: scale(0.99) translate3d(0, 0, 0); }
+ 100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+@keyframes aaTitleSheen {
+ 0% { transform: translate3d(-130%, 0, 0); }
+ 100% { transform: translate3d(135%, 0, 0); }
+}
+@keyframes aaRuleRise {
+ 0% { opacity: 0; transform: translate3d(0, 16px, 0); }
+ 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes aaStageExit {
+ 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+ 100% { opacity: 0; transform: translate3d(0, -14px, 0) scale(1.04); }
+}
+
+body.gfx-no-glow #arena-announce .aa-rays { display: none; }
+#arena-announce.aa-reduced .aa-bg,
+#arena-announce.aa-reduced .aa-ico,
+#arena-announce.aa-reduced .aa-divider,
+#arena-announce.aa-reduced .aa-kicker,
+#arena-announce.aa-reduced .aa-title,
+#arena-announce.aa-reduced .aa-rule-wrap {
+ animation: none !important;
+ opacity: 1 !important;
+ transform: none !important;
+}
+#arena-announce.aa-reduced .aa-rays,
+#arena-announce.aa-reduced .aa-shock,
+#arena-announce.aa-reduced .aa-title-sheen {
+ display: none;
+}
+
+@media (max-width: 560px) {
+ #arena-announce .aa-emblem-wrap { width: 76px; height: 76px; }
+ #arena-announce .aa-ico { width: 64px; height: 64px; }
+ #arena-announce .aa-ico .ui-svg { width: 34px; height: 34px; }
+ #arena-announce .aa-rule { padding: 8px 14px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
