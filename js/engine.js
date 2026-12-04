@@ -7849,11 +7849,12 @@ async function fight(a, d, pl) {
 
  if (c.t === "s" && !opp._colHex && !["d", "p", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Θ", "Ψ", "Υ", "Σ", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(opp.t)) {
  const shH = applyRelicHealBonus(act, healAmt(6, c), act === steps[1].act);
+ await aegisCounterFx(act, def, false);
+ if (myGame !== gameId) return;
  P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + shH);
  recordHeal(act, shH, false);
  P[act].lastRoundAction = { kind: "other", val: 0 };
  pop(act, `+${shH} HP`, "#3fb8a8");
- snd("shield");
  ev.push(`${P[act].name} укріплює щит (+${shH} HP)`);
  }
 
@@ -7868,12 +7869,11 @@ async function fight(a, d, pl) {
   ev.push(`${P[act].name}: Іскра Гефеста пробиває край Егіди на −3 HP!`);
  }
  pop(def, "БЛОК!", "#3fb8a8");
- burst(def, "#3fb8a8");
- snd("shield");
- await sl(300);
- P[act].hp -= counter;
- await orb(def, act, "#3fb8a8");
- hit(act, counter);
+ await aegisCounterFx(def, act, true, () => {
+  P[act].hp -= counter;
+  hit(act, counter);
+ });
+ if (myGame !== gameId) return;
  ev.push(`${P[def].name} блокує та б’є у відповідь −${counter}`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
  } else if (opp.t === "m") {
@@ -7917,6 +7917,9 @@ async function fight(a, d, pl) {
  ev.push(`${P[act].name} +${hv} HP (вампіризм)`);
  });
  }
+ else if (c.t === "f") await hephaestusForgeFx(act, def, strike);
+ else if (c.t === "z") await thunderboltFx(act, def, strike, act === steps[0].act);
+ else if (c.t === "x") await thanatosReapFx(act, def, thanatosExec, strike);
  else if (c.t === "u") await huskadFx(act, def, strike, dmg);
  else if (c.t === "k") await panFx(act, def, strike);
  else if (c.t === "b") await drumFx(act, def, strike);

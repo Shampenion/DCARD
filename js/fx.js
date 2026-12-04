@@ -493,79 +493,468 @@ function reforgeAnvilFx(pIdx, cardIdx, newCard) {
  }
 }
 
+let _aaUid = 0;
+
+const ARENA_INTRO_THEMES = {
+ classic: {
+  c1: "#e8be6b",
+  c2: "#3fa796",
+  c3: "#fde68a",
+  bg: "radial-gradient(circle at 50% 46%, rgba(232,190,107,0.44) 0%, rgba(24,52,58,0.88) 44%, rgba(6,10,16,0.97) 78%, #030508 100%)",
+  mist: "radial-gradient(ellipse 62% 38% at 30% 62%, rgba(232,190,107,0.22), transparent 72%), radial-gradient(ellipse 58% 36% at 72% 40%, rgba(63,167,150,0.20), transparent 72%)",
+  particles: "dust",
+  count: 22,
+  snd: "swap"
+ },
+ permafrost: {
+  c1: "#7dd3fc",
+  c2: "#e0f2fe",
+  c3: "#38bdf8",
+  bg: "radial-gradient(circle at 50% 44%, rgba(56,189,248,0.52) 0%, rgba(12,48,78,0.92) 45%, rgba(4,14,28,0.98) 78%, #02060c 100%)",
+  mist: "radial-gradient(ellipse 68% 42% at 28% 34%, rgba(125,211,252,0.28), transparent 72%), radial-gradient(ellipse 64% 40% at 74% 66%, rgba(45,212,191,0.22), transparent 72%)",
+  particles: "snow",
+  count: 26,
+  snd: "ice"
+ },
+ forest: {
+  c1: "#5eead4",
+  c2: "#34d399",
+  c3: "#ccfbf1",
+  bg: "radial-gradient(circle at 50% 46%, rgba(45,212,191,0.48) 0%, rgba(8,52,48,0.92) 44%, rgba(3,18,18,0.98) 78%, #010808 100%)",
+  mist: "radial-gradient(ellipse 70% 40% at 26% 68%, rgba(52,211,153,0.26), transparent 72%), radial-gradient(ellipse 64% 38% at 76% 42%, rgba(94,234,212,0.24), transparent 72%)",
+  particles: "spores",
+  count: 24,
+  snd: "wind"
+ },
+ swamp: {
+  c1: "#a3e635",
+  c2: "#4ade80",
+  c3: "#ecfccb",
+  bg: "radial-gradient(circle at 50% 48%, rgba(132,204,22,0.48) 0%, rgba(14,56,28,0.92) 45%, rgba(4,18,10,0.98) 78%, #020804 100%)",
+  mist: "radial-gradient(ellipse 72% 40% at 32% 72%, rgba(163,230,53,0.28), transparent 72%), radial-gradient(ellipse 66% 36% at 72% 58%, rgba(34,197,94,0.24), transparent 72%)",
+  particles: "bubbles",
+  count: 22,
+  snd: "poison"
+ },
+ colosseum: {
+  c1: "#fb7185",
+  c2: "#e11d48",
+  c3: "#f97316",
+  bg: "radial-gradient(circle at 50% 46%, rgba(225,29,72,0.54) 0%, rgba(72,12,26,0.92) 44%, rgba(20,4,9,0.98) 78%, #080204 100%)",
+  mist: "radial-gradient(ellipse 62% 38% at 24% 38%, rgba(249,115,22,0.24), transparent 72%), radial-gradient(ellipse 66% 40% at 76% 62%, rgba(225,29,72,0.30), transparent 72%)",
+  particles: "petals",
+  count: 24,
+  snd: "slice"
+ },
+ mirror: {
+  c1: "#f1f5f9",
+  c2: "#93c5fd",
+  c3: "#e2e8f0",
+  bg: "radial-gradient(circle at 50% 46%, rgba(226,232,240,0.40) 0%, rgba(30,48,88,0.92) 45%, rgba(9,14,30,0.98) 78%, #040610 100%)",
+  mist: "radial-gradient(ellipse 66% 38% at 30% 42%, rgba(147,197,253,0.24), transparent 72%), radial-gradient(ellipse 60% 36% at 72% 58%, rgba(248,250,252,0.20), transparent 72%)",
+  particles: "shards",
+  count: 24,
+  snd: "shield"
+ },
+ forge: {
+  c1: "#fb923c",
+  c2: "#facc15",
+  c3: "#ef4444",
+  bg: "radial-gradient(circle at 50% 48%, rgba(251,146,60,0.54) 0%, rgba(84,22,10,0.92) 44%, rgba(22,6,3,0.98) 78%, #0a0201 100%)",
+  mist: "radial-gradient(ellipse 68% 42% at 50% 76%, rgba(239,68,68,0.32), transparent 72%), radial-gradient(ellipse 60% 36% at 68% 36%, rgba(250,204,21,0.20), transparent 72%)",
+  particles: "sparks",
+  count: 28,
+  snd: "anvil"
+ },
+ eclipse: {
+  c1: "#fbbf24",
+  c2: "#a78bfa",
+  c3: "#fde047",
+  bg: "radial-gradient(circle at 50% 46%, rgba(251,191,36,0.44) 0%, rgba(44,24,86,0.92) 46%, rgba(10,8,28,0.98) 78%, #04040e 100%)",
+  mist: "radial-gradient(ellipse 62% 40% at 28% 42%, rgba(251,191,36,0.24), transparent 72%), radial-gradient(ellipse 62% 40% at 74% 58%, rgba(167,139,250,0.28), transparent 72%)",
+  particles: "celestial",
+  count: 24,
+  snd: "draftIntro"
+ },
+ pantheon: {
+  c1: "#fde047",
+  c2: "#f59e0b",
+  c3: "#fffbeb",
+  bg: "radial-gradient(circle at 50% 44%, rgba(253,224,71,0.52) 0%, rgba(88,52,12,0.92) 44%, rgba(22,12,4,0.98) 78%, #0a0502 100%)",
+  mist: "radial-gradient(ellipse 68% 40% at 50% 34%, rgba(253,224,71,0.28), transparent 72%), radial-gradient(ellipse 64% 38% at 50% 72%, rgba(245,158,11,0.24), transparent 72%)",
+  particles: "feathers",
+  count: 22,
+  snd: "bloom"
+ },
+ astral: {
+  c1: "#e879f9",
+  c2: "#38bdf8",
+  c3: "#c084fc",
+  bg: "radial-gradient(circle at 50% 46%, rgba(217,70,239,0.48) 0%, rgba(42,20,86,0.92) 44%, rgba(10,8,30,0.98) 78%, #04030e 100%)",
+  mist: "radial-gradient(ellipse 66% 40% at 26% 38%, rgba(232,121,249,0.28), transparent 72%), radial-gradient(ellipse 66% 40% at 74% 64%, rgba(56,189,248,0.26), transparent 72%)",
+  particles: "stars",
+  count: 26,
+  snd: "draftIntro"
+ }
+};
+
+function buildArenaIntroEmblem(arenaId, fallbackIcon) {
+ const u = "aa" + (++_aaUid);
+ switch (arenaId) {
+  case "classic":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="48%" stop-color="#e8be6b"/><stop offset="100%" stop-color="#8a5a18"/></linearGradient>
+     <linearGradient id="${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5eead4"/><stop offset="100%" stop-color="#0f766e"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <circle cx="60" cy="60" r="50" fill="none" stroke="url(#${u}g)" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.62"/>
+     <path d="M60 6V15M60 105V114M6 60H15M105 60H114M21 21L27 27M93 93L99 99M99 21L93 27M27 93L21 99" stroke="#fde68a" stroke-width="1.5" stroke-linecap="round" opacity="0.58"/>
+    </g>
+    <g class="aa-svg-float">
+     <polygon points="60,21 94,39 26,39" fill="url(#${u}g)" fill-opacity="0.26" stroke="url(#${u}g)" stroke-width="2.2" stroke-linejoin="round"/>
+     <rect x="24" y="39" width="72" height="6" rx="1.6" fill="url(#${u}g)"/>
+     <g fill="url(#${u}g)" stroke="#fffbeb" stroke-width="0.7" opacity="0.96">
+      <rect x="31" y="47" width="8.5" height="36" rx="1.5"/>
+      <rect x="55.75" y="47" width="8.5" height="36" rx="1.5"/>
+      <rect x="80.5" y="47" width="8.5" height="36" rx="1.5"/>
+     </g>
+     <path d="M35.25 49V81M60 49V81M84.75 49V81" stroke="#451a03" stroke-width="1.3" opacity="0.45"/>
+     <rect x="22" y="83" width="76" height="6.5" rx="2" fill="url(#${u}g)"/>
+     <rect x="17" y="90" width="86" height="5.5" rx="2" fill="url(#${u}g)" opacity="0.82"/>
+     <polygon class="aa-svg-pulse" points="60,25.5 64.5,31.5 60,37.5 55.5,31.5" fill="url(#${u}t)" stroke="#fffbeb" stroke-width="1"/>
+    </g>
+   </svg>`;
+
+  case "permafrost":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}i" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+     <radialGradient id="${u}c" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
+    </defs>
+    <g class="aa-svg-spin-rev">
+     <polygon points="60,11 102,35.5 102,84.5 60,109 18,84.5 18,35.5" fill="none" stroke="#7dd3fc" stroke-width="1.3" stroke-dasharray="10 6" opacity="0.65"/>
+    </g>
+    <g class="aa-svg-spin">
+     <g stroke="url(#${u}i)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M60 14V106M20 37L100 83M100 37L20 83" stroke-width="3.2"/>
+      <path d="M60 25L51 17M60 25L69 17M60 95L51 103M60 95L69 103" stroke-width="2.3"/>
+      <path d="M30 43L27 31M30 43L18 46M90 77L93 89M90 77L102 74" stroke-width="2.3"/>
+      <path d="M90 43L93 31M90 43L102 46M30 77L27 89M30 77L18 74" stroke-width="2.3"/>
+      <path d="M60 39L53 33M60 39L67 33M60 81L53 87M60 81L67 87" stroke-width="1.7" opacity="0.85"/>
+     </g>
+    </g>
+    <g class="aa-svg-pulse">
+     <polygon points="60,41 76,50.5 76,69.5 60,79 44,69.5 44,50.5" fill="url(#${u}c)" fill-opacity="0.32" stroke="#e0f2fe" stroke-width="2"/>
+     <polygon points="60,49 69,54.5 69,65.5 60,71 51,65.5 51,54.5" fill="url(#${u}c)" stroke="#ffffff" stroke-width="1.3"/>
+     <circle cx="60" cy="60" r="3.4" fill="#ffffff"/>
+    </g>
+   </svg>`;
+
+  case "forest":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ccfbf1"/><stop offset="46%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#065f46"/></linearGradient>
+     <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#0d9488"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin-rev">
+     <circle cx="60" cy="60" r="49" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-dasharray="4 7" opacity="0.58"/>
+    </g>
+    <path d="M84 26A39 39 0 1 0 92 84A32 32 0 1 1 84 26Z" fill="url(#${u}m)" fill-opacity="0.22" stroke="#99f6e4" stroke-width="1.4" opacity="0.8"/>
+    <g class="aa-svg-float">
+     <polygon points="60,18 37,52 49,52 30,76 46,76 25,94 95,94 74,76 90,76 71,52 83,52" fill="url(#${u}f)" stroke="#ccfbf1" stroke-width="1.7" stroke-linejoin="round"/>
+     <path d="M60 22V104" stroke="#042f2e" stroke-width="2.4" stroke-linecap="round" opacity="0.48"/>
+     <rect x="56" y="94" width="8" height="12" rx="2" fill="#34d399" stroke="#ccfbf1" stroke-width="1.1"/>
+     <g class="aa-svg-pulse">
+      <path d="M44 66C49 58.5 55 55 60 55C65 55 71 58.5 76 66C71 73.5 65 77 60 77C55 77 49 73.5 44 66Z" fill="#042f2e" stroke="#99f6e4" stroke-width="1.6"/>
+      <polygon points="60,59 64.5,66 60,73 55.5,66" fill="#ccfbf1"/>
+     </g>
+    </g>
+   </svg>`;
+
+  case "swamp":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ecfccb"/><stop offset="52%" stop-color="#84cc16"/><stop offset="100%" stop-color="#14532d"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <circle cx="60" cy="60" r="49" fill="none" stroke="#a3e635" stroke-width="1.4" stroke-dasharray="14 6 3 6" opacity="0.62"/>
+    </g>
+    <g class="aa-svg-float">
+     <path d="M27 34C20 48 22 65 34 75M93 34C100 48 98 65 86 75" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round" opacity="0.82"/>
+     <path d="M60 20C39 20 26 35 26 55C26 67 32 76 41 82V96H79V82C88 76 94 67 94 55C94 35 81 20 60 20Z" fill="url(#${u}s)" stroke="#ecfccb" stroke-width="2" stroke-linejoin="round"/>
+     <path d="M44 26L34 15L49 22M76 26L86 15L71 22" fill="#a3e635" stroke="#ecfccb" stroke-width="1.2" stroke-linejoin="round"/>
+     <g class="aa-svg-pulse">
+      <polygon points="38,52 54,57 46,66 37,60" fill="#052e16" stroke="#bef264" stroke-width="1.2"/>
+      <polygon points="82,52 66,57 74,66 83,60" fill="#052e16" stroke="#bef264" stroke-width="1.2"/>
+      <circle cx="46" cy="58.5" r="2.6" fill="#ecfccb"/>
+      <circle cx="74" cy="58.5" r="2.6" fill="#ecfccb"/>
+     </g>
+     <polygon points="60,65 55,75 65,75" fill="#052e16"/>
+     <path d="M49 84V96M56 84V96M64 84V96M71 84V96" stroke="#052e16" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+   </svg>`;
+
+  case "colosseum":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe4e6"/><stop offset="45%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#881337"/></linearGradient>
+     <linearGradient id="${u}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="60%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin-rev">
+     <circle cx="60" cy="60" r="49" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="8 5" opacity="0.65"/>
+    </g>
+    <g class="aa-svg-float">
+     <g stroke="#fff1f2" stroke-width="1.1" stroke-linejoin="round">
+      <polygon points="24,22 33,22 87,80 79,86" fill="url(#${u}w)"/>
+      <polygon points="96,22 87,22 33,80 41,86" fill="url(#${u}w)"/>
+      <path d="M77 88L92 75M85 83L95 94M43 88L28 75M35 83L25 94" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+     </g>
+     <g class="aa-svg-pulse">
+      <path d="M60 19C45 42 36 55 36 71A24 24 0 0 0 84 71C84 55 75 42 60 19Z" fill="url(#${u}b)" stroke="#ffe4e6" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M60 32C52 47 47 56 47 68A13 13 0 0 0 73 68C73 56 68 47 60 32Z" fill="#fff1f2" fill-opacity="0.16"/>
+      <polygon points="60,54 67,67 60,80 53,67" fill="#ffe4e6" opacity="0.88"/>
+     </g>
+    </g>
+   </svg>`;
+
+  case "mirror":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient>
+     <linearGradient id="${u}gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="38%" stop-color="#60a5fa"/><stop offset="68%" stop-color="#1e293b"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient>
+     <clipPath id="${u}cl"><ellipse cx="60" cy="56" rx="28" ry="37"/></clipPath>
+    </defs>
+    <g class="aa-svg-spin">
+     <polygon points="60,8 106,60 60,112 14,60" fill="none" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.62"/>
+    </g>
+    <g class="aa-svg-float">
+     <ellipse cx="60" cy="56" rx="33" ry="42" fill="url(#${u}fr)" fill-opacity="0.2" stroke="url(#${u}fr)" stroke-width="3"/>
+     <ellipse cx="60" cy="56" rx="28" ry="37" fill="url(#${u}gl)" stroke="#f8fafc" stroke-width="1.4"/>
+     <g clip-path="url(#${u}cl)">
+      <path d="M35 32L76 86M48 22L85 70" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.34"/>
+      <rect class="aa-svg-glint" x="0" y="-10" width="24" height="140" fill="#ffffff" opacity="0"/>
+     </g>
+     <polygon class="aa-svg-pulse" points="60,12 65,18 60,24 55,18" fill="#ffffff"/>
+     <path d="M44 102H76M60 98V106" stroke="url(#${u}fr)" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+   </svg>`;
+
+  case "forge":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="48%" stop-color="#fb923c"/><stop offset="100%" stop-color="#fef08a"/></linearGradient>
+     <linearGradient id="${u}an" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fed7aa"/><stop offset="48%" stop-color="#9a3412"/><stop offset="100%" stop-color="#431407"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <circle cx="60" cy="60" r="50" fill="none" stroke="#fb923c" stroke-width="1.4" stroke-dasharray="10 6" opacity="0.64"/>
+    </g>
+    <g class="aa-svg-flicker">
+     <path d="M60 12C68 28 54 36 62 50C70 42 75 33 75 33C89 45 92 64 81 80C72 93 48 93 39 80C28 64 33 44 48 30C47 40 53 45 53 45C48 31 52 21 60 12Z" fill="url(#${u}fl)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
+     <path d="M60 32C65 44 58 50 62 59C68 54 71 49 71 49C77 57 76 68 69 75C63 81 55 81 50 75C44 68 46 56 54 47C53 53 56 56 56 56C54 47 56 39 60 32Z" fill="#fffbeb" opacity="0.86"/>
+    </g>
+    <g class="aa-svg-float">
+     <path d="M24 72H82L98 64V76C98 83 89 87 77 87H70L76 99V104H44V99L50 87H42C31 87 24 83 24 75V72Z" fill="url(#${u}an)" stroke="#fed7aa" stroke-width="2" stroke-linejoin="round"/>
+     <path d="M36 77H76" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+    </g>
+   </svg>`;
+
+  case "eclipse":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <radialGradient id="${u}su" cx="38%" cy="38%" r="65%"><stop offset="0%" stop-color="#fffbeb"/><stop offset="52%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></radialGradient>
+     <linearGradient id="${u}mo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="52%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <path d="M60 6L64 20H56ZM60 114L64 100H56ZM6 60L20 56V64ZM114 60L100 56V64ZM22 22L33 28L28 33ZM98 98L87 92L92 87ZM98 22L92 33L87 28ZM22 98L28 87L33 92Z" fill="#fde047" opacity="0.82"/>
+     <circle cx="60" cy="60" r="46" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-dasharray="5 7" opacity="0.62"/>
+    </g>
+    <g class="aa-svg-float">
+     <circle cx="51" cy="60" r="27" fill="url(#${u}su)" stroke="#fffbeb" stroke-width="1.8"/>
+     <path d="M77 33A27 27 0 1 0 77 87A21 21 0 1 1 77 33Z" fill="url(#${u}mo)" stroke="#ede9fe" stroke-width="1.8" stroke-linejoin="round"/>
+     <polygon class="aa-svg-pulse" points="86,44 88.5,50 94.5,52.5 88.5,55 86,61 83.5,55 77.5,52.5 83.5,50" fill="#fffbeb"/>
+    </g>
+   </svg>`;
+
+  case "pantheon":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="46%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <circle cx="60" cy="60" r="50" fill="none" stroke="#fde047" stroke-width="1.4" stroke-dasharray="8 6" opacity="0.68"/>
+     <path d="M60 8V18M60 102V112M18 32L26 37M94 83L102 88M102 32L94 37M26 83L18 88" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.72"/>
+    </g>
+    <g class="aa-svg-float">
+     <path d="M22 82L15 41L38 56L60 24L82 56L105 41L98 82Z" fill="url(#${u}cr)" stroke="#fffbeb" stroke-width="2.2" stroke-linejoin="round"/>
+     <rect x="22" y="84" width="76" height="10" rx="3" fill="url(#${u}cr)" stroke="#fffbeb" stroke-width="1.6"/>
+     <g class="aa-svg-pulse">
+      <polygon points="60,46 67,58 60,70 53,58" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+      <circle cx="38" cy="66" r="3.4" fill="#fffbeb"/>
+      <circle cx="82" cy="66" r="3.4" fill="#fffbeb"/>
+      <circle cx="60" cy="22" r="3.8" fill="#fffbeb"/>
+     </g>
+    </g>
+   </svg>`;
+
+  case "astral":
+   return `<svg class="aa-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+     <linearGradient id="${u}as" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="28%" stop-color="#38bdf8"/><stop offset="56%" stop-color="#e879f9"/><stop offset="82%" stop-color="#fb7185"/><stop offset="100%" stop-color="#fde047"/></linearGradient>
+    </defs>
+    <g class="aa-svg-spin">
+     <ellipse cx="60" cy="60" rx="49" ry="22" transform="rotate(-32 60 60)" fill="none" stroke="#e879f9" stroke-width="1.6" opacity="0.76"/>
+     <circle cx="101" cy="35" r="3.2" fill="#38bdf8"/>
+     <circle cx="19" cy="85" r="3.2" fill="#fde047"/>
+    </g>
+    <g class="aa-svg-spin-rev">
+     <ellipse cx="60" cy="60" rx="49" ry="22" transform="rotate(32 60 60)" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.76"/>
+     <circle cx="19" cy="35" r="3" fill="#34d399"/>
+     <circle cx="101" cy="85" r="3" fill="#fb7185"/>
+    </g>
+    <g class="aa-svg-pulse">
+     <polygon points="60,14 70,48 104,60 70,72 60,106 50,72 16,60 50,48" fill="url(#${u}as)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+     <polygon points="60,34 66,54 86,60 66,66 60,86 54,66 34,60 54,54" fill="#ffffff" fill-opacity="0.34"/>
+     <circle cx="60" cy="60" r="6.5" fill="#ffffff"/>
+    </g>
+   </svg>`;
+
+  default:
+   return fallbackIcon || "";
+ }
+}
+
+function buildArenaIntroParticles(theme, pScale, reduce) {
+ if (reduce || pScale <= 0) return "";
+ const count = Math.max(0, Math.round((theme.count || 22) * pScale));
+ const kind = theme.particles || "dust";
+ let html = "";
+ for (let i = 0; i < count; i++) {
+  const frac = (i + 0.5) / Math.max(1, count);
+  const x = (5 + frac * 90 + (((i * 17) % 7) - 3) * 1.4).toFixed(1);
+  let y, dx, dy, sz, dur, del, rot;
+  if (kind === "sparks") {
+   y = (56 + ((i * 23) % 42)).toFixed(1);
+   dx = ((((i * 13) % 9) - 4) * 18).toFixed(1);
+   dy = (-110 - (i % 5) * 32).toFixed(1);
+   sz = (2.8 + (i % 4) * 1.4).toFixed(1);
+   dur = (1050 + (i % 5) * 190) + "ms";
+   del = (i * 34) + "ms";
+   rot = ((((i % 5) - 2) * 16)) + "deg";
+  } else if (kind === "snow") {
+   y = (4 + ((i * 19) % 52)).toFixed(1);
+   dx = ((((i % 5) - 2) * 26) + 18).toFixed(1);
+   dy = (85 + (i % 4) * 26).toFixed(1);
+   sz = (3.6 + (i % 4) * 1.8).toFixed(1);
+   dur = (1450 + (i % 4) * 220) + "ms";
+   del = (i * 38) + "ms";
+   rot = ((i * 45) % 360) + "deg";
+  } else if (kind === "petals") {
+   y = (8 + ((i * 21) % 60)).toFixed(1);
+   dx = (36 + (i % 5) * 22).toFixed(1);
+   dy = (58 + (i % 4) * 26).toFixed(1);
+   sz = (7 + (i % 4) * 2).toFixed(1);
+   dur = (1500 + (i % 4) * 210) + "ms";
+   del = (i * 42) + "ms";
+   rot = ((i * 55) % 360) + "deg";
+  } else if (kind === "bubbles") {
+   y = (46 + ((i * 27) % 48)).toFixed(1);
+   dx = ((((i % 5) - 2) * 12)).toFixed(1);
+   dy = (-78 - (i % 4) * 26).toFixed(1);
+   sz = (6 + (i % 5) * 2.6).toFixed(1);
+   dur = (1400 + (i % 4) * 230) + "ms";
+   del = (i * 45) + "ms";
+   rot = "0deg";
+  } else if (kind === "shards") {
+   y = (16 + ((i * 29) % 68)).toFixed(1);
+   dx = ((((i % 7) - 3) * 24)).toFixed(1);
+   dy = (-32 - (i % 4) * 22).toFixed(1);
+   sz = (5 + (i % 4) * 2.2).toFixed(1);
+   dur = (1350 + (i % 4) * 210) + "ms";
+   del = (i * 40) + "ms";
+   rot = ((i * 37) % 360) + "deg";
+  } else if (kind === "stars") {
+   y = (10 + ((i * 31) % 78)).toFixed(1);
+   dx = ((((i % 5) - 2) * 10)).toFixed(1);
+   dy = (-20 - (i % 4) * 14).toFixed(1);
+   sz = (6 + (i % 4) * 2.5).toFixed(1);
+   dur = (1380 + (i % 4) * 220) + "ms";
+   del = (i * 36) + "ms";
+   rot = ((i * 30) % 90) + "deg";
+  } else if (kind === "feathers") {
+   y = (42 + ((i * 23) % 48)).toFixed(1);
+   dx = ((((i % 5) - 2) * 22)).toFixed(1);
+   dy = (-84 - (i % 4) * 24).toFixed(1);
+   sz = (7 + (i % 4) * 2.2).toFixed(1);
+   dur = (1500 + (i % 4) * 200) + "ms";
+   del = (i * 44) + "ms";
+   rot = ((((i % 5) - 2) * 20)) + "deg";
+  } else {
+   y = (18 + ((i * 29) % 68)).toFixed(1);
+   dx = ((((i % 5) - 2) * 20)).toFixed(1);
+   dy = (-48 - (i % 4) * 22).toFixed(1);
+   sz = (3.4 + (i % 4) * 1.6).toFixed(1);
+   dur = (1420 + (i % 4) * 220) + "ms";
+   del = (i * 40) + "ms";
+   rot = "0deg";
+  }
+  const alt = i % 3 === 0 ? " is-alt" : "";
+  html += `<span class="aa-mote aa-p-${kind}${alt}" style="--x:${x}%;--y:${y}%;--dx:${dx}px;--dy:${dy}px;--sz:${sz}px;--del:${del};--dur:${dur};--rot:${rot}"></span>`;
+ }
+ return html;
+}
+
 async function announceArenaIntro(arena, myGame) {
  const el = $("arena-announce");
  if (!el || !arena) return;
  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
- const moteCount = reduce ? 0 : Math.max(0, Math.round(16 * pScale));
+ const arenaId = arena.id || "classic";
+ const theme = ARENA_INTRO_THEMES[arenaId] || ARENA_INTRO_THEMES.classic;
+ const motesHtml = buildArenaIntroParticles(theme, pScale, reduce);
+ const emblemHtml = buildArenaIntroEmblem(arenaId, arena.icon || "");
 
- // Контекстний підзаголовок залежно від режиму матчу
- let stageLabel = "ПОЛЕ БОЮ";
- if (typeof CAMPAIGN_ACTIVE !== "undefined" && CAMPAIGN_ACTIVE) {
-  stageLabel = "ШЛЯХ АРЕН · ВИПРОБУВАННЯ";
- } else if (typeof TOUR !== "undefined" && TOUR) {
-  stageLabel = TOUR.finalDuel ? "ТУРНІР · ФІНАЛЬНА ДУЕЛЬ" : `ТУРНІР · РАУНД ${TOUR.round || 1}`;
- } else if (window.NET && NET.active) {
-  stageLabel = "ОНЛАЙН-АРЕНА · БИТВА";
- } else if (typeof P !== "undefined" && Array.isArray(P)) {
-  const modeName = P.length === 2 ? "ДУЕЛЬ" : P.length === 3 ? "ТРИКУТНИК" : "КОЛО";
-  stageLabel = `ПОЛЕ БОЮ · ${modeName}`;
- }
-
- let motesHtml = "";
- for (let i = 0; i < moteCount; i++) {
-  const x = (6 + (i * 88) / Math.max(1, moteCount - 1) + ((i % 3) - 1) * 3.5).toFixed(1);
-  const y = (18 + ((i * 29) % 68)).toFixed(1);
-  const dx = (((i % 5) - 2) * 18).toFixed(1);
-  const dy = (-36 - (i % 4) * 18).toFixed(1);
-  const sz = (2.8 + (i % 4) * 1.3).toFixed(1);
-  const del = (i * 55) + "ms";
-  const dur = (1450 + (i % 4) * 240) + "ms";
-  motesHtml += `<span class="aa-mote" style="--x:${x}%;--y:${y}%;--dx:${dx}px;--dy:${dy}px;--sz:${sz}px;--del:${del};--dur:${dur}"></span>`;
- }
-
- el.className = `aa-arena-${arena.id || "classic"}${reduce ? " aa-reduced" : ""}`;
- el.style.setProperty("--aa-c", arena.col || "#e2b86b");
- el.style.setProperty("--aa-bg", arena.bg || "radial-gradient(circle, rgba(212,162,74,0.38) 0%, rgba(12,18,28,0.95) 68%, #04060a 100%)");
+ el.className = `aa-arena-${arenaId}${reduce ? " aa-reduced" : ""}`;
+ el.style.setProperty("--aa-c", theme.c1 || arena.col || "#e8be6b");
+ el.style.setProperty("--aa-c2", theme.c2 || "#3fa796");
+ el.style.setProperty("--aa-c3", theme.c3 || "#fffbeb");
+ el.style.setProperty("--aa-bg", theme.bg || arena.bg || ARENA_INTRO_THEMES.classic.bg);
+ el.style.setProperty("--aa-mist", theme.mist || ARENA_INTRO_THEMES.classic.mist);
  el.style.background = "";
- el.style.color = arena.col || "#e2b86b";
+ el.style.color = theme.c1 || arena.col || "#e8be6b";
 
- const shortHtml = arena.shortRule ? `<div class="aa-short">${arena.shortRule}</div>` : "";
  el.innerHTML = `
   <div class="aa-bg" aria-hidden="true"></div>
+  <div class="aa-fog" aria-hidden="true"></div>
   <div class="aa-rays" aria-hidden="true"></div>
   <div class="aa-aura" aria-hidden="true"></div>
   <div class="aa-particles" aria-hidden="true">${motesHtml}</div>
   <div class="aa-vignette" aria-hidden="true"></div>
   <div class="aa-stage">
    <div class="aa-emblem-wrap">
+    <span class="aa-crest-glow" aria-hidden="true"></span>
     <span class="aa-halo-outer" aria-hidden="true"></span>
+    <span class="aa-halo-inner" aria-hidden="true"></span>
     <span class="aa-shock" aria-hidden="true"></span>
-    <div class="aa-ico">${arena.icon || ""}</div>
+    <span class="aa-shock s2" aria-hidden="true"></span>
+    <div class="aa-ico">${emblemHtml}</div>
    </div>
-   <div class="aa-divider top" aria-hidden="true"><span class="aa-line"></span><i class="aa-gem"></i><span class="aa-line"></span></div>
-   <div class="aa-kicker">${stageLabel}</div>
    <div class="aa-title-wrap">
     <div class="aa-title">${arena.name}</div>
     <span class="aa-title-sheen" aria-hidden="true"></span>
    </div>
-   <div class="aa-divider bot" aria-hidden="true"><span class="aa-line"></span><i class="aa-gem"></i><span class="aa-line"></span></div>
-   <div class="aa-rule-wrap">
-    ${shortHtml}
-    <div class="aa-rule">${arena.rule}</div>
-   </div>
+   <div class="aa-title-bar" aria-hidden="true"></div>
   </div>
  `;
 
  el.style.display = "flex";
- snd(arena.id === "permafrost" ? "ice" : arena.id === "forge" ? "thunder" : "swap");
+ snd(theme.snd || "swap");
 
  void el.offsetWidth;
  el.classList.add("is-in");
 
- const holdMs = reduce ? 620 : 1760;
- const exitMs = reduce ? 240 : 480;
+ const holdMs = reduce ? 980 : 1720;
+ const exitMs = reduce ? 260 : 430;
  await sl(holdMs);
  if (myGame !== gameId) {
   el.className = "";
@@ -605,7 +994,7 @@ function ultFx(type, opts = {}) {
  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const allowShake = typeof SETTINGS === "undefined" || SETTINGS.shake !== false;
  const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
- const sparkCount = reduce ? 0 : Math.max(0, Math.round((isReactive ? 10 : 8) * pScale));
+ const sparkCount = reduce ? 0 : Math.max(0, Math.round((isReactive ? 14 : 12) * pScale));
 
  const d = document.createElement("div");
  const kindCls = isReactive ? "ult-reactive" : `ult-kind-${data.kind || "arcane"}`;
@@ -614,20 +1003,14 @@ function ultFx(type, opts = {}) {
  d.style.setProperty("--ult-c2", data.col2 || "#fef9c3");
  d.style.setProperty("--ult-bg", data.bg || "rgba(251, 191, 36, 0.36)");
 
- const kickerIcon = (isReactive || data.reactive) ? UI_IC.firstPriority : UI_IC.bolt;
- const kickerText = isReactive
-  ? "ПЕРШИЙ НОМЕР · ПЕРЕХОПЛЕННЯ"
-  : (data.reactive ? "ПЕРШИЙ НОМЕР · АКТИВАЦІЯ" : (data.tag || "СПЕЦКАРТА"));
- const actorName = (actorIdx >= 0 && typeof P !== "undefined" && P[actorIdx]) ? P[actorIdx].name : "";
-
  let sparksHtml = "";
  for (let k = 0; k < sparkCount; k++) {
-  const ang = (Math.PI * 2 * k) / sparkCount + (k % 2 ? 0.24 : -0.16);
-  const dist = (isReactive ? 64 : 56) + (k % 3) * 18;
+  const ang = (Math.PI * 2 * k) / sparkCount + (k % 2 ? 0.22 : -0.18);
+  const dist = (isReactive ? 92 : 82) + (k % 3) * 24;
   const dx = Math.cos(ang) * dist;
   const dy = Math.sin(ang) * dist;
-  const sz = (3 + (k % 3) * 1.4).toFixed(1);
-  const del = (60 + k * 24) + "ms";
+  const sz = (3.4 + (k % 3) * 1.6).toFixed(1);
+  const del = (45 + k * 20) + "ms";
   sparksHtml += `<i class="ult-spark" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--sz:${sz}px;--del:${del}"></i>`;
  }
 
@@ -635,26 +1018,16 @@ function ultFx(type, opts = {}) {
   <div class="ult-backdrop" aria-hidden="true"></div>
   ${isReactive ? `<div class="ult-intercept-flash" aria-hidden="true"></div><div class="ult-shield-wave" aria-hidden="true"></div>` : ""}
   <div class="ult-stage">
-   <span class="ult-rule-line top" aria-hidden="true"></span>
-   <div class="ult-panel">
-    <span class="ult-sheen" aria-hidden="true"></span>
-    ${isReactive ? `<span class="ult-counter-chev l" aria-hidden="true"></span><span class="ult-counter-chev r" aria-hidden="true"></span>` : ""}
-    <div class="ult-emblem-box">
-     <span class="ult-halo" aria-hidden="true"></span>
-     <span class="ult-ring" aria-hidden="true"></span>
-     <div class="ult-ico">${SVG_IC[type] || ""}</div>
-     <div class="ult-sparks" aria-hidden="true">${sparksHtml}</div>
+   <div class="ult-emblem-box">
+    <span class="ult-halo" aria-hidden="true"></span>
+    <span class="ult-ring" aria-hidden="true"></span>
+    <div class="ult-ico">
+     ${SVG_IC[type] || ""}
+     <span class="ult-sheen" aria-hidden="true"></span>
     </div>
-    <div class="ult-copy">
-     <div class="ult-kicker">${kickerIcon}<span>${kickerText}</span>${actorName ? `<em class="ult-actor">${actorName}</em>` : ""}</div>
-     <div class="ult-name-row">
-      <b class="ult-title">${data.name}</b>
-      ${data.sub ? `<em class="ult-sub">${data.sub}</em>` : ""}
-     </div>
-     <span class="ult-desc">${data.desc}</span>
-    </div>
+    <div class="ult-sparks" aria-hidden="true">${sparksHtml}</div>
    </div>
-   <span class="ult-rule-line bot" aria-hidden="true"></span>
+   <b class="ult-title">${data.name}</b>
   </div>
  `;
 
@@ -663,7 +1036,7 @@ function ultFx(type, opts = {}) {
  layer.appendChild(d);
  if (window.MatchCleanup) MatchCleanup.trackVfx(d);
 
- // Підсвічуємо плашку власника спецкарти та даємо легкий контр-імпульс
+ // Підсвічуємо плашку власника спецкарти та даємо кільцеву хвилю
  if (actorIdx >= 0 && !reduce) {
   const sc = seatC(actorIdx);
   if (sc) ring(sc.x, sc.y, data.col || "#fbbf24", isReactive ? 156 : 124);
@@ -677,7 +1050,7 @@ function ultFx(type, opts = {}) {
   }
  }
 
- const totalMs = reduce ? 520 : (isReactive ? 880 : 960);
+ const totalMs = reduce ? 480 : (isReactive ? 960 : 1080);
  d.style.setProperty("--ult-dur", totalMs + "ms");
  void d.offsetWidth;
  d.classList.add("is-active");
@@ -691,7 +1064,7 @@ function ultFx(type, opts = {}) {
    d.remove();
    resolve();
   };
-  const exitAt = Math.max(220, totalMs - 210);
+  const exitAt = Math.max(240, totalMs - 220);
   const tExit = () => { if (d.isConnected) d.classList.add("is-exit"); };
   if (window.MatchCleanup && MatchCleanup.setTimeout) {
    MatchCleanup.setTimeout(tExit, exitAt);
@@ -701,6 +1074,293 @@ function ultFx(type, opts = {}) {
    setTimeout(finish, totalMs);
   }
  });
+}
+
+function _vfxTrack(el) {
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
+ layer.appendChild(el);
+ if (window.MatchCleanup) MatchCleanup.trackVfx(el);
+ return el;
+}
+
+function _vfxDrop(el) {
+ if (!el) return;
+ if (window.MatchCleanup) MatchCleanup.untrackVfx(el);
+ el.remove();
+}
+
+async function hephaestusForgeFx(act, def, onStrike) {
+ const a = seatC(act), d = seatC(def);
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const u = "hf" + (++_aaUid);
+
+ // Вогняна аура на портреті нападника («Розжарена зброя +25%»)
+ const aura = _vfxTrack(document.createElement("div"));
+ aura.style.cssText = `position:fixed;left:${a.x}px;top:${a.y}px;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;pointer-events:none;z-index:70;border:2px solid #fb923c;background:radial-gradient(circle, rgba(251,146,60,0.42) 0%, rgba(239,68,68,0.18) 55%, transparent 75%);box-shadow:0 0 26px #fb923c, inset 0 0 18px #fde047;opacity:0;will-change:transform,opacity;`;
+
+ if (reduce) {
+  if (onStrike) onStrike();
+  _vfxDrop(aura);
+  return;
+ }
+
+ if (aura.animate) {
+  aura.animate([
+   { opacity: 0, transform: "scale(0.65) rotate(0deg)" },
+   { opacity: 0.95, transform: "scale(1.12) rotate(45deg)", offset: 0.35 },
+   { opacity: 0, transform: "scale(1.32) rotate(90deg)" }
+  ], { duration: 760, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).finished.then(() => _vfxDrop(aura)).catch(() => _vfxDrop(aura));
+ } else {
+  _vfxDrop(aura);
+ }
+
+ // Молот і ковадло Гефеста над ціллю
+ const hammer = _vfxTrack(document.createElement("div"));
+ hammer.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:128px;height:128px;margin:-64px 0 0 -64px;pointer-events:none;z-index:74;opacity:0;will-change:transform,opacity;`;
+ hammer.innerHTML = `<svg viewBox="0 0 120 120" width="128" height="128" style="overflow:visible;display:block"><defs><linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fb923c"/><stop offset="100%" stop-color="#991b1b"/></linearGradient><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient></defs><g transform="rotate(-24 60 60)"><rect x="26" y="18" width="68" height="34" rx="6" fill="url(#${u}m)" stroke="#fef08a" stroke-width="2.2"/><path d="M32 24H88M32 46H88" stroke="#fffbeb" stroke-width="1.3" opacity="0.6"/><rect x="54" y="52" width="12" height="54" rx="4" fill="url(#${u}h)" stroke="#fed7aa" stroke-width="1.5"/></g></svg>`;
+
+ if (hammer.animate) {
+  await hammer.animate([
+   { opacity: 0, transform: "translate3d(26px, -96px, 0) scale(0.85) rotate(18deg)" },
+   { opacity: 1, transform: "translate3d(14px, -74px, 0) scale(1.12) rotate(26deg)", offset: 0.42 },
+   { opacity: 1, transform: "translate3d(0, 6px, 0) scale(1.04) rotate(-32deg)", offset: 0.72 },
+   { opacity: 0, transform: "translate3d(-6px, 14px, 0) scale(0.88) rotate(-38deg)" }
+  ], { duration: 480, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" }).finished.catch(() => {});
+ }
+
+ snd("anvil");
+ shock(d.x, d.y, "#fb923c", 170);
+ ring(d.x, d.y, "#ef4444", 132);
+ sparkBurst(d.x, d.y, ["#fef08a", "#fb923c", "#ef4444", "#fffbeb"], 24, 155);
+ shake($("p" + def));
+ if (onStrike) onStrike();
+
+ _vfxDrop(hammer);
+ await sl(220);
+}
+
+async function thunderboltFx(act, def, onStrike, willStun) {
+ const d = seatC(def);
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const u = "tb" + (++_aaUid);
+
+ if (reduce) {
+  if (onStrike) onStrike();
+  return;
+ }
+
+ const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+ svg.setAttribute("viewBox", `0 0 ${window.innerWidth} ${window.innerHeight}`);
+ svg.style.cssText = "position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:75;will-change:opacity;";
+ const x0 = d.x + 28, y0 = 0;
+ const pts = [
+  `${x0},${y0}`,
+  `${d.x - 18},${d.y * 0.24}`,
+  `${d.x + 24},${d.y * 0.46}`,
+  `${d.x - 20},${d.y * 0.70}`,
+  `${d.x + 10},${d.y * 0.86}`,
+  `${d.x},${d.y}`
+ ].join(" ");
+ const br1 = `${d.x + 24},${d.y * 0.46} ${d.x + 62},${d.y * 0.62} ${d.x + 48},${d.y * 0.78}`;
+ const br2 = `${d.x - 20},${d.y * 0.70} ${d.x - 58},${d.y * 0.82}`;
+ svg.innerHTML = `<defs><linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#fef08a"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><polyline points="${pts}" fill="none" stroke="#facc15" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/><polyline points="${pts}" fill="none" stroke="url(#${u}g)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${br1}" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/><polyline points="${br2}" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+ _vfxTrack(svg);
+
+ const flash = _vfxTrack(document.createElement("div"));
+ flash.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;pointer-events:none;z-index:76;background:radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(254,240,138,0.72) 38%, transparent 74%);opacity:0;will-change:transform,opacity;`;
+
+ snd("thunder");
+ if (flash.animate) {
+  flash.animate([
+   { opacity: 0, transform: "scale(0.35)" },
+   { opacity: 1, transform: "scale(1.28)", offset: 0.22 },
+   { opacity: 0, transform: "scale(1.6)" }
+  ], { duration: 360, easing: "ease-out" }).finished.then(() => _vfxDrop(flash)).catch(() => _vfxDrop(flash));
+ } else {
+  _vfxDrop(flash);
+ }
+
+ shock(d.x, d.y, "#facc15", 165);
+ ring(d.x, d.y, "#fef08a", 128);
+ sparkBurst(d.x, d.y, ["#ffffff", "#fef08a", "#facc15", "#38bdf8"], 22, 165);
+ shake($("p" + def));
+ if (onStrike) onStrike();
+ dizzy(def);
+
+ // Якщо ми атакуємо першими, карта суперника на столі розлітається на уламки з розрядами блискавки
+ const oppSlot = typeof T !== "undefined" && T[def] && T[def].e;
+ if (willStun && oppSlot && oppSlot.isConnected) {
+  const r = oppSlot.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  snd("shatter");
+  shock(cx, cy, "#facc15", 110);
+  sparkBurst(cx, cy, ["#ffffff", "#fef08a", "#facc15"], 16, 130);
+  const clips = [
+   "polygon(0 0, 54% 0, 44% 52%, 0 48%)",
+   "polygon(54% 0, 100% 0, 100% 54%, 44% 52%)",
+   "polygon(0 48%, 44% 52%, 52% 100%, 0 100%)",
+   "polygon(44% 52%, 100% 54%, 100% 100%, 52% 100%)"
+  ];
+  const dirs = [
+   [-46, -42, -26],
+   [48, -38, 28],
+   [-42, 46, -22],
+   [46, 44, 24]
+  ];
+  oppSlot.style.opacity = "0";
+  clips.forEach((cp, idx) => {
+   const sh = _vfxTrack(document.createElement("div"));
+   sh.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:10px;pointer-events:none;z-index:76;clip-path:${cp};background:linear-gradient(135deg, rgba(254,240,138,0.88), rgba(30,41,59,0.92) 45%, rgba(250,204,21,0.75));border:1.5px solid #fef08a;box-shadow:0 0 16px #facc15;will-change:transform,opacity;`;
+   const [dx, dy, rot] = dirs[idx];
+   if (sh.animate) {
+    sh.animate([
+     { opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" },
+     { opacity: 0.92, transform: `translate3d(${dx * 0.45}px, ${dy * 0.45}px, 0) rotate(${rot * 0.5}deg) scale(1.04)`, offset: 0.35 },
+     { opacity: 0, transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg) scale(0.42)` }
+    ], { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).finished.then(() => _vfxDrop(sh)).catch(() => _vfxDrop(sh));
+   } else {
+    _vfxDrop(sh);
+   }
+  });
+ }
+
+ if (svg.animate) {
+  await svg.animate([
+   { opacity: 1 },
+   { opacity: 0.85, offset: 0.45 },
+   { opacity: 0 }
+  ], { duration: 360, easing: "ease-out" }).finished.catch(() => {});
+ }
+ _vfxDrop(svg);
+}
+
+async function thanatosReapFx(act, def, isExecute, onStrike) {
+ const a = seatC(act), d = seatC(def);
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const u = "th" + (++_aaUid);
+
+ if (reduce) {
+  if (onStrike) onStrike();
+  return;
+ }
+
+ const mkSlash = (rotDeg) => {
+  const s = _vfxTrack(document.createElement("div"));
+  s.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:210px;height:68px;margin:-34px 0 0 -105px;pointer-events:none;z-index:75;opacity:0;transform:rotate(${rotDeg}deg);will-change:transform,opacity;`;
+  s.innerHTML = `<svg viewBox="0 0 210 68" width="210" height="68" style="overflow:visible;display:block"><defs><linearGradient id="${u}${rotDeg}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#09050d" stop-opacity="0"/><stop offset="30%" stop-color="#881337" stop-opacity="0.9"/><stop offset="56%" stop-color="#f43f5e"/><stop offset="82%" stop-color="#fff1f2"/><stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/></linearGradient></defs><path d="M 8 44 Q 105 4 202 36 Q 112 24 8 44 Z" fill="url(#${u}${rotDeg})"/><path d="M 18 40 Q 105 12 194 34" fill="none" stroke="#ffe4e6" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  return s;
+ };
+
+ const s1 = mkSlash(-34);
+ snd("slice");
+ if (s1.animate) {
+  await s1.animate([
+   { opacity: 0, transform: "rotate(-34deg) translate3d(-44px, 0, 0) scaleX(0.4)" },
+   { opacity: 1, transform: "rotate(-34deg) translate3d(4px, 0, 0) scaleX(1.12)", offset: 0.42 },
+   { opacity: 0, transform: "rotate(-34deg) translate3d(28px, 0, 0) scaleX(1.24)" }
+  ], { duration: 300, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).finished.catch(() => {});
+ }
+ _vfxDrop(s1);
+
+ if (isExecute) {
+  const s2 = mkSlash(34);
+  snd("slice");
+  if (s2.animate) {
+   await s2.animate([
+    { opacity: 0, transform: "rotate(34deg) translate3d(44px, 0, 0) scaleX(0.4)" },
+    { opacity: 1, transform: "rotate(34deg) translate3d(-4px, 0, 0) scaleX(1.15)", offset: 0.42 },
+    { opacity: 0, transform: "rotate(34deg) translate3d(-28px, 0, 0) scaleX(1.25)" }
+   ], { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).finished.catch(() => {});
+  }
+  _vfxDrop(s2);
+  shock(d.x, d.y, "#f43f5e", 190);
+  ring(d.x, d.y, "#881337", 145);
+  sparkBurst(d.x, d.y, ["#f43f5e", "#881337", "#1e1b4b", "#ffe4e6"], 28, 170);
+ } else {
+  shock(d.x, d.y, "#f43f5e", 140);
+  sparkBurst(d.x, d.y, ["#f43f5e", "#881337", "#fecdd3"], 18, 135);
+ }
+
+ shake($("p" + def));
+ if (onStrike) onStrike();
+
+ if (isExecute) {
+  const soul = _vfxTrack(document.createElement("div"));
+  soul.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;pointer-events:none;z-index:76;background:radial-gradient(circle at 35% 35%, #fff1f2, #f43f5e 48%, #4c0519 100%);box-shadow:0 0 22px #f43f5e, 0 0 36px #881337;will-change:transform,opacity;`;
+  if (soul.animate) {
+   await soul.animate([
+    { opacity: 0.95, transform: "translate3d(0,0,0) scale(0.7)" },
+    { opacity: 1, transform: `translate3d(${(a.x - d.x) * 0.5}px, ${(a.y - d.y) * 0.5 - 48}px, 0) scale(1.3)`, offset: 0.5 },
+    { opacity: 0.2, transform: `translate3d(${a.x - d.x}px, ${a.y - d.y}px, 0) scale(0.55)` }
+   ], { duration: 420, easing: "ease-in-out" }).finished.catch(() => {});
+  }
+  _vfxDrop(soul);
+  ring(a.x, a.y, "#f43f5e", 96);
+ }
+}
+
+async function aegisCounterFx(def, act, hasAttacked, onCounter) {
+ const d = seatC(def), a = seatC(act);
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const u = "ag" + (++_aaUid);
+
+ if (reduce) {
+  if (hasAttacked && onCounter) onCounter();
+  return;
+ }
+
+ const dome = _vfxTrack(document.createElement("div"));
+ dome.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:136px;height:136px;margin:-68px 0 0 -68px;pointer-events:none;z-index:75;opacity:0;will-change:transform,opacity;`;
+ dome.innerHTML = `<svg viewBox="0 0 120 120" width="136" height="136" style="overflow:visible;display:block"><defs><radialGradient id="${u}d" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/><stop offset="68%" stop-color="#0284c7" stop-opacity="0.42"/><stop offset="100%" stop-color="#fde047" stop-opacity="0.65"/></radialGradient></defs><path d="M60 10L100 28V58C100 84 82 103 60 112C38 103 20 84 20 58V28L60 10Z" fill="url(#${u}d)" stroke="#fde047" stroke-width="2.4" stroke-linejoin="round"/><path d="M60 20L90 34V58C90 78 76 93 60 100C44 93 30 78 30 58V34L60 20Z" fill="none" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="6 4"/><circle cx="60" cy="58" r="11" fill="#fde047" fill-opacity="0.35" stroke="#fffbeb" stroke-width="1.6"/></svg>`;
+
+ snd("shield");
+ ring(d.x, d.y, hasAttacked ? "#38bdf8" : "#fde047", 136);
+
+ if (hasAttacked) {
+  if (dome.animate) {
+   await dome.animate([
+    { opacity: 0, transform: "scale(0.55)" },
+    { opacity: 1, transform: "scale(1.08)", offset: 0.45 },
+    { opacity: 0.92, transform: "scale(1)" }
+   ], { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }).finished.catch(() => {});
+  }
+  shock(d.x, d.y, "#7dd3fc", 140);
+
+  // Сфокусований промінь відплати від центру щита в нападника
+  const dx = a.x - d.x, dy = a.y - d.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const beam = _vfxTrack(document.createElement("div"));
+  beam.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:${dist}px;height:10px;margin-top:-5px;transform-origin:0 50%;transform:rotate(${ang}deg) scaleX(0);border-radius:999px;pointer-events:none;z-index:76;background:linear-gradient(90deg, #fde047, #38bdf8 55%, #ffffff);box-shadow:0 0 18px #38bdf8, 0 0 28px #fde047;opacity:0;will-change:transform,opacity;`;
+  if (beam.animate) {
+   await beam.animate([
+    { opacity: 0.95, transform: `rotate(${ang}deg) scaleX(0.08)` },
+    { opacity: 1, transform: `rotate(${ang}deg) scaleX(1)`, offset: 0.55 },
+    { opacity: 0, transform: `rotate(${ang}deg) scaleX(1)` }
+   ], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).finished.catch(() => {});
+  }
+  _vfxDrop(beam);
+
+  sparkBurst(a.x, a.y, ["#38bdf8", "#fde047", "#ffffff"], 18, 140);
+  shock(a.x, a.y, "#38bdf8", 130);
+  if (onCounter) onCounter();
+  if (dome.animate) {
+   await dome.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.16)" }], { duration: 180, easing: "ease-in" }).finished.catch(() => {});
+  }
+  _vfxDrop(dome);
+ } else {
+  // Ворог не атакував — купол м'яко згортається у золоте сяйво зцілення (+6 HP)
+  if (dome.animate) {
+   await dome.animate([
+    { opacity: 0, transform: "scale(0.65)" },
+    { opacity: 0.95, transform: "scale(1.06)", offset: 0.4 },
+    { opacity: 0, transform: "scale(0.28)" }
+   ], { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).finished.catch(() => {});
+  }
+  _vfxDrop(dome);
+  burst(def, "#fde047");
+  sparkBurst(d.x, d.y, ["#fde047", "#fffbeb", "#38bdf8"], 14, 95);
+ }
 }
 
 const SAT_JAW_TOP = `<svg viewBox="0 0 200 120" width="100%" height="100%" style="overflow:visible;display:block"><defs><linearGradient id="vFangGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fda4af" stop-opacity="0.9"/><stop offset="35%" stop-color="#f43f5e" stop-opacity="0.6"/><stop offset="100%" stop-color="#881337" stop-opacity="0.85"/></linearGradient><filter id="neonRedGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#neonRedGlow)" stroke="#ff2a55" stroke-width="1.8" stroke-linejoin="round"><path d="M 28 20 C 26 50 32 80 44 110 C 47 75 52 50 56 25 Z" fill="url(#vFangGrad)"/><path d="M 58 24 C 60 48 76 48 78 24 Z" fill="url(#vFangGrad)"/><path d="M 80 23 C 82 50 98 50 100 23 Z" fill="url(#vFangGrad)"/><path d="M 102 23 C 104 50 120 50 122 23 Z" fill="url(#vFangGrad)"/><path d="M 124 24 C 126 48 142 48 144 24 Z" fill="url(#vFangGrad)"/><path d="M 146 25 C 150 50 155 75 158 110 C 170 80 176 50 174 20 Z" fill="url(#vFangGrad)"/><path d="M 44 110 Q 42 125 45 132 Q 47 125 45 112" fill="#ef4444" stroke="#dc2626" stroke-width="1"/><path d="M 158 110 Q 160 128 157 135 Q 155 127 157 112" fill="#ef4444" stroke="#dc2626" stroke-width="1"/></g></svg>`;
