@@ -7,9 +7,9 @@
  --mt: #b8a682;
  --gold: #d4a24a;
  --accent: #3fa796;
- --font-display: 'Cormorant Garamond', Georgia, serif;
- --font-ui: 'Manrope', system-ui, -apple-system, sans-serif;
- --font-mono: 'JetBrains Mono', monospace;
+ --font-display: 'Oswald', sans-serif;
+ --font-ui: 'Inter', sans-serif;
+ --font-mono: 'Inter', sans-serif;
  box-sizing: border-box;
 }
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-variant-emoji: text; }
@@ -8787,7 +8787,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   line-height: 1;
 }
 .tp-val {
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 13px;
   font-weight: 900;
   color: #fef08a;
@@ -8855,7 +8855,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   gap: 10px;
   padding: 9px 20px;
   border-radius: 999px;
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-weight: 900;
   letter-spacing: 0.04em;
   animation: mtdPop 0.58s cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.25s both;
@@ -8885,7 +8885,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
 }
 .mtd-val { font-size: 21px; line-height: 1; }
 .mtd-note {
-  font-family: var(--font-ui, "Manrope", sans-serif);
+  font-family: var(--font-ui, Inter, sans-serif);
   font-size: 12px;
   font-weight: 700;
   opacity: 0.94;
@@ -8959,7 +8959,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   color: #e2b86b;
 }
 .glb-title {
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 24px;
   font-weight: 900;
   color: #fffbeb;
@@ -8977,7 +8977,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
 }
 .glbc-num {
   display: block;
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 24px;
   font-weight: 900;
   color: #fde047;
@@ -9153,7 +9153,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   background: rgba(4, 7, 14, 0.72);
   border: 1px dashed var(--ttl-c, #fde047);
   color: var(--ttl-c, #fde047);
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 12px;
   font-weight: 900;
 }
@@ -9515,7 +9515,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   border: 1.5px solid #fef08a;
   background: linear-gradient(180deg, #f59e0b 0%, #b45309 58%, #78350f 100%);
   color: #fffbeb;
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 13.5px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -9642,7 +9642,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   animation: rrModalPop 0.48s cubic-bezier(0.2, 1.32, 0.36, 1) both;
 }
 .rr-eyebrow {
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 10.5px;
   font-weight: 900;
   letter-spacing: 0.16em;
@@ -9825,7 +9825,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   border: 2px solid var(--ttl-c, #fde047);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 28px color-mix(in srgb, var(--ttl-c, #fde047) 48%, transparent);
   color: var(--ttl-c, #fde047);
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 20px;
   font-weight: 900;
   animation: rrRibbonUnroll 0.68s cubic-bezier(0.18, 1.32, 0.34, 1) both;
@@ -9837,7 +9837,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
 
 .rr-name {
   margin: 2px 0 0;
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 24px;
   font-weight: 900;
   color: #fffbeb;
@@ -9863,7 +9863,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   min-width: 148px;
   padding: 12px 16px;
   border-radius: 13px;
-  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 12.5px;
   font-weight: 900;
   letter-spacing: 0.06em;
@@ -11178,7 +11178,7 @@ body.in-battle #global-settings-fab {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.7px;
   text-transform: uppercase;
   color: #bae6fd;
@@ -11221,7 +11221,7 @@ body.in-battle #global-settings-fab {
   cursor: pointer;
 }
 .ar-mini .ar-rar {
-  font: 800 7.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 7.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.4px;
   text-transform: uppercase;
   padding: 2px 5px;
@@ -11250,7 +11250,7 @@ body.in-battle #global-settings-fab {
 .ar-mini.ar-spec .ar-val { color: #fde047; }
 .ar-mini .ar-val svg { width: 10px; height: 10px; }
 .ar-mini .ar-nm {
-  font: 700 8.5px/1.12 var(--font-ui, Manrope, sans-serif);
+  font: 700 8.5px/1.12 var(--font-ui, Inter, sans-serif);
   color: #f1f5f9;
   text-align: center;
   max-width: 100%;
@@ -11318,7 +11318,7 @@ body.in-battle #global-settings-fab {
   filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.75));
 }
 #hand.labyrinth-blind .card .lab-ov span {
-  font: 800 8px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 8px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.8px;
   color: #fde047;
   text-transform: uppercase;
@@ -11452,7 +11452,7 @@ body.in-battle #global-settings-fab {
   flex-wrap: wrap;
   justify-content: center;
   gap: 5px;
-  font: 700 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 10.5px/1 var(--font-ui, Inter, sans-serif);
   color: #ccfbf1;
 }
 .moirai-perks-strip span {
@@ -11585,12 +11585,12 @@ body.in-battle #global-settings-fab {
 }
 .mm-ico svg { width: 26px; height: 26px; }
 .mm-title {
-  font: 800 16px/1.15 var(--font-display, "Cormorant Garamond", serif);
+  font: 800 16px/1.15 var(--font-display, "Oswald", sans-serif);
   letter-spacing: 0.8px;
   color: #fef08a;
 }
 .mm-sub {
-  font: 600 11px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 600 11px/1.2 var(--font-ui, Inter, sans-serif);
   color: #99f6e4;
 }
 .mm-body {
@@ -11600,7 +11600,7 @@ body.in-battle #global-settings-fab {
   gap: 13px;
 }
 .mm-lbl {
-  font: 800 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.9px;
   text-transform: uppercase;
   color: #94a3b8;
@@ -11628,11 +11628,11 @@ body.in-battle #global-settings-fab {
 .mm-opt:active { transform: scale(0.97); }
 .mm-opt svg { width: 22px; height: 22px; color: #5eead4; }
 .mm-opt b {
-  font: 800 13.5px/1.15 var(--font-ui, Manrope, sans-serif);
+  font: 800 13.5px/1.15 var(--font-ui, Inter, sans-serif);
   color: #f8fafc;
 }
 .mm-opt span {
-  font: 600 10.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 600 10.5px/1.2 var(--font-ui, Inter, sans-serif);
   color: #94a3b8;
   text-align: center;
 }
@@ -11648,7 +11648,7 @@ body.in-battle #global-settings-fab {
   border-radius: 11px;
   background: rgba(6, 20, 26, 0.78);
   border: 1px solid rgba(45, 212, 191, 0.26);
-  font: 600 11.5px/1.4 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.4 var(--font-ui, Inter, sans-serif);
   color: #cbd5e1;
 }
 .mm-rules b { color: #fef08a; }
@@ -11714,7 +11714,7 @@ body.in-battle #global-settings-fab {
   background: rgba(15, 23, 42, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.32);
   color: #cbd5e1;
-  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .dr-exit-btn svg { width: 14px; height: 14px; }
@@ -11728,7 +11728,7 @@ body.in-battle #global-settings-fab {
   border-radius: 99px;
   background: rgba(10, 28, 34, 0.9);
   border: 1.4px solid rgba(250, 204, 21, 0.62);
-  font: 800 clamp(11px, 2.9vw, 13.5px)/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 clamp(11px, 2.9vw, 13.5px)/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.7px;
   color: #fef08a;
   box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
@@ -11756,7 +11756,7 @@ body.in-battle #global-settings-fab {
   gap: 6px;
   padding: 6px 14px;
   border-radius: 99px;
-  font: 800 clamp(11px, 2.8vw, 13px)/1.15 var(--font-ui, Manrope, sans-serif);
+  font: 800 clamp(11px, 2.8vw, 13px)/1.15 var(--font-ui, Inter, sans-serif);
   text-align: center;
   max-width: 100%;
   border: 1.4px solid rgba(45, 212, 191, 0.6);
@@ -11797,7 +11797,7 @@ body.in-battle #global-settings-fab {
   border-radius: 99px;
   background: rgba(12, 18, 30, 0.88);
   border: 1.3px solid rgba(148, 163, 184, 0.35);
-  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1 var(--font-ui, Inter, sans-serif);
   color: #e2e8f0;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -11883,7 +11883,7 @@ body.in-battle #global-settings-fab {
   align-items: center;
   justify-content: space-between;
   width: min(460px, 100%);
-  font: 700 9.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 9.5px/1 var(--font-ui, Inter, sans-serif);
   color: #94a3b8;
 }
 .dr-slots-legend span { display: inline-flex; align-items: center; gap: 4px; }
@@ -11997,7 +11997,7 @@ body.in-battle #global-settings-fab {
   background: radial-gradient(circle, rgba(202, 138, 4, 0.32), rgba(9, 13, 22, 0.95));
   border: 1.5px solid rgba(250, 204, 21, 0.72);
   box-shadow: 0 0 18px rgba(250, 204, 21, 0.3);
-  font: 900 clamp(10px, 2.5vw, 12px)/1 var(--font-display, "Cormorant Garamond", serif);
+  font: 900 clamp(10px, 2.5vw, 12px)/1 var(--font-display, "Oswald", sans-serif);
   letter-spacing: 0.7px;
   color: #fef08a;
 }
@@ -12009,7 +12009,7 @@ body.in-battle #global-settings-fab {
   border-radius: 10px;
   background: rgba(8, 15, 24, 0.88);
   border: 1px solid rgba(250, 204, 21, 0.24);
-  font: 600 clamp(11px, 2.8vw, 13px)/1.28 var(--font-ui, Manrope, sans-serif);
+  font: 600 clamp(11px, 2.8vw, 13px)/1.28 var(--font-ui, Inter, sans-serif);
   color: #cbd5e1;
   text-align: center;
   display: -webkit-box;
@@ -12021,7 +12021,7 @@ body.in-battle #global-settings-fab {
 .dr-footer {
   flex: none;
   text-align: center;
-  font: 700 clamp(11px, 2.8vw, 12.5px)/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 700 clamp(11px, 2.8vw, 12.5px)/1.2 var(--font-ui, Inter, sans-serif);
   color: #94a3b8;
   min-height: 18px;
 }
@@ -12046,14 +12046,14 @@ body.in-battle #global-settings-fab {
   filter: drop-shadow(0 0 22px rgba(250, 204, 21, 0.8));
 }
 .dr-woven-title {
-  font: 900 clamp(26px, 7vw, 42px)/1.05 var(--font-display, "Cormorant Garamond", serif);
+  font: 900 clamp(26px, 7vw, 42px)/1.05 var(--font-display, "Oswald", sans-serif);
   letter-spacing: 3px;
   color: #fef08a;
   text-shadow: 0 0 26px rgba(250, 204, 21, 0.72), 0 4px 12px rgba(0, 0, 0, 0.9);
   text-align: center;
 }
 .dr-woven-sub {
-  font: 700 clamp(12px, 3vw, 14px)/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 700 clamp(12px, 3vw, 14px)/1.2 var(--font-ui, Inter, sans-serif);
   color: #99f6e4;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -12195,7 +12195,7 @@ body.in-battle #global-settings-fab {
 .online-perks-strip,
 .sapphire-perks-strip {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
-  font: 700 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 10px/1 var(--font-ui, Inter, sans-serif);
   color: #ecfccb;
 }
 .online-perks-strip span {
@@ -12588,7 +12588,7 @@ body.in-battle #global-settings-fab {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-family: var(--font-ui, Manrope, sans-serif);
+    font-family: var(--font-ui, Inter, sans-serif);
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 0.1em;
@@ -12761,7 +12761,7 @@ body.in-battle #global-settings-fab {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font: 800 clamp(8.5px, 2.1vw, 10.5px)/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 clamp(8.5px, 2.1vw, 10.5px)/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.4px;
   color: #cbd5e1;
   white-space: nowrap;
@@ -12863,8 +12863,8 @@ body.in-battle #global-settings-fab {
 }
 .net-gmode-btn:active { transform: scale(0.97); }
 .net-gmode-btn svg { width: 18px; height: 18px; color: #94a3b8; }
-.net-gmode-btn b { font: 800 11.5px/1.15 var(--font-ui, Manrope, sans-serif); color: #f8fafc; }
-.net-gmode-btn span { font: 600 9.5px/1.15 var(--font-ui, Manrope, sans-serif); color: #94a3b8; }
+.net-gmode-btn b { font: 800 11.5px/1.15 var(--font-ui, Inter, sans-serif); color: #f8fafc; }
+.net-gmode-btn span { font: 600 9.5px/1.15 var(--font-ui, Inter, sans-serif); color: #94a3b8; }
 .net-gmode-btn.act.gm-duel {
   border-color: #fb7185;
   background: linear-gradient(180deg, rgba(225, 29, 72, 0.28), rgba(76, 9, 24, 0.55));
@@ -12923,7 +12923,7 @@ body.in-battle #global-settings-fab {
   background: rgba(250, 204, 21, 0.18);
   border: 1px solid rgba(250, 204, 21, 0.6);
   color: #fde047;
-  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1 var(--font-ui, Inter, sans-serif);
 }
 .nrc-ranked svg,
 .lobby-ranked-tag svg { width: 11px; height: 11px; }
@@ -13074,11 +13074,11 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .set-seg-btn b {
-  font: 800 13px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 800 13px/1.1 var(--font-ui, Inter, sans-serif);
   color: #f8fafc;
 }
 .set-seg-btn span {
-  font: 600 10px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 600 10px/1.1 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.72);
 }
 .set-seg-btn:hover {
@@ -13158,13 +13158,13 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
 }
 .gm-title {
   margin: 0 0 8px;
-  font: 700 22px/1.15 var(--font-display, "Cormorant Garamond", serif);
+  font: 700 22px/1.15 var(--font-display, "Oswald", sans-serif);
   letter-spacing: 0.08em;
   color: #fff8e7;
 }
 .gm-sub {
   margin: 0 0 14px;
-  font: 600 13.5px/1.45 var(--font-ui, Manrope, sans-serif);
+  font: 600 13.5px/1.45 var(--font-ui, Inter, sans-serif);
   color: #cbd5e1;
 }
 .gm-note {
@@ -13173,7 +13173,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   border-radius: 10px;
   background: rgba(250, 204, 21, 0.1);
   border: 1px solid rgba(250, 204, 21, 0.3);
-  font: 600 11.5px/1.35 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.35 var(--font-ui, Inter, sans-serif);
   color: #fde68a;
 }
 .gm-actions {
@@ -13195,7 +13195,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   padding: 11px 14px;
   border-radius: 12px;
   border: 1px solid transparent;
-  font: 800 13px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 800 13px/1.1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.03em;
   cursor: pointer;
   transition: transform 0.14s ease, filter 0.14s ease;
@@ -13231,7 +13231,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   background: rgba(132, 204, 22, 0.2);
   border: 1px solid rgba(163, 230, 53, 0.65);
   color: #bef264;
-  font: 800 9.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 9.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
@@ -13379,7 +13379,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.72));
 }
 .dr-splash-kicker {
-  font: 800 clamp(10px, 2.5vw, 12px)/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 clamp(10px, 2.5vw, 12px)/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 3.2px;
   text-transform: uppercase;
   color: #e9d5ff;
@@ -13387,7 +13387,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   animation: drTextRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 .dr-splash-title {
-  font: 900 clamp(28px, 7.6vw, 48px)/1.02 var(--font-display, "Cormorant Garamond", serif);
+  font: 900 clamp(28px, 7.6vw, 48px)/1.02 var(--font-display, "Oswald", sans-serif);
   letter-spacing: 0.14em;
   padding-left: 0.14em;
   text-align: center;
@@ -13408,7 +13408,7 @@ body.perf-vfx-reduced #arena-bg .ar-ast-star:nth-child(odd) {
   animation: drRuleExpand 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 .dr-splash-sub {
-  font: 700 clamp(11px, 2.9vw, 13.5px)/1.25 var(--font-ui, Manrope, sans-serif);
+  font: 700 clamp(11px, 2.9vw, 13.5px)/1.25 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #99f6e4;
@@ -14404,7 +14404,7 @@ body.modal-open #ov .online-fx-bg * {
   border: 1.5px solid #fef08a;
   background: linear-gradient(135deg, #b45309 0%, #eab308 55%, #fde047 100%);
   color: #160c02;
-  font: 900 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 11px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.05em;
   cursor: pointer;
   box-shadow: 0 5px 16px rgba(234, 179, 8, 0.36);
@@ -14450,7 +14450,7 @@ body.modal-open #ov .online-fx-bg * {
   border: 1.3px solid #6ee7b7;
   background: rgba(16, 185, 129, 0.2);
   color: #a7f3d0;
-  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 11px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .prof-wardrobe-done .ui-svg { width: 13px; height: 13px; }
@@ -14467,7 +14467,7 @@ body.modal-open #ov .online-fx-bg * {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(8, 12, 24, 0.72);
   color: var(--fc, #cbd5e1);
-  font: 700 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 10.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   opacity: 0.78;
   transition: opacity 0.14s ease, border-color 0.14s ease, background 0.14s ease;
@@ -14482,7 +14482,7 @@ body.modal-open #ov .online-fx-bg * {
   grid-column: 1 / -1;
   padding: 18px;
   text-align: center;
-  font: 600 12px/1.4 var(--font-ui, Manrope, sans-serif);
+  font: 600 12px/1.4 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.72);
 }
 
@@ -14555,7 +14555,7 @@ body.modal-open #ov .online-fx-bg * {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 .lb-league-tag {
-  font: 700 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 10px/1 var(--font-ui, Inter, sans-serif);
   padding: 2px 6px;
   border-radius: 99px;
   color: var(--lg-c, #e2e8f0);
@@ -14578,7 +14578,7 @@ body.modal-open #ov .online-fx-bg * {
   background: rgba(6, 10, 20, 0.78);
   border: 1px solid color-mix(in srgb, var(--ttl-c, #fde047) 55%, transparent);
   color: var(--ttl-c, #fde047) !important;
-  font: 800 10.5px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10.5px/1.1 var(--font-ui, Inter, sans-serif);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 .lb-title-badge .ui-svg { width: 10px; height: 10px; }
@@ -14628,7 +14628,7 @@ body.modal-open #ov .online-fx-bg * {
   border: 2px solid #fde047;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.88), 0 0 18px rgba(250, 204, 21, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   color: #fffbeb;
-  font-family: var(--font-ui, Manrope, sans-serif);
+  font-family: var(--font-ui, Inter, sans-serif);
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
@@ -14787,7 +14787,264 @@ body.modal-open #ov .online-fx-bg * {
   border: 1.2px solid #fef08a;
   background: linear-gradient(135deg, #b45309, #eab308, #fde047);
   color: #160c02;
-  font: 900 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 10.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   DCARD V102 — ТИПОГРАФІКА «СУЧАСНИЙ КІБЕР-ОЛІМП» (OSWALD + INTER)
+   ========================================================================== */
+
+/* 1. Акцентний дисплейний шрифт Oswald для логотипу, заголовків, режимів, титулів та назв карт */
+.brand,
+#ov h1,
+#ov h1.brand,
+.set-title,
+.cx-title,
+.gm-title,
+.glb-title,
+.win-title,
+.lose-title,
+.rr-name,
+.cf-dc-title,
+.mkt-top-title,
+.mkt-open-title,
+.mkt-reveal-name,
+.pm-title,
+.co-phase-label,
+.ult-ov b,
+.fac-title,
+.artifact-fan-row .fan-artifact-card .fac-title {
+  font-family: var(--font-display) !important;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.14;
+}
+
+.brand {
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+/* Заголовки секцій, бейджі рідкості та кнопки старту — помірний трекінг + uppercase */
+.set-sec-lbl,
+.pm-kicker,
+.pm-sec-kicker,
+.glb-eyebrow,
+.win-kicker,
+.lose-kicker,
+.rr-cat,
+.sc-badge,
+.cx-badge,
+.card .r-tag,
+.mkt-case-rar-tag,
+.mkt-dc-rar,
+.mkt-rc-rar,
+.mkt-reveal-badge,
+.mkt-new-pill,
+.showcase-cta-btn,
+.cf-dc-fight-btn,
+.pm-exit-btn,
+.mkt-claim-btn,
+.prof-customize-btn,
+.pm-case-open-btn {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.showcase-cta-btn,
+.cf-dc-fight-btn,
+.pm-exit-btn,
+.mkt-claim-btn {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.055em;
+  line-height: 1.15;
+}
+
+/* Титули гравця (Oswald, 600, чиста кирилиця без обрізання) */
+.prof-rank-pill,
+.lb-title-badge,
+.ttl-pick-btn,
+.mkt-ttl-txt,
+.gn-prev-ttl,
+.rr-title-ribbon b {
+  font-family: var(--font-display) !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+/* 2. Назви карт у руці, на столі та в Кодексі — підігнаний розмір і line-height під високі гліфи Oswald */
+.card .r-tag {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 7px;
+  line-height: 1.18;
+  letter-spacing: 0.05em;
+  padding: 1.5px 6px;
+}
+
+.card small {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 9px;
+  line-height: 1.24;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  padding: 2.5px 3px 2px;
+  min-height: 16px;
+  display: block;
+}
+
+.tc .card small {
+  font-size: 10px;
+  line-height: 1.24;
+  letter-spacing: 0.03em;
+  padding: 2.5px 4px 2px;
+}
+
+.cx-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15.5px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.cx-item .card small {
+  font-size: 8.5px !important;
+  line-height: 1.22 !important;
+  padding: 2px 3px !important;
+}
+
+@media (max-width: 767px) {
+  .brand {
+    font-size: 16px;
+    letter-spacing: 0.05em;
+  }
+  #hand .card small {
+    font-size: 8.4px !important;
+    line-height: 1.22 !important;
+    letter-spacing: 0.025em !important;
+    padding: 2px 2.5px !important;
+    min-height: 15px;
+  }
+  .tc .card small {
+    font-size: 9px !important;
+    line-height: 1.22 !important;
+    padding: 2px 3px !important;
+  }
+  #hand .card .r-tag {
+    font-size: 6.5px !important;
+    line-height: 1.15 !important;
+    padding: 1px 5px !important;
+  }
+  #hand .card .v {
+    font-size: 13.5px;
+    line-height: 1.08;
+  }
+}
+
+@media (min-width: 768px) {
+  .card .r-tag {
+    font-size: 7.5px;
+    line-height: 1.18;
+    padding: 1.5px 7px;
+  }
+  .card small {
+    font-size: 10px;
+    line-height: 1.24;
+    padding: 2.5px 4px 2px;
+    min-height: 18px;
+  }
+  .tc .card small {
+    font-size: 11px;
+    line-height: 1.24;
+    padding: 3px 4px 2.5px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .card small {
+    font-size: 10.5px;
+    line-height: 1.24;
+    padding: 3px 4px 2.5px;
+  }
+  .tc .card small {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+}
+
+/* 3. Описи здібностей, підказки та UI-тексти — чистий Inter без uppercase */
+body,
+.fac-desc,
+.cx-desc,
+.cx-tactic,
+.set-sub,
+.set-row-info span,
+.pm-sub,
+.pm-trophy-note,
+.mkt-case-sub,
+.mkt-dc-desc,
+.mkt-reveal-desc,
+.cf-dc-lore,
+.gm-sub,
+.tip,
+.hist-main span {
+  font-family: var(--font-ui);
+  text-transform: none;
+}
+
+/* 4. Tabular numbers для всіх бойових і прогресійних цифр (без стрибків під час анімацій) */
+.card .v,
+.tc .card .v,
+.pop,
+.big,
+.pl small,
+.pl-hp-pill,
+.pl-hp-pill small,
+.hp-num,
+.sh-num,
+.hc-num,
+#round-pill,
+.ds-val,
+.lb-rank,
+.lb-tr b,
+.lb-tr small,
+.hist-delta,
+.hist-right small,
+.glbc-num,
+.gn-milestone-tag,
+.gn-lock-pill,
+.gn-prev-tok b,
+.rr-tok-box b,
+.cf-dc-stat,
+.cf-ms-req,
+.pm-trophy-delta,
+.pm-trophy-total b,
+.pm-tok-amt,
+.mkt-bal-pill span,
+.mkt-mini-tok b,
+.mkt-case-prog span,
+.mkt-case-inv-badge,
+.mkt-inv-open-chip b,
+.mkt-alch-meta b,
+.mkt-alch-have,
+.mkt-cb-ghead span,
+.mkt-buy-btn,
+.prof-tok-chip,
+#mkt-daily-cd,
+.set-val-pill,
+.mtd-val,
+.tp-nums,
+.tp-bar-lbl,
+.pseg-btn b {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1;
 }

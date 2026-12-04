@@ -1658,7 +1658,7 @@ function sliceSeat(i, e) {
  const par = e.parentNode, mk = clip => {
  const c = e.cloneNode(true);
  c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
- c.className = "pl pl-medallion banner-" + (P[i]?.bannerId || "obsidian"); c.style.clipPath = clip; c.style.zIndex = 6; par.appendChild(c); return c;
+ c.className = "pl pl-medallion banner-" + (P[i]?.bannerId || "obsidian") + (P[i]?.hasCustomShield ? " has-custom-shield" : ""); c.style.clipPath = clip; c.style.zIndex = 6; par.appendChild(c); return c;
  };
  const a = mk("polygon(0 0,100% 0,0 100%)"), b = mk("polygon(100% 0,100% 100%,0 100%)");
  e.style.visibility = "hidden";
@@ -1687,9 +1687,14 @@ function auraPart(x, y, css, dx, dy, ms) {
  const pScale = window.vfxParticleScale ? vfxParticleScale(false) : 1;
  if (pScale <= 0) return;
  if (pScale < 1 && Math.random() > pScale) return;
+ const layer = window.getVfxLayer ? getVfxLayer() : document.body;
+ const maxNodes = (window.SETTINGS && SETTINGS.vfxLevel === "minimal") ? 12 : (window.SETTINGS && SETTINGS.vfxLevel === "reduced") ? 32 : 72;
+ if (layer && layer.id === "vfx-layer" && layer.childElementCount >= maxNodes) return;
+ const noGlow = !!(document.body && document.body.classList.contains("gfx-no-glow"));
+ const safeCss = noGlow ? String(css || "").replace(/box-shadow:[^;]+;?/gi, "").replace(/filter:[^;]+;?/gi, "") : css;
  const e = document.createElement("div");
- e.style.cssText = `position:fixed;left:${x}px;top:${y}px;pointer-events:none;z-index:11;${css}`;
- (window.getVfxLayer ? getVfxLayer() : document.body).appendChild(e);
+ e.style.cssText = `position:fixed;left:${x}px;top:${y}px;pointer-events:none;z-index:11;${safeCss}`;
+ layer.appendChild(e);
  an(e, [{ transform: "translate3d(0,0,0) scale(1)", opacity: .9 }, { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(.2)`, opacity: 0 }], ms, { easing: "ease-out" }).then(() => e.remove());
 }
 
@@ -2014,19 +2019,21 @@ function hit(y, v) {
 
 const getTcOff = () => (innerWidth < 520 ? 42 : 68);
 function throwCard(p, c, slot, hid) {
+ const tb = $("table");
+ const seatEl = $("p" + p);
+ if (!tb || !seatEl || !P[p]) return;
  const tcOff = getTcOff();
  const w = document.createElement("div");
  w.className = "tc";
  w.style.left = `calc(50% + ${slot ? tcOff : -tcOff}px)`;
  w.style.top = "50%";
- const e = hid ? hidEl(c) : cardEl(c, p);
+ const e = hid ? hidEl(c, P[p].cardBack || null) : cardEl(c, p);
  const l = document.createElement("div");
  l.className = "who";
  l.textContent = (slot ? "ЗАХ: " : "АТК: ") + P[p].name;
  w.append(e, l);
- const tb = $("table");
  tb.appendChild(w);
- const tr = tb.getBoundingClientRect(), sr = $("p" + p).getBoundingClientRect();
+ const tr = tb.getBoundingClientRect(), sr = seatEl.getBoundingClientRect();
  const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2 + (slot ? tcOff : -tcOff)), dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
  const tilt = slot ? 6 : -6, col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
  const land = () => { w.classList.add("landed"); impact(w, col, !"dphg".includes(c.t)); };

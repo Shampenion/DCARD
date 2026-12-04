@@ -110,10 +110,21 @@
       legendary: Math.max(0, Math.floor(Number(srcInv.legendary) || 0))
     };
 
+    const mergedCrest = preferCloudMeta
+      ? resolveAvatarIdx(cloudP)
+      : resolveAvatarIdx(localP);
+    const mergedBanner = preferCloudMeta
+      ? resolveBannerIdx(cloudP)
+      : resolveBannerIdx(localP);
+    const mergedAvObj = (typeof AVATARS !== "undefined" && AVATARS[mergedCrest]) ? AVATARS[mergedCrest] : null;
+    const mergedBnObj = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[mergedBanner]) ? PL_BANNERS[mergedBanner] : null;
+
     return {
       name: preferCloudMeta ? String(cloudP.name || localP.name || "ТИ").slice(0, 14) : String(localP.name || "ТИ").slice(0, 14),
-      crest: preferCloudMeta && Number.isInteger(cloudP.crest) ? cloudP.crest : (localP.crest || 0),
-      banner: preferCloudMeta && Number.isInteger(cloudP.banner) ? cloudP.banner : (localP.banner || 0),
+      crest: mergedCrest,
+      avatarId: mergedAvObj ? mergedAvObj.id : (localP.avatarId || "crown"),
+      banner: mergedBanner,
+      bannerId: mergedBnObj ? mergedBnObj.id : (localP.bannerId || "obsidian"),
       profileBanner: preferCloudMeta && typeof cloudP.profileBanner === "string" ? cloudP.profileBanner : (localP.profileBanner || "default"),
       avatarFrame: preferCloudMeta && typeof cloudP.avatarFrame === "string" ? cloudP.avatarFrame : (localP.avatarFrame || "none"),
       cardBack: preferCloudMeta && typeof cloudP.cardBack === "string" ? cloudP.cardBack : (localP.cardBack || "classic"),
@@ -544,7 +555,8 @@
             const rank = idx + 1;
             const isMe = p.uid === myUid;
             const crestIdx = resolveAvatarIdx(p);
-            const av = (typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : "";
+            const rawAv = (typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : "";
+            const av = (rawAv && window.uniquifySvgIds) ? window.uniquifySvgIds(rawAv) : rawAv;
             const lg = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(p.trophies || 0) : null;
             const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
 

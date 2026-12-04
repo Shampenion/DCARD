@@ -68,10 +68,16 @@ let PROFILE = (() => {
   try {
     const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
     if (saved && typeof saved === "object") {
+      const avById = typeof saved.avatarId === "string" ? AVATARS.findIndex(a => a.id === saved.avatarId) : -1;
+      const bnById = typeof saved.bannerId === "string" ? PL_BANNERS.findIndex(b => b.id === saved.bannerId) : -1;
+      const resolvedCrest = avById >= 0 ? avById : (Number.isInteger(saved.crest) ? Math.max(0, Math.min(AVATARS.length - 1, saved.crest)) : 0);
+      const resolvedBanner = bnById >= 0 ? bnById : (Number.isInteger(saved.banner) ? Math.max(0, Math.min(PL_BANNERS.length - 1, saved.banner)) : 0);
       return {
         name: String(saved.name || "ТИ").slice(0, 14),
-        crest: Number.isInteger(saved.crest) ? Math.max(0, Math.min(AVATARS.length - 1, saved.crest)) : 0,
-        banner: Number.isInteger(saved.banner) ? Math.max(0, Math.min(PL_BANNERS.length - 1, saved.banner)) : 0,
+        crest: resolvedCrest,
+        avatarId: (AVATARS[resolvedCrest] && AVATARS[resolvedCrest].id) || "crown",
+        banner: resolvedBanner,
+        bannerId: (PL_BANNERS[resolvedBanner] && PL_BANNERS[resolvedBanner].id) || "obsidian",
         wins: Number(saved.wins) || 0,
         games: Number(saved.games) || 0,
         streak: Number(saved.streak) || 0,
@@ -117,6 +123,12 @@ let PROFILE = (() => {
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
 function saveProfile() {
+  const cIdx = Number.isInteger(PROFILE.crest) ? Math.max(0, Math.min(AVATARS.length - 1, PROFILE.crest)) : 0;
+  const bIdx = Number.isInteger(PROFILE.banner) ? Math.max(0, Math.min(PL_BANNERS.length - 1, PROFILE.banner)) : 0;
+  PROFILE.crest = cIdx;
+  PROFILE.banner = bIdx;
+  PROFILE.avatarId = (AVATARS[cIdx] && AVATARS[cIdx].id) || "crown";
+  PROFILE.bannerId = (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian";
   PROFILE.updatedAt = Date.now();
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) {}
   if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.scheduleSave === "function") window.DCARD_CLOUD.scheduleSave();
@@ -140,7 +152,7 @@ function trackCardPlayed(c) {
 
 // ===== СИСТЕМА КУБКІВ, 5 ЛІГ ТА «ДОРОГИ ОЛІМПУ» =====
 let MATCH_ELIM_ORDER = [];
-let _backSvgUid = 0;
+let _plaqueMaskSeq = 0;
 
 function getLeagueForTrophies(tr = PROFILE.trophies || 0) {
   return TROPHY_LEAGUES.find(l => tr >= l.min && tr <= l.max) || TROPHY_LEAGUES[0];
@@ -656,6 +668,25 @@ function syncSettingsUI() {
     }
     if ($("glory-ov")?.classList.contains("open")) { closeGloryModal(); return; }
     if ($("profile-ov")?.classList.contains("open")) { closeProfileModal(); return; }
+    if ($("leaderboard-ov")?.classList.contains("show")) {
+      if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.closeLeaderboard === "function") window.DCARD_CLOUD.closeLeaderboard();
+      else {
+        $("leaderboard-ov").classList.remove("show");
+        $("leaderboard-ov").setAttribute("aria-hidden", "true");
+      }
+      snd("throw");
+      return;
+    }
+    if ($("net-ov")?.classList.contains("show")) {
+      if (window.DCARD_NET && typeof window.DCARD_NET.closeNetModal === "function") window.DCARD_NET.closeNetModal(false);
+      else {
+        $("net-ov").classList.remove("show");
+        $("net-ov").setAttribute("aria-hidden", "true");
+      }
+      snd("throw");
+      return;
+    }
+    if ($("campaign-ov")?.classList.contains("open")) { closeCampaignMap(); return; }
     if ($("settings-ov")?.classList.contains("open")) { closeSettings(); return; }
     if ($("codex-ov")?.classList.contains("open")) {
       $("codex-ov").classList.remove("open");
@@ -671,10 +702,6 @@ function syncSettingsUI() {
 let BENTO_PLAYERS = 2;
 let BENTO_TOUR_PLAYERS = 4;
 let BENTO_MOIRAI_PLAYERS = 2;
-
-const TB_HTML = `
- <button class="mode-btn" data-players="4" data-tour="2"><b><svg class="ui-svg ui-lg" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="#facc15" stroke="#fef08a" stroke-width="1.2"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3" fill="none" stroke="#fbbf24" stroke-width="1.6"/><path d="M12 15v4M8 20h8" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg></b><span>Турнір до 2</span></button>
- <button class="mode-btn codex-btn" data-codex="1"><b>${UI_IC.book}</b><span>Кодекс DCARD</span></button>`;
 
 let availableSpecs = []; // Пул для унікальних спецкарт без повторів
 let REFORGE_MODE = false;
@@ -1340,21 +1367,6 @@ function tgt(i) {
  return j;
 }
 
-function initFanCardParallax() {
-  document.querySelectorAll("#ov .fan-artifact-card").forEach(card => {
-    if (card.dataset.tiltReady) return;
-    card.dataset.tiltReady = "1";
-    card.addEventListener("pointermove", ev => {
-      const r = card.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
-      const ny = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
-      card.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
-      card.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
-    });
-  });
-}
-
 function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, frameId = null, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false, readOnly = false }) {
   const bnObj = PL_BANNERS[bannerIdx] || PL_BANNERS[0];
   const bId = (bnObj && bnObj.id) || "obsidian";
@@ -1362,7 +1374,9 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
   const shStyle = sc
     ? ` style="--sh-fill:${sc.fill};--sh-stroke:${sc.stroke};--sh-inner:${sc.inner};--sh-glow:${sc.glow};--sh-disc1:${sc.disc1};--sh-disc2:${sc.disc2}"`
     : "";
-  const avSvg = AV_SVG[crestIdx] || AV_SVG[0];
+  const rawAvSvg = AV_SVG[crestIdx] || AV_SVG[0];
+  const avSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
+  const safeIcicles = (iciclesHtml && window.uniquifySvgIds) ? window.uniquifySvgIds(iciclesHtml) : iciclesHtml;
   const activeFrameId = frameId !== null ? frameId : (isMenuPreview ? (PROFILE.avatarFrame || "none") : "none");
   const frameSvgHtml = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
     ? window.DCARD_MARKET.getAvatarFrameById(activeFrameId).renderSvg()
@@ -1370,7 +1384,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
   const uid = id || "prev";
   // 10 сегментів по 10 HP на дузі 270° (r=36, довжина дуги 169.65px: 10 сегментів × (13.465px заповнення + 3.5px проміжок))
   const arcLen = 169.65;
-  const segMaskId = `hp-seg-mask-${uid}`;
+  const segMaskId = `hp-seg-mask-${uid}-${++_plaqueMaskSeq}`;
   return `
     <div class="pl pl-medallion banner-${bId}${sc ? " has-custom-shield" : ""}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
       <!-- Античний геральдичний Щит-Штандарт (полотно скіна позаду медальйона, HP і нікнейму) -->
@@ -1401,7 +1415,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
         </svg>
         <div class="pl-av-wrap" ${isMenuPreview ? 'id="prof-medallion" title="Натисни, щоб змінити аватар"' : ""}>${avSvg}</div>
         ${frameSvgHtml}
-        ${iciclesHtml}
+        ${safeIcicles}
       </div>
 
       <!-- Компактна капсула HP · Карт на полотні щита -->
@@ -3177,7 +3191,10 @@ function renderProfileModal() {
         ["--sh-fill", "--sh-stroke", "--sh-inner", "--sh-glow", "--sh-disc1", "--sh-disc2"].forEach(k => prevEl.style.removeProperty(k));
       }
       const avWrap = prevEl.querySelector(".pl-av-wrap");
-      if (avWrap) avWrap.innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+      if (avWrap) {
+        const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+        avWrap.innerHTML = window.uniquifySvgIds ? window.uniquifySvgIds(rawAv) : rawAv;
+      }
       const disc = prevEl.querySelector(".pl-disc");
       if (disc) {
         disc.querySelectorAll(".av-frame-svg").forEach(el => el.remove());
@@ -3192,7 +3209,10 @@ function renderProfileModal() {
       pillEl.className = `prof-pill-preview ${pb.fxClass}`;
       pillEl.style.setProperty("--pb-bg", pb.bg);
       pillEl.style.setProperty("--pb-border", pb.border);
-      if ($("prof-pill-av")) $("prof-pill-av").innerHTML = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+      if ($("prof-pill-av")) {
+        const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+        $("prof-pill-av").innerHTML = window.uniquifySvgIds ? window.uniquifySvgIds(rawAv) : rawAv;
+      }
       if ($("prof-pill-fr")) $("prof-pill-fr").innerHTML = fr ? fr.renderSvg() : "";
     }
     const curTitle = PROFILE.activeTitle || autoRank;
@@ -3944,7 +3964,7 @@ function renderBentoHub(resultTitle = "") {
                   ${hubHasCustomBanner ? `style="--pb-bg:${hubBanner.bg};--pb-border:${hubBanner.border}"` : ""}
                   title="Відкрити Профіль, статистику та гардероб косметики">
             <span class="hpp-av-wrap">
-              <span class="hpp-av">${avSvg}</span>
+              <span class="hpp-av">${window.uniquifySvgIds ? window.uniquifySvgIds(avSvg) : avSvg}</span>
               ${hubFrameSvg}
             </span>
             <span class="hpp-info">
@@ -4294,7 +4314,7 @@ function wasRowRecentlySwiped(el) {
 }
 
 function bindMenuButtons() {
-  initFanCardParallax();
+  // 3D-нахил і glare карток режимів обслуговує оптимізований RAF-модуль ui-fx.js
   initModeRowSwipers();
 
   const profBtn = $("btn-open-profile");
@@ -5023,7 +5043,11 @@ function start(k, onlineCfg = null, draftCfg = null) {
    for (let i = 0; i < n; i++) {
      const cSeat = (myS + i) % n;
      const op = onlineCfg.players[cSeat];
-     const bIdx = Number(op.bannerIdx) || 0;
+     const avById = (op && typeof op.avatarId === "string") ? AVATARS.findIndex(a => a.id === op.avatarId) : -1;
+     const cIdx = avById >= 0 ? avById : Math.max(0, Math.min(AVATARS.length - 1, Number(op.crestIdx) || 0));
+     const bnById = (op && typeof op.bannerId === "string") ? PL_BANNERS.findIndex(b => b.id === op.bannerId) : -1;
+     const bIdx = bnById >= 0 ? bnById : Math.max(0, Math.min(PL_BANNERS.length - 1, Number(op.bannerIdx) || 0));
+     const bnObj = PL_BANNERS[bIdx] || PL_BANNERS[0];
      const gIdx = (typeof op.globalTourIdx === "number") ? op.globalTourIdx : cSeat;
      const staminaCount = (TOUR && Array.isArray(TOUR.relics?.[gIdx])) ? TOUR.relics[gIdx].filter(id => id === "amulet_stamina").length : 0;
      const hasBloodAltar = !!(TOUR && TOUR.relics?.[gIdx]?.includes("blood_altar"));
@@ -5038,10 +5062,12 @@ function start(k, onlineCfg = null, draftCfg = null) {
        globalTourIdx: gIdx,
        netSeat: op.netSeat ?? cSeat,
        isBot: !!op.isBot,
-       crestIdx: Number(op.crestIdx) || 0,
+       crestIdx: cIdx,
        bannerIdx: bIdx,
-       bannerId: (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian",
+       bannerId: (bnObj && bnObj.id) || "obsidian",
+       hasCustomShield: !!(bnObj && bnObj.shieldColors),
        avatarFrame: op.avatarFrame || "none",
+       cardBack: (typeof op.cardBack === "string" && op.cardBack) ? op.cardBack : "classic",
        hp: startHpVal,
        maxHp: maxHpVal,
        relicShield: hasHermes ? 15 : 0,
@@ -5121,12 +5147,16 @@ function start(k, onlineCfg = null, draftCfg = null) {
  const isMe = tidx === 0;
  const botCrestIdx = isMe ? (PROFILE.crest || 0) : isCampBoss ? campNode.crestIdx : ((tidx + rnd(AV_SVG.length)) % AV_SVG.length);
  const botBannerIdx = isMe ? (PROFILE.banner || 0) : isCampBoss ? campNode.bannerIdx : ((tidx + rnd(PL_BANNERS.length)) % PL_BANNERS.length);
+ const localBnObj = PL_BANNERS[botBannerIdx] || PL_BANNERS[0];
  P.push({
  name: isCampBoss ? campNode.boss : (allNames[tidx] || (i ? botNames[i - 1] : myNick)),
  tourIdx: tidx,
  crestIdx: botCrestIdx,
  bannerIdx: botBannerIdx,
- bannerId: (PL_BANNERS[botBannerIdx] && PL_BANNERS[botBannerIdx].id) || "obsidian",
+ bannerId: (localBnObj && localBnObj.id) || "obsidian",
+ hasCustomShield: !!(localBnObj && localBnObj.shieldColors),
+ avatarFrame: isMe ? (PROFILE.avatarFrame || "none") : "none",
+ cardBack: isMe ? (PROFILE.cardBack || "classic") : "classic",
  hp: initHpVal,
  maxHp: maxHpVal,
  relicShield: isCampBoss ? (campNode.shield || 0) : (hasHermes ? 12 : 0),
@@ -5199,7 +5229,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
    nick: p.name,
    crestIdx: p.crestIdx ?? 0,
    bannerIdx: p.bannerIdx ?? 0,
-   frameId: i === 0 ? (PROFILE.avatarFrame || "none") : (p.avatarFrame || "none"),
+   frameId: (!onlineCfg?.isSpectator && i === 0) ? (PROFILE.avatarFrame || "none") : (p.avatarFrame || "none"),
    hpText: `${p.hp} ${UI_IC.heart} · ${p.hand.length} ${UI_IC.card}`,
    relicsHtml: rIcons,
    iciclesHtml: ICICLES,
@@ -5430,7 +5460,9 @@ ${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${corne
 // ВИПРАВЛЕНО: Стрілка використовує точні координати getPlayerPos
 let arrowKey = "";
 function drawArrow() {
- const svg = $("arrows"), S = $("world").offsetWidth;
+ const svg = $("arrows"), wEl = $("world");
+ if (!svg || !wEl) return;
+ const S = wEl.offsetWidth;
  const key = CU.a + ">" + CU.d + (CU.tar ? ":T" : "") + "@" + S; if (key === arrowKey) return; arrowKey = key;
  svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
  if (CU.a < 0 || CU.d < 0) { svg.innerHTML = ""; return; }
@@ -5483,7 +5515,7 @@ function upd() {
   const h = Math.max(0, p.hp);
   const isEffAtt = CU.tar ? (i === CU.d) : (i === CU.a);
   const isEffDef = CU.tar ? (i === CU.a) : (i === CU.d);
-  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
+  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.hasCustomShield ? " has-custom-shield" : "") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
   if (e._cls !== nextCls) { e._cls = nextCls; e.className = nextCls; }
   syncThornAura(i, p, e);
   syncShellAura(i, p, e);
@@ -9708,8 +9740,13 @@ function end() {
 
 let _onlineTourTimerId = null;
 function clearOnlineTourTimer() {
-  if (_onlineTourTimerId) { clearInterval(_onlineTourTimerId); _onlineTourTimerId = null; }
+  if (_onlineTourTimerId) {
+    if (window.MatchCleanup) MatchCleanup.clearInterval(_onlineTourTimerId);
+    else clearInterval(_onlineTourTimerId);
+    _onlineTourTimerId = null;
+  }
 }
+window.clearOnlineTourTimer = clearOnlineTourTimer;
 
 window.onOnlineTourSnapshot = function (td) {
   if (!td || !TOUR || !TOUR.online) return;
@@ -10006,7 +10043,7 @@ function tourScreen(isLiveRefresh = false) {
 
    if (isOnlineTour) {
      clearOnlineTourTimer();
-     _onlineTourTimerId = setInterval(() => {
+     const onlineTourTick = () => {
        if (!TOUR || !TOUR.online || TOUR.phase !== "intermission") {
          clearOnlineTourTimer();
          return;
@@ -10024,7 +10061,8 @@ function tourScreen(isLiveRefresh = false) {
            DCARD_NET.hostStartNextTourRound();
          }
        }
-     }, 400);
+     };
+     _onlineTourTimerId = window.MatchCleanup ? MatchCleanup.setInterval(onlineTourTick, 400) : setInterval(onlineTourTick, 400);
    }
  };
 

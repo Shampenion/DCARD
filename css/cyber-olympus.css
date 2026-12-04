@@ -1,0 +1,1333 @@
+/* ==========================================================================
+   DCARD V106 — «СУЧАСНЕ ТЕМНЕ ФЕНТЕЗІ / КІБЕР-ОЛІМП»
+   Округлі скляно-обсидіанові поверхні, жива сцена з астролябією й іскрами,
+   симетрична сітка режимів 3×2, 3D-інтерактив, плавні pill-перемикачі,
+   ковзаючий індикатор вкладок, промені рідкості в Ринку, Oswald + Inter.
+   Чистий CSS3, 60 FPS GPU-only анімації, нуль системних емодзі.
+   ========================================================================== */
+
+:root {
+  --co-bg-void: #05070e;
+  --co-glass-1: linear-gradient(180deg, rgba(22, 29, 46, 0.9) 0%, rgba(11, 15, 25, 0.95) 60%, rgba(7, 10, 18, 0.98) 100%);
+  --co-glass-2: linear-gradient(180deg, rgba(28, 37, 58, 0.88) 0%, rgba(13, 18, 30, 0.94) 100%);
+  --co-spec-top: rgba(255, 255, 255, 0.16);
+  --co-spec-soft: rgba(255, 255, 255, 0.1);
+  --co-gold: #e8b84b;
+  --co-gold-bright: #fde047;
+  --co-teal: #2dd4bf;
+  --co-amethyst: #a855f7;
+  --co-ruby: #f43f5e;
+  --co-azure: #38bdf8;
+  --co-emerald: #10b981;
+  --co-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --co-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --font-display: 'Oswald', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Уніфіковані векторні SVG-іконки з охайною товщиною ліній і м'яким світінням */
+.ui-svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.dcard-guard-ico .ui-svg {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+}
+body.gfx-no-glow .ui-svg,
+body.perf-no-blur .ui-svg {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   МОДУЛЬ 1. ЖИВА АТМОСФЕРА (ТУМАННОСТІ, АСТРОЛЯБІЯ, ІСКРИ) ТА ГЛИБИНА СКЛА
+   ========================================================================== */
+#hud-ambient-bg,
+#ov-ambient-scene {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style paint;
+}
+#hud-ambient-bg {
+  z-index: 1;
+}
+#ov-ambient-scene {
+  z-index: 0;
+}
+
+.co-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 42%, rgba(45, 212, 191, 0.06) 0%, transparent 56%),
+    radial-gradient(circle at 50% 46%, transparent 32%, rgba(4, 6, 13, 0.56) 74%, rgba(2, 3, 8, 0.92) 100%);
+}
+
+/* Кольорові туманності по кутах сцени */
+.co-nebula {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  animation: coNebulaDrift 22s ease-in-out infinite alternate;
+}
+.co-nebula.n1 {
+  width: 52vw;
+  height: 52vw;
+  max-width: 680px;
+  max-height: 680px;
+  top: -18%;
+  left: -12%;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.22) 0%, rgba(168, 85, 247, 0.1) 42%, transparent 72%);
+  opacity: 0.72;
+}
+.co-nebula.n2 {
+  width: 50vw;
+  height: 50vw;
+  max-width: 660px;
+  max-height: 660px;
+  top: -16%;
+  right: -12%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(45, 212, 191, 0.1) 44%, transparent 72%);
+  opacity: 0.7;
+  animation-delay: -6s;
+  animation-duration: 26s;
+}
+.co-nebula.n3 {
+  width: 56vw;
+  height: 44vw;
+  max-width: 740px;
+  max-height: 560px;
+  bottom: -22%;
+  left: 24%;
+  background: radial-gradient(circle, rgba(232, 184, 75, 0.2) 0%, rgba(16, 185, 129, 0.09) 46%, transparent 72%);
+  opacity: 0.68;
+  animation-delay: -11s;
+  animation-duration: 24s;
+}
+
+/* Велике геометричне коло астролябії / Олімпу в центрі */
+.co-astrolabe-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(86vmin, 760px);
+  height: min(86vmin, 760px);
+  transform: translate3d(-50%, -50%, 0);
+  opacity: 0.28;
+}
+.co-astrolabe {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.co-astro-outer {
+  transform-origin: 300px 300px;
+  animation: coAstrolabeSpin 120s linear infinite;
+  will-change: transform;
+}
+.co-astro-inner {
+  transform-origin: 300px 300px;
+  animation: coAstrolabeSpinRev 180s linear infinite;
+  will-change: transform;
+}
+.co-astro-core {
+  transform-origin: 300px 300px;
+  animation: coAstrolabePulse 8s ease-in-out infinite alternate;
+}
+
+/* Потік розпечених іскор / частинок світла знизу вгору */
+.co-sparks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.co-spark {
+  position: absolute;
+  left: var(--x, 50%);
+  bottom: -14px;
+  width: var(--sz, 4px);
+  height: var(--sz, 4px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--col, #fde047) 52%, transparent 100%);
+  box-shadow: 0 0 10px var(--col, #fde047), 0 0 18px color-mix(in srgb, var(--col, #fde047) 65%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: coSparkRise var(--dur, 10s) linear var(--del, 0s) infinite;
+}
+
+@keyframes coNebulaDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(26px, 18px, 0) scale(1.09); }
+}
+@keyframes coAstrolabeSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes coAstrolabeSpinRev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes coAstrolabePulse {
+  0% { opacity: 0.45; transform: scale(0.97); }
+  100% { opacity: 0.9; transform: scale(1.04); }
+}
+@keyframes coSparkRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.55);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--op, 0.85);
+  }
+  72% {
+    opacity: calc(var(--op, 0.85) * 0.65);
+  }
+  100% {
+    transform: translate3d(var(--dx, 28px), -106vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Повна прив'язка фонових анімацій та розмиття до налаштувань продуктивності */
+body.perf-vfx-reduced .co-spark:nth-child(even) {
+  display: none !important;
+}
+body.perf-vfx-reduced .co-nebula {
+  opacity: 0.42;
+  animation-duration: 36s;
+}
+body.perf-vfx-reduced .co-astrolabe-wrap {
+  opacity: 0.18;
+}
+
+body.gfx-no-particles .co-sparks,
+body.gfx-no-particles .co-nebula {
+  display: none !important;
+}
+body.gfx-no-particles .co-astro-outer,
+body.gfx-no-particles .co-astro-inner,
+body.gfx-no-particles .co-astro-core,
+body.gfx-no-arena-anim .co-astro-outer,
+body.gfx-no-arena-anim .co-astro-inner,
+body.gfx-no-arena-anim .co-nebula {
+  animation: none !important;
+}
+
+body.perf-no-blur .hub-game-bar,
+body.perf-no-blur .set-modal,
+body.perf-no-blur .prof-modal,
+body.perf-no-blur .lb-modal,
+body.perf-no-blur .net-modal,
+body.perf-no-blur .glory-modal,
+body.perf-no-blur .guard-modal-card,
+body.perf-no-blur .pm-card,
+body.perf-no-blur .cf-duel-card,
+body.perf-no-blur .cf-act-banner,
+body.gfx-no-blur .hub-game-bar,
+body.gfx-no-blur .set-modal,
+body.gfx-no-blur .prof-modal,
+body.gfx-no-blur .lb-modal,
+body.gfx-no-blur .net-modal,
+body.gfx-no-blur .glory-modal,
+body.gfx-no-blur .guard-modal-card,
+body.gfx-no-blur .pm-card,
+body.gfx-no-blur .cf-duel-card,
+body.gfx-no-blur .cf-act-banner {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.gfx-no-glow .co-spark,
+body.gfx-no-glow .co-tab-glider,
+body.gfx-no-glow #ov .trophy-pill .tp-bar i::after,
+body.gfx-no-glow .fan-artifact-card .fac-art-medallion,
+body.gfx-no-glow .mkt-case-card:hover .mkt-chest-svg {
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.gfx-no-glow .mkt-case-art::before {
+  animation: none !important;
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-nebula,
+  .co-astro-outer,
+  .co-astro-inner,
+  .co-astro-core,
+  .co-spark,
+  .fac-art-medallion,
+  .showcase-cta-btn::after {
+    animation: none !important;
+  }
+}
+
+/* Багатошарові округлі скляно-обсидіанові поверхні (Glass & Obsidian Depth) */
+.set-modal,
+.prof-modal,
+.lb-modal,
+.net-modal,
+.glory-modal,
+.guard-modal-card,
+.pm-card,
+.mkt-contents-box,
+.rr-modal {
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse 86% 42% at 50% 0%, rgba(232, 184, 75, 0.14), transparent 64%),
+    radial-gradient(ellipse 70% 48% at 15% 100%, rgba(45, 212, 191, 0.08), transparent 64%),
+    var(--co-glass-1) !important;
+  border: 1px solid rgba(232, 184, 75, 0.28) !important;
+  border-top: 1px solid var(--co-spec-top) !important;
+  box-shadow:
+    0 26px 68px rgba(0, 0, 0, 0.86),
+    0 8px 26px rgba(15, 23, 42, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.set-head,
+.cx-head,
+.mkt-topbar,
+.mkt-cb-head {
+  background:
+    radial-gradient(ellipse 75% 120% at 50% 0%, rgba(232, 184, 75, 0.11), transparent 72%),
+    linear-gradient(180deg, rgba(24, 33, 52, 0.92) 0%, rgba(12, 17, 29, 0.94) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+/* ==========================================================================
+   МОДУЛЬ 2. ГОЛОВНЕ МЕНЮ — ЦІЛІСНИЙ ВЕРХНІЙ HUD, СИМЕТРІЯ 3×2 ТА 3D-КАРТКИ
+   ========================================================================== */
+#ov.bento-ov {
+  background:
+    radial-gradient(ellipse 90% 82% at 50% 42%, #0c1324 0%, #070b15 58%, #04060c 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#ov .bento-shell {
+  position: relative;
+  z-index: 2;
+  max-width: 1180px !important;
+}
+
+/* 2.1 Цілісний округлий верхній HUD-бар */
+#ov .hub-game-bar {
+  position: relative;
+  overflow: visible !important;
+  border-radius: 20px !important;
+  padding: 9px 12px !important;
+  background:
+    radial-gradient(ellipse 65% 160% at 50% 0%, rgba(232, 184, 75, 0.12), transparent 68%),
+    linear-gradient(180deg, rgba(22, 30, 48, 0.88) 0%, rgba(11, 15, 26, 0.94) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    0 4px 16px rgba(232, 184, 75, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@media (min-width: 768px) {
+  #ov .hub-game-bar {
+    display: grid !important;
+    grid-template-columns: auto minmax(225px, 1.02fr) minmax(250px, 1.18fr) auto !important;
+    grid-template-rows: auto !important;
+    grid-template-areas: "brand prof pass tools" !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 9px 14px !important;
+    max-width: 100% !important;
+  }
+  #ov .hub-brand-center {
+    grid-area: brand !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+  }
+  #ov .hub-prof-pill {
+    grid-area: prof !important;
+    height: 48px !important;
+  }
+  #ov .trophy-pill {
+    grid-area: pass !important;
+    height: 48px !important;
+  }
+  #ov .hub-top-tools {
+    grid-area: tools !important;
+    gap: 8px !important;
+  }
+  #ov .hub-top-tools .hub-ico-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+}
+
+#ov .hub-brand-center {
+  border-radius: 14px !important;
+  background:
+    radial-gradient(ellipse 90% 100% at 50% 0%, rgba(250, 204, 21, 0.24), transparent 70%),
+    linear-gradient(180deg, rgba(30, 26, 18, 0.92) 0%, rgba(14, 16, 26, 0.95) 100%) !important;
+  border: 1px solid rgba(250, 204, 21, 0.38) !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.34) !important;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(254, 240, 138, 0.24) !important;
+}
+#ov .hub-brand-center .bento-logo {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+  transform: none !important;
+}
+
+/* Плашка профілю з анімованою аурою рамки рангу */
+#ov .hub-prof-pill {
+  position: relative;
+  border-radius: 14px !important;
+  background:
+    radial-gradient(ellipse 75% 110% at 18% 0%, rgba(45, 212, 191, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(28, 37, 58, 0.92) 0%, rgba(14, 19, 32, 0.96) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+#ov .hub-prof-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(250, 204, 21, 0.62) !important;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.56),
+    0 0 18px rgba(250, 204, 21, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+#ov .hub-prof-pill:active {
+  transform: translateY(1px) scale(0.99) !important;
+}
+#ov .hpp-av-wrap {
+  position: relative;
+}
+#ov .hpp-av {
+  border-radius: 12px !important;
+  border: 2px solid #f5b942 !important;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.36);
+  animation: coRankRingPulse 3.6s ease-in-out infinite alternate;
+}
+@keyframes coRankRingPulse {
+  0% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.28), inset 0 0 6px rgba(250, 204, 21, 0.18); }
+  100% { box-shadow: 0 0 16px rgba(253, 224, 71, 0.6), inset 0 0 8px rgba(45, 212, 191, 0.28); }
+}
+
+/* Соковита шкала кубків зі світловим індикатором на кінці заповнення */
+#ov .trophy-pill {
+  overflow: visible !important;
+  border-radius: 14px !important;
+  background:
+    radial-gradient(ellipse 85% 130% at 50% 0%, rgba(250, 204, 21, 0.22), transparent 72%),
+    linear-gradient(180deg, rgba(56, 38, 12, 0.92) 0%, rgba(24, 17, 7, 0.96) 100%) !important;
+  border: 1px solid rgba(250, 204, 21, 0.52) !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.38) !important;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(250, 204, 21, 0.14),
+    inset 0 1px 0 rgba(254, 240, 138, 0.26) !important;
+  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+#ov .trophy-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(253, 224, 71, 0.85) !important;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.62),
+    0 0 26px rgba(250, 204, 21, 0.26),
+    inset 0 1px 0 rgba(254, 240, 138, 0.34) !important;
+}
+#ov .trophy-pill .tp-bar {
+  position: relative;
+  height: 9px !important;
+  border-radius: 999px !important;
+  background: rgba(5, 8, 15, 0.82) !important;
+  border: 1px solid rgba(253, 224, 71, 0.34) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+  overflow: visible !important;
+}
+#ov .trophy-pill .tp-bar i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #d97706 0%, #f59e0b 48%, #fde047 92%, #ffffff 100%) !important;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  transition: width 0.55s var(--co-ease-out);
+}
+/* Світловий індикатор-іскра на правому краї шкали кубків */
+#ov .trophy-pill .tp-bar i::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 45%, rgba(250, 204, 21, 0) 75%);
+  box-shadow: 0 0 10px #fde047, 0 0 18px rgba(250, 204, 21, 0.8);
+  pointer-events: none;
+}
+
+/* Скляні іконки-кнопки справа (Зал слави, Кодекс, Налаштування) */
+#ov .hub-top-tools .hub-ico-btn {
+  border-radius: 14px !important;
+  background:
+    radial-gradient(ellipse 90% 90% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(28, 38, 58, 0.88) 0%, rgba(13, 18, 30, 0.94) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
+}
+#ov .hub-top-tools .hub-ico-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(250, 204, 21, 0.72) !important;
+  color: #fef08a !important;
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.56),
+    0 0 18px rgba(250, 204, 21, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+#ov .hub-top-tools .hub-ico-btn:active {
+  transform: translateY(1px) scale(0.95) !important;
+}
+
+/* 2.2 Симетрична сітка режимів 3×2 на ПК (нуль порожнього простору!) */
+@media (min-width: 960px) {
+  #ov .artifact-fan-stage {
+    width: 100% !important;
+    perspective: 1400px;
+  }
+  #ov .artifact-fan-hand {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
+    gap: clamp(14px, 1.6vw, 22px) !important;
+    width: 100% !important;
+    align-items: stretch !important;
+  }
+  #ov .artifact-fan-hand > .mode-row-block,
+  #ov .artifact-fan-hand > .mode-row-block > .artifact-fan-row {
+    display: contents !important;
+  }
+  #ov .artifact-fan-hand .mode-row-head {
+    display: none !important;
+  }
+  #ov .fan-artifact-card {
+    min-height: 296px !important;
+    height: 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 18px 18px 16px !important;
+  }
+}
+
+/* 2.3 Соковиті кольорові теми 6 карток режимів + 3D-нахил + рухомий відблиск */
+.fan-artifact-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 20%;
+  --glare-op: 0;
+  --card-accent: #f43f5e;
+  --card-shadow: rgba(244, 63, 94, 0.28);
+  position: relative;
+  border-radius: 22px !important;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--card-accent) 46%, rgba(255, 255, 255, 0.14)) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    0 8px 26px var(--card-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65) !important;
+  transform-style: preserve-3d;
+  transform: perspective(920px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, 0, 0) !important;
+  transition: transform 0.24s var(--co-ease-out), border-color 0.24s ease, box-shadow 0.24s ease !important;
+  will-change: transform;
+}
+.fan-artifact-card.is-tilting {
+  transition: transform 0.06s linear, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.fan-artifact-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent) 82%, #ffffff) !important;
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.8),
+    0 10px 34px color-mix(in srgb, var(--card-accent) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  z-index: 6;
+}
+/* Рухомий світловий відблиск (glare) за курсором */
+.fan-artifact-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 210px at var(--gx) var(--gy),
+    rgba(255, 255, 255, 0.22) 0%,
+    color-mix(in srgb, var(--card-accent) 18%, transparent) 38%,
+    transparent 74%
+  );
+  opacity: var(--glare-op);
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.26s ease;
+}
+
+/* Індивідуальна насичена палітра кожної з 6 карток */
+.fan-artifact-card.ruby-artifact {
+  --card-accent: #fb3765;
+  --card-shadow: rgba(225, 29, 72, 0.34);
+  background:
+    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(251, 55, 101, 0.42) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(190, 18, 60, 0.32) 0%, transparent 65%),
+    linear-gradient(180deg, #2d0c19 0%, #16070f 56%, #0c050a 100%) !important;
+}
+.fan-artifact-card.gold-artifact {
+  --card-accent: #f59e0b;
+  --card-shadow: rgba(245, 158, 11, 0.32);
+  background:
+    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(245, 158, 11, 0.4) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(180, 83, 9, 0.32) 0%, transparent 65%),
+    linear-gradient(180deg, #2c1b07 0%, #170e05 56%, #0c0804 100%) !important;
+}
+.fan-artifact-card.moirai-artifact {
+  --card-accent: #a855f7;
+  --card-shadow: rgba(168, 85, 247, 0.34);
+  background:
+    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(168, 85, 247, 0.42) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(126, 34, 206, 0.34) 0%, transparent 65%),
+    linear-gradient(180deg, #230f3a 0%, #120820 56%, #090512 100%) !important;
+}
+.fan-artifact-card.sapphire-artifact {
+  --card-accent: #38bdf8;
+  --card-shadow: rgba(14, 165, 233, 0.34);
+  background:
+    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(56, 189, 248, 0.38) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(3, 105, 161, 0.32) 0%, transparent 65%),
+    linear-gradient(180deg, #0b243b 0%, #071423 56%, #050a14 100%) !important;
+}
+.fan-artifact-card.online-artifact {
+  --card-accent: #10b981;
+  --card-shadow: rgba(16, 185, 129, 0.32);
+  background:
+    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(16, 185, 129, 0.38) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(4, 120, 87, 0.32) 0%, transparent 65%),
+    linear-gradient(180deg, #0a2a20 0%, #061712 56%, #040c0a 100%) !important;
+}
+.fan-artifact-card.market-artifact {
+  --card-accent: #2dd4bf;
+  --card-shadow: rgba(45, 212, 191, 0.3);
+  background:
+    radial-gradient(ellipse 92% 58% at 50% 0%, rgba(45, 212, 191, 0.34) 0%, transparent 64%),
+    radial-gradient(ellipse 78% 58% at 85% 100%, rgba(232, 184, 75, 0.28) 0%, transparent 64%),
+    linear-gradient(180deg, #0d262b 0%, #09151c 56%, #060b11 100%) !important;
+}
+
+.fan-artifact-card .fac-inner-frame {
+  border-radius: 17px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Повільний дрейф тематичних SVG водяних знаків усередині карток */
+.fan-artifact-card .bfx-item,
+.fan-artifact-card .tfx-item,
+.fan-artifact-card .mfx-item,
+.fan-artifact-card .sfx-item,
+.fan-artifact-card .ofx-item,
+.fan-artifact-card .mkfx-grid-svg {
+  animation: coWatermarkDrift 12s ease-in-out infinite alternate !important;
+  will-change: transform;
+}
+.fan-artifact-card .bfx-item:nth-child(even),
+.fan-artifact-card .tfx-item:nth-child(even),
+.fan-artifact-card .mfx-item:nth-child(even),
+.fan-artifact-card .sfx-item:nth-child(even),
+.fan-artifact-card .ofx-item:nth-child(even) {
+  animation-duration: 15s !important;
+  animation-delay: -5s !important;
+}
+@keyframes coWatermarkDrift {
+  0% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  100% { transform: translate3d(8px, -10px, 0) rotate(5deg); }
+}
+body.gfx-no-card-idle .fan-artifact-card .bfx-item,
+body.gfx-no-card-idle .fan-artifact-card .tfx-item,
+body.gfx-no-card-idle .fan-artifact-card .mfx-item,
+body.gfx-no-card-idle .fan-artifact-card .sfx-item,
+body.gfx-no-card-idle .fan-artifact-card .ofx-item,
+body.gfx-no-card-idle .fan-artifact-card .mkfx-grid-svg,
+body.gfx-no-particles .fan-artifact-card .bfx-item,
+body.gfx-no-particles .fan-artifact-card .tfx-item,
+body.gfx-no-particles .fan-artifact-card .mfx-item,
+body.gfx-no-particles .fan-artifact-card .sfx-item,
+body.gfx-no-particles .fan-artifact-card .ofx-item {
+  animation: none !important;
+}
+
+/* Центральний медальйон іконки: плавна левітація 3s + посилення світіння при hover */
+.fan-artifact-card .fac-art-medallion {
+  position: relative;
+  border-radius: 50% !important;
+  border: 1.5px solid color-mix(in srgb, var(--card-accent) 62%, rgba(255, 255, 255, 0.25)) !important;
+  background: radial-gradient(circle at 38% 28%, color-mix(in srgb, var(--card-accent) 28%, rgba(255, 255, 255, 0.14)) 0%, rgba(8, 12, 22, 0.9) 74%) !important;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.65),
+    0 0 22px color-mix(in srgb, var(--card-accent) 36%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  animation: coFloat 3s ease-in-out infinite;
+  transition: box-shadow 0.26s ease, border-color 0.26s ease !important;
+  will-change: transform;
+}
+.fan-artifact-card:hover .fac-art-medallion {
+  border-color: #ffffff !important;
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, 0.72),
+    0 0 34px color-mix(in srgb, var(--card-accent) 78%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+@keyframes coFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+body.gfx-no-card-idle .fan-artifact-card .fac-art-medallion {
+  animation: none !important;
+}
+
+/* Об'ємні головні кнопки запуску зі світловим променем раз на 4с + тактильне натискання */
+.showcase-cta-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  text-align: center !important;
+  border-radius: 14px !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    0 5px 0 rgba(4, 6, 13, 0.72),
+    0 10px 22px color-mix(in srgb, var(--card-accent, #f43f5e) 38%, rgba(0, 0, 0, 0.6)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.26) !important;
+  transition: transform 0.14s var(--co-ease-out), filter 0.2s ease, box-shadow 0.14s ease !important;
+}
+.showcase-cta-btn svg,
+.showcase-cta-btn .ui-svg {
+  flex: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+.showcase-cta-btn::after {
+  content: "";
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: -45%;
+  width: 34%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.46) 50%, transparent 100%);
+  transform: skewX(-24deg) translate3d(-120%, 0, 0);
+  pointer-events: none;
+  animation: coCtaShine 4s ease-in-out infinite;
+}
+.fan-p2 .showcase-cta-btn::after { animation-delay: 0.65s; }
+.fan-p3 .showcase-cta-btn::after { animation-delay: 1.3s; }
+.fan-p4 .showcase-cta-btn::after { animation-delay: 1.95s; }
+.fan-p5 .showcase-cta-btn::after { animation-delay: 2.6s; }
+.fan-p6 .showcase-cta-btn::after { animation-delay: 3.25s; }
+
+@keyframes coCtaShine {
+  0%, 72% { transform: skewX(-24deg) translate3d(-140%, 0, 0); opacity: 0; }
+  78% { opacity: 1; }
+  96% { transform: skewX(-24deg) translate3d(480%, 0, 0); opacity: 0.85; }
+  100% { transform: skewX(-24deg) translate3d(520%, 0, 0); opacity: 0; }
+}
+
+.showcase-cta-btn:hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.09);
+  box-shadow:
+    0 6px 0 rgba(4, 6, 13, 0.72),
+    0 14px 28px color-mix(in srgb, var(--card-accent, #f43f5e) 55%, rgba(0, 0, 0, 0.65)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+}
+.showcase-cta-btn:active {
+  transform: translateY(2px) scale(0.98) !important;
+  box-shadow:
+    0 2px 0 rgba(4, 6, 13, 0.75),
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+body.gfx-no-particles .showcase-cta-btn::after {
+  animation: none !important;
+}
+
+/* Кнопки-сегменти вибору кількості гравців у картках режимів */
+.fan-artifact-card .pseg-btn {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(6, 10, 20, 0.62) !important;
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease !important;
+}
+.fan-artifact-card .pseg-btn:hover {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  background: rgba(15, 23, 42, 0.8) !important;
+}
+.fan-artifact-card .pseg-btn.act {
+  border-color: color-mix(in srgb, var(--card-accent) 85%, #ffffff) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--card-accent) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+.fan-artifact-card .pseg-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+/* ==========================================================================
+   МОДУЛЬ 3. ОНОВЛЕННЯ ІНШИХ ЕКРАНІВ (БЕЗ ЛАМАННЯ ЗРУЧНОЇ СТРУКТУРИ)
+   ========================================================================== */
+
+/* 3.1 Налаштування та Браузер серверів — плавні анімовані pill-switches */
+.set-switch {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  width: 54px !important;
+  height: 30px !important;
+  flex: none;
+  cursor: pointer;
+}
+.set-switch i {
+  position: relative;
+  display: block;
+  width: 54px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.96) 0%, rgba(22, 30, 48, 0.92) 100%) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.32) !important;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.82) !important;
+  transition: background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease !important;
+}
+.set-switch i::before {
+  content: none !important;
+}
+.set-switch i::after {
+  content: "" !important;
+  position: absolute;
+  top: 3px !important;
+  left: 3px !important;
+  width: 21px !important;
+  height: 21px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 1px 0 #ffffff !important;
+  transform: translate3d(0, 0, 0) !important;
+  transition: transform 0.34s var(--co-ease-spring), background 0.24s ease, box-shadow 0.24s ease !important;
+}
+.set-switch input:checked + i {
+  background: linear-gradient(90deg, #0d9488 0%, #2dd4bf 100%) !important;
+  border-color: #99f6e4 !important;
+  box-shadow:
+    inset 0 1px 4px rgba(0, 0, 0, 0.35),
+    0 0 16px rgba(45, 212, 191, 0.52) !important;
+}
+.set-switch input:checked + i::after {
+  transform: translate3d(24px, 0, 0) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #ccfbf1 100%) !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(255, 255, 255, 0.85) !important;
+}
+.set-switch:active i::after {
+  transform: scale(0.92);
+}
+.set-switch input:checked:active + i::after {
+  transform: translate3d(24px, 0, 0) scale(0.92) !important;
+}
+
+/* Підсвічування рядка налаштувань при наведенні */
+.set-row {
+  border-radius: 14px !important;
+  padding: 10px 12px !important;
+  background: rgba(11, 16, 28, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+}
+.set-row:hover {
+  background: rgba(24, 34, 56, 0.72) !important;
+  border-color: rgba(232, 184, 75, 0.34) !important;
+}
+
+/* Ковзаючий активний індикатор під вкладками (Налаштування, Сервери, Ринок, Профіль, Кодекс) */
+.set-tabs,
+.net-tabs,
+.mkt-tabs,
+.pw-tabs,
+.cx-tabs {
+  position: relative !important;
+}
+.co-tab-glider {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2dd4bf 0%, #fde047 55%, #f59e0b 100%);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.72), 0 0 20px rgba(45, 212, 191, 0.45);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: transform 0.28s var(--co-ease-out), opacity 0.18s ease;
+  will-change: transform;
+}
+.set-tab,
+.net-tab,
+.mkt-tab,
+.pw-tab,
+.cx-tab {
+  position: relative;
+  border-radius: 12px !important;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+}
+
+/* 3.2 Ринок (Скарбниця) — промінь світла рідкості зверху, аура та погойдування скринь */
+.mkt-case-card {
+  position: relative;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(ellipse 90% 56% at 50% 0%, color-mix(in srgb, var(--rc) 24%, transparent) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(20, 27, 44, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%) !important;
+  border: 1.5px solid color-mix(in srgb, var(--rb) 46%, rgba(255, 255, 255, 0.14)) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    0 6px 24px color-mix(in srgb, var(--rc) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  overflow: hidden;
+  transition: transform 0.26s var(--co-ease-out), border-color 0.24s ease, box-shadow 0.26s ease !important;
+}
+/* Вертикальний промінь світла рідкості зверху */
+.mkt-case-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 64%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rb) 44%, transparent) 0%,
+    color-mix(in srgb, var(--rc) 18%, transparent) 52%,
+    transparent 100%
+  );
+  clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+  transition: opacity 0.28s ease;
+}
+.mkt-case-card:hover::before {
+  opacity: 1;
+}
+.mkt-case-card > * {
+  position: relative;
+  z-index: 2;
+}
+.mkt-case-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--rb, #fde047) !important;
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.8),
+    0 0 34px color-mix(in srgb, var(--rb) 36%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+}
+
+/* Пульсуюче аура-світіння за скринею та плавне погойдування й підйом при наведенні */
+.mkt-case-art {
+  position: relative;
+}
+.mkt-case-art::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  background: radial-gradient(circle, color-mix(in srgb, var(--rb) 52%, transparent) 0%, color-mix(in srgb, var(--rc) 20%, transparent) 48%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: coChestAura 3.4s ease-in-out infinite alternate;
+}
+.mkt-case-art .mkt-chest-svg {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.34s var(--co-ease-spring), filter 0.26s ease !important;
+  will-change: transform;
+}
+.mkt-case-card:hover .mkt-chest-svg {
+  animation: coChestHoverSway 1.7s ease-in-out infinite !important;
+  filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--rb) 52%, rgba(0, 0, 0, 0.75))) !important;
+}
+@keyframes coChestAura {
+  0% { opacity: 0.55; transform: translate3d(-50%, -50%, 0) scale(0.92); }
+  100% { opacity: 0.95; transform: translate3d(-50%, -50%, 0) scale(1.1); }
+}
+@keyframes coChestHoverSway {
+  0%, 100% { transform: translate3d(0, -8px, 0) rotate(-2.2deg) scale(1.06); }
+  50% { transform: translate3d(0, -11px, 0) rotate(2.2deg) scale(1.08); }
+}
+
+/* Яскрава шкала жетонів під кейсами з підсвіткою готовності */
+.mkt-case-prog-bar {
+  height: 9px !important;
+  border-radius: 999px !important;
+  background: rgba(5, 8, 16, 0.88) !important;
+  border: 1px solid color-mix(in srgb, var(--rb) 34%, rgba(255, 255, 255, 0.14)) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+.mkt-case-prog-bar i {
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, var(--rc) 0%, var(--rb) 78%, #ffffff 100%) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rb) 78%, transparent);
+}
+.mkt-case-card.can-afford .mkt-case-prog-bar,
+.mkt-case-card.has-inv .mkt-case-prog-bar {
+  border-color: color-mix(in srgb, var(--rb) 85%, #ffffff) !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rb) 55%, transparent), inset 0 1px 4px rgba(0, 0, 0, 0.55) !important;
+}
+.mkt-buy-btn.ready,
+.mkt-claim-btn,
+.cf-dc-fight-btn:not(:disabled),
+.pm-exit-btn,
+.gm-btn.primary {
+  border-radius: 14px !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.36) !important;
+  box-shadow:
+    0 4px 0 rgba(4, 6, 12, 0.72),
+    0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+  transition: transform 0.14s var(--co-ease-out), filter 0.2s ease, box-shadow 0.14s ease !important;
+}
+.mkt-buy-btn.ready:active,
+.mkt-claim-btn:active,
+.cf-dc-fight-btn:not(:disabled):active,
+.pm-exit-btn:active,
+.gm-btn:active {
+  transform: translateY(2px) scale(0.98) !important;
+}
+
+/* 3.3 Профіль дуелянта — градієнтна аура рангу, анімована смужка історії боїв, кнопка кастомізації */
+.prof-league-mini,
+.prof-rank-pill {
+  border-radius: 16px !important;
+  background:
+    radial-gradient(ellipse 90% 100% at 20% 0%, rgba(250, 204, 21, 0.2), transparent 68%),
+    radial-gradient(ellipse 80% 100% at 90% 100%, rgba(45, 212, 191, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(24, 32, 52, 0.92) 0%, rgba(12, 17, 29, 0.96) 100%) !important;
+  border: 1px solid rgba(250, 204, 21, 0.42) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.45),
+    0 0 22px rgba(250, 204, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+.hist-row {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, background 0.2s ease !important;
+}
+.hist-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
+  transform-origin: center top;
+  animation: coHistBarIn 0.45s var(--co-ease-out) both;
+}
+.hist-row.win::before {
+  background: linear-gradient(180deg, #4ade80 0%, #10b981 55%, #059669 100%);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.72);
+}
+.hist-row.lose::before {
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 60%, #9f1239 100%);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.65);
+}
+.hist-row:hover {
+  transform: translateX(3px);
+}
+@keyframes coHistBarIn {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.prof-customize-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px !important;
+  border-top: 1.5px solid rgba(254, 240, 138, 0.62) !important;
+  box-shadow:
+    0 4px 0 rgba(88, 42, 6, 0.78),
+    0 10px 24px rgba(245, 158, 11, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  transition: transform 0.16s var(--co-ease-out), filter 0.2s ease, box-shadow 0.2s ease !important;
+}
+.prof-customize-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow:
+    0 6px 0 rgba(88, 42, 6, 0.78),
+    0 14px 30px rgba(250, 204, 21, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58) !important;
+}
+.prof-customize-btn:active {
+  transform: translateY(2px) scale(0.98) !important;
+}
+.prof-wardrobe-done {
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #0f766e 0%, #0a4240 100%) !important;
+  border: 1px solid #5eead4 !important;
+  color: #f0fdfa !important;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* 3.4 Кодекс — плавний підйом та кольорова підсвітка рамки картки при наведенні */
+.cx-item {
+  border-radius: 18px !important;
+  background:
+    radial-gradient(ellipse 85% 48% at 50% 0%, color-mix(in srgb, var(--rc, #e8b84b) 16%, transparent), transparent 68%),
+    linear-gradient(180deg, rgba(21, 28, 46, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.22) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transition: transform 0.24s var(--co-ease-out), border-color 0.24s ease, box-shadow 0.24s ease !important;
+}
+.cx-item:hover {
+  transform: translateY(-5px) scale(1.012);
+  border-color: color-mix(in srgb, var(--rc, #fde047) 85%, #ffffff) !important;
+  box-shadow:
+    0 20px 38px rgba(0, 0, 0, 0.72),
+    0 0 24px color-mix(in srgb, var(--rc, #fde047) 38%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+/* 3.5 Шлях Арен — скляно-обсидіанові округлі панелі */
+.cf-act-banner,
+.cf-duel-card,
+.cf-trophy-rail,
+.cf-chests-pop {
+  border-radius: 20px !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 3.6 Плавна анімація відкриття й закриття всіх модальних вікон (fade + scale 0.95 <-> 1.0 за 220ms) */
+#settings-ov,
+#profile-ov,
+#glory-ov,
+#net-ov,
+#leaderboard-ov,
+.guard-modal-ov {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms var(--co-ease-out), visibility 220ms step-end;
+}
+#settings-ov.open,
+#profile-ov.open,
+#glory-ov.open,
+#net-ov.show,
+#leaderboard-ov.show,
+.guard-modal-ov.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 220ms var(--co-ease-out), visibility 0ms;
+}
+
+#settings-ov .set-modal,
+#profile-ov .prof-modal,
+#glory-ov .glory-modal,
+#net-ov .net-modal,
+#leaderboard-ov .lb-modal,
+.guard-modal-ov .guard-modal-card {
+  transform: scale(0.95) translate3d(0, 10px, 0);
+  opacity: 0;
+  transition: transform 220ms var(--co-ease-out), opacity 220ms ease;
+  will-change: transform, opacity;
+}
+#settings-ov.open .set-modal,
+#profile-ov.open .prof-modal,
+#glory-ov.open .glory-modal,
+#net-ov.show .net-modal,
+#leaderboard-ov.show .lb-modal,
+.guard-modal-ov.open .guard-modal-card {
+  transform: scale(1) translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+/* Плавна поява для повноекранних / динамічних оверлеїв */
+#market-ov.open,
+#codex-ov.open,
+#campaign-ov.open,
+#postmatch-ov.open,
+#reward-reveal-ov.open {
+  animation: coOverlayFadeIn 220ms var(--co-ease-out) both;
+}
+#market-ov.open .mkt-shell,
+#codex-ov.open .cx-body,
+#postmatch-ov.open .pm-card,
+#reward-reveal-ov.open .rr-modal {
+  animation: coModalScaleIn 220ms var(--co-ease-out) both;
+}
+@keyframes coOverlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes coModalScaleIn {
+  from { opacity: 0; transform: scale(0.95) translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
+body.gfx-no-cine #settings-ov,
+body.gfx-no-cine #profile-ov,
+body.gfx-no-cine #glory-ov,
+body.gfx-no-cine #net-ov,
+body.gfx-no-cine #leaderboard-ov,
+body.gfx-no-cine .guard-modal-ov,
+body.gfx-no-cine #settings-ov .set-modal,
+body.gfx-no-cine #profile-ov .prof-modal,
+body.gfx-no-cine #glory-ov .glory-modal,
+body.gfx-no-cine #net-ov .net-modal,
+body.gfx-no-cine #leaderboard-ov .lb-modal,
+body.gfx-no-cine .guard-modal-ov .guard-modal-card {
+  transition: none !important;
+}
+
+/* Симетричне розміщення плаваючих кнопок Емоцій та Налаштувань у бою на ПК без перекриття карт */
+@media (min-width: 768px) {
+  #emote-fab {
+    bottom: 192px !important;
+  }
+  #global-settings-fab {
+    right: 18px !important;
+    bottom: 192px !important;
+  }
+}
+
+/* ==========================================================================
+   МОДУЛЬ 4. ТИПОГРАФІКА (OSWALD 600/700 БЕЗ scaleX + INTER З tabular-nums)
+   ========================================================================== */
+#ov h1.bento-logo,
+.brand,
+.set-title,
+.cx-title,
+.gm-title,
+.glb-title,
+.mkt-title,
+.mkt-case-name,
+.fac-title,
+.cf-dc-title,
+.card .nm,
+.card-name,
+.pm-title,
+.win-title,
+.lose-title {
+  font-family: var(--font-display) !important;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+}
+.fac-title,
+.set-title,
+.cx-title,
+.mkt-title,
+.mkt-case-name,
+.cf-dc-title {
+  transform: none !important;
+}
+
+body,
+button,
+input,
+select,
+.fac-desc,
+.set-lbl,
+.set-sub,
+.mkt-case-desc,
+.cx-desc {
+  font-family: var(--font-ui);
+}
+
+.tp-val,
+.tp-goal,
+.mkt-bal-pill,
+.mkt-mini-tok b,
+.mkt-case-prog-txt,
+.dock-stat .ds-val,
+.lb-cups,
+.hp,
+.timer,
+#round-pill {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Адаптація вкладок Ринку та елементів на мобільних екранах (360px–767px) */
+@media (max-width: 767px) {
+  .mkt-tabs {
+    gap: 5px !important;
+    overflow-x: visible !important;
+  }
+  .mkt-tab {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 8px 7px !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.02em !important;
+    white-space: nowrap;
+  }
+  .fan-artifact-card {
+    transform: none !important;
+    will-change: auto;
+  }
+  .fan-artifact-card .fac-art-medallion {
+    will-change: auto;
+  }
+  .fan-artifact-card::after {
+    display: none;
+  }
+}

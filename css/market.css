@@ -142,7 +142,7 @@
   background: rgba(16, 42, 42, 0.94);
   border: 1px solid #fde047;
   color: #fef08a;
-  font: 800 9px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 9px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.06em;
   box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
   pointer-events: none;
@@ -419,14 +419,14 @@
   margin-bottom: 16px;
 }
 .pm-kicker {
-  font: 800 10.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 800 10.5px/1.2 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.16em;
   color: #d4a24a;
   margin-bottom: 6px;
 }
 .pm-title {
   margin: 0;
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: clamp(28px, 6vw, 38px);
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -442,7 +442,7 @@
 }
 .pm-sub {
   margin-top: 4px;
-  font: 600 13px/1.35 var(--font-ui, Manrope, sans-serif);
+  font: 600 13px/1.35 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.78);
 }
 
@@ -454,7 +454,7 @@
   margin-bottom: 12px;
 }
 .pm-sec-kicker {
-  font: 800 10px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1.2 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.12em;
   color: rgba(226, 184, 107, 0.85);
   margin-bottom: 8px;
@@ -490,14 +490,14 @@
   min-width: 0;
 }
 .pm-trophy-delta {
-  font: 900 22px/1.15 var(--font-ui, Manrope, sans-serif);
+  font: 900 22px/1.15 var(--font-ui, Inter, sans-serif);
   margin-bottom: 3px;
 }
 .pm-trophy-delta.pos { color: #4ade80; text-shadow: 0 0 14px rgba(74, 222, 128, 0.4); }
 .pm-trophy-delta.neg { color: #f87171; text-shadow: 0 0 14px rgba(248, 113, 113, 0.4); }
 .pm-trophy-delta.neu { color: #cbd5e1; }
 .pm-trophy-note {
-  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.3 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.76);
   margin-bottom: 5px;
 }
@@ -506,7 +506,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font: 600 12px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 600 12px/1.2 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.72);
 }
 .pm-trophy-total b {
@@ -563,13 +563,13 @@
   color: var(--rb);
 }
 .pm-tok-lbl {
-  font: 700 11px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 700 11px/1.2 var(--font-ui, Inter, sans-serif);
   color: rgba(241, 245, 249, 0.88);
 }
 .pm-tok-bonus {
   margin-top: 2px;
   font-style: normal;
-  font: 800 9.5px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 800 9.5px/1.1 var(--font-ui, Inter, sans-serif);
   color: #fde047;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -591,7 +591,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.12em;
   color: #fde047;
 }
@@ -625,7 +625,7 @@
   border: 1.5px solid #fef08a;
   background: linear-gradient(135deg, #b45309 0%, #eab308 52%, #fde047 100%);
   color: #1c0f02;
-  font: 900 15px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 15px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.1em;
   cursor: pointer;
   box-shadow: 0 10px 26px rgba(234, 179, 8, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
@@ -696,7 +696,7 @@
 }
 .mkt-hdr-svg { width: 32px; height: 32px; }
 .mkt-top-title {
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -704,7 +704,7 @@
   line-height: 1.1;
 }
 .mkt-top-sub {
-  font: 600 11.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.2 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.72);
 }
 
@@ -740,7 +740,7 @@
   border: 1.3px solid rgba(255, 255, 255, 0.2);
   background: rgba(30, 41, 59, 0.85);
   color: #f8fafc;
-  font: 700 13px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 13px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -770,7 +770,7 @@
   border: 1.3px solid rgba(255, 255, 255, 0.12);
   background: rgba(15, 23, 42, 0.72);
   color: rgba(226, 232, 240, 0.75);
-  font: 800 12.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 12.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.06em;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -801,14 +801,14 @@
 }
 .mkt-pane-head h3 {
   margin: 0 0 3px;
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 22px;
   color: #fef08a;
   letter-spacing: 0.05em;
 }
 .mkt-pane-head p {
   margin: 0;
-  font: 500 12.5px/1.4 var(--font-ui, Manrope, sans-serif);
+  font: 500 12.5px/1.4 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.78);
 }
 
@@ -844,7 +844,7 @@
   align-self: flex-start;
   padding: 3px 9px;
   border-radius: 99px;
-  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--rb);
@@ -867,14 +867,14 @@
   transform: scale(1.06) translateY(-2px);
 }
 .mkt-case-name {
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 20px;
   font-weight: 800;
   color: #fffbeb;
   text-align: center;
 }
 .mkt-case-sub {
-  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.3 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.74);
   text-align: center;
   margin-bottom: 10px;
@@ -889,7 +889,7 @@
 .mkt-odd-chip {
   padding: 3px 7px;
   border-radius: 7px;
-  font: 700 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 10px/1 var(--font-ui, Inter, sans-serif);
   color: var(--oc);
   background: rgba(5, 9, 18, 0.72);
   border: 1px solid color-mix(in srgb, var(--oc) 42%, transparent);
@@ -933,7 +933,7 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(15, 23, 42, 0.76);
   color: #e2e8f0;
-  font: 700 12px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 12px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -950,7 +950,7 @@
   border: 1.4px solid color-mix(in srgb, var(--rb, #fde047) 80%, #fff);
   background: linear-gradient(135deg, var(--rc, #b45309), var(--rb, #facc15));
   color: #090d16;
-  font: 900 12.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 12.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--rg, rgba(250,204,21,0.4)) 70%, transparent);
   transition: transform 0.15s ease, filter 0.15s ease;
@@ -974,7 +974,7 @@
   border-radius: 99px;
   background: rgba(15, 23, 42, 0.85);
   border: 1.2px solid rgba(250, 204, 21, 0.45);
-  font: 700 12px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 12px/1 var(--font-ui, Inter, sans-serif);
   color: #e2e8f0;
 }
 .mkt-daily-timer .ui-svg { width: 15px; height: 15px; color: #fde047; }
@@ -1008,14 +1008,14 @@
 .mkt-dc-rar {
   padding: 3px 8px;
   border-radius: 99px;
-  font: 800 10px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10px/1 var(--font-ui, Inter, sans-serif);
   text-transform: uppercase;
   color: var(--rb);
   border: 1px solid color-mix(in srgb, var(--rb) 50%, transparent);
   background: rgba(0, 0, 0, 0.45);
 }
 .mkt-dc-cat {
-  font: 700 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11px/1 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.72);
 }
 .mkt-dc-preview {
@@ -1026,14 +1026,14 @@
   margin: 4px 0 10px;
 }
 .mkt-dc-name {
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 20px;
   font-weight: 800;
   color: #fffbeb;
   text-align: center;
 }
 .mkt-dc-desc {
-  font: 500 12px/1.35 var(--font-ui, Manrope, sans-serif);
+  font: 500 12px/1.35 var(--font-ui, Inter, sans-serif);
   color: rgba(203, 213, 225, 0.75);
   text-align: center;
   margin: 4px 0 14px;
@@ -1053,7 +1053,7 @@
   border: 1.3px solid rgba(74, 222, 128, 0.55);
   background: rgba(20, 83, 45, 0.35);
   color: #bbf7d0;
-  font: 800 12px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 12px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .mkt-owned-btn .ui-svg { width: 15px; height: 15px; }
@@ -1093,8 +1093,8 @@
 }
 .mkt-alch-side.from .mkt-alch-meta b { color: var(--rf); }
 .mkt-alch-side.to .mkt-alch-meta b { color: var(--rt); }
-.mkt-alch-meta span { font: 700 12px/1.2 var(--font-ui, Manrope, sans-serif); color: #e2e8f0; }
-.mkt-alch-meta small { font: 600 11px/1.2 var(--font-ui, Manrope, sans-serif); color: rgba(148, 163, 184, 0.85); }
+.mkt-alch-meta span { font: 700 12px/1.2 var(--font-ui, Inter, sans-serif); color: #e2e8f0; }
+.mkt-alch-meta small { font: 600 11px/1.2 var(--font-ui, Inter, sans-serif); color: rgba(148, 163, 184, 0.85); }
 .mkt-alch-have.ok { color: #4ade80; }
 
 .mkt-alch-mid {
@@ -1104,7 +1104,7 @@
   gap: 6px;
 }
 .mkt-alch-title {
-  font: 800 11px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 800 11px/1.2 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(254, 240, 138, 0.85);
@@ -1253,7 +1253,7 @@
 .mkt-ttl-txt {
   position: relative;
   z-index: 2;
-  font: 800 12px/1.1 var(--font-ui, Manrope, sans-serif);
+  font: 800 12px/1.1 var(--font-ui, Inter, sans-serif);
   text-align: center;
   padding: 0 14px;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
@@ -1340,8 +1340,8 @@
 .mkt-cb-item.owned {
   border-color: rgba(74, 222, 128, 0.55);
 }
-.mkt-cbi-name { font: 700 11.5px/1.2 var(--font-ui, Manrope, sans-serif); color: #f8fafc; }
-.mkt-cbi-cat { font: 600 10px/1 var(--font-ui, Manrope, sans-serif); color: rgba(148, 163, 184, 0.85); }
+.mkt-cbi-name { font: 700 11.5px/1.2 var(--font-ui, Inter, sans-serif); color: #f8fafc; }
+.mkt-cbi-cat { font: 600 10px/1 var(--font-ui, Inter, sans-serif); color: rgba(148, 163, 184, 0.85); }
 .mkt-cbi-own {
   position: absolute;
   top: 6px;
@@ -1350,7 +1350,7 @@
   border-radius: 6px;
   background: rgba(20, 83, 45, 0.85);
   color: #86efac;
-  font: 800 9px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 9px/1 var(--font-ui, Inter, sans-serif);
 }
 
 /* Анімація відкриття кейсу (Рулетка + Сяйво нагороди) */
@@ -1385,7 +1385,7 @@
   100% { transform: scale(1) rotate(0deg); }
 }
 .mkt-open-title {
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 20px;
   font-weight: 800;
   color: var(--cc, #fde047);
@@ -1439,7 +1439,7 @@
   text-align: center;
 }
 .mkt-rc-name {
-  font: 700 10.5px/1.15 var(--font-ui, Manrope, sans-serif);
+  font: 700 10.5px/1.15 var(--font-ui, Inter, sans-serif);
   color: #f8fafc;
   max-width: 100%;
   overflow: hidden;
@@ -1447,7 +1447,7 @@
   white-space: nowrap;
 }
 .mkt-rc-rar {
-  font: 800 9px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 9px/1 var(--font-ui, Inter, sans-serif);
   text-transform: uppercase;
   color: var(--ib);
 }
@@ -1482,7 +1482,7 @@
   z-index: 2;
   padding: 4px 12px;
   border-radius: 99px;
-  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 11px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--rb);
@@ -1497,7 +1497,7 @@
 .mkt-reveal-name {
   position: relative;
   z-index: 2;
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 28px;
   font-weight: 800;
   color: #fffbeb;
@@ -1505,7 +1505,7 @@
 .mkt-reveal-desc {
   position: relative;
   z-index: 2;
-  font: 500 13px/1.35 var(--font-ui, Manrope, sans-serif);
+  font: 500 13px/1.35 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.82);
   max-width: 420px;
 }
@@ -1520,7 +1520,7 @@
   background: rgba(234, 179, 8, 0.16);
   border: 1.3px solid #facc15;
   color: #fef08a;
-  font: 800 13px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 13px/1 var(--font-ui, Inter, sans-serif);
 }
 .mkt-new-pill {
   position: relative;
@@ -1530,7 +1530,7 @@
   background: rgba(34, 197, 94, 0.18);
   border: 1px solid #4ade80;
   color: #bbf7d0;
-  font: 800 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 10.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.08em;
 }
 .mkt-reveal-actions {
@@ -1549,7 +1549,7 @@
   border: 1.5px solid #fef9c3;
   background: linear-gradient(135deg, #b45309, #eab308, #fde047);
   color: #160c02;
-  font: 900 14px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 14px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.06em;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(234, 179, 8, 0.45);
@@ -1560,7 +1560,7 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(15, 23, 42, 0.72);
   color: rgba(226, 232, 240, 0.75);
-  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 
@@ -1575,7 +1575,7 @@
   background: rgba(15, 23, 42, 0.96);
   border: 1.5px solid #fde047;
   color: #fef08a;
-  font: 800 13px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 13px/1 var(--font-ui, Inter, sans-serif);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
   opacity: 0;
   pointer-events: none;
@@ -1616,7 +1616,7 @@
   border: 1px solid rgba(45, 212, 191, 0.65);
   background: rgba(15, 118, 110, 0.28);
   color: #99f6e4;
-  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 11px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .prof-mkt-shortcut .ui-svg { width: 13px; height: 13px; }
@@ -1633,7 +1633,7 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(15, 23, 42, 0.72);
   color: rgba(226, 232, 240, 0.76);
-  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .pw-tab.act {
@@ -1676,7 +1676,7 @@
   opacity: 0.66;
 }
 .pb-pick-lbl {
-  font: 700 11.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1.2 var(--font-ui, Inter, sans-serif);
   color: #f8fafc;
 }
 .cos-mkt-lock {
@@ -1807,12 +1807,12 @@
 }
 .mkt-inv-title b {
   display: block;
-  font: 800 13.5px/1.2 var(--font-ui, Manrope, sans-serif);
+  font: 800 13.5px/1.2 var(--font-ui, Inter, sans-serif);
   color: #fef08a;
   letter-spacing: 0.04em;
 }
 .mkt-inv-title span {
-  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.3 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.8);
 }
 .mkt-inv-chips {
@@ -1829,7 +1829,7 @@
   border: 1.4px solid var(--rb, #fde047);
   background: linear-gradient(135deg, color-mix(in srgb, var(--rc) 32%, #0f172a), #080d18);
   color: #fffbeb;
-  font: 800 12px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 12px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 12px var(--rg);
   transition: transform 0.14s ease, box-shadow 0.16s ease;
@@ -1854,7 +1854,7 @@
   border-radius: 99px;
   background: linear-gradient(135deg, #d97706, #facc15);
   color: #160c02;
-  font: 900 10.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 10.5px/1 var(--font-ui, Inter, sans-serif);
   box-shadow: 0 4px 12px rgba(250, 204, 21, 0.45);
 }
 .mkt-buy-btn.is-inv-btn {
@@ -1877,7 +1877,7 @@
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(15, 23, 42, 0.72);
   color: rgba(226, 232, 240, 0.78);
-  font: 700 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .mkt-cbf-btn.act {
@@ -1911,11 +1911,11 @@
   text-align: left;
 }
 .pm-case-info b {
-  font: 800 16px/1.2 var(--font-display, "Cormorant Garamond", serif);
+  font: 800 16px/1.2 var(--font-display, "Oswald", sans-serif);
   color: #fffbeb;
 }
 .pm-case-info small {
-  font: 600 11.5px/1.3 var(--font-ui, Manrope, sans-serif);
+  font: 600 11.5px/1.3 var(--font-ui, Inter, sans-serif);
   color: rgba(226, 232, 240, 0.78);
 }
 .pm-case-actions {
@@ -1933,7 +1933,7 @@
   border: 1.3px solid #fef9c3;
   background: linear-gradient(135deg, #b45309, #eab308, #fde047);
   color: #160c02;
-  font: 900 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 11.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(234, 179, 8, 0.38);
 }
@@ -1944,7 +1944,7 @@
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(15, 23, 42, 0.8);
   color: #e2e8f0;
-  font: 700 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 700 11.5px/1 var(--font-ui, Inter, sans-serif);
   cursor: pointer;
 }
 .pm-case-done-pill {
@@ -1955,7 +1955,7 @@
   background: rgba(34, 197, 94, 0.2);
   border: 1px solid #4ade80;
   color: #bbf7d0;
-  font: 800 11px/1 var(--font-ui, Manrope, sans-serif);
+  font: 800 11px/1 var(--font-ui, Inter, sans-serif);
 }
 
 /* ===== ЕПІЧНА 3-ЕТАПНА 60 FPS АНІМАЦІЯ ВІДКРИТТЯ КЕЙСУ (#case-open-ov) ===== */
@@ -2133,7 +2133,7 @@
 .co-phase-label {
   position: relative;
   z-index: 6;
-  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-family: var(--font-display, "Oswald", sans-serif);
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2153,7 +2153,7 @@
   border: 1.4px solid var(--drop-b, #fde047);
   background: color-mix(in srgb, var(--drop-c, #9461c9) 35%, rgba(6, 9, 18, 0.92));
   color: #fffbeb;
-  font: 900 11.5px/1 var(--font-ui, Manrope, sans-serif);
+  font: 900 11.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.08em;
   opacity: 0;
   transform: scale(0.75);

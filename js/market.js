@@ -1239,10 +1239,12 @@
     if (!item) return "";
     const r = RARITY_BY_KEY[item.rarity] || RARITIES[0];
     if (item.type === "avatar") {
-      return `<div class="mkt-prev mkt-prev-av sz-${size}" style="--rc:${r.color}">${item.meta.svg}</div>`;
+      const safeSvg = window.uniquifySvgIds ? window.uniquifySvgIds(item.meta.svg) : item.meta.svg;
+      return `<div class="mkt-prev mkt-prev-av sz-${size}" style="--rc:${r.color}">${safeSvg}</div>`;
     }
     if (item.type === "avatarFrame") {
-      const baseAv = (typeof AV_SVG !== "undefined" && AV_SVG[0]) ? AV_SVG[0] : "";
+      const rawBaseAv = (typeof AV_SVG !== "undefined" && AV_SVG[0]) ? AV_SVG[0] : "";
+      const baseAv = window.uniquifySvgIds ? window.uniquifySvgIds(rawBaseAv) : rawBaseAv;
       return `<div class="mkt-prev mkt-prev-frame sz-${size}" style="--rc:${r.color}">
         <div class="mkt-pf-inner">${baseAv}</div>
         ${item.meta.renderSvg()}

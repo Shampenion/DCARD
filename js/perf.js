@@ -229,6 +229,9 @@
       if (typeof window.clearTurnTimer === "function") {
         try { window.clearTurnTimer(); } catch (_) {}
       }
+      if (typeof window.clearOnlineTourTimer === "function") {
+        try { window.clearOnlineTourTimer(); } catch (_) {}
+      }
       if (typeof window.hideEndOverlays === "function") {
         try { window.hideEndOverlays(); } catch (_) {}
       }
@@ -369,8 +372,27 @@
   };
 
   // =========================================================================
-  // 4. SVG_CACHE (мемоізація SVG-іконок карт, сорочок, рамок та статусів)
+  // 4. SVG_CACHE + UNIQUIFY SVG DEFS IDS (нуль колізій <defs> на одному екрані)
   // =========================================================================
+  let _svgUniqSeq = 0;
+  function uniquifySvgIds(svgHtml) {
+    if (!svgHtml || typeof svgHtml !== "string" || svgHtml.indexOf("id=") === -1) return svgHtml || "";
+    const ids = new Set();
+    svgHtml.replace(/\bid="([^"]+)"/g, (_, id) => { ids.add(id); return _; });
+    if (!ids.size) return svgHtml;
+    const tag = "_u" + (++_svgUniqSeq);
+    let out = svgHtml;
+    ids.forEach(oldId => {
+      const nextId = oldId + tag;
+      const esc = oldId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out
+        .replace(new RegExp(`\\bid="${esc}"`, "g"), `id="${nextId}"`)
+        .replace(new RegExp(`url\\(#${esc}\\)`, "g"), `url(#${nextId})`)
+        .replace(new RegExp(`(xlink:)?href="#${esc}"`, "g"), `$1href="#${nextId}"`);
+    });
+    return out;
+  }
+
   const _iconStrCache = new Map();
   const _backStrCache = new Map();
   const _statusStrCache = new Map();
@@ -384,12 +406,12 @@
       const hit = _iconStrCache.get(key);
       if (hit !== undefined) {
         _cacheHits++;
-        return hit;
+        return uniquifySvgIds(hit);
       }
       _cacheMisses++;
       const html = typeof resolver === "function" ? resolver(t, r) : "";
       if (html) _iconStrCache.set(key, html);
-      return html;
+      return uniquifySvgIds(html);
     },
 
     getBack(k, styleId, builder) {
@@ -397,12 +419,12 @@
       const hit = _backStrCache.get(key);
       if (hit !== undefined) {
         _cacheHits++;
-        return hit;
+        return uniquifySvgIds(hit);
       }
       _cacheMisses++;
       const html = typeof builder === "function" ? builder(k, styleId) : "";
       if (html) _backStrCache.set(key, html);
-      return html;
+      return uniquifySvgIds(html);
     },
 
     getSpecOctFrame(builder) {
@@ -493,17 +515,20 @@
     }
   });
 
-  // Автопауза фонових ефектів при відкритті повноекранних модальних вікон (Кодекс, Профіль, Кампанія, Слава, Пауза)
+  // Автопауза фонових ефектів при відкритті повноекранних модальних вікон (Кодекс, Профіль, Кампанія, Слава, Ринок, Налаштування, Сервери, Зала Слави, Пауза)
   function syncModalPauseClass() {
     if (!document.body) return;
-    const ids = ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov"];
-    const anyOpen = ids.some(id => document.getElementById(id)?.classList.contains("open"));
+    const ids = ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov", "market-ov", "settings-ov", "net-ov", "leaderboard-ov"];
+    const anyOpen = ids.some(id => {
+      const el = document.getElementById(id);
+      return !!(el && (el.classList.contains("open") || el.classList.contains("show")));
+    });
     document.body.classList.toggle("modal-open", anyOpen);
   }
   if (typeof MutationObserver !== "undefined") {
     const wireModalObserver = () => {
       const obs = new MutationObserver(syncModalPauseClass);
-      ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov"].forEach(id => {
+      ["codex-ov", "profile-ov", "campaign-ov", "glory-ov", "pause-ov", "market-ov", "settings-ov", "net-ov", "leaderboard-ov"].forEach(id => {
         const el = document.getElementById(id);
         if (el) obs.observe(el, { attributes: true, attributeFilter: ["class"] });
       });
@@ -728,4 +753,5 @@
   window.getVfxLayer = getVfxLayer;
   window.vfxParticleScale = vfxParticleScale;
   window.syncBattleChrome = syncBattleChrome;
+  window.uniquifySvgIds = uniquifySvgIds;
 })();

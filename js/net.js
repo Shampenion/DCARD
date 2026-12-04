@@ -60,11 +60,17 @@
 
   function myPlayerPayload(seat, isHost) {
     const nick = (typeof PROFILE !== "undefined" && PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт";
+    const crestIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.crest) || 0) : 0;
+    const bannerIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.banner) || 0) : 0;
+    const avObj = (typeof AVATARS !== "undefined" && AVATARS[crestIdx]) ? AVATARS[crestIdx] : null;
+    const bnObj = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[bannerIdx]) ? PL_BANNERS[bannerIdx] : null;
     return {
       uid: DCARD_FB.uid,
       nick,
-      crest: (typeof PROFILE !== "undefined" ? Number(PROFILE.crest) || 0 : 0),
-      banner: (typeof PROFILE !== "undefined" ? Number(PROFILE.banner) || 0 : 0),
+      crest: crestIdx,
+      avatarId: (typeof PROFILE !== "undefined" && PROFILE.avatarId) || (avObj ? avObj.id : "crown"),
+      banner: bannerIdx,
+      bannerId: (typeof PROFILE !== "undefined" && PROFILE.bannerId) || (bnObj ? bnObj.id : "obsidian"),
       avatarFrame: (typeof PROFILE !== "undefined" && PROFILE.avatarFrame) ? PROFILE.avatarFrame : "none",
       cardBack: (typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic",
       trophies: (typeof PROFILE !== "undefined" ? Number(PROFILE.trophies) || 0 : 0),
@@ -84,6 +90,15 @@
     NET._browserCb = null;
   }
 
+  function stopEmoteListener() {
+    if (NET._emoteRef && NET._emoteCb) {
+      if (window.MatchCleanup) MatchCleanup.untrackFirebase(NET._emoteRef, "child_added", NET._emoteCb);
+      else try { NET._emoteRef.off("child_added", NET._emoteCb); } catch (_) {}
+    }
+    NET._emoteRef = null;
+    NET._emoteCb = null;
+  }
+
   function stopRoomListener() {
     if (NET._roomRef && NET._roomCb) {
       if (window.MatchCleanup) MatchCleanup.untrackFirebase(NET._roomRef, "value", NET._roomCb);
@@ -100,6 +115,7 @@
     const wasPlaying = NET.active;
 
     stopRoomListener();
+    stopEmoteListener();
     NET.active = false;
     NET.inLobby = false;
     NET.isHost = false;
@@ -436,7 +452,9 @@
         uid: s.uid,
         name: s.nick || `Гравець ${idx + 1}`,
         crestIdx: Number(s.crest) || 0,
+        avatarId: s.avatarId || "",
         bannerIdx: Number(s.banner) || 0,
+        bannerId: s.bannerId || "",
         avatarFrame: s.avatarFrame || "none",
         cardBack: s.cardBack || "classic",
         isBot: !!s.isBot,
@@ -477,7 +495,10 @@
           uid: s.uid,
           name: s.nick || `Гравець ${idx + 1}`,
           crestIdx: Number(s.crest) || 0,
+          avatarId: s.avatarId || "",
           bannerIdx: Number(s.banner) || 0,
+          bannerId: s.bannerId || "",
+          avatarFrame: s.avatarFrame || "none",
           cardBack: s.cardBack || "classic",
           isBot: !!s.isBot
         })),
@@ -636,7 +657,10 @@
           uid: tp.uid,
           name: tp.name || `Гравець ${gIdx + 1}`,
           crestIdx: Number(tp.crestIdx) || 0,
+          avatarId: tp.avatarId || "",
           bannerIdx: Number(tp.bannerIdx) || 0,
+          bannerId: tp.bannerId || "",
+          avatarFrame: tp.avatarFrame || "none",
           cardBack: tp.cardBack || "classic",
           isBot: !!tp.isBot,
           hand
@@ -804,6 +828,7 @@
   }
 
   function subscribeEmotes(matchId, onEmote) {
+    stopEmoteListener();
     if (!NET.active || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db || typeof onEmote !== "function") return;
     const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/emotes`);
     const startedAt = Date.now();
@@ -817,6 +842,8 @@
       if (val.timestamp && val.timestamp < startedAt - 2500) return;
       onEmote(val, key);
     };
+    NET._emoteRef = ref;
+    NET._emoteCb = cb;
     if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "child_added", cb);
     else ref.on("child_added", cb);
   }
@@ -828,6 +855,8 @@
     NET.active = false;
     NET.inLobby = false;
     stopRoomListener();
+    stopEmoteListener();
+    stopBrowserListener();
     if (rId && isH && window.DCARD_FB && DCARD_FB.ok && DCARD_FB.db) {
       setTimeout(() => {
         DCARD_FB.db.ref(`rooms/${rId}`).remove().catch(() => {});
