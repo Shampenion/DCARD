@@ -2127,10 +2127,8 @@ function previewCard(c) {
  const minD = dmgAmt(Math.ceil((25 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((45 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
- if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐяюєїґ".includes(c.t)) {
+ if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
  let v = val(c, P[0].hp);
- if (c.t === "я" && P[foe].hp < (P[foe].maxHp || 100) * 0.5) v += 4;
- if (c.t === "є" && (P[foe].shellDef > 0 || (P[foe].relicShield || 0) + (P[foe].tempShield || 0) > 0 || P[foe].thorn > 0 || P[foe].stoneSkinRounds > 0)) v += 3;
  if (c.t === "Ф" && P[0].hp < 40) v += 7;
  if (c.t === "Й") {
   const det = (P[foe].fx || []).filter(f => f.t === "p" || f.t === "bld").reduce((s, f) => s + (f.left || 0) * (f.v || 0) * 2, 0);
@@ -2171,12 +2169,11 @@ function previewCard(c) {
  const effK = (c.t === "η") ? 1 : k;
  v = dmgAmt(Math.round(v * effK), c);
  const charonExecPrev = (c.t === "ω" && P[foe].hp <= 35);
- if (P[foe].stoneSkinRounds > 0 && v > 0 && c.t !== "Χ" && !charonExecPrev) v = Math.max(0, v - (c.t === "ї" ? 2 : 5));
- if (P[foe].shellDef > 0 && v > 0 && c.t !== "ξ" && c.t !== "Χ" && !charonExecPrev) v = Math.round(v * (c.t === "ї" ? 0.875 : 0.75));
+ if (P[foe].stoneSkinRounds > 0 && v > 0 && c.t !== "Χ" && !charonExecPrev) v = Math.max(0, v - 5);
+ if (P[foe].shellDef > 0 && v > 0 && c.t !== "ξ" && c.t !== "Χ" && !charonExecPrev) v = Math.round(v * 0.75);
  if (c.t === "λ" && hasAnyDebuff(P[foe])) v += 12;
  if (charonExecPrev) v = Math.max(v, P[foe].hp);
  setGhost(foe, v, "dmg", charonExecPrev ? "СТРАТА" : (c.t === "Χ" ? `−${v} (×3)` : ("−" + v + (v >= P[foe].hp ? " " : ""))));
- if (c.t === "є") setGhost(0, 4, "heal", "+4 ЩИТ");
  if (c.t === "x" && v >= P[foe].hp) setGhost(0, healAmt(15, c), "heal", `+${healAmt(15, c)} ЖНИВА`);
  if (c.t === "μ") setGhost(0, 8, "dmg", "−8 ВІДДАЧА");
  }
@@ -3198,13 +3195,12 @@ function ashFx(i, name) {
   upd(); await sl(480);
  }
  if (!p.fx.length) continue;
- let dm = 0, hl = 0, bn = 0, bldDmg = 0, frbDmg = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
+ let dm = 0, hl = 0, bn = 0, bldDmg = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
  const hasActiveBurn = p.fx.some(f => f.t === "b");
  p.fx.forEach(f => {
   if (f.wait > 0) { f.wait--; return; }
   if (f.t === "sc") { scDmg += f.v; }
   else if (f.t === "bld") { bldDmg += f.v; }
-  else if (f.t === "frb") { frbDmg += f.v; }
   else if (f.t === "b") {
    if (p.burnImmune > 0) { burnBlocked = true; }
    else { dm += f.v; bn = 1; }
@@ -3258,17 +3254,6 @@ function ashFx(i, name) {
  ev.push(`${p.name} −${bldDmg} (кровотеча)`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
  upd(); await sl(550);
- }
- if (frbDmg && p.alive) {
- p.hp -= frbDmg;
- const fc = seatC(i);
- pop(i, `ОБМОРОЖЕННЯ −${frbDmg}`, "#7dd3fc");
- frostShards(fc.x, fc.y, 12, 72);
- snd("ice");
- hit(i, frbDmg);
- ev.push(`${p.name} −${frbDmg} (обмороження)`);
- if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
- upd(); await sl(520);
  }
  if (scDmg && p.alive) {
  p.hp -= scDmg;
@@ -6550,7 +6535,7 @@ async function valkyrieKissFx(act, isLowHp, onHeal) {
 }
 
 // =========================================================================
-// ГЛАВА II «ПІКИ ГІПЕРБОРЕЇ» — КРИЖАНІ VFX ЗБРОЇ, БОСА БОРЕЯ ТА СНІГОВИХ ЩИТІВ
+// ГЛАВА II «ПІКИ ГІПЕРБОРЕЇ» — VFX СНІГОВИХ ЩИТІВ ТА ПАСИВУ БОРЕЯ
 // =========================================================================
 
 // Снігова пилюка при блокуванні удару щитами «Крижаний Бастіон» та «Егіда Вічної Мерзлоти»
@@ -6564,177 +6549,6 @@ function snowDustBlockFx(defIdx, isGold = false) {
   sparkBurst(C.x, C.y, cols, isGold ? 20 : 14, isGold ? 96 : 80);
   ring(C.x, C.y, isGold ? "#fde047" : "#bae6fd", isGold ? 132 : 112);
  } catch (e) {}
-}
-
-// 1. Кіготь Хіони (я): стрімкий потрійний крижаний розріз
-async function chioneClawFx(act, def, isLowHp, onHit) {
- try {
-  const A = seatC(act), D = seatC(def);
-  const dx = D.x - A.x, dy = D.y - A.y;
-  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const clw = fxBox(SVG_IC["я"], isLowHp ? 92 : 78, A.x, A.y);
-  clw.style.zIndex = 75;
-  clw.style.filter = "drop-shadow(0 0 14px #7dd3fc) drop-shadow(0 0 22px #34d399)";
-  const stop = trail(clw, "#bae6fd");
-  snd("slice");
-  await an(clw, [
-   { transform: `translate(0,0) rotate(${ang - 30}deg) scale(0.75)`, opacity: 0.9 },
-   { transform: `translate(${dx}px,${dy}px) rotate(${ang + 42}deg) scale(1.18)`, opacity: 1 }
-  ], 240, { easing: "cubic-bezier(.18,.88,.3,1)" });
-  stop(); clw.remove();
-
-  [-14, 0, 14].forEach((off, idx) => {
-   const s = document.createElement("div");
-   s.style.cssText = `position:fixed;left:${D.x - 66}px;top:${D.y + off - 2}px;width:132px;height:4.5px;border-radius:99px;background:linear-gradient(90deg,transparent,#38bdf8,#e0f2fe,#ffffff,#38bdf8,transparent);z-index:76;pointer-events:none`;
-   document.body.appendChild(s);
-   an(s, [
-    { transform: `rotate(${-34 + idx * 4}deg) scaleX(0.1)`, opacity: 1 },
-    { transform: `rotate(${-34 + idx * 4}deg) scaleX(1.22)`, opacity: 1, offset: 0.45 },
-    { transform: `rotate(${-34 + idx * 4}deg) scaleX(1.45)`, opacity: 0 }
-   ], 290, { easing: "ease-out" }).then(() => s.remove());
-  });
-
-  onHit();
-  shake($("p" + def));
-  snd("ice");
-  frostShards(D.x, D.y, isLowHp ? 20 : 12, isLowHp ? 105 : 78);
-  sparkBurst(D.x, D.y, ["#ffffff", "#bae6fd", "#38bdf8", "#34d399"], isLowHp ? 22 : 14, 96);
-  if (isLowHp) ring(D.x, D.y, "#7dd3fc", 150);
-  await sl(220);
- } catch (e) { onHit(); }
-}
-
-// 2. Спис Борея (ю): пронизливий крижаний спис з обмороженням
-async function boreasSpearFx(act, def, onHit) {
- try {
-  const A = seatC(act), D = seatC(def);
-  const dx = D.x - A.x, dy = D.y - A.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const beam = document.createElement("div");
-  beam.style.cssText = `position:fixed;left:${A.x}px;top:${A.y - 3}px;width:${dist}px;height:6px;transform-origin:0 50%;border-radius:99px;z-index:73;pointer-events:none;background:linear-gradient(90deg,rgba(56,189,248,0.08),#38bdf8 45%,#e0f2fe 85%,#ffffff)`;
-  document.body.appendChild(beam);
-  const sp = fxBox(SVG_IC["ю"], 88, A.x, A.y);
-  sp.style.zIndex = 75;
-  sp.style.filter = "drop-shadow(0 0 16px #38bdf8) drop-shadow(0 0 26px #bae6fd)";
-  snd("throw"); snd("ice");
-  await Promise.all([
-   an(beam, [
-    { transform: `rotate(${ang}deg) scaleX(0)`, opacity: 0.9 },
-    { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1 },
-    { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }
-   ], 290, { easing: "cubic-bezier(.2,.85,.3,1)" }),
-   an(sp, [
-    { transform: `translate(0,0) rotate(${ang + 45}deg) scale(0.8)`, opacity: 0.9 },
-    { transform: `translate(${dx}px,${dy}px) rotate(${ang + 45}deg) scale(1.22)`, opacity: 1 }
-   ], 230, { easing: "cubic-bezier(.18,.88,.28,1)" })
-  ]);
-  sp.remove(); beam.remove();
-  onHit();
-  shake($("p" + def));
-  shock(D.x, D.y, "#38bdf8", 165);
-  frostShards(D.x, D.y, 18, 96);
-  sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#0284c7"], 20, 102);
-  await sl(240);
- } catch (e) { onHit(); }
-}
-
-// 3. Морозний Цестус (є): важкий крижаний удар кулаком + льодовий щит власнику
-async function frostCestusFx(act, def, hitShield, onHit) {
- try {
-  const A = seatC(act), D = seatC(def);
-  const dx = D.x - A.x, dy = D.y - A.y;
-  const fist = fxBox(SVG_IC["є"], 86, A.x, A.y);
-  fist.style.zIndex = 75;
-  fist.style.filter = "drop-shadow(0 0 16px #38bdf8) drop-shadow(0 0 22px #e0f2fe)";
-  const stop = trail(fist, "#38bdf8");
-  snd("throw");
-  await an(fist, [
-   { transform: "translate(0,0) scale(0.8)", opacity: 0.9 },
-   { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 24}px) scale(1.28)`, opacity: 1, offset: 0.55 },
-   { transform: `translate(${dx}px,${dy}px) scale(1.16)`, opacity: 1 }
-  ], 270, { easing: "cubic-bezier(.2,.85,.3,1)" });
-  stop(); fist.remove();
-  onHit();
-  shake($("p" + def));
-  snd("shatter");
-  shock(D.x, D.y, "#38bdf8", hitShield ? 185 : 150);
-  frostShards(D.x, D.y, hitShield ? 22 : 14, 102);
-  ring(A.x, A.y, "#7dd3fc", 122);
-  sparkBurst(A.x, A.y, ["#e0f2fe", "#7dd3fc", "#38bdf8"], 12, 72);
-  await sl(230);
- } catch (e) { onHit(); }
-}
-
-// 4. Осколок Коциту (ї): темний проклятий лід, що пробиває броню
-async function cocytusShardFx(act, def, onHit) {
- try {
-  const A = seatC(act), D = seatC(def);
-  const dx = D.x - A.x, dy = D.y - A.y;
-  const ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-  const sh = fxBox(SVG_IC["ї"], 94, A.x, A.y);
-  sh.style.zIndex = 75;
-  sh.style.filter = "drop-shadow(0 0 18px #a855f7) drop-shadow(0 0 28px #38bdf8)";
-  const stop = trail(sh, "#c084fc");
-  snd("ice"); snd("slice");
-  await an(sh, [
-   { transform: `translate(0,0) rotate(${ang}deg) scale(0.75)`, opacity: 0.85 },
-   { transform: `translate(${dx * 0.6}px,${dy * 0.6 - 22}px) rotate(${ang}deg) scale(1.25)`, opacity: 1, offset: 0.58 },
-   { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.15)`, opacity: 1 }
-  ], 290, { easing: "cubic-bezier(.16,.88,.28,1)" });
-  stop(); sh.remove();
-  onHit();
-  shake($("p" + def));
-  snd("shatter");
-  shock(D.x, D.y, "#a855f7", 185);
-  ring(D.x, D.y, "#67e8f9", 155);
-  frostShards(D.x, D.y, 20, 110);
-  sparkBurst(D.x, D.y, ["#e9d5ff", "#a855f7", "#38bdf8", "#0f172a"], 26, 118);
-  await sl(260);
- } catch (e) { onHit(); }
-}
-
-// 5. Крижаний Тризуб (ґ): удар боса Борея з морозним слідом і заморозкою рамки карти ворога
-async function glacialTridentFx(act, def, onHit) {
- try {
-  const A = seatC(act), D = seatC(def);
-  const dx = D.x - A.x, dy = D.y - A.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const tri = fxBox(SVG_IC["ґ"], 108, A.x, A.y);
-  tri.style.zIndex = 76;
-  tri.style.filter = "drop-shadow(0 0 20px #38bdf8) drop-shadow(0 0 34px #f43f5e)";
-  const stop = trail(tri, "#7dd3fc");
-  const wake = document.createElement("div");
-  wake.style.cssText = `position:fixed;left:${A.x}px;top:${A.y - 7}px;width:${dist}px;height:14px;transform-origin:0 50%;border-radius:99px;z-index:73;pointer-events:none;background:linear-gradient(90deg,rgba(56,189,248,0),rgba(125,211,252,0.72) 55%,rgba(255,255,255,0.95) 90%,rgba(244,63,94,0.6))`;
-  document.body.appendChild(wake);
-  snd("thunder"); snd("ice");
-  await Promise.all([
-   an(wake, [
-    { transform: `rotate(${ang}deg) scaleX(0)`, opacity: 0.9 },
-    { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: 0.65 },
-    { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }
-   ], 420, { easing: "ease-out" }),
-   an(tri, [
-    { transform: `translate(0,0) rotate(${ang + 90}deg) scale(0.78)`, opacity: 0.9 },
-    { transform: `translate(${dx}px,${dy}px) rotate(${ang + 90}deg) scale(1.28)`, opacity: 1 }
-   ], 290, { easing: "cubic-bezier(.16,.88,.28,1)" })
-  ]);
-  stop(); tri.remove(); wake.remove();
-
-  // Візуальне замороження рамки зіграної карти супротивника на столі
-  if (typeof T !== "undefined" && T[def]) {
-   T[def].classList.add("card-frost-encased");
-  }
-  onHit();
-  shake($("p" + def));
-  snd("shatter");
-  shock(D.x, D.y, "#38bdf8", 210);
-  ring(D.x, D.y, "#fb7185", 168);
-  frostShards(D.x, D.y, 28, 128);
-  sparkBurst(D.x, D.y, ["#ffffff", "#bae6fd", "#38bdf8", "#fb7185", "#fde047"], 32, 132);
-  await sl(290);
- } catch (e) { onHit(); }
 }
 
 // Пасивна здібність Борея (раз на 3 ходи): «Крижаний порив»

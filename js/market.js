@@ -1474,7 +1474,7 @@
 
     const campRewardHtml = cfg.campaignReward ? `
       <div class="pm-camp-reward">
-        <span class="pm-cr-badge">${typeof UI_IC !== "undefined" ? UI_IC.crown : ""} УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ I</span>
+        <span class="pm-cr-badge">${typeof UI_IC !== "undefined" ? UI_IC.crown : ""} ${esc(cfg.campaignReward.badge || "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ I")}</span>
         <b>${esc(cfg.campaignReward.label)}</b>
         <small>${esc(cfg.campaignReward.sub || "Додано до гардеробу у твоєму Профілі")}</small>
       </div>

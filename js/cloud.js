@@ -66,8 +66,18 @@
       mergedStars2[k] = Math.max(Number(mergedStars2[k]) || 0, Number(cStars2[k]) || 0);
     });
 
-    const mergedUsage = Object.assign({}, safeObj(localP.cardUsage));
-    const cUsage = safeObj(cloudP.cardUsage);
+    const sanitizeUsage = (obj) => {
+      const clean = {};
+      Object.entries(safeObj(obj)).forEach(([k, v]) => {
+        const t = k.split(":")[0];
+        if (t && typeof NAMES !== "undefined" && NAMES[t]) {
+          clean[k] = Number(v) || 0;
+        }
+      });
+      return clean;
+    };
+    const mergedUsage = sanitizeUsage(localP.cardUsage);
+    const cUsage = sanitizeUsage(cloudP.cardUsage);
     Object.keys(cUsage).forEach((k) => {
       mergedUsage[k] = Math.max(Number(mergedUsage[k]) || 0, Number(cUsage[k]) || 0);
     });
@@ -153,7 +163,6 @@
       campaign2Stars: mergedStars2,
       campaign2Rewards: uniqArr(localP.campaign2Rewards, cloudP.campaign2Rewards),
       campaign2ChestsClaimed: uniqArr(localP.campaign2ChestsClaimed, cloudP.campaign2ChestsClaimed),
-      campaignWeapons: uniqArr(localP.campaignWeapons, cloudP.campaignWeapons),
       trophies: Math.max(localTr, cloudTr),
       claimedRewards: uniqArr(localP.claimedRewards, cloudP.claimedRewards),
       history: mergedHist,
@@ -206,6 +215,7 @@
         _syncingFromCloud = true;
         const merged = mergeProfiles(PROFILE, cloudP);
         Object.assign(PROFILE, merged);
+        if ("campaignWeapons" in PROFILE) delete PROFILE.campaignWeapons;
         try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (_) {}
         _syncingFromCloud = false;
         _lastCloudSyncAt = Date.now();
@@ -228,6 +238,15 @@
     try {
       PROFILE.updatedAt = Date.now();
       const payload = JSON.parse(JSON.stringify(PROFILE));
+      if ("campaignWeapons" in payload) delete payload.campaignWeapons;
+      if (payload.cardUsage && typeof payload.cardUsage === "object" && typeof NAMES !== "undefined") {
+        const cleanUsage = {};
+        Object.entries(payload.cardUsage).forEach(([k, v]) => {
+          const t = k.split(":")[0];
+          if (t && NAMES[t]) cleanUsage[k] = Number(v) || 0;
+        });
+        payload.cardUsage = cleanUsage;
+      }
       if (!Array.isArray(payload.history)) payload.history = [];
       payload.history = payload.history.slice(0, 15);
       await DCARD_FB.db.ref(`users/${DCARD_FB.uid}/profile`).set(payload);
@@ -415,7 +434,8 @@
     const streak = Math.max(0, Number(p.streak) || 0);
     const bestHit = Math.max(0, Number(p.bestHit) || 0);
 
-    const fav = (p.favCard && p.favCard.t) ? p.favCard : { t: "d", r: 3 };
+    const rawFav = (p.favCard && p.favCard.t) ? p.favCard : { t: "d", r: 3 };
+    const fav = (typeof NAMES !== "undefined" && NAMES[rawFav.t]) ? rawFav : { t: "d", r: 3 };
     const favName = typeof cardName === "function" ? cardName(fav) : "Клинок";
     const favIcon = typeof iconFor === "function" ? iconFor(fav) : "";
     const favCol = (typeof R !== "undefined" && R[fav.r] && R[fav.r].c) ? R[fav.r].c : "#fbbf24";

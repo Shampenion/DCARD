@@ -110,12 +110,7 @@ const NAMES = {
  ц: "Благословення Перуна",
  ч: "Яблука Ідунн",
  ш: "Філософський камінь",
- щ: "Джерело Вічної Молодості",
- я: "Кіготь Хіони",
- ю: "Спис Борея",
- є: "Морозний Цестус",
- ї: "Осколок Коциту",
- ґ: "Крижаний Тризуб"
+ щ: "Джерело Вічної Молодості"
 };
 
 
@@ -523,22 +518,6 @@ SVG_IC["ш"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="dc_hl14_au" c
 // 15. Джерело Вічної Молодості (щ): античний мармурово-золотий фонтан із живим світлом
 SVG_IC["щ"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="dc_hl15_au" cx="50%" cy="38%" r="56%"><stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.62"/><stop offset="55%" stop-color="#fde047" stop-opacity="0.32"/><stop offset="100%" stop-color="#042f2e" stop-opacity="0"/></radialGradient><linearGradient id="dc_hl15_mb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="55%" stop-color="#fde68a"/><stop offset="100%" stop-color="#b45309"/></linearGradient><linearGradient id="dc_hl15_wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#5eead4"/><stop offset="100%" stop-color="#0d9488"/></linearGradient></defs><circle class="ic-pulse" cx="18" cy="16" r="15.8" fill="url(#dc_hl15_au)"/><path class="ic-float" d="M18 16.5V5.2M18 7.6C12.8 4.4 8.2 7.8 8.2 14.8M18 7.6C23.2 4.4 27.8 7.8 27.8 14.8" fill="none" stroke="url(#dc_hl15_wt)" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="18" cy="16.4" rx="11.2" ry="3.2" fill="#2dd4bf" stroke="#fef08a" stroke-width="1.2"/><path d="M6.8 16.4C7.4 21.8 11.8 24.4 18 24.6C24.2 24.4 28.6 21.8 29.2 16.4Z" fill="url(#dc_hl15_mb)" stroke="#fffbeb" stroke-width="1.3" stroke-linejoin="round"/><rect x="15.2" y="24.4" width="5.6" height="5.4" fill="url(#dc_hl15_mb)" stroke="#fef08a" stroke-width="1"/><path d="M9.6 32.4H26.4L24 29.4H12Z" fill="url(#dc_hl15_mb)" stroke="#fffbeb" stroke-width="1.15" stroke-linejoin="round"/><circle class="ic-spark" cx="18" cy="4.2" r="1.5" fill="#ffffff"/><circle class="ic-spark s2" cx="8.6" cy="10.2" r="1.2" fill="#fef08a"/><circle class="ic-spark s3" cx="27.4" cy="10.2" r="1.2" fill="#5eead4"/></svg>`;
 
-// ===== ЗИМОВО-ГРЕЦЬКА ЗБРОЯ ГЛАВИ II «ПІКИ ГІПЕРБОРЕЇ» (5 НОВИХ КАРТ) =====
-// 1. Кіготь Хіони (я): швидкі крижані леза-кігті богині снігу
-SVG_IC["я"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="ch2_clw_au" cx="50%" cy="50%" r="54%"><stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.52"/><stop offset="60%" stop-color="#10b981" stop-opacity="0.22"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient><linearGradient id="ch2_clw_bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#0284c7"/></linearGradient><linearGradient id="ch2_clw_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><circle cx="18" cy="18" r="15.5" fill="url(#ch2_clw_au)"/><path d="M8 28C11 19 16 11 26 5C22 13 18 20 13 28Z" fill="url(#ch2_clw_bl)" stroke="#e0f2fe" stroke-width="1.1" stroke-linejoin="round"/><path d="M14 31C17 22 22 14 31 9C27 17 23 23 19 31Z" fill="url(#ch2_clw_bl)" stroke="#ffffff" stroke-width="1.15" stroke-linejoin="round"/><path d="M5 22C8 15 12 9 19 4C16 10 13 16 9 23Z" fill="url(#ch2_clw_bl)" stroke="#bae6fd" stroke-width="1" opacity="0.88" stroke-linejoin="round"/><path d="M6 25L18 32L21 28L10 21Z" fill="url(#ch2_clw_gd)" stroke="#d1fae5" stroke-width="1"/><circle class="ic-spark" cx="27" cy="6.5" r="1.4" fill="#ffffff"/><circle class="ic-spark s2" cx="30" cy="11.5" r="1.15" fill="#7dd3fc"/></svg>`;
-
-// 2. Спис Борея (ю): античний спис із гранованим вістрям льодовика та морозним вихором
-SVG_IC["ю"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="ch2_spr_au" cx="55%" cy="42%" r="54%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.56"/><stop offset="65%" stop-color="#0369a1" stop-opacity="0.22"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient><linearGradient id="ch2_spr_tip" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient><linearGradient id="ch2_spr_sh" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="55%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs><circle cx="18" cy="18" r="15.5" fill="url(#ch2_spr_au)"/><path class="ic-float" d="M6 22C10 14 20 12 28 16M9 28C16 25 25 22 30 14" fill="none" stroke="#bae6fd" stroke-width="1.3" stroke-linecap="round" opacity="0.72"/><line x1="5.5" y1="30.5" x2="22" y2="14" stroke="url(#ch2_spr_sh)" stroke-width="2.8" stroke-linecap="round"/><polygon points="32,4 24.5,16.5 21.5,14.5 19.5,11.5" fill="url(#ch2_spr_tip)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/><line x1="21.5" y1="14.5" x2="30.5" y2="5.5" stroke="#ffffff" stroke-width="1" opacity="0.85"/><path d="M18.5 13.5L22.5 17.5" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle class="ic-spark" cx="29.5" cy="7.5" r="1.4" fill="#ffffff"/><circle class="ic-spark s2" cx="12" cy="12" r="1.1" fill="#7dd3fc"/></svg>`;
-
-// 3. Морозний Цестус (є): антична бойова рукавиця з крижаними шипами та рунічним щитом
-SVG_IC["є"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="ch2_cst_au" cx="50%" cy="50%" r="54%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.54"/><stop offset="60%" stop-color="#1d4ed8" stop-opacity="0.24"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient><linearGradient id="ch2_cst_ic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="48%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0c4a6e"/></linearGradient><linearGradient id="ch2_cst_br" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><circle cx="18" cy="18" r="15.5" fill="url(#ch2_cst_au)"/><polygon points="9,14 12,6 15.5,13 19.5,5.5 23,13 27,7 28,15" fill="url(#ch2_cst_ic)" stroke="#ffffff" stroke-width="1.1" stroke-linejoin="round"/><rect x="8.5" y="13.5" width="19" height="10.5" rx="3.5" fill="url(#ch2_cst_ic)" stroke="#e0f2fe" stroke-width="1.35"/><path d="M12.5 14v10M18 14v10M23.5 14v10" stroke="#0c4a6e" stroke-width="1.2" opacity="0.72"/><rect x="10.5" y="24" width="15" height="6.8" rx="2.2" fill="url(#ch2_cst_br)" stroke="#7dd3fc" stroke-width="1.2"/><path d="M13 27.4h10" stroke="#bae6fd" stroke-width="1.4" stroke-linecap="round"/><circle class="ic-pulse" cx="18" cy="18.8" r="2.2" fill="#ffffff"/></svg>`;
-
-// 4. Осколок Коциту (ї): проклятий темний лід підземної ріки Коцит із фіолетовими жилами
-SVG_IC["ї"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="ch2_coc_au" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.58"/><stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.28"/><stop offset="100%" stop-color="#090318" stop-opacity="0"/></radialGradient><linearGradient id="ch2_coc_sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="35%" stop-color="#7e22ce"/><stop offset="72%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#09061a"/></linearGradient></defs><circle class="ic-pulse" cx="18" cy="18" r="15.8" fill="url(#ch2_coc_au)"/><polygon points="18,2.5 26.5,11 23,28.5 18,34 12.5,27 9.5,12" fill="url(#ch2_coc_sh)" stroke="#d8b4fe" stroke-width="1.35" stroke-linejoin="round"/><polygon points="18,2.5 22.2,12 18,34 14.5,13" fill="#38bdf8" fill-opacity="0.28"/><path d="M18 6v24M12 14l6 4 6-5M13.5 23l4.5-3 4 3.5" fill="none" stroke="#67e8f9" stroke-width="1.15" stroke-linecap="round" opacity="0.88"/><circle class="ic-spark" cx="10" cy="8" r="1.3" fill="#e879f9"/><circle class="ic-spark s2" cx="27.5" cy="24" r="1.25" fill="#67e8f9"/></svg>`;
-
-// 5. Крижаний Тризуб (ґ): реліквія Борея — величний крижано-багряний тризуб хуртовини
-SVG_IC["ґ"] = `<svg viewBox="0 0 36 36"><defs><radialGradient id="ch2_tri_au" cx="50%" cy="42%" r="56%"><stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/><stop offset="52%" stop-color="#f43f5e" stop-opacity="0.34"/><stop offset="100%" stop-color="#040814" stop-opacity="0"/></radialGradient><linearGradient id="ch2_tri_ic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#7dd3fc"/><stop offset="82%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient><linearGradient id="ch2_tri_cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#fb7185"/><stop offset="100%" stop-color="#9f1239"/></linearGradient></defs><circle class="ic-pulse" cx="18" cy="17" r="15.8" fill="url(#ch2_tri_au)"/><line x1="18" y1="10" x2="18" y2="33.5" stroke="url(#ch2_tri_ic)" stroke-width="2.8" stroke-linecap="round"/><path d="M8.5 9.5v6.5c0 4.5 4.2 7.2 9.5 7.2s9.5-2.7 9.5-7.2V9.5" fill="none" stroke="url(#ch2_tri_ic)" stroke-width="2.5" stroke-linecap="round"/><polygon points="18,2.2 14.5,10.5 18,9 21.5,10.5" fill="url(#ch2_tri_ic)" stroke="#ffffff" stroke-width="1.1" stroke-linejoin="round"/><polygon points="8.5,4.8 5.8,11.2 11.2,11.2" fill="url(#ch2_tri_ic)" stroke="#e0f2fe" stroke-width="1"/><polygon points="27.5,4.8 24.8,11.2 30.2,11.2" fill="url(#ch2_tri_ic)" stroke="#e0f2fe" stroke-width="1"/><polygon class="ic-pulse" points="18,18.2 21.2,22.4 18,26.6 14.8,22.4" fill="url(#ch2_tri_cr)" stroke="#fffbeb" stroke-width="1"/><circle class="ic-spark" cx="18" cy="4.2" r="1.4" fill="#ffffff"/><circle class="ic-spark s2" cx="6.5" cy="18" r="1.2" fill="#bae6fd"/><circle class="ic-spark s3" cx="29.5" cy="18" r="1.2" fill="#fda4af"/></svg>`;
-
 
 const AVATARS = [
   {
@@ -899,12 +878,7 @@ const CODEX_TACTICS = {
  ц: ["Громовий заряд: відновлює +27 HP та назавжди додає +10 до шкоди найслабшій карті атаки у твоїй руці на решту матчу!"],
  ч: ["Дари безсмертя: назавжди збільшує твій максимум здоров'я на +15 HP у цьому бою (стекується з Вівтарем у Турнірі!) та відновлює +42 HP."],
  ш: ["Велика трансмутація: відновлює +35 HP, дає +15 щита та перетворює кожен активний дебаф на тобі на регенерацію +9 HP/коло на 2 кола!"],
- щ: ["Постійна аура життя: відновлює +38 HP та до кінця бою посилює всі твої майбутні карти лікування (і їх миттєве зцілення) на +25%!"],
- я: ["Швидка морозна атака Хіони (−11 HP): якщо у супротивника менше 50% HP, крижані кігті завдають +4 додаткової шкоди (−15 HP)!"],
- ю: ["Спис Борея (−15 HP): пронизує ціль та накладає «Обмороження» — −3 HP холодом наступного кола та ослаблення лікування ворога на −25%."],
- є: ["Морозний Цестус (−16 HP): ефективно пробиває щити (+3 по активному щиту) та дарує власнику +4 тимчасового крижаного щита при атаці!"],
- ї: ["Проклятий лід ріки Коцит (−24 HP): ігнорує 50% ворожої броні, плоских щитів, Кам'яної шкіри та Панцира Черепахи."],
- ґ: ["Зброя володаря хуртовини (−33 HP): залишає морозний слід («Обмороження» −3×2) та візуально заморожує рамку карти супротивника!"]
+ щ: ["Постійна аура життя: відновлює +38 HP та до кінця бою посилює всі твої майбутні карти лікування (і їх миттєве зцілення) на +25%!"]
 };
 
 const CODEX_ENTRIES = [
@@ -932,7 +906,6 @@ const CODEX_ENTRIES = [
  { t: "γ", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
  { t: "δ", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
  { t: "ε", r: 0, cat: "dmg", tier: "Унікальна · 1 бал" },
- { t: "я", r: 0, cat: "dmg", tier: "Глава II · 1 бал" },
  { t: "1", r: 0, cat: "heal", tier: "Унікальна · 1 бал" },
  { t: "2", r: 0, cat: "heal", tier: "Унікальна · 1 бал" },
  { t: "π", r: 0, cat: "heal", tier: "Унікальна · 1 бал" },
@@ -963,8 +936,6 @@ const CODEX_ENTRIES = [
  { t: "ζ", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "η", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
  { t: "Ф", r: 1, cat: "dmg", tier: "Унікальна · 2 бали" },
- { t: "ю", r: 1, cat: "dmg", tier: "Глава II · 2 бали" },
- { t: "є", r: 1, cat: "dmg", tier: "Глава II · 2 бали" },
  { t: "3", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "4", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
  { t: "5", r: 1, cat: "heal", tier: "Унікальна · 2 бали" },
@@ -993,7 +964,6 @@ const CODEX_ENTRIES = [
  { t: "Й", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
  { t: "И", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
  { t: "Ч", r: 2, cat: "dmg", tier: "Епічна · 3 бали" },
- { t: "ї", r: 2, cat: "dmg", tier: "Глава II · 3 бали" },
  { t: "8", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
  { t: "φ", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
  { t: "χ", r: 2, cat: "heal", tier: "Епічна · 3 бали" },
@@ -1025,7 +995,6 @@ const CODEX_ENTRIES = [
  { t: "Я", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
  { t: "Ї", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
  { t: "Л", r: 3, cat: "dmg", tier: "Міфічна · 4 бали" },
- { t: "ґ", r: 3, cat: "dmg", tier: "Глава II · Зброя Боса · 4 бали" },
  { t: "t", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
  { t: "B", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
  { t: "K", r: 3, cat: "heal", tier: "Міфічна · 4 бали" },
@@ -1317,7 +1286,6 @@ const EFFECT_DEFS = {
  sc: { kind: "negative", col: "#f43f5e", name: `${UI_IC.chalice} Жертовна нитка`, active: p => (p.fx || []).some(f => f.t === "sc"), clear: p => { p.fx = (p.fx || []).filter(f => f.t !== "sc"); } },
  tl: { kind: "negative", col: "#38bdf8", name: `${UI_IC.chrono} Викривлення часу`, active: p => (p.timeWarp || 0) > 0 || (p.hand || []).some(c => (c.twLock || 0) > 0), clear: p => { p.timeWarp = 0; (p.hand || []).forEach(c => { c.twLock = 0; }); } },
  bld: { kind: "negative", col: "#e11d48", name: `${UI_IC.blood} Кровотеча`, active: p => (p.fx || []).some(f => f.t === "bld"), clear: p => { p.fx = (p.fx || []).filter(f => f.t !== "bld"); } },
- frb: { kind: "negative", col: "#38bdf8", name: `${UI_IC.snow} Обмороження`, active: p => (p.fx || []).some(f => f.t === "frb"), clear: p => { p.fx = (p.fx || []).filter(f => f.t !== "frb"); } },
  br: { kind: "negative", col: "#7dd3fc", name: `${UI_IC.wind} Вітер Борея`, active: p => (p.boreasCut || 0) > 0, clear: p => { p.boreasCut = 0; } },
  lab: { kind: "negative", col: "#fbbf24", name: `${UI_IC.maze} Лабіринт Дедала`, active: p => (p.labyrinth || 0) > 0, clear: p => { p.labyrinth = 0; } }
 };
@@ -1712,17 +1680,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 315,
     next: [2],
     deck: [
-      { t: "я", r: 0 }, { t: "Ц", r: 0 }, { t: "Ю", r: 0 }, { t: "d", r: 0 },
-      { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "г", r: 0 }, { t: "T", r: 1 },
-      { t: "2", r: 0 }, { t: "3", r: 1 }
+      { t: "Ю", r: 0 }, { t: "Ц", r: 0 }, { t: "Ж", r: 0 }, { t: "y", r: 1 },
+      { t: "ζ", r: 1 }, { t: "D", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 },
+      { t: "F", r: 1 }, { t: "i", r: 2 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "я", r: 0 },
+    rewardType: "case",
     caseRarity: "common",
-    bonusTokens: [{ rarity: "common", amount: 40 }],
+    bonusTokens: [{ rarity: "common", amount: 50 }],
     rewardId: "camp2_n1",
-    rewardLabel: "Зброя «Кіготь Хіони» + Зелений кейс + 40 Звичайних жетонів",
-    lore: "Серед уламків античної трієри, вмерзлої в гострий льодовиковий півострів, Вартовий Інею стереже початок шляху."
+    rewardLabel: "Зелений кейс + 50 Звичайних осколків",
+    lore: "Серед уламків античної трієри, вмерзлої в гострий льодовиковий півострів, Вартовий Інею зустрічає тебе Крижаним Щитом і Вітром Борея."
   },
   {
     id: 2,
@@ -1739,16 +1706,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 525,
     next: [3, 11],
     deck: [
-      { t: "я", r: 0 }, { t: "ю", r: 1 }, { t: "Ц", r: 0 }, { t: "P", r: 0 },
-      { t: "Б", r: 0 }, { t: "R", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 },
-      { t: "3", r: 1 }, { t: "h", r: 0 }
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "Q", r: 1 }, { t: "P", r: 0 },
+      { t: "Ц", r: 0 }, { t: "η", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 },
+      { t: "τ", r: 1 }, { t: "i", r: 2 }
     ],
     rewardType: "case",
     caseRarity: "common",
-    bonusTokens: [{ rarity: "common", amount: 45 }, { rarity: "rare", amount: 15 }],
+    bonusTokens: [{ rarity: "common", amount: 45 }, { rarity: "rare", amount: 20 }],
     rewardId: "camp2_n2",
-    rewardLabel: "Зелений кейс + 45 Звичайних та 15 Рідкісних осколків",
-    lore: "Край розколотого льодовика над арктичною безоднею. Звідси стежка спускається на дрейфуючі крижини або вниз у тріщину Хіони."
+    rewardLabel: "Зелений кейс + 45 Звичайних та 20 Рідкісних осколків",
+    lore: "Край розколотого льодовика над арктичною безоднею. Списник Борея поєднує Крижану голку, отруйний натиск і Крижаний Щит."
   },
   {
     id: 11,
@@ -1767,17 +1734,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 895,
     next: [],
     deck: [
-      { t: "я", r: 0 }, { t: "ю", r: 1 }, { t: "y", r: 1 }, { t: "ζ", r: 1 },
-      { t: "Ц", r: 0 }, { t: "и", r: 1 }, { t: "T", r: 1 }, { t: "4", r: 1 },
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "Ю", r: 0 }, { t: "ι", r: 2 },
+      { t: "θ", r: 2 }, { t: "Ф", r: 1 }, { t: "и", r: 1 }, { t: "T", r: 1 },
       { t: "g", r: 1 }, { t: "i", r: 2 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "я", r: 0 },
+    rewardType: "case",
     caseRarity: "rare",
-    bonusTokens: [{ rarity: "rare", amount: 30 }],
+    bonusTokens: [{ rarity: "rare", amount: 40 }],
     rewardId: "camp2_n11",
-    rewardLabel: "Зброя «Кіготь Хіони» + Синій кейс + 30 Рідкісних жетонів",
-    lore: "Таємна крижана печера під основним хребтом, куди веде тріщина в льоду. Жриця Хіони прикривається Крижаним Щитом."
+    rewardLabel: "Синій кейс + 40 Рідкісних осколків",
+    lore: "Таємна крижана печера під основним хребтом, куди веде тріщина в льоду. Жриця Хіони прикривається Крижаним Щитом і Вихором Скілли."
   },
   {
     id: 3,
@@ -1794,16 +1760,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 695,
     next: [4],
     deck: [
-      { t: "я", r: 0 }, { t: "ю", r: 1 }, { t: "Ц", r: 0 }, { t: "Q", r: 1 },
-      { t: "y", r: 1 }, { t: "U", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 },
-      { t: "3", r: 1 }, { t: "4", r: 1 }
+      { t: "y", r: 1 }, { t: "Q", r: 1 }, { t: "D", r: 1 }, { t: "η", r: 1 },
+      { t: "Ц", r: 0 }, { t: "j", r: 2 }, { t: "T", r: 1 }, { t: "υ", r: 1 },
+      { t: "F", r: 1 }, { t: "i", r: 2 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "ю", r: 1 },
+    rewardType: "case",
+    caseRarity: "rare",
     bonusTokens: [{ rarity: "rare", amount: 35 }],
     rewardId: "camp2_n3",
-    rewardLabel: "Зброя «Спис Борея» + 35 Рідкісних жетонів",
-    lore: "Підвісний міст веде на дрейфуючий ланцюг крижин над прірвою. Мисливець полює Списом Борея та Дротиками."
+    rewardLabel: "Синій кейс + 35 Рідкісних осколків",
+    lore: "Підвісний міст веде на дрейфуючий ланцюг крижин над прірвою. Мисливець полює Іклом Фафніра, Дротиками та Крижаним Щитом."
   },
   {
     id: 4,
@@ -1820,16 +1786,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 880,
     next: [5],
     deck: [
-      { t: "ю", r: 1 }, { t: "є", r: 1 }, { t: "я", r: 0 }, { t: "Ц", r: 0 },
-      { t: "V", r: 1 }, { t: "и", r: 1 }, { t: "T", r: 1 }, { t: "4", r: 1 },
-      { t: "5", r: 1 }, { t: "s", r: 2 }
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "Ш", r: 0 }, { t: "Z", r: 2 },
+      { t: "W", r: 2 }, { t: "Ж", r: 0 }, { t: "и", r: 1 }, { t: "T", r: 1 },
+      { t: "H", r: 1 }, { t: "s", r: 2 }
     ],
     rewardType: "case",
     caseRarity: "rare",
     bonusTokens: [{ rarity: "rare", amount: 40 }],
     rewardId: "camp2_n4",
-    rewardLabel: "Синій кейс + 40 Рідкісних жетонів",
-    lore: "Серед гострих крижаних монолітів і застиглого водоспаду Гопліт поєднує Егіду, Морозний Цестус та холод."
+    rewardLabel: "Синій кейс + 40 Рідкісних осколків",
+    lore: "Серед гострих крижаних монолітів і застиглого водоспаду Гопліт поєднує Егіду, Пробійник та холодний напір."
   },
   {
     id: 5,
@@ -1837,7 +1803,7 @@ const CAMPAIGN_CHAPTER_2 = [
     numLabel: "5",
     zone: "УЩЕЛИНА РУН",
     title: "Ущелина Обелісків",
-    boss: "Боєць Цестуса",
+    boss: "Страж Обелісків",
     crestIdx: 5,
     bannerIdx: 6,
     hp: 74,
@@ -1846,16 +1812,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 955,
     next: [6],
     deck: [
-      { t: "є", r: 1 }, { t: "ю", r: 1 }, { t: "я", r: 0 }, { t: "X", r: 1 },
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "Y", r: 2 }, { t: "И", r: 2 },
       { t: "Ж", r: 0 }, { t: "d", r: 2 }, { t: "и", r: 1 }, { t: "T", r: 1 },
-      { t: "4", r: 1 }, { t: "s", r: 2 }
+      { t: "й", r: 1 }, { t: "i", r: 2 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "є", r: 1 },
-    bonusTokens: [{ rarity: "rare", amount: 45 }],
+    rewardType: "case",
+    caseRarity: "rare",
+    bonusTokens: [{ rarity: "rare", amount: 45 }, { rarity: "epic", amount: 15 }],
     rewardId: "camp2_n5",
-    rewardLabel: "Зброя «Морозний Цестус» + 45 Рідкісних жетонів",
-    lore: "У засніженій ущелині між рунічними обелісками Боєць Цестуса нарощує крижаний щит кожним ударом."
+    rewardLabel: "Синій кейс + 45 Рідкісних та 15 Епічних осколків",
+    lore: "У засніженій ущелині між рунічними обелісками Страж тримає оборону Амулетом Скарабея, Крижаним Щитом і Гнівом Немезиди."
   },
   {
     id: 6,
@@ -1872,16 +1838,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 840,
     next: [7],
     deck: [
-      { t: "ю", r: 1 }, { t: "є", r: 1 }, { t: "ї", r: 2 }, { t: "y", r: 1 },
-      { t: "Ю", r: 0 }, { t: "ζ", r: 1 }, { t: "и", r: 1 }, { t: "5", r: 1 },
-      { t: "h", r: 2 }, { t: "i", r: 2 }
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "Ю", r: 0 }, { t: "A", r: 2 },
+      { t: "ι", r: 2 }, { t: "l", r: 2 }, { t: "и", r: 1 }, { t: "ψ", r: 2 },
+      { t: "h", r: 2 }, { t: "Λ", r: 3 }
     ],
     rewardType: "case",
     caseRarity: "rare",
     bonusTokens: [{ rarity: "epic", amount: 25 }],
     rewardId: "camp2_n6",
-    rewardLabel: "Синій кейс + 25 Епічних жетонів",
-    lore: "Серце кільця рунічних обелісків біля підніжжя гігантської гряди. Оракул вичікує момент із Крижаним Щитом."
+    rewardLabel: "Синій кейс + 25 Епічних осколків",
+    lore: "Серце кільця рунічних обелісків біля підніжжя гігантської гряди. Оракул сковує лікування й ухиляється за допомогою Ниті Аріадни."
   },
   {
     id: 7,
@@ -1898,15 +1864,15 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 650,
     next: [8, 12],
     deck: [
-      { t: "є", r: 1 }, { t: "ї", r: 2 }, { t: "ю", r: 1 }, { t: "я", r: 0 },
-      { t: "X", r: 1 }, { t: "Y", r: 2 }, { t: "и", r: 1 }, { t: "T", r: 1 },
-      { t: "5", r: 1 }, { t: "s", r: 2 }
+      { t: "y", r: 1 }, { t: "Z", r: 2 }, { t: "Y", r: 2 }, { t: "W", r: 2 },
+      { t: "Ч", r: 2 }, { t: "7", r: 2 }, { t: "и", r: 1 }, { t: "T", r: 1 },
+      { t: "л", r: 2 }, { t: "i", r: 3 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "є", r: 1 },
+    rewardType: "case",
+    caseRarity: "epic",
     bonusTokens: [{ rarity: "epic", amount: 30 }],
     rewardId: "camp2_n7",
-    rewardLabel: "Зброя «Морозний Цестус» + 30 Епічних жетонів",
+    rewardLabel: "Фіолетовий кейс + 30 Епічних осколків",
     lore: "Перший виток гірського серпантину із засніженими колонами. Звідси вузький крижаний міст веде до Забутого Вівтаря."
   },
   {
@@ -1917,7 +1883,7 @@ const CAMPAIGN_CHAPTER_2 = [
     reqLvl: 7,
     zone: "ЗАБУТИЙ ВІВТАР БОРЕЯ",
     title: "Забутий Вівтар Борея",
-    boss: "Тінь Коциту",
+    boss: "Тінь Вівтаря",
     crestIdx: 2,
     bannerIdx: 8,
     hp: 80,
@@ -1926,17 +1892,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 560,
     next: [],
     deck: [
-      { t: "ї", r: 2 }, { t: "ю", r: 1 }, { t: "я", r: 0 }, { t: "Ц", r: 0 },
-      { t: "p", r: 2 }, { t: "l", r: 2 }, { t: "и", r: 1 }, { t: "4", r: 1 },
-      { t: "h", r: 2 }, { t: "i", r: 2 }
+      { t: "Ц", r: 0 }, { t: "p", r: 2 }, { t: "Й", r: 2 }, { t: "l", r: 2 },
+      { t: "θ", r: 2 }, { t: "y", r: 1 }, { t: "и", r: 1 }, { t: "8", r: 2 },
+      { t: "h", r: 2 }, { t: "Ξ", r: 3 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "ї", r: 2 },
+    rewardType: "case",
     caseRarity: "epic",
-    bonusTokens: [{ rarity: "epic", amount: 20 }],
+    bonusTokens: [{ rarity: "epic", amount: 35 }],
     rewardId: "camp2_n12",
-    rewardLabel: "Зброя «Осколок Коциту» + Фіолетовий кейс + 20 Епічних осколків",
-    lore: "Віддалений гострий скелястий пік за вузьким крижаним мостом. Темний лід Тіні Коциту прошиває будь-яку броню!"
+    rewardLabel: "Фіолетовий кейс + 35 Епічних осколків",
+    lore: "Віддалений гострий скелястий пік за вузьким крижаним мостом. Тінь Вівтаря ховається за Тінню Гермеса та детонує отруту Кров'ю Горгони!"
   },
   {
     id: 8,
@@ -1954,17 +1919,16 @@ const CAMPAIGN_CHAPTER_2 = [
     isBoss: true,
     next: [9],
     deck: [
-      { t: "ї", r: 2 }, { t: "є", r: 1 }, { t: "ю", r: 1 }, { t: "я", r: 0 },
-      { t: "Z", r: 2 }, { t: "d", r: 2 }, { t: "и", r: 1 }, { t: "h", r: 2 },
-      { t: "s", r: 3 }, { t: "i", r: 3 }
+      { t: "Ї", r: 3 }, { t: "Z", r: 2 }, { t: "j", r: 2 }, { t: "Y", r: 2 },
+      { t: "y", r: 1 }, { t: "d", r: 2 }, { t: "и", r: 1 }, { t: "h", r: 2 },
+      { t: "i", r: 3 }, { t: "Λ", r: 3 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "ї", r: 2 },
+    rewardType: "case",
     caseRarity: "epic",
-    bonusTokens: [{ rarity: "epic", amount: 35 }],
+    bonusTokens: [{ rarity: "epic", amount: 45 }],
     rewardId: "camp2_n8",
-    rewardLabel: "Зброя «Осколок Коциту» + Фіолетовий кейс + 35 Епічних жетонів",
-    lore: "МІНІБОС СЕРПАНТИНУ! На льодовій терасі із замерзлими жаровнями Титан володіє Осколком Коциту, Егідою та Крижаним Щитом!"
+    rewardLabel: "Фіолетовий кейс + 45 Епічних осколків",
+    lore: "МІНІБОС СЕРПАНТИНУ! На льодовій терасі із замерзлими жаровнями Титан володіє Списом Афіни, Ниттю Аріадни та Крижаним Щитом!"
   },
   {
     id: 9,
@@ -1981,16 +1945,16 @@ const CAMPAIGN_CHAPTER_2 = [
     y: 315,
     next: [10],
     deck: [
-      { t: "ї", r: 2 }, { t: "є", r: 1 }, { t: "ю", r: 1 }, { t: "я", r: 0 },
-      { t: "j", r: 2 }, { t: "W", r: 2 }, { t: "и", r: 1 }, { t: "h", r: 2 },
-      { t: "T", r: 1 }, { t: "i", r: 3 }
+      { t: "Ї", r: 3 }, { t: "j", r: 2 }, { t: "W", r: 2 }, { t: "θ", r: 2 },
+      { t: "И", r: 2 }, { t: "ζ", r: 1 }, { t: "и", r: 1 }, { t: "л", r: 2 },
+      { t: "T", r: 1 }, { t: "Ξ", r: 3 }
     ],
     rewardType: "case",
     caseRarity: "epic",
     bonusTokens: [{ rarity: "mythic", amount: 20 }],
     rewardId: "camp2_n9",
     rewardLabel: "Фіолетовий кейс + 20 Міфічних осколків",
-    lore: "Верхній виток серпантину перед фінальним піком. Преторіанець холоднокровно вичікує момент для добивання."
+    lore: "Верхній виток серпантину перед фінальним піком. Преторіанець холоднокровно читає твою руку Списом Афіни й ухиляється Тінню Гермеса."
   },
   {
     id: 10,
@@ -2015,18 +1979,17 @@ const CAMPAIGN_CHAPTER_2 = [
     },
     next: [],
     deck: [
-      { t: "ґ", r: 3 }, { t: "ї", r: 2 }, { t: "ю", r: 1 }, { t: "є", r: 1 },
-      { t: "я", r: 0 }, { t: "d", r: 2 }, { t: "и", r: 1 }, { t: "h", r: 2 },
-      { t: "i", r: 3 }, { t: "s", r: 3 }
+      { t: "Ї", r: 3 }, { t: "Z", r: 2 }, { t: "j", r: 2 }, { t: "ι", r: 2 },
+      { t: "y", r: 1 }, { t: "ζ", r: 1 }, { t: "и", r: 1 }, { t: "h", r: 2 },
+      { t: "i", r: 3 }, { t: "Ξ", r: 3 }
     ],
-    rewardType: "weapon",
-    rewardWeapon: { t: "ґ", r: 3 },
+    rewardType: "case",
     caseRarity: "mythic",
-    bonusTokens: [{ rarity: "mythic", amount: 25 }],
+    bonusTokens: [{ rarity: "mythic", amount: 30 }],
     bonusCardBackId: "blizzard_heart",
     rewardId: "camp2_n10",
-    rewardLabel: "«Крижаний Тризуб» + Сорочка «Серце Хуртовини» + Червоний кейс",
-    lore: "ФІНАЛЬНИЙ БОС ГЛАВИ II! На найвищому шпилі Гіпербореї Борей (100 HP + 14 щита) що 3 ходи б'є «Крижаним поривом» та володіє Крижаним Тризубом!"
+    rewardLabel: "Сорочка «Серце Хуртовини» + Червоний кейс + 30 Міфічних осколків",
+    lore: "ФІНАЛЬНИЙ БОС ГЛАВИ II! На найвищому шпилі Гіпербореї Борей (100 HP + 14 щита) що 3 ходи б'є «Крижаним поривом», розвідує руку Списом Афіни та захищається Крижаним Щитом і Тінню Гермеса!"
   }
 ];
 
@@ -2056,22 +2019,23 @@ const CAMPAIGN_CHAPTERS_META = {
         id: "ch2_9",
         req: 9,
         title: "Скриня Вартового Льоду",
-        sub: "Рамка «Іній Гіпербореї» + Спис Борея",
+        sub: "Рамка «Іній Гіпербореї» + 50 Рідк. осколків",
         icon: "chest",
         rarity: "epic",
         rewardKind: "ch2_bundle",
         frameId: "fr_hyperborea_frost",
-        weapon: { t: "ю", r: 1 }
+        bonusTokens: [{ rarity: "rare", amount: 50 }]
       },
       {
         id: "ch2_21",
         req: 21,
         title: "Скарб Хіони",
-        sub: "Щит бою «Крижаний Бастіон»",
+        sub: "Щит бою «Крижаний Бастіон» + 30 Епіч. осколків",
         icon: "shield",
         rarity: "epic",
         rewardKind: "ch2_bundle",
-        bannerId: "glacial_bastion"
+        bannerId: "glacial_bastion",
+        bonusTokens: [{ rarity: "epic", amount: 30 }]
       },
       {
         id: "ch2_33",

@@ -82,7 +82,15 @@ let PROFILE = (() => {
         games: Number(saved.games) || 0,
         streak: Number(saved.streak) || 0,
         bestHit: Number(saved.bestHit) || 0,
-        cardUsage: saved.cardUsage && typeof saved.cardUsage === "object" ? saved.cardUsage : {},
+        cardUsage: (() => {
+          const raw = saved.cardUsage && typeof saved.cardUsage === "object" ? saved.cardUsage : {};
+          const clean = {};
+          Object.entries(raw).forEach(([k, v]) => {
+            const t = k.split(":")[0];
+            if (t && typeof NAMES !== "undefined" && NAMES[t]) clean[k] = Number(v) || 0;
+          });
+          return clean;
+        })(),
         campaignMaxLvl: Math.max(1, Math.min(10, Number(saved.campaignMaxLvl) || 1)),
         campaignCleared: Array.isArray(saved.campaignCleared) ? saved.campaignCleared : [],
         campaignStars: saved.campaignStars && typeof saved.campaignStars === "object" ? saved.campaignStars : {},
@@ -93,7 +101,6 @@ let PROFILE = (() => {
         campaign2Stars: saved.campaign2Stars && typeof saved.campaign2Stars === "object" ? saved.campaign2Stars : {},
         campaign2Rewards: Array.isArray(saved.campaign2Rewards) ? saved.campaign2Rewards : [],
         campaign2ChestsClaimed: Array.isArray(saved.campaign2ChestsClaimed) ? saved.campaign2ChestsClaimed : [],
-        campaignWeapons: Array.isArray(saved.campaignWeapons) ? saved.campaignWeapons : [],
         activeTitle: String(saved.activeTitle || ""),
         trophies: Math.max(0, Number(saved.trophies) || 0),
         claimedRewards: Array.isArray(saved.claimedRewards) ? saved.claimedRewards : [],
@@ -124,7 +131,7 @@ let PROFILE = (() => {
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], campaignWeapons: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
 })();
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
@@ -135,13 +142,17 @@ function saveProfile() {
   PROFILE.banner = bIdx;
   PROFILE.avatarId = (AVATARS[cIdx] && AVATARS[cIdx].id) || "crown";
   PROFILE.bannerId = (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian";
+  if ("campaignWeapons" in PROFILE) delete PROFILE.campaignWeapons;
   PROFILE.updatedAt = Date.now();
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) {}
   if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.scheduleSave === "function") window.DCARD_CLOUD.scheduleSave();
 }
 
 function getFavoriteCard() {
-  const entries = Object.entries(PROFILE.cardUsage || {});
+  const entries = Object.entries(PROFILE.cardUsage || {}).filter(([k]) => {
+    const t = k.split(":")[0];
+    return !!(t && typeof NAMES !== "undefined" && NAMES[t]);
+  });
   if (!entries.length) return { t: "d", r: 3 };
   entries.sort((a, b) => b[1] - a[1]);
   const [t, rStr] = entries[0][0].split(":");
@@ -856,7 +867,7 @@ function rr(minR = 0) {
  return minR;
 }
 
-const DMG_CARDS_ALL = "dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΘΨБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ";
+const DMG_CARDS_ALL = "dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΘΨБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ";
 const isDamageCardType = t => DMG_CARDS_ALL.includes(t) || t === "p";
 const val = (c, h) => {
  const base = val0(c, h);
@@ -991,11 +1002,6 @@ function val0(c, ownerHp = 100) {
  if (c.t === "ч") return 42; // Яблука Ідунн (+42 HP + +15 maxHp)
  if (c.t === "ш") return 35; // Філософський камінь (+35 HP + 15 щита + трансмутація дебафів)
  if (c.t === "щ") return 38; // Джерело Вічної Молодості (+38 HP + +25% майбутньому хілу)
- if (c.t === "я") return 11; // Кіготь Хіони (11 / 15 якщо у ворога <50% HP)
- if (c.t === "ю") return 15; // Спис Борея (15 + Обмороження −3 та −25% хілу)
- if (c.t === "є") return 16; // Морозний Цестус (16 + +3 по щиту + +4 тимч. щит собі)
- if (c.t === "ї") return 24; // Осколок Коциту (24, ігнорує 50% броні/щитів)
- if (c.t === "ґ") return 33; // Крижаний Тризуб (33 + Обмороження −3×2 + замороження рамки карти)
  return 0;
 }
 
@@ -1026,15 +1032,6 @@ function buildNine() {
   ["κ", 3, 0.20], ["λ", 3, 0.20], ["μ", 3, 0.20], ["ν", 3, 0.20],
   ["Щ", 3, 0.22], ["Я", 3, 0.22], ["Ї", 3, 0.22], ["Л", 3, 0.22]
  ];
- // Розблокована зброя Глави II («Піки Гіпербореї») потрапляє в колекцію та пул колоди гравця
- const _ownedCh2W = (typeof PROFILE !== "undefined" && Array.isArray(PROFILE.campaignWeapons)) ? PROFILE.campaignWeapons : [];
- [
-  ["я", 0, _ownedCh2W.includes("я") ? 0.34 : 0.14],
-  ["ю", 1, _ownedCh2W.includes("ю") ? 0.34 : 0.14],
-  ["є", 1, _ownedCh2W.includes("є") ? 0.34 : 0.14],
-  ["ї", 2, _ownedCh2W.includes("ї") ? 0.32 : 0.12],
-  ["ґ", 3, _ownedCh2W.includes("ґ") ? 0.30 : 0.10]
- ].forEach(entry => dmgCands.push(entry));
  for (let i = dmgCands.length - 1; i > 0; i--) { const j = rnd(i + 1); const tmp = dmgCands[i]; dmgCands[i] = dmgCands[j]; dmgCands[j] = tmp; }
  dmgCands.forEach(([t, r, prob]) => { if (Math.random() < prob) fix(dmg, t, r); });
  const healCands = [
@@ -1095,7 +1092,7 @@ function dealPool(playerIdx, arenaOverride = null) {
  const specR = (specType === "e" || specType === "c" || specType === "N" || specType === "Ψ" || specType === "Π") ? 4 : (specType === "Σ" || specType === "Θ" || specType === "Λ" || specType === "Ξ") ? 3 : rr(2);
  h.push({ t: specType, r: specR });
 
- const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+ const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
  return h.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
 }
 
@@ -1136,11 +1133,6 @@ function cardLabel(c, ownerHp = 100) {
  if (c.t === "Л") return "−" + dmgAmt(v, c) + UI_IC.maze;
  if (c.t === "Є") return c.rolled ? ("−" + dmgAmt(c.rolled, c)) : `<span class="v-rng">−${dmgAmt(25 + (c.b || 0), c)}–${dmgAmt(45 + (c.b || 0), c)}</span>`;
  if (c.t === "Ґ") return "−" + dmgAmt(v, c) + (c.heliosStacks ? UI_IC.sun : "");
- if (c.t === "я") return "−" + dmgAmt(v, c) + "/−" + dmgAmt(v + 4, c) + UI_IC.snow;
- if (c.t === "ю") return "−" + dmgAmt(v, c) + "+" + UI_IC.snow + "3";
- if (c.t === "є") return "−" + dmgAmt(v, c) + UI_IC.shield + "4";
- if (c.t === "ї") return "−" + dmgAmt(v, c) + UI_IC.diamond;
- if (c.t === "ґ") return "−" + dmgAmt(v, c) + UI_IC.snow;
  if (c.t === "Q") return "−" + dmgAmt(v, c) + "/−" + dmgAmt(v + 6, c);
  if (c.t === "Y") return "−" + dmgAmt(v / 2, c) + "×2";
  if (c.t === "Z") return "−" + dmgAmt(v, c) + UI_IC.swords;
@@ -1285,13 +1277,8 @@ function cardEffectMeta(c, hexed = false) {
   const m = spMap[t] || { ic: UI_IC.sparkle, tip: "Спецефект" };
   return { kind: "spec", ic: m.ic, tip: m.tip };
  }
- const isDmg = "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(t);
+ const isDmg = "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(t);
  if (isDmg) {
-  if (t === "я") return { kind: "dmg", ic: UI_IC.snow, tip: "+4 шкоди, якщо у ворога <50% HP" };
-  if (t === "ю") return { kind: "dmg", ic: UI_IC.snow, tip: "Обмороження: −3 HP наступного кола та −25% хілу" };
-  if (t === "є") return { kind: "dmg", ic: UI_IC.shield, tip: "+4 крижаного щита собі та +3 по активному щиту" };
-  if (t === "ї") return { kind: "dmg", ic: UI_IC.diamond, tip: "Проклятий лід: ігнорує 50% броні та щитів" };
-  if (t === "ґ") return { kind: "dmg", ic: UI_IC.snow, tip: "Морозний слід −3×2 + замороження рамки карти ворога" };
   if (t === "Χ") return { kind: "dmg", ic: UI_IC.fangs, tip: "3 укуси: знімає щити → кровотеча −6×2 → чистий удар" };
   if ("aGЖЯ".includes(t)) return { kind: "dmg", ic: UI_IC.fire, tip: t === "Ж" ? "+3 по активному щиту" : t === "Я" ? "+5 за зіграну карту ворога (до +15)" : "Горіння" };
   if (t === "Ф") return { kind: "dmg", ic: UI_IC.fire, tip: "18 шкоди при <40 HP" };
@@ -1383,7 +1370,7 @@ function cardEl(c, ownerIdx = 0) {
  const hp = P[ownerIdx] ? P[ownerIdx].hp : 100;
  const hexed = isColosseumHex(c, hp);
  const isAstRes = !!(CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY);
- e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "") + (c.frostRim > 0 ? " card-frost-encased" : "");
+ e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "");
  if (c._heliosFlash) setTimeout(() => { delete c._heliosFlash; }, 950);
  e.style.setProperty("--c", sp ? "#f59e0b" : R[c.r].c);
  e.innerHTML = buildCardInnerHtml(c, hp, hexed, sp);
@@ -1536,23 +1523,11 @@ function buildCampaignPlayerDeck(lvl, chapter = 1) {
   const effectiveLvl = lvl === 11 ? 3 : lvl === 12 ? 6 : lvl;
   let dmgPool, healPool, specPool;
   if (chapter === 2) {
-    const ownedW = Array.isArray(PROFILE.campaignWeapons) ? PROFILE.campaignWeapons : [];
-    const wMap = {
-      "я": { t: "я", r: 0 },
-      "ю": { t: "ю", r: 1 },
-      "є": { t: "є", r: 1 },
-      "ї": { t: "ї", r: 2 },
-      "ґ": { t: "ґ", r: 3 }
-    };
-    const unlockedCards = ownedW.map(k => wMap[k]).filter(Boolean);
     dmgPool = effectiveLvl <= 3
-      ? [{ t: "d", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "y", r: 1 }, { t: "Q", r: 1 }, { t: "Ц", r: 0 }, { t: "Ж", r: 0 }, { t: "я", r: 0 }]
+      ? [{ t: "d", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "y", r: 1 }, { t: "Q", r: 1 }, { t: "D", r: 1 }, { t: "ζ", r: 1 }, { t: "Ц", r: 0 }, { t: "Ж", r: 0 }, { t: "Ю", r: 0 }]
       : effectiveLvl <= 7
-      ? [{ t: "d", r: 1 }, { t: "V", r: 1 }, { t: "X", r: 1 }, { t: "D", r: 1 }, { t: "y", r: 1 }, { t: "j", r: 2 }, { t: "Z", r: 2 }, { t: "ю", r: 1 }, { t: "є", r: 1 }]
-      : [{ t: "d", r: 2 }, { t: "Y", r: 2 }, { t: "Z", r: 2 }, { t: "W", r: 2 }, { t: "7", r: 2 }, { t: "d", r: 3 }, { t: "L", r: 3 }, { t: "ї", r: 2 }, { t: "є", r: 1 }, { t: "ю", r: 1 }];
-    unlockedCards.forEach(uc => {
-      if (!dmgPool.some(x => x.t === uc.t)) dmgPool.push(uc);
-    });
+      ? [{ t: "d", r: 1 }, { t: "V", r: 1 }, { t: "X", r: 1 }, { t: "D", r: 1 }, { t: "y", r: 1 }, { t: "η", r: 1 }, { t: "Ф", r: 1 }, { t: "j", r: 2 }, { t: "Z", r: 2 }, { t: "θ", r: 2 }]
+      : [{ t: "d", r: 2 }, { t: "Y", r: 2 }, { t: "Z", r: 2 }, { t: "W", r: 2 }, { t: "7", r: 2 }, { t: "ι", r: 2 }, { t: "И", r: 2 }, { t: "d", r: 3 }, { t: "L", r: 3 }, { t: "Ї", r: 3 }];
     healPool = effectiveLvl <= 3
       ? [{ t: "3", r: 1 }, { t: "4", r: 1 }, { t: "h", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 }, { t: "F", r: 1 }, { t: "и", r: 1 }]
       : effectiveLvl <= 7
@@ -1565,16 +1540,12 @@ function buildCampaignPlayerDeck(lvl, chapter = 1) {
       : [{ t: "s", r: 3 }, { t: "i", r: 3 }, { t: "m", r: 3 }, { t: "z", r: 3 }, { t: "x", r: 3 }, { t: "Λ", r: 3 }, { t: "Ξ", r: 3 }];
 
     const pickUnique = (pool, count) => [...pool].sort(() => Math.random() - 0.5).slice(0, count);
-    // Гарантуємо в колоді гравця до 2 розблокованих ексклюзивних карт зброї Глави II
-    const guaranteedW = [...unlockedCards].sort(() => Math.random() - 0.5).slice(0, 2);
-    const remDmgPool = dmgPool.filter(x => !guaranteedW.some(g => g.t === x.t));
     const chosen = [
-      ...guaranteedW.map(x => Object.assign({}, x)),
-      ...pickUnique(remDmgPool, Math.max(0, 6 - guaranteedW.length)),
-      ...pickUnique(healPool, 3),
-      ...pickUnique(specPool, 1)
+      ...pickUnique(dmgPool, 6).map(x => Object.assign({}, x)),
+      ...pickUnique(healPool, 3).map(x => Object.assign({}, x)),
+      ...pickUnique(specPool, 1).map(x => Object.assign({}, x))
     ];
-    const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+    const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
     return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
   }
   dmgPool = effectiveLvl <= 3
@@ -1595,7 +1566,7 @@ function buildCampaignPlayerDeck(lvl, chapter = 1) {
 
   const pickUnique = (pool, count) => [...pool].sort(() => Math.random() - 0.5).slice(0, count);
   const chosen = [...pickUnique(dmgPool, 6), ...pickUnique(healPool, 3), ...pickUnique(specPool, 1)];
-  const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+  const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
   return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
 }
 
@@ -1686,17 +1657,13 @@ function claimCampaignChest(chestId, ch = getActiveCampaignChapter()) {
 
   st.chestsClaimed.push(chest.id);
   if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
-  if (!Array.isArray(PROFILE.campaignWeapons)) PROFILE.campaignWeapons = [];
+  if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
   if (chest.rewardKind === "ch2_bundle") {
     const grantedParts = [];
     if (chest.frameId) {
       if (!PROFILE.ownedCosmetics.includes(chest.frameId)) PROFILE.ownedCosmetics.push(chest.frameId);
       grantedParts.push("Рамка «Іній Гіпербореї»");
-    }
-    if (chest.weapon && chest.weapon.t) {
-      if (!PROFILE.campaignWeapons.includes(chest.weapon.t)) PROFILE.campaignWeapons.push(chest.weapon.t);
-      grantedParts.push(`Карта «${cardName(chest.weapon)}»`);
     }
     if (chest.bannerId) {
       if (!PROFILE.ownedCosmetics.includes(chest.bannerId)) PROFILE.ownedCosmetics.push(chest.bannerId);
@@ -1707,6 +1674,18 @@ function claimCampaignChest(chestId, ch = getActiveCampaignChapter()) {
       if (!PROFILE.ownedCosmetics.includes(chest.titleId)) PROFILE.ownedCosmetics.push(chest.titleId);
       const ttl = PROFILE_TITLES.find(t => t.id === chest.titleId);
       grantedParts.push(`Титул «${ttl ? ttl.name : chest.titleId}»`);
+    }
+    if (Array.isArray(chest.bonusTokens) && chest.bonusTokens.length) {
+      if (!PROFILE.tokens || typeof PROFILE.tokens !== "object") {
+        PROFILE.tokens = { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 };
+      }
+      const rarNames = { common: "Звичайних", rare: "Рідкісних", epic: "Епічних", mythic: "Міфічних", legendary: "Легендарних" };
+      chest.bonusTokens.forEach(bt => {
+        if (bt && bt.rarity && bt.amount > 0) {
+          PROFILE.tokens[bt.rarity] = (Number(PROFILE.tokens[bt.rarity]) || 0) + Math.floor(bt.amount);
+          grantedParts.push(`+${bt.amount} ${rarNames[bt.rarity] || ""} осколків`);
+        }
+      });
     }
     saveProfile();
     snd("win");
@@ -1845,10 +1824,6 @@ const HYPERBOREA_CURVE_PATHS = {
 };
 
 function getRewardMiniVisual(node) {
-  if (node.rewardType === "weapon" && node.rewardWeapon) {
-    const rCol = (R[node.rewardWeapon.r] && R[node.rewardWeapon.r].c) || "#38bdf8";
-    return `<span class="cf-rw-wpn" style="--rc:${rCol}">${iconFor(node.rewardWeapon)}</span>`;
-  }
   if (node.rewardType === "case" && window.DCARD_MARKET) {
     return `<span class="cf-rw-case">${window.DCARD_MARKET.chestSvg(node.caseRarity || "common", false)}</span>`;
   }
@@ -6671,8 +6646,6 @@ function stsHtml(i, p) {
  if (pz.length) out.push(chip("pz", UI_IC.skull, Math.max(...pz.map(f => f.left)), pz.length > 1 ? `<span class="x">×${pz.length}</span>` : "", tlCls));
  const bldFx = fx.filter(f => f.t === "bld");
  if (bldFx.length) out.push(chip("bld", UI_IC.blood, Math.max(...bldFx.map(f => f.left)), bldFx.length > 1 ? `<span class="x">×${bldFx.length}</span>` : "", tlCls));
- const frbFx = fx.filter(f => f.t === "frb");
- if (frbFx.length) out.push(chip("frb", UI_IC.snow, Math.max(...frbFx.map(f => f.left)), frbFx.length > 1 ? `<span class="x">×${frbFx.length}</span>` : "", tlCls));
  if (fx.some(f => f.blad)) out.push(chip("bl", UI_IC.heart, "∞"));
  if (p.burnImmune > 0) out.push(chip("bi", UI_IC.fireShield, String(p.burnImmune)));
  if (p.lifeRoot > 0) out.push(chip("lr", UI_IC.tree, "1"));
@@ -6726,11 +6699,6 @@ function statusInfo(i, k) {
  const z = fx.filter(f => f.t === "bld"); if (!z.length) return null;
  const dm = z.reduce((a, f) => a + f.v, 0), L = Math.max(...z.map(f => f.left));
  return { t: `${UI_IC.blood} Кровотеча (Укус Цербера)`, d: `−${dm} HP наприкінці кожного кола. Залишилось раундів: ${L}.` };
- }
- if (k === "frb") {
- const z = fx.filter(f => f.t === "frb"); if (!z.length) return null;
- const dm = z.reduce((a, f) => a + f.v, 0), L = Math.max(...z.map(f => f.left));
- return { t: `${UI_IC.snow} Обмороження`, d: `−${dm} HP холодом наприкінці кола та −25% до лікування. Залишилось раундів: ${L}.` };
  }
  if (k === "tl") return { t: `${UI_IC.chrono} Викривлення часу (Кайдани Кроноса)`, d: "Найсильніша карта шкоди в руці заблокована піском часу на 1 хід і назавжди ослаблена на −25%, а всі негативні ефекти подовжено на +1 раунд." };
  if (k === "fb") return { t: `${UI_IC.wheel} Благословення Фортуни (Колесо Фортуни)`, d: `Перша зіграна атака або карта лікування отримає +${p.fortuneBonus} до сили.` };
@@ -6906,9 +6874,6 @@ function getCardCondState(c, p0, foe, hexed) {
  if (t === "ν" && foe && (foe.healedInMatch || (foe.fx || []).some(f => f.t === "g"))) return "−44!";
  if (t === "ξ" && foe && Object.keys(EFFECT_DEFS).filter(k => EFFECT_DEFS[k].active(foe)).length >= 2) return "−60!";
  if (t === "Ж" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.thorn > 0 || foe.stoneSkinRounds > 0)) return "ПО ЩИТУ";
- if (t === "я" && foe && foe.hp < (foe.maxHp || 100) * 0.5) return "−15!";
- if (t === "є" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.thorn > 0 || foe.stoneSkinRounds > 0)) return "ПО ЩИТУ";
- if (t === "ї" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.stoneSkinRounds > 0)) return "ПРОБІЙ";
  if (t === "Ш" && foe && Object.keys(EFFECT_DEFS).some(k => EFFECT_DEFS[k].kind === "positive" && EFFECT_DEFS[k].active(foe))) return "ЗНЯТИ";
  if (t === "W" && p0.tookPrevDmg) return "−28!";
  if (t === "И" && (p0.lastRoundDmgTaken || 0) > 0) return `+${Math.min(12, p0.lastRoundDmgTaken)}!`;
@@ -7241,38 +7206,42 @@ function bot(p, seen) {
    }
    return ix[rnd(ix.length)];
  }
-  // Глава II «Піки Гіпербореї» — тактичний ШІ складності 4/10: комбінує щити з DoT (обмороження/кровотеча) та вичікує добивання
+  // Глава II «Піки Гіпербореї» — тактичний ШІ складності 4/10: комбінує Крижаний щит / захисні спецкарти з DoT, дебафами та вичікує добивання
   if (CAMPAIGN && CAMPAIGN.chapter === 2 && p !== 0) {
     const c2Foe = P[0];
     const c2Atk = ix.filter(i => !HEAL_CARDS.includes(h[i].t) && !isSp(h[i].t));
     const c2Hl = ix.filter(i => HEAL_CARDS.includes(h[i].t));
-    const c2DefSpec = ix.filter(i => h[i].t === "i" || h[i].t === "s");
-    const c2Dot = ix.filter(i => "юЦPґ".includes(h[i].t));
+    const c2DefSpec = ix.filter(i => "ismΛΞ".includes(h[i].t));
+    const c2Dot = ix.filter(i => "ЦPp".includes(h[i].t));
     const c2ShieldHeal = ix.filter(i => "гTи".includes(h[i].t));
     const foeHasShield = c2Foe && ((c2Foe.relicShield || 0) + (c2Foe.tempShield || 0) > 0 || c2Foe.shellDef > 0 || c2Foe.stoneSkinRounds > 0);
 
     // 1. Грамотно добиває, якщо в гравця низьке HP
     if (c2Foe && c2Foe.hp <= 34 && c2Atk.length) {
       const sortedBurst = [...c2Atk].sort((a, b) => {
-        const va = val(h[a], P[p].hp) + (h[a].t === "я" && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5 ? 4 : 0);
-        const vb = val(h[b], P[p].hp) + (h[b].t === "я" && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5 ? 4 : 0);
+        const va = val(h[a], P[p].hp) + (h[a].t === "θ" && c2Foe.hp <= 40 ? 8 : 0);
+        const vb = val(h[b], P[p].hp) + (h[b].t === "θ" && c2Foe.hp <= 40 ? 8 : 0);
         return vb - va;
       });
       if (val(h[sortedBurst[0]], P[p].hp) >= c2Foe.hp - 4 || Math.random() < 0.78) {
         return sortedBurst[0];
       }
     }
-    // 2. Елітні вороги та боси прикриваються Крижаним Щитом / Егідою проти атаки гравця
+    // 2. Елітні вороги та боси прикриваються Крижаним Щитом / Егідою / Ниттю Аріадни / Тінню Гермеса проти атаки гравця
     if (c2DefSpec.length && (seen === "d" || seen === "x") && Math.random() < 0.72) {
       return c2DefSpec[rnd(c2DefSpec.length)];
     }
-    // 3. Якщо у гравця є активний щит — пробиваємо Осколком Коциту або Морозним Цестусом
+    // 3. Якщо у гравця є активний щит або баф — пробиваємо Іскрою Гефеста, Пробійником чи Хвилею Посейдона
     if (foeHasShield) {
-      const antiSh = ix.filter(i => h[i].t === "ї" || h[i].t === "є" || h[i].t === "Ж");
+      const antiSh = ix.filter(i => h[i].t === "Ж" || h[i].t === "Z" || h[i].t === "Ш");
       if (antiSh.length && Math.random() < 0.72) return antiSh[rnd(antiSh.length)];
     }
-    // 4. Комбінація щитів та періодичної шкоди (обмороження / кровотеча)
-    const foeHasDot = c2Foe && (c2Foe.fx || []).some(f => f.t === "frb" || f.t === "bld" || f.t === "p");
+    // 4. Комбінація щитів та періодичної шкоди (отрута / кровотеча + детонація Кров'ю Горгони)
+    const foeHasDot = c2Foe && (c2Foe.fx || []).some(f => f.t === "bld" || f.t === "p");
+    if (foeHasDot) {
+      const gorgIdx = ix.find(i => h[i].t === "Й");
+      if (gorgIdx !== undefined && Math.random() < 0.78) return gorgIdx;
+    }
     if (c2Dot.length && !foeHasDot && Math.random() < 0.62) {
       return c2Dot[rnd(c2Dot.length)];
     }
@@ -7283,11 +7252,7 @@ function bot(p, seen) {
     if (c2Hl.length && P[p].hp <= Math.round((P[p].maxHp || 80) * 0.44) && Math.random() < 0.66) {
       return c2Hl[rnd(c2Hl.length)];
     }
-    // 6. Кіготь Хіони при <50% HP гравця або стабільний темповий удар
-    if (c2Foe && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5) {
-      const clawIdx = ix.find(i => h[i].t === "я");
-      if (clawIdx !== undefined && Math.random() < 0.74) return clawIdx;
-    }
+    // 6. Сильні атаки контролю (Спис Афіни, Крижана голка, Вихор Скілли) або стабільний темповий удар
     if (c2Atk.length) {
       const sortedAtk = [...c2Atk].sort((a, b) => val(h[b], P[p].hp) - val(h[a], P[p].hp));
       const topPool = sortedAtk.slice(0, Math.min(3, sortedAtk.length));
@@ -7297,7 +7262,7 @@ function bot(p, seen) {
   }
  const f = types => ix.filter(i => types.includes(h[i].t));
  const colHex = !!(CUR_ARENA && CUR_ARENA.id === "colosseum" && P[p].hp > 60);
- const hl = colHex ? [] : f(HEAL_CARDS), df = f("smiΛΞ"), at = f("dpfvzxuwkboaqyjlcDACSPWGLENIJMOQRUVXYZ790αβγδεζηθικλμνξωΣΘΨΠΥБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ").concat(colHex ? f(HEAL_CARDS) : []);
+ const hl = colHex ? [] : f(HEAL_CARDS), df = f("smiΛΞ"), at = f("dpfvzxuwkboaqyjlcDACSPWGLENIJMOQRUVXYZ790αβγδεζηθικλμνξωΣΘΨΠΥБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ").concat(colHex ? f(HEAL_CARDS) : []);
  const foeIdx = CU.a === p ? CU.d : CU.a;
  const foeP = (foeIdx >= 0 && P[foeIdx]) ? P[foeIdx] : null;
  const isBurning = (P[p].fx || []).some(x => x.t === "b");
@@ -7634,19 +7599,17 @@ async function fight(a, d, pl) {
   }
  };
 
- // Поглинання плоского щита (спочатку тимчасовий щит Бинта/Цестуса, потім постійний relicShield)
- const consumeFlatShield = (defIdx, incomingDmg, pierceFrac = 0) => {
+ // Поглинання плоского щита (спочатку тимчасовий щит Бинта легіонера, потім постійний relicShield)
+ const consumeFlatShield = (defIdx, incomingDmg) => {
   if (incomingDmg <= 0) return 0;
   let rem = incomingDmg, absorbed = 0;
-  const effMax = pierceFrac > 0 ? Math.max(1, Math.floor(incomingDmg * (1 - pierceFrac))) : incomingDmg;
-  let cap = effMax;
-  if (P[defIdx].tempShield > 0 && rem > 0 && cap > 0) {
-   const tAbs = Math.min(P[defIdx].tempShield, rem, cap);
-   P[defIdx].tempShield -= tAbs; rem -= tAbs; cap -= tAbs; absorbed += tAbs;
+  if (P[defIdx].tempShield > 0 && rem > 0) {
+   const tAbs = Math.min(P[defIdx].tempShield, rem);
+   P[defIdx].tempShield -= tAbs; rem -= tAbs; absorbed += tAbs;
   }
-  if (P[defIdx].relicShield > 0 && rem > 0 && cap > 0) {
-   const rAbs = Math.min(P[defIdx].relicShield, rem, cap);
-   P[defIdx].relicShield -= rAbs; rem -= rAbs; cap -= rAbs; absorbed += rAbs;
+  if (P[defIdx].relicShield > 0 && rem > 0) {
+   const rAbs = Math.min(P[defIdx].relicShield, rem);
+   P[defIdx].relicShield -= rAbs; rem -= rAbs; absorbed += rAbs;
   }
   if (absorbed > 0) {
    pop(defIdx, `ЩИТ −${absorbed}`, "#38bdf8");
@@ -7658,10 +7621,9 @@ async function fight(a, d, pl) {
  };
 
  // Кам'яна шкіра (Серце Голема): −5 до будь-якої вхідної атаки (мін. 0)
- const applyStoneSkin = (defIdx, incomingDmg, pierceFrac = 0) => {
+ const applyStoneSkin = (defIdx, incomingDmg) => {
   if (incomingDmg <= 0 || !(P[defIdx].stoneSkinRounds > 0)) return incomingDmg;
-  const maxRed = pierceFrac > 0 ? Math.max(1, Math.floor(5 * (1 - pierceFrac))) : 5;
-  const reduced = Math.min(incomingDmg, maxRed);
+  const reduced = Math.min(incomingDmg, 5);
   pop(defIdx, `КАМ'ЯНА ШКІРА −${reduced}`, "#f97316");
   snd("shield");
   triggerSnowShieldFx(defIdx);
@@ -7684,12 +7646,12 @@ async function fight(a, d, pl) {
   if (!tp) return 0;
   let affected = 0, handDirty = false;
   (tp.fx || []).forEach(f => {
-   if (f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "frb" || f.t === "sc") {
+   if (f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "sc") {
     f.left -= 1;
     affected++;
    }
   });
-  tp.fx = (tp.fx || []).filter(f => !((f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "frb" || f.t === "sc") && f.left <= 0));
+  tp.fx = (tp.fx || []).filter(f => !((f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "sc") && f.left <= 0));
   (tp.hand || []).forEach(x => {
    if (x.pz > 0) { x.pz = Math.max(0, x.pz - 1); affected++; handDirty = true; }
    if (x.twLock > 0) { x.twLock = 0; affected++; handDirty = true; }
@@ -8546,7 +8508,7 @@ async function fight(a, d, pl) {
  }
 
  let mainHermesRes = "none";
- if (c._colHex || ["d", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ", "я", "ю", "є", "ї", "ґ"].includes(c.t)) {
+ if (c._colHex || ["d", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(c.t)) {
  if (c.t !== "e" || suit !== "heart") P[act].attackedThisRound = true;
  if (c.t === "C") {
   c.rolled = (await syncRng(act, "chaos", 31)) + 5;
@@ -8599,10 +8561,6 @@ async function fight(a, d, pl) {
  }
  if (c.t === "П" && act === firstActor) { dmg += 3; pop(act, "ПЕРШИЙ ХІД +3!", "#fde047"); } // Праща Пастуха: 9 / 12 першим
  if (c.t === "Ж" && (P[def].shellDef > 0 || (P[def].relicShield || 0) + (P[def].tempShield || 0) > 0 || P[def].thorn > 0 || P[def].stoneSkinRounds > 0)) { sparkHitShield = true; dmg += 3; pop(act, "ПО ЩИТУ +3!", "#f4a261"); } // Іскра Гефеста: +3 по активному щиту
- let chioneLowBonus = false;
- let cestusHitShield = false;
- if (c.t === "я" && defHpBefore < (P[def].maxHp || 100) * 0.5) { chioneLowBonus = true; dmg += 4; pop(act, "КІГОТЬ ХІОНИ +4!", "#7dd3fc"); }
- if (c.t === "є" && (P[def].shellDef > 0 || (P[def].relicShield || 0) + (P[def].tempShield || 0) > 0 || P[def].thorn > 0 || P[def].stoneSkinRounds > 0)) { cestusHitShield = true; dmg += 3; pop(act, "ПРОБІЙ ЩИТА +3!", "#38bdf8"); }
  if (c.t === "j" && act === secondActor) dmg += 7; // Ікло Фафніра: 18 базово / 25 у захисті (+7)
  if (c.t === "W" && P[act].tookPrevDmg) dmg += 7; // Батіг Фурії: −21 базово / −28 якщо отримував шкоду в попередній дуелі (+7)
  if (c.t === "L" && P[act].hp < 50) dmg += 8; // Спис Ахілла: −34 базово / −42 якщо свого HP < 50 (+8)
@@ -8726,20 +8684,18 @@ async function fight(a, d, pl) {
    continue;
   }
  }
- const cocytusPierce = c.t === "ї" ? 0.5 : 0;
  if (dmg > 0 && !charonExec) {
-  dmg = applyStoneSkin(def, dmg, cocytusPierce);
-  dmg = consumeFlatShield(def, dmg, cocytusPierce);
+  dmg = applyStoneSkin(def, dmg);
+  dmg = consumeFlatShield(def, dmg);
  }
  if (P[def].shellDef > 0 && dmg > 0 && !charonExec) {
- const cutRate = cocytusPierce > 0 ? 0.125 : 0.25;
- const blocked = Math.max(1, Math.round(dmg * cutRate));
+ const blocked = Math.max(1, Math.round(dmg * 0.25));
  dmg = Math.max(0, dmg - blocked);
  P[def].shellDef = 0;
- pop(def, cocytusPierce > 0 ? `КОЦИТ ПРОБИВ (−${blocked})` : `ПАНЦИР −25% (−${blocked})`, "#38bdf8");
+ pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8");
  snd("shield");
  triggerSnowShieldFx(def);
- ev.push(`${P[def].name}: Панцир Черепахи поглинає ${cocytusPierce > 0 ? "лише 12.5% проти Осколка Коциту" : "25% шкоди"} (−${blocked})`);
+ ev.push(`${P[def].name}: Панцир Черепахи поглинає 25% шкоди (−${blocked})`);
  }
  if (ariadneMap[def] && dmg > 0 && !charonExec) {
   const arM = await applyAriadneCut(def, dmg, true);
@@ -8751,7 +8707,7 @@ async function fight(a, d, pl) {
  }
  }
 
- if (c.t === "s" && !opp._colHex && !["d", "p", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Θ", "Ψ", "Υ", "Σ", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ", "я", "ю", "є", "ї", "ґ"].includes(opp.t)) {
+ if (c.t === "s" && !opp._colHex && !["d", "p", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Θ", "Ψ", "Υ", "Σ", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(opp.t)) {
  const shH = applyRelicHealBonus(act, healAmt(6, c), act === steps[1].act);
  await aegisCounterFx(act, def, false);
  if (myGame !== gameId) return;
@@ -8987,11 +8943,6 @@ async function fight(a, d, pl) {
  else if (c.t === "Ж") await hephaestusSparkFx(act, def, sparkHitShield, strike);
  else if (c.t === "Ш") await poseidonWaveFx(act, def, strike);
  else if (c.t === "Ю") await boreasWindFx(act, def, strike);
- else if (c.t === "я") await chioneClawFx(act, def, chioneLowBonus, strike);
- else if (c.t === "ю") await boreasSpearFx(act, def, strike);
- else if (c.t === "є") await frostCestusFx(act, def, cestusHitShield, strike);
- else if (c.t === "ї") await cocytusShardFx(act, def, strike);
- else if (c.t === "ґ") await glacialTridentFx(act, def, strike);
  else if (c.t === "d" && c.r === 2) await tridentVortexFx(act, def, strike);
  else if (c.t === "d" && c.r === 3) await aresSickleFx(act, def, strike);
  else if (c.t === "d" && c.r === 4) await titanSwordFx(act, def, strike);
@@ -9113,33 +9064,6 @@ async function fight(a, d, pl) {
  P[def].boreasCut = 1;
  pop(def, "БОРЕЙ −30% ХІЛУ", "#7dd3fc"); burst(def, "#7dd3fc");
  ev.push(`${P[act].name}: Вітер Борея ріже лікування ${P[def].name} на 30% у цьому раунді!`);
- upd();
- }
- if (c.t === "ю" && P[def].hp > 0) {
- const frDur = 1 + durBonus();
- P[def].fx.push({ t: "frb", v: 3, left: frDur });
- pop(def, `ОБМОРОЖЕННЯ −3×${frDur}`, "#7dd3fc");
- ev.push(`${P[act].name}: Спис Борея накладає «Обмороження» на ${P[def].name} (−3 HP холодом та −25% хілу)!`);
- upd();
- }
- if (c.t === "є" && P[act].alive) {
- P[act].tempShield = (P[act].tempShield || 0) + 4;
- pop(act, "+4 КРИЖАНИЙ ЩИТ", "#38bdf8");
- ev.push(`${P[act].name}: Морозний Цестус дарує +4 тимчасового крижаного щита!`);
- upd();
- }
- if (c.t === "ґ" && P[def].hp > 0) {
- const frDur = 2 + durBonus();
- P[def].fx.push({ t: "frb", v: 3, left: frDur });
- if (Array.isArray(P[def].hand) && P[def].hand.length) {
-  const fIdx = P[def].hand.findIndex(x => !(x.frostRim > 0));
-  if (fIdx >= 0) {
-   P[def].hand[fIdx].frostRim = 1;
-   if ((P[def].tourIdx ?? def) === 0) renderHand();
-  }
- }
- pop(def, `МОРОЗНИЙ СЛІД −3×${frDur}`, "#7dd3fc");
- ev.push(`${P[act].name}: Крижаний Тризуб залишає морозний слід (−3×${frDur}) і заморожує рамку карти ${P[def].name}!`);
  upd();
  }
  if (c.t === "E" && P[def].hp > 0) {
@@ -9381,11 +9305,6 @@ async function fight(a, d, pl) {
   finalHv = Math.max(1, Math.round(finalHv * 0.7));
   pop(pIdx, "БОРЕЙ −30%", "#7dd3fc");
   ev.push(`${P[pIdx].name}: Вітер Борея зменшує лікування на 30% (+${finalHv} HP)`);
- }
- if ((P[pIdx].fx || []).some(f => f.t === "frb")) {
-  finalHv = Math.max(1, Math.round(finalHv * 0.75));
-  pop(pIdx, "ОБМОРОЖЕННЯ −25%", "#7dd3fc");
-  ev.push(`${P[pIdx].name}: Обмороження ослаблює лікування на 25% (+${finalHv} HP)`);
  }
  if (P[pIdx].disorient > 0) {
   P[pIdx].disorient = 0; P[pIdx].dsAge = 0;
@@ -10243,9 +10162,6 @@ async function run(myGame) {
       delete card._reconTTL;
      }
     }
-    if ((card.frostRim || 0) > 0) {
-     card.frostRim--;
-    }
    });
   }
  });
@@ -10588,12 +10504,6 @@ function end() {
              earnedStars
            };
          }
-         if (cNode.rewardWeapon && cNode.rewardWeapon.t) {
-           if (!Array.isArray(PROFILE.campaignWeapons)) PROFILE.campaignWeapons = [];
-           if (!PROFILE.campaignWeapons.includes(cNode.rewardWeapon.t)) {
-             PROFILE.campaignWeapons.push(cNode.rewardWeapon.t);
-           }
-         }
          if (cNode.bonusCardBackId) {
            if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
            if (!PROFILE.ownedCosmetics.includes(cNode.bonusCardBackId)) {
@@ -10610,23 +10520,16 @@ function end() {
            newlyUnlockedCampaignReward = cCh === 2
              ? {
                  type: "boss_bundle",
-                 label: `Зброя «${cardName(cNode.rewardWeapon || { t: "ґ", r: 3 })}» + Сорочка «Серце Хуртовини»`,
-                 sub: "Легендарні трофеї Борея додано до твоєї колекції та гардеробу Профілю!"
+                 badge: "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ II",
+                 label: "Сорочка карт «Серце Хуртовини»",
+                 sub: "Легендарний трофей Борея додано до гардеробу твого Профілю!"
                }
              : {
                  type: "boss_bundle",
+                 badge: "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ I",
                  label: "Титул «Підкорювач Поліса» + Плашка «Лавр Поліса»",
                  sub: "Ексклюзивні нагороди за першу перемогу над Центуріоном додано до Профілю!"
                };
-         } else if (cNode.rewardType === "weapon" && cNode.rewardWeapon) {
-           newlyUnlockedCampaignReward = {
-             type: "weapon",
-             itemId: cNode.rewardWeapon.t,
-             label: `Нова зброя: «${cardName(cNode.rewardWeapon)}»`,
-             sub: "Додано до твоєї колекції та пулу колоди!",
-             nodeTitle: cNode.title,
-             earnedStars
-           };
          } else if (cNode.rewardType !== "case") {
            const cleanLabel = cNode.rewardLabel
              .replace(/^[^:]+:\s*/, "")
