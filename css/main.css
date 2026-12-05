@@ -6122,6 +6122,33 @@ body.gfx-perf .fac-ring-orbit {
 .pl.banner-bronze .shield-bg-path { fill: #78350f; stroke: #fde047; }
 .pl.banner-bronze .shield-inner-path { stroke: rgba(254, 240, 138, 0.48); }
 
+/* Глава II: скіни щитів у сніжній механіці */
+.pl.banner-glacial_bastion .shield-bg-path {
+  stroke: #bae6fd;
+  stroke-width: 2.2;
+}
+.pl.banner-glacial_bastion .shield-inner-path {
+  stroke: rgba(224, 242, 254, 0.72);
+}
+.pl.banner-glacial_bastion .pl-banner-shield {
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+
+@keyframes aegisFrostGlow {
+  0%, 100% { filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 11px rgba(56, 189, 248, 0.55)); }
+  50% { filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 18px rgba(253, 224, 71, 0.62)); }
+}
+.pl.banner-aegis_permafrost .shield-bg-path {
+  stroke: #fde047;
+  stroke-width: 2.3;
+}
+.pl.banner-aegis_permafrost .shield-inner-path {
+  stroke: rgba(186, 230, 253, 0.8);
+}
+.pl.banner-aegis_permafrost .pl-banner-shield {
+  animation: aegisFrostGlow 3.2s ease-in-out infinite;
+}
+
 /* Підсвічування контуру щита при ролях та статусах */
 .pl.att .shield-bg-path { stroke: #f43f5e !important; }
 .pl.att .pl-banner-shield { filter: drop-shadow(0 8px 16px rgba(0,0,0,0.9)) drop-shadow(0 0 12px rgba(244, 63, 94, 0.65)); }
@@ -7029,6 +7056,367 @@ body.gfx-perf .fac-ring-orbit {
 }
 .cf-hint-bar.is-hidden { opacity: 0; }
 
+/* ---------- ГЛАВА II «ПІКИ ГІПЕРБОРЕЇ»: ПЕРЕМИКАЧ, ХУРТОВИНА 60 FPS ТА КРИЖАНА ТЕМА ---------- */
+@keyframes cfChapterEnter {
+  0% { opacity: 0; transform: scale(1.015); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.cf-ow-root.is-chapter-enter {
+  animation: cfChapterEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.cf-ow-root.is-chapter-2 {
+  background: radial-gradient(circle at 54% 44%, #0c264a 0%, #030918 100%);
+}
+.cf-ow-root.is-chapter-2::after {
+  background: radial-gradient(ellipse 84% 80% at 54% 50%, transparent 56%, rgba(4, 16, 36, 0.72) 100%);
+}
+
+/* Компактний перемикач глав у верхній частині сайдбару */
+.cf-ch-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(5, 10, 20, 0.88);
+  border: 1px solid rgba(212, 162, 74, 0.34);
+}
+.cf-act-banner.is-frost-banner .cf-ch-switcher {
+  border-color: rgba(125, 211, 252, 0.44);
+  background: rgba(4, 12, 28, 0.9);
+}
+.cf-ch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #b8a682;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+.cf-ch-btn .ui-svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.cf-ch-btn:hover {
+  color: #fffbeb;
+  background: rgba(255, 255, 255, 0.07);
+}
+.cf-ch-btn.is-active {
+  background: linear-gradient(180deg, rgba(212, 162, 74, 0.28), rgba(120, 53, 15, 0.36));
+  border-color: rgba(253, 224, 71, 0.65);
+  color: #fef08a;
+}
+.cf-ch-btn.is-active.is-frost {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.28), rgba(12, 74, 110, 0.54));
+  border-color: rgba(186, 230, 253, 0.78);
+  color: #e0f2fe;
+}
+.cf-ch-lock-ic {
+  display: inline-flex;
+  color: #7dd3fc;
+  opacity: 0.85;
+}
+.cf-ch-lock-ic .ui-svg { width: 11px; height: 11px; }
+
+/* Крижана палітра сайдбару, трофеїв та картки дуелі для Глави II */
+.cf-act-banner.is-frost-banner {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.22) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(10, 22, 44, 0.98) 0%, rgba(4, 10, 24, 0.99) 100%);
+  border-left-color: rgba(125, 211, 252, 0.56);
+  border-right-color: rgba(125, 211, 252, 0.56);
+}
+.cf-act-banner.is-frost-banner::before {
+  border-left-color: rgba(186, 230, 253, 0.22);
+  border-right-color: rgba(186, 230, 253, 0.22);
+}
+.cf-act-banner.is-frost-banner .cf-ab-eyebrow { color: #7dd3fc; }
+.cf-act-banner.is-frost-banner .cf-ab-title {
+  background: linear-gradient(180deg, #ffffff 0%, #bae6fd 56%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cf-act-banner.is-frost-banner .cf-ab-sec-hdr { color: #bae6fd; }
+.cf-act-banner.is-frost-banner .cf-ab-bar { border-color: rgba(56, 189, 248, 0.36); }
+.cf-act-banner.is-frost-banner .cf-ab-bar i { background: linear-gradient(90deg, #0284c7, #7dd3fc); }
+.cf-act-banner.is-frost-banner .cf-ab-prog-lbl b:not(.gold) { color: #7dd3fc; }
+.cf-ab-live-pill.is-frost-pill {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(125, 211, 252, 0.62);
+  color: #bae6fd;
+}
+
+/* Інтерактивні скрині в лівому сайдбарі */
+button.cf-ms-row {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: default;
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease;
+}
+button.cf-ms-row.can-claim {
+  cursor: pointer;
+  border-color: rgba(253, 224, 71, 0.85);
+}
+button.cf-ms-row.can-claim:hover {
+  transform: translateY(-1px);
+  border-color: #ffffff;
+}
+button.cf-ms-row.claimed {
+  opacity: 0.72;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.cf-act-banner.is-frost-banner .cf-ms-row.ready {
+  border-color: rgba(125, 211, 252, 0.72);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(30, 58, 138, 0.34));
+}
+
+.cf-trophy-rail.is-frost-rail {
+  border-color: rgba(125, 211, 252, 0.54);
+  background: rgba(5, 13, 28, 0.95);
+}
+.cf-trophy-rail.is-frost-rail .cf-tr-hdr b { color: #bae6fd; }
+.cf-rw-wpn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 14, 30, 0.92);
+  border: 1.4px solid var(--rc, #38bdf8);
+  padding: 2px;
+}
+.cf-rw-wpn svg { width: 100%; height: 100%; display: block; }
+
+.cf-duel-card.is-frost-card {
+  border-color: rgba(125, 211, 252, 0.65);
+  background: linear-gradient(180deg, rgba(10, 22, 44, 0.98) 0%, rgba(4, 10, 22, 0.99) 100%);
+}
+.cf-dc-arena-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  font-size: 11px;
+  color: #e0f2fe;
+}
+.cf-dc-arena-tag b { color: #7dd3fc; }
+.cf-dc-passive {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 9px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.28), rgba(15, 23, 42, 0.82));
+  border: 1px solid rgba(186, 230, 253, 0.52);
+}
+.cf-dc-passive b {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #bae6fd;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cf-dc-passive span {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #e2e8f0;
+}
+
+/* Мерехтіння інею на вузлах Глави II */
+@keyframes cfFrostNodeShimmer {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 0.95; transform: scale(1.06); }
+}
+.cf-ow-node.is-frost-node.is-current .cf-nd-frame {
+  background: radial-gradient(circle at 30% 25%, #38bdf8 0%, #0369a1 64%, #082f49 100%);
+  border-color: #e0f2fe;
+}
+.cf-ow-node.is-frost-node.is-current .cf-nd-halo {
+  border-color: #7dd3fc;
+}
+.cf-ow-node.is-frost-node.is-done .cf-nd-frame {
+  background: radial-gradient(circle at 30% 25%, #22d3ee 0%, #0e7490 65%, #083344 100%);
+  border-color: #a5f3fc;
+}
+.cf-ow-node.is-frost-node.is-boss.is-current .cf-nd-frame {
+  background: radial-gradient(circle at 30% 25%, #f43f5e 0%, #1d4ed8 58%, #09132e 100%);
+  border-color: #bae6fd;
+}
+.cf-ow-node.is-frost-node .cf-nd-label {
+  border-color: rgba(125, 211, 252, 0.78);
+  color: #f0f9ff;
+  background: rgba(3, 10, 24, 0.96);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.92), 0 0 0 1px rgba(186, 230, 253, 0.22);
+}
+.cf-ow-node.is-frost-node.is-side .cf-nd-label {
+  border-color: rgba(192, 132, 252, 0.8);
+  color: #f3e8ff;
+  background: rgba(14, 7, 30, 0.96);
+}
+.cf-mote.is-frost-mote {
+  background: radial-gradient(circle, #ffffff 0%, #7dd3fc 58%, transparent 100%);
+}
+
+/* Північне сяйво на SVG-карті (GPU-only transform + opacity, 60 FPS) */
+@keyframes hbAuroraWaveShiftA {
+  0%, 100% {
+    opacity: 0.56;
+    transform: translate3d(-18px, 0, 0);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translate3d(24px, 9px, 0);
+  }
+}
+@keyframes hbAuroraWaveShiftB {
+  0%, 100% {
+    opacity: 0.48;
+    transform: translate3d(20px, 6px, 0);
+  }
+  50% {
+    opacity: 0.88;
+    transform: translate3d(-22px, -6px, 0);
+  }
+}
+.hb-aurora-wave {
+  will-change: transform, opacity;
+}
+.hb-aurora-wave.w1 {
+  animation: hbAuroraWaveShiftA 12s ease-in-out infinite;
+}
+.hb-aurora-wave.w2 {
+  animation: hbAuroraWaveShiftB 15s ease-in-out infinite;
+  animation-delay: -4.5s;
+}
+.hb-aurora-wave.w3 {
+  animation: hbAuroraWaveShiftA 18s ease-in-out infinite;
+  animation-delay: -9s;
+}
+
+/* Легкий дрейф дрібних крижин в арктичному морі (GPU-only transform) */
+@keyframes hbFloeDrift {
+  0%, 100% {
+    transform: translate3d(-7px, -2px, 0);
+  }
+  50% {
+    transform: translate3d(8px, 4px, 0);
+  }
+}
+.hb-floe-drift {
+  will-change: transform;
+  animation: hbFloeDrift 9.5s ease-in-out infinite;
+}
+
+/* 60 FPS GPU-шар посиленої хуртовини поверх карти Глави II (не перекриває читабельність підписів) */
+@keyframes cfBlizzardFall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(24deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--op, 0.52);
+  }
+  88% {
+    opacity: var(--op, 0.52);
+  }
+  100% {
+    transform: translate3d(-30vw, 114vh, 0) rotate(24deg);
+    opacity: 0;
+  }
+}
+.cf-blizzard-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 17;
+  overflow: hidden;
+  contain: strict;
+  opacity: 0.82;
+}
+.cf-blizz-flake {
+  position: absolute;
+  top: 0;
+  width: var(--sz, 4px);
+  height: var(--sz, 4px);
+  border-radius: 50%;
+  background: #f0f9ff;
+  will-change: transform, opacity;
+  animation: cfBlizzardFall var(--dur, 4s) linear var(--del, 0s) infinite;
+}
+.cf-blizz-flake.d0 {
+  --op: 0.24;
+  background: #bae6fd;
+}
+.cf-blizz-flake.d1 {
+  --op: 0.44;
+  width: calc(var(--sz, 4px) * 0.52);
+  height: calc(var(--sz, 4px) * 2.7);
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(125, 211, 252, 0.16));
+}
+.cf-blizz-flake.d2 {
+  --op: 0.62;
+  background: radial-gradient(circle, #ffffff 0%, #bae6fd 62%, transparent 100%);
+}
+.cf-frost-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  background:
+    radial-gradient(ellipse 80% 74% at 52% 48%, transparent 58%, rgba(125, 211, 252, 0.12) 86%, rgba(186, 230, 253, 0.24) 100%);
+}
+
+/* Анімація крижаних рун сорочки «Серце Хуртовини» та рамки «Іній Гіпербореї» */
+@keyframes bhRunePulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.cback-blizzard_heart .cb-bh-glyph {
+  animation: bhRunePulse 2.6s ease-in-out infinite;
+}
+.av-frame-svg.fr-anim-frost {
+  animation: bhRunePulse 3.4s ease-in-out infinite;
+}
+
+/* Візуальне замороження рамки карти від зброї боса «Крижаний Тризуб» */
+.card.card-frost-encased {
+  border-color: #bae6fd !important;
+  box-shadow: 0 0 0 2px rgba(186, 230, 253, 0.88), 0 0 18px rgba(56, 189, 248, 0.72), inset 0 0 18px rgba(186, 230, 253, 0.42) !important;
+}
+.card.card-frost-encased::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(224, 242, 254, 0.34) 0%, transparent 38%, transparent 62%, rgba(56, 189, 248, 0.3) 100%);
+  border: 1.5px solid rgba(224, 242, 254, 0.75);
+}
+
 /* Режим 60 FPS / мобільна оптимізація: вимикаємо важкі повторювані анімації фону */
 #campaign-ov.cf-lite-mode .cf-rail-flow-gold,
 #campaign-ov.cf-lite-mode .cf-rail-flow-side,
@@ -7036,8 +7424,13 @@ body.gfx-perf .fac-ring-orbit {
 #campaign-ov.cf-lite-mode .cf-foam,
 #campaign-ov.cf-lite-mode .cf-mote,
 #campaign-ov.cf-lite-mode .cf-nd-halo,
-#campaign-ov.cf-lite-mode .cf-map-chest.ready {
+#campaign-ov.cf-lite-mode .cf-map-chest.ready,
+#campaign-ov.cf-lite-mode .hb-aurora-wave,
+#campaign-ov.cf-lite-mode .hb-floe-drift {
   animation: none !important;
+}
+#campaign-ov.cf-lite-mode .cf-blizz-flake.d0 {
+  display: none;
 }
 
 @keyframes cfSheetUp {
@@ -7054,7 +7447,10 @@ body.gfx-perf .fac-ring-orbit {
     top: calc(8px + env(safe-area-inset-top, 0px));
     left: 10px; right: 10px; width: auto; padding: 8px 12px;
     border-radius: 15px; border: 1.5px solid rgba(212, 162, 74, 0.5);
-    clip-path: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
+    clip-path: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .cf-act-banner.is-frost-banner {
+    border-color: rgba(125, 211, 252, 0.55);
   }
   .cf-act-banner::before, .cf-ab-live-pill, .cf-ab-eyebrow,
   .cf-ab-milestones, .cf-ab-bar, .cf-hint-bar { display: none !important; }
@@ -7062,6 +7458,8 @@ body.gfx-perf .fac-ring-orbit {
   .cf-ab-title-block { border: none; padding: 0; order: 2; flex: 1; min-width: 0; }
   .cf-ab-title { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cf-ab-progress { order: 3; flex-direction: row; gap: 8px; }
+  .cf-ch-switcher { order: 5; width: 100%; padding: 3px; }
+  .cf-ch-btn { min-height: 28px; font-size: 10.5px; }
   .cf-ab-prog-lbl { margin: 0; gap: 4px; font-size: 11px; }
   .cf-ab-prog-lbl span { display: none; }
   .cf-ab-prog-lbl b::before {
@@ -7084,7 +7482,7 @@ body.gfx-perf .fac-ring-orbit {
   }
   .cf-ab-mob-chest.has-ready { background: #78350f; }
 
-  .cf-cam-controls { top: calc(64px + env(safe-area-inset-top, 0px)); right: 10px; }
+  .cf-cam-controls { top: calc(106px + env(safe-area-inset-top, 0px)); right: 10px; }
   .cf-cam-btn { width: 35px; height: 35px; font-size: 16px; }
 
   .cf-trophy-rail {
@@ -7113,7 +7511,8 @@ body.gfx-perf .fac-ring-orbit {
 
 @media (prefers-reduced-motion: reduce) {
   .cf-rail-flow-gold, .cf-rail-flow-side, .cf-sea-wave, .cf-foam,
-  .cf-mote, .cf-hero-token, .cf-ht-aura,
+  .cf-mote, .cf-hero-token, .cf-ht-aura, .cf-blizz-flake, .hb-aurora-wave, .hb-floe-drift,
+  .cback-blizzard_heart .cb-bh-glyph, .av-frame-svg.fr-anim-frost, .pl.banner-aegis_permafrost .pl-banner-shield,
   .cf-ow-node.is-current .cf-nd-halo, .cf-map-chest.ready {
     animation: none !important;
   }

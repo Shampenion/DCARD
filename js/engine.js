@@ -88,6 +88,12 @@ let PROFILE = (() => {
         campaignStars: saved.campaignStars && typeof saved.campaignStars === "object" ? saved.campaignStars : {},
         campaignRewards: Array.isArray(saved.campaignRewards) ? saved.campaignRewards : [],
         campaignChestsClaimed: Array.isArray(saved.campaignChestsClaimed) ? saved.campaignChestsClaimed : [],
+        campaign2MaxLvl: Math.max(1, Math.min(10, Number(saved.campaign2MaxLvl) || 1)),
+        campaign2Cleared: Array.isArray(saved.campaign2Cleared) ? saved.campaign2Cleared : [],
+        campaign2Stars: saved.campaign2Stars && typeof saved.campaign2Stars === "object" ? saved.campaign2Stars : {},
+        campaign2Rewards: Array.isArray(saved.campaign2Rewards) ? saved.campaign2Rewards : [],
+        campaign2ChestsClaimed: Array.isArray(saved.campaign2ChestsClaimed) ? saved.campaign2ChestsClaimed : [],
+        campaignWeapons: Array.isArray(saved.campaignWeapons) ? saved.campaignWeapons : [],
         activeTitle: String(saved.activeTitle || ""),
         trophies: Math.max(0, Number(saved.trophies) || 0),
         claimedRewards: Array.isArray(saved.claimedRewards) ? saved.claimedRewards : [],
@@ -118,7 +124,7 @@ let PROFILE = (() => {
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], campaignWeapons: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
 })();
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
@@ -175,7 +181,7 @@ function getGloryLockInfo(type, itemId) {
     const unlocked = (PROFILE.claimedRewards || []).includes(m.id);
     return { locked: !unlocked, source: "glory", req: m.trophies, milestone: m, badge: `${m.trophies} ${UI_IC.trophy}` };
   }
-  // 2. Перевірка нагород кампанії «Шлях Арен» (аватари, щити, плашки, титули боса)
+  // 2. Перевірка нагород кампанії «Шлях Арен» (Глава I та Глава II: аватари, щити, плашки, рамки, сорочки, титули)
   if (typeof CAMPAIGN_CHAPTER_1 !== "undefined") {
     const campNode = CAMPAIGN_CHAPTER_1.find(n =>
       (n.rewardType === type && n.rewardId === itemId) ||
@@ -187,6 +193,32 @@ function getGloryLockInfo(type, itemId) {
       const unlocked = cleared.includes(campNode.lvl);
       const shortBadge = campNode.isSide ? `${UI_IC.star} Таємн.` : `Рів. ${campNode.lvl}`;
       return { locked: !unlocked, source: "campaign", req: campNode.lvl, campNode, badge: shortBadge };
+    }
+  }
+  if (typeof CAMPAIGN_CHAPTER_2 !== "undefined") {
+    const camp2Node = CAMPAIGN_CHAPTER_2.find(n =>
+      (n.rewardType === type && n.rewardId === itemId) ||
+      (type === "cardBack" && n.bonusCardBackId === itemId) ||
+      (type === "title" && n.bonusTitleId === itemId) ||
+      (type === "banner" && n.bonusBannerId === itemId)
+    );
+    if (camp2Node) {
+      const cleared2 = PROFILE.campaign2Cleared || [];
+      const unlocked = cleared2.includes(camp2Node.lvl) || (PROFILE.ownedCosmetics || []).includes(itemId);
+      const shortBadge = camp2Node.isSide ? `Гл.II · Таємн.` : `Гл.II · Рів.${camp2Node.lvl}`;
+      return { locked: !unlocked, source: "campaign2", req: camp2Node.lvl, campNode: camp2Node, badge: shortBadge };
+    }
+  }
+  if (typeof CAMPAIGN_CHAPTERS_META !== "undefined" && CAMPAIGN_CHAPTERS_META[2]) {
+    const ch2Chest = (CAMPAIGN_CHAPTERS_META[2].chests || []).find(ch =>
+      (type === "avatarFrame" && ch.frameId === itemId) ||
+      (type === "banner" && ch.bannerId === itemId) ||
+      (type === "title" && ch.titleId === itemId)
+    );
+    if (ch2Chest) {
+      const claimed2 = PROFILE.campaign2ChestsClaimed || [];
+      const unlocked = claimed2.includes(ch2Chest.id) || (PROFILE.ownedCosmetics || []).includes(itemId);
+      return { locked: !unlocked, source: "campaign2_chest", req: ch2Chest.req, chest: ch2Chest, badge: `Гл.II · ${ch2Chest.req}${UI_IC.star}` };
     }
   }
   // 3. Перевірка косметики Ринку (кейси та вітрина дня)
@@ -824,7 +856,7 @@ function rr(minR = 0) {
  return minR;
 }
 
-const DMG_CARDS_ALL = "dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΘΨБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ";
+const DMG_CARDS_ALL = "dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΘΨБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ";
 const isDamageCardType = t => DMG_CARDS_ALL.includes(t) || t === "p";
 const val = (c, h) => {
  const base = val0(c, h);
@@ -959,6 +991,11 @@ function val0(c, ownerHp = 100) {
  if (c.t === "ч") return 42; // Яблука Ідунн (+42 HP + +15 maxHp)
  if (c.t === "ш") return 35; // Філософський камінь (+35 HP + 15 щита + трансмутація дебафів)
  if (c.t === "щ") return 38; // Джерело Вічної Молодості (+38 HP + +25% майбутньому хілу)
+ if (c.t === "я") return 11; // Кіготь Хіони (11 / 15 якщо у ворога <50% HP)
+ if (c.t === "ю") return 15; // Спис Борея (15 + Обмороження −3 та −25% хілу)
+ if (c.t === "є") return 16; // Морозний Цестус (16 + +3 по щиту + +4 тимч. щит собі)
+ if (c.t === "ї") return 24; // Осколок Коциту (24, ігнорує 50% броні/щитів)
+ if (c.t === "ґ") return 33; // Крижаний Тризуб (33 + Обмороження −3×2 + замороження рамки карти)
  return 0;
 }
 
@@ -989,6 +1026,15 @@ function buildNine() {
   ["κ", 3, 0.20], ["λ", 3, 0.20], ["μ", 3, 0.20], ["ν", 3, 0.20],
   ["Щ", 3, 0.22], ["Я", 3, 0.22], ["Ї", 3, 0.22], ["Л", 3, 0.22]
  ];
+ // Розблокована зброя Глави II («Піки Гіпербореї») потрапляє в колекцію та пул колоди гравця
+ const _ownedCh2W = (typeof PROFILE !== "undefined" && Array.isArray(PROFILE.campaignWeapons)) ? PROFILE.campaignWeapons : [];
+ [
+  ["я", 0, _ownedCh2W.includes("я") ? 0.34 : 0.14],
+  ["ю", 1, _ownedCh2W.includes("ю") ? 0.34 : 0.14],
+  ["є", 1, _ownedCh2W.includes("є") ? 0.34 : 0.14],
+  ["ї", 2, _ownedCh2W.includes("ї") ? 0.32 : 0.12],
+  ["ґ", 3, _ownedCh2W.includes("ґ") ? 0.30 : 0.10]
+ ].forEach(entry => dmgCands.push(entry));
  for (let i = dmgCands.length - 1; i > 0; i--) { const j = rnd(i + 1); const tmp = dmgCands[i]; dmgCands[i] = dmgCands[j]; dmgCands[j] = tmp; }
  dmgCands.forEach(([t, r, prob]) => { if (Math.random() < prob) fix(dmg, t, r); });
  const healCands = [
@@ -1049,7 +1095,7 @@ function dealPool(playerIdx, arenaOverride = null) {
  const specR = (specType === "e" || specType === "c" || specType === "N" || specType === "Ψ" || specType === "Π") ? 4 : (specType === "Σ" || specType === "Θ" || specType === "Λ" || specType === "Ξ") ? 3 : rr(2);
  h.push({ t: specType, r: specR });
 
- const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+ const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
  return h.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
 }
 
@@ -1090,6 +1136,11 @@ function cardLabel(c, ownerHp = 100) {
  if (c.t === "Л") return "−" + dmgAmt(v, c) + UI_IC.maze;
  if (c.t === "Є") return c.rolled ? ("−" + dmgAmt(c.rolled, c)) : `<span class="v-rng">−${dmgAmt(25 + (c.b || 0), c)}–${dmgAmt(45 + (c.b || 0), c)}</span>`;
  if (c.t === "Ґ") return "−" + dmgAmt(v, c) + (c.heliosStacks ? UI_IC.sun : "");
+ if (c.t === "я") return "−" + dmgAmt(v, c) + "/−" + dmgAmt(v + 4, c) + UI_IC.snow;
+ if (c.t === "ю") return "−" + dmgAmt(v, c) + "+" + UI_IC.snow + "3";
+ if (c.t === "є") return "−" + dmgAmt(v, c) + UI_IC.shield + "4";
+ if (c.t === "ї") return "−" + dmgAmt(v, c) + UI_IC.diamond;
+ if (c.t === "ґ") return "−" + dmgAmt(v, c) + UI_IC.snow;
  if (c.t === "Q") return "−" + dmgAmt(v, c) + "/−" + dmgAmt(v + 6, c);
  if (c.t === "Y") return "−" + dmgAmt(v / 2, c) + "×2";
  if (c.t === "Z") return "−" + dmgAmt(v, c) + UI_IC.swords;
@@ -1234,8 +1285,13 @@ function cardEffectMeta(c, hexed = false) {
   const m = spMap[t] || { ic: UI_IC.sparkle, tip: "Спецефект" };
   return { kind: "spec", ic: m.ic, tip: m.tip };
  }
- const isDmg = "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(t);
+ const isDmg = "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(t);
  if (isDmg) {
+  if (t === "я") return { kind: "dmg", ic: UI_IC.snow, tip: "+4 шкоди, якщо у ворога <50% HP" };
+  if (t === "ю") return { kind: "dmg", ic: UI_IC.snow, tip: "Обмороження: −3 HP наступного кола та −25% хілу" };
+  if (t === "є") return { kind: "dmg", ic: UI_IC.shield, tip: "+4 крижаного щита собі та +3 по активному щиту" };
+  if (t === "ї") return { kind: "dmg", ic: UI_IC.diamond, tip: "Проклятий лід: ігнорує 50% броні та щитів" };
+  if (t === "ґ") return { kind: "dmg", ic: UI_IC.snow, tip: "Морозний слід −3×2 + замороження рамки карти ворога" };
   if (t === "Χ") return { kind: "dmg", ic: UI_IC.fangs, tip: "3 укуси: знімає щити → кровотеча −6×2 → чистий удар" };
   if ("aGЖЯ".includes(t)) return { kind: "dmg", ic: UI_IC.fire, tip: t === "Ж" ? "+3 по активному щиту" : t === "Я" ? "+5 за зіграну карту ворога (до +15)" : "Горіння" };
   if (t === "Ф") return { kind: "dmg", ic: UI_IC.fire, tip: "18 шкоди при <40 HP" };
@@ -1327,7 +1383,7 @@ function cardEl(c, ownerIdx = 0) {
  const hp = P[ownerIdx] ? P[ownerIdx].hp : 100;
  const hexed = isColosseumHex(c, hp);
  const isAstRes = !!(CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY);
- e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "");
+ e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "") + (c.frostRim > 0 ? " card-frost-encased" : "");
  if (c._heliosFlash) setTimeout(() => { delete c._heliosFlash; }, 950);
  e.style.setProperty("--c", sp ? "#f59e0b" : R[c.r].c);
  e.innerHTML = buildCardInnerHtml(c, hp, hexed, sp);
@@ -1354,7 +1410,7 @@ function hidEl(c, styleOverride = null) {
  const e = document.createElement("div");
  const k = (CUR_ARENA && CUR_ARENA.blindCards)
  ? "q"
- : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "s");
+ : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "s");
  const backId = styleOverride || (PROFILE && PROFILE.cardBack) || "classic";
  e.className = `card back cback-${backId}`;
  e.innerHTML = backSvg(k, backId);
@@ -1392,8 +1448,40 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       <!-- Античний геральдичний Щит-Штандарт (полотно скіна позаду медальйона, HP і нікнейму) -->
       <div class="pl-banner-shield" aria-hidden="true">
         <svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none">
-          <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
-          <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+          ${bId === "glacial_bastion" ? `
+            <defs>
+              <linearGradient id="shGlac_${segMaskId}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+                <stop offset="46%" stop-color="#38bdf8" stop-opacity="0.46"/>
+                <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.86"/>
+              </linearGradient>
+            </defs>
+            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shGlac_${segMaskId})"/>
+            <g class="shield-ice-facets" fill="none" stroke="#e0f2fe" stroke-opacity="0.5" stroke-width="0.95">
+              <polygon points="46,6 84,18 68,54 46,88 24,54 8,18" fill="rgba(224,242,254,0.12)"/>
+              <path d="M46 6V88M8 18L46 42L84 18M24 54L46 42L68 54"/>
+            </g>
+            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+          ` : bId === "aegis_permafrost" ? `
+            <defs>
+              <linearGradient id="shAegP_${segMaskId}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
+                <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.72"/>
+                <stop offset="78%" stop-color="#0c4a6e" stop-opacity="0.94"/>
+                <stop offset="100%" stop-color="#451a03" stop-opacity="0.96"/>
+              </linearGradient>
+            </defs>
+            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shAegP_${segMaskId})"/>
+            <g class="shield-ice-facets" fill="none">
+              <polygon points="46,7 82,20 70,56 46,89 22,56 10,20" fill="rgba(186,230,253,0.16)" stroke="#fde047" stroke-opacity="0.7" stroke-width="1"/>
+              <path d="M46 7V89M10 20L46 44L82 20M22 56L46 44L70 56" stroke="#e0f2fe" stroke-opacity="0.58" stroke-width="0.9"/>
+              <polygon points="46,16 54,28 46,38 38,28" fill="#fef08a" fill-opacity="0.32" stroke="#fffbeb" stroke-width="0.8"/>
+            </g>
+            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+          ` : `
+            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
+            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+          `}
         </svg>
       </div>
       <div class="ice-sh"></div>
@@ -1444,19 +1532,62 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
 }
 
 
-function buildCampaignPlayerDeck(lvl) {
+function buildCampaignPlayerDeck(lvl, chapter = 1) {
   const effectiveLvl = lvl === 11 ? 3 : lvl === 12 ? 6 : lvl;
-  const dmgPool = effectiveLvl <= 3
+  let dmgPool, healPool, specPool;
+  if (chapter === 2) {
+    const ownedW = Array.isArray(PROFILE.campaignWeapons) ? PROFILE.campaignWeapons : [];
+    const wMap = {
+      "я": { t: "я", r: 0 },
+      "ю": { t: "ю", r: 1 },
+      "є": { t: "є", r: 1 },
+      "ї": { t: "ї", r: 2 },
+      "ґ": { t: "ґ", r: 3 }
+    };
+    const unlockedCards = ownedW.map(k => wMap[k]).filter(Boolean);
+    dmgPool = effectiveLvl <= 3
+      ? [{ t: "d", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "y", r: 1 }, { t: "Q", r: 1 }, { t: "Ц", r: 0 }, { t: "Ж", r: 0 }, { t: "я", r: 0 }]
+      : effectiveLvl <= 7
+      ? [{ t: "d", r: 1 }, { t: "V", r: 1 }, { t: "X", r: 1 }, { t: "D", r: 1 }, { t: "y", r: 1 }, { t: "j", r: 2 }, { t: "Z", r: 2 }, { t: "ю", r: 1 }, { t: "є", r: 1 }]
+      : [{ t: "d", r: 2 }, { t: "Y", r: 2 }, { t: "Z", r: 2 }, { t: "W", r: 2 }, { t: "7", r: 2 }, { t: "d", r: 3 }, { t: "L", r: 3 }, { t: "ї", r: 2 }, { t: "є", r: 1 }, { t: "ю", r: 1 }];
+    unlockedCards.forEach(uc => {
+      if (!dmgPool.some(x => x.t === uc.t)) dmgPool.push(uc);
+    });
+    healPool = effectiveLvl <= 3
+      ? [{ t: "3", r: 1 }, { t: "4", r: 1 }, { t: "h", r: 1 }, { t: "г", r: 0 }, { t: "T", r: 1 }, { t: "F", r: 1 }, { t: "и", r: 1 }]
+      : effectiveLvl <= 7
+      ? [{ t: "h", r: 1 }, { t: "4", r: 1 }, { t: "5", r: 1 }, { t: "T", r: 1 }, { t: "H", r: 1 }, { t: "и", r: 1 }, { t: "л", r: 2 }, { t: "h", r: 2 }]
+      : [{ t: "h", r: 2 }, { t: "g", r: 2 }, { t: "8", r: 2 }, { t: "и", r: 1 }, { t: "л", r: 2 }, { t: "B", r: 3 }, { t: "п", r: 3 }, { t: "ц", r: 3 }];
+    specPool = effectiveLvl <= 4
+      ? [{ t: "s", r: 2 }, { t: "i", r: 2 }, { t: "m", r: 2 }, { t: "z", r: 2 }]
+      : effectiveLvl <= 8
+      ? [{ t: "s", r: 2 }, { t: "i", r: 3 }, { t: "m", r: 2 }, { t: "z", r: 3 }, { t: "f", r: 3 }, { t: "Λ", r: 3 }]
+      : [{ t: "s", r: 3 }, { t: "i", r: 3 }, { t: "m", r: 3 }, { t: "z", r: 3 }, { t: "x", r: 3 }, { t: "Λ", r: 3 }, { t: "Ξ", r: 3 }];
+
+    const pickUnique = (pool, count) => [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+    // Гарантуємо в колоді гравця до 2 розблокованих ексклюзивних карт зброї Глави II
+    const guaranteedW = [...unlockedCards].sort(() => Math.random() - 0.5).slice(0, 2);
+    const remDmgPool = dmgPool.filter(x => !guaranteedW.some(g => g.t === x.t));
+    const chosen = [
+      ...guaranteedW.map(x => Object.assign({}, x)),
+      ...pickUnique(remDmgPool, Math.max(0, 6 - guaranteedW.length)),
+      ...pickUnique(healPool, 3),
+      ...pickUnique(specPool, 1)
+    ];
+    const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+    return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
+  }
+  dmgPool = effectiveLvl <= 3
     ? [{ t: "I", r: 0 }, { t: "J", r: 0 }, { t: "d", r: 0 }, { t: "M", r: 0 }, { t: "O", r: 0 }, { t: "S", r: 0 }, { t: "p", r: 0 }, { t: "d", r: 1 }]
     : effectiveLvl <= 7
     ? [{ t: "d", r: 1 }, { t: "V", r: 1 }, { t: "Q", r: 1 }, { t: "R", r: 1 }, { t: "U", r: 1 }, { t: "D", r: 1 }, { t: "y", r: 1 }, { t: "p", r: 1 }, { t: "j", r: 2 }]
     : [{ t: "d", r: 2 }, { t: "Y", r: 2 }, { t: "Z", r: 2 }, { t: "W", r: 2 }, { t: "A", r: 2 }, { t: "7", r: 2 }, { t: "p", r: 2 }, { t: "d", r: 3 }, { t: "L", r: 3 }, { t: "Χ", r: 4 }];
-  const healPool = effectiveLvl <= 3
+  healPool = effectiveLvl <= 3
     ? [{ t: "1", r: 0 }, { t: "2", r: 0 }, { t: "h", r: 0 }, { t: "g", r: 0 }, { t: "б", r: 0 }, { t: "г", r: 0 }, { t: "д", r: 0 }, { t: "ж", r: 0 }, { t: "з", r: 0 }, { t: "3", r: 1 }]
     : effectiveLvl <= 7
     ? [{ t: "h", r: 1 }, { t: "4", r: 1 }, { t: "5", r: 1 }, { t: "6", r: 1 }, { t: "F", r: 1 }, { t: "T", r: 1 }, { t: "H", r: 1 }, { t: "и", r: 1 }, { t: "й", r: 1 }, { t: "л", r: 2 }, { t: "м", r: 2 }]
     : [{ t: "h", r: 2 }, { t: "g", r: 2 }, { t: "8", r: 2 }, { t: "л", r: 2 }, { t: "м", r: 2 }, { t: "B", r: 3 }, { t: "п", r: 3 }, { t: "ф", r: 3 }, { t: "ц", r: 3 }, { t: "ч", r: 4 }, { t: "ш", r: 4 }, { t: "щ", r: 4 }];
-  const specPool = effectiveLvl <= 4
+  specPool = effectiveLvl <= 4
     ? [{ t: "s", r: 2 }, { t: "m", r: 2 }, { t: "i", r: 2 }, { t: "Υ", r: 2 }]
     : effectiveLvl <= 8
     ? [{ t: "s", r: 2 }, { t: "m", r: 2 }, { t: "z", r: 2 }, { t: "f", r: 3 }, { t: "u", r: 3 }, { t: "Ξ", r: 3 }, { t: "Υ", r: 3 }]
@@ -1464,16 +1595,132 @@ function buildCampaignPlayerDeck(lvl) {
 
   const pickUnique = (pool, count) => [...pool].sort(() => Math.random() - 0.5).slice(0, count);
   const chosen = [...pickUnique(dmgPool, 6), ...pickUnique(healPool, 3), ...pickUnique(specPool, 1)];
-  const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+  const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, я: 0, ю: 0, є: 0, ї: 0, ґ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
   return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
 }
 
-function isCampaignNodeUnlocked(node) {
-  const maxLvl = PROFILE.campaignMaxLvl || 1;
-  if (node.isSide) {
-    return (PROFILE.campaignCleared || []).includes(node.reqLvl);
+function getActiveCampaignChapter() {
+  return window._cfActiveChapter === 2 ? 2 : 1;
+}
+
+function getCampaignMeta(ch = getActiveCampaignChapter()) {
+  if (typeof CAMPAIGN_CHAPTERS_META !== "undefined" && CAMPAIGN_CHAPTERS_META[ch]) {
+    return CAMPAIGN_CHAPTERS_META[ch];
   }
-  return node.lvl <= maxLvl;
+  return {
+    chapter: 1,
+    roman: "I",
+    eyebrow: "ШЛЯХ АРЕН · ГЛАВА I",
+    title: "МАРМУРОВИЙ ПОЛІС",
+    arenaId: "classic",
+    nodes: CAMPAIGN_CHAPTER_1,
+    chests: [
+      { id: "ch1_9",  req: 9,  title: "Скриня Новобранця", sub: "Зелений кейс",     icon: "chest", rarity: "common", rewardKind: "case" },
+      { id: "ch1_21", req: 21, title: "Скарб Агори",       sub: "Синій кейс",       icon: "urn",   rarity: "rare",   rewardKind: "case" },
+      { id: "ch1_33", req: 33, title: "Лавр Центуріона",   sub: "Фіолетовий кейс",  icon: "crown", rarity: "epic",   rewardKind: "case" }
+    ]
+  };
+}
+
+function getCampaignNodes(ch = getActiveCampaignChapter()) {
+  return (ch === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined") ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
+}
+
+function getCampaignState(ch = getActiveCampaignChapter()) {
+  if (ch === 2) {
+    if (!Array.isArray(PROFILE.campaign2Cleared)) PROFILE.campaign2Cleared = [];
+    if (!PROFILE.campaign2Stars || typeof PROFILE.campaign2Stars !== "object") PROFILE.campaign2Stars = {};
+    if (!Array.isArray(PROFILE.campaign2Rewards)) PROFILE.campaign2Rewards = [];
+    if (!Array.isArray(PROFILE.campaign2ChestsClaimed)) PROFILE.campaign2ChestsClaimed = [];
+    return {
+      maxLvl: Math.max(1, Math.min(10, Number(PROFILE.campaign2MaxLvl) || 1)),
+      cleared: PROFILE.campaign2Cleared,
+      stars: PROFILE.campaign2Stars,
+      rewards: PROFILE.campaign2Rewards,
+      chestsClaimed: PROFILE.campaign2ChestsClaimed
+    };
+  }
+  if (!Array.isArray(PROFILE.campaignCleared)) PROFILE.campaignCleared = [];
+  if (!PROFILE.campaignStars || typeof PROFILE.campaignStars !== "object") PROFILE.campaignStars = {};
+  if (!Array.isArray(PROFILE.campaignRewards)) PROFILE.campaignRewards = [];
+  if (!Array.isArray(PROFILE.campaignChestsClaimed)) PROFILE.campaignChestsClaimed = [];
+  return {
+    maxLvl: Math.max(1, Math.min(10, Number(PROFILE.campaignMaxLvl) || 1)),
+    cleared: PROFILE.campaignCleared,
+    stars: PROFILE.campaignStars,
+    rewards: PROFILE.campaignRewards,
+    chestsClaimed: PROFILE.campaignChestsClaimed
+  };
+}
+
+function isChapter1BossCleared() {
+  return Array.isArray(PROFILE.campaignCleared) && PROFILE.campaignCleared.includes(10);
+}
+
+function isCampaignNodeUnlocked(node, ch = getActiveCampaignChapter()) {
+  const st = getCampaignState(ch);
+  if (node.isSide) {
+    return st.cleared.includes(node.reqLvl);
+  }
+  return node.lvl <= st.maxLvl;
+}
+
+function switchCampaignChapter(targetCh) {
+  const nextCh = targetCh === 2 ? 2 : 1;
+  if (getActiveCampaignChapter() === nextCh) return;
+  window._cfActiveChapter = nextCh;
+  window._cfZoomedLvl = null;
+  window._cfShowChests = false;
+  snd("swap");
+  renderCampaignMap(true);
+}
+
+function claimCampaignChest(chestId, ch = getActiveCampaignChapter()) {
+  const meta = getCampaignMeta(ch);
+  const st = getCampaignState(ch);
+  const chest = (meta.chests || []).find(c => c.id === chestId);
+  if (!chest) return;
+  const totalStars = Object.values(st.stars || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+  if (totalStars < chest.req) return;
+  if (st.chestsClaimed.includes(chest.id)) return;
+
+  st.chestsClaimed.push(chest.id);
+  if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
+  if (!Array.isArray(PROFILE.campaignWeapons)) PROFILE.campaignWeapons = [];
+
+  if (chest.rewardKind === "ch2_bundle") {
+    const grantedParts = [];
+    if (chest.frameId) {
+      if (!PROFILE.ownedCosmetics.includes(chest.frameId)) PROFILE.ownedCosmetics.push(chest.frameId);
+      grantedParts.push("Рамка «Іній Гіпербореї»");
+    }
+    if (chest.weapon && chest.weapon.t) {
+      if (!PROFILE.campaignWeapons.includes(chest.weapon.t)) PROFILE.campaignWeapons.push(chest.weapon.t);
+      grantedParts.push(`Карта «${cardName(chest.weapon)}»`);
+    }
+    if (chest.bannerId) {
+      if (!PROFILE.ownedCosmetics.includes(chest.bannerId)) PROFILE.ownedCosmetics.push(chest.bannerId);
+      const bn = PL_BANNERS.find(b => b.id === chest.bannerId);
+      grantedParts.push(`Щит «${bn ? bn.name : chest.bannerId}»`);
+    }
+    if (chest.titleId) {
+      if (!PROFILE.ownedCosmetics.includes(chest.titleId)) PROFILE.ownedCosmetics.push(chest.titleId);
+      const ttl = PROFILE_TITLES.find(t => t.id === chest.titleId);
+      grantedParts.push(`Титул «${ttl ? ttl.name : chest.titleId}»`);
+    }
+    saveProfile();
+    snd("win");
+    renderCampaignMap(false);
+    if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showToastNotification === "function") {
+      window.DCARD_MARKET.showToastNotification(`${chest.title}: ${grantedParts.join(" + ")}`);
+    }
+  } else {
+    saveProfile();
+    renderCampaignMap(false);
+    if (window.DCARD_MARKET) {
+      window.DCARD_MARKET.openDirectCase(chest.rarity || "common");
+    }
+  }
 }
 
 let _pxCam = null;
@@ -1487,14 +1734,19 @@ function stopCampaignCam() {
   }
 }
 
-function openCampaignMap(focusLvl = null) {
+function openCampaignMap(focusLvl = null, focusChapter = null) {
   const ov = $("campaign-ov");
   if (!ov) return;
+  if (focusChapter === 1 || focusChapter === 2) {
+    window._cfActiveChapter = focusChapter;
+  } else if (!window._cfActiveChapter) {
+    window._cfActiveChapter = 1;
+  }
   window._cfZoomedLvl = focusLvl !== null ? focusLvl : null;
   window._cfShowChests = false;
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
-  renderCampaignMap();
+  renderCampaignMap(false);
   snd("swap");
 }
 
@@ -1577,7 +1829,26 @@ const CROWNFALL_EDGE_WAYPOINTS = {
   "9-10": [[1350, 315], [1350, 195], [1690, 195]]
 };
 
+// Органічні звивисті гірські стежки (cubic-bezier) Глави II — жодних прямих кутів 90°!
+const HYPERBOREA_CURVE_PATHS = {
+  "1-2":  { d: "M 360 315 C 430 345, 395 445, 470 525", runes: [[412, 405], [442, 470]] },
+  "2-11": { d: "M 470 525 C 495 625, 365 695, 415 895", runes: [[445, 650], [405, 780]] },
+  "2-3":  { d: "M 470 525 C 540 585, 610 615, 690 695", runes: [[585, 608]] },
+  "3-4":  { d: "M 690 695 C 745 775, 825 785, 895 880", runes: [[795, 795]] },
+  "4-5":  { d: "M 895 880 C 965 955, 1055 985, 1140 955", runes: [[1022, 950]] },
+  "5-6":  { d: "M 1140 955 C 1235 940, 1300 915, 1385 840", runes: [[1270, 912]] },
+  "6-7":  { d: "M 1385 840 C 1480 805, 1595 745, 1565 650", runes: [[1512, 762]] },
+  "7-12": { d: "M 1565 650 C 1655 645, 1735 585, 1840 560", runes: [[1700, 610]] },
+  "7-8":  { d: "M 1565 650 C 1515 565, 1435 555, 1335 505", runes: [[1458, 565]] },
+  "8-9":  { d: "M 1335 505 C 1295 415, 1465 405, 1525 315", runes: [[1410, 412]] },
+  "9-10": { d: "M 1525 315 C 1495 215, 1315 275, 1185 235", runes: [[1378, 255], [1280, 248]] }
+};
+
 function getRewardMiniVisual(node) {
+  if (node.rewardType === "weapon" && node.rewardWeapon) {
+    const rCol = (R[node.rewardWeapon.r] && R[node.rewardWeapon.r].c) || "#38bdf8";
+    return `<span class="cf-rw-wpn" style="--rc:${rCol}">${iconFor(node.rewardWeapon)}</span>`;
+  }
   if (node.rewardType === "case" && window.DCARD_MARKET) {
     return `<span class="cf-rw-case">${window.DCARD_MARKET.chestSvg(node.caseRarity || "common", false)}</span>`;
   }
@@ -1592,17 +1863,17 @@ function getRewardMiniVisual(node) {
   return `<span class="cf-rw-crown">${UI_IC.crown}</span>`;
 }
 
-function getHeroHomeNode() {
-  const maxLvl = PROFILE.campaignMaxLvl || 1;
-  const cleared = PROFILE.campaignCleared || [];
+function getHeroHomeNode(ch = getActiveCampaignChapter()) {
+  const nodes = getCampaignNodes(ch);
+  const st = getCampaignState(ch);
   if (window._cfZoomedLvl) {
-    const sel = CAMPAIGN_CHAPTER_1.find(n => n.lvl === window._cfZoomedLvl);
-    if (sel && isCampaignNodeUnlocked(sel)) return sel;
+    const sel = nodes.find(n => n.lvl === window._cfZoomedLvl);
+    if (sel && isCampaignNodeUnlocked(sel, ch)) return sel;
   }
-  const frontier = CAMPAIGN_CHAPTER_1.find(n => !n.isSide && n.lvl === maxLvl);
+  const frontier = nodes.find(n => !n.isSide && n.lvl === st.maxLvl);
   if (frontier) return frontier;
-  const lastDone = [...CAMPAIGN_CHAPTER_1].reverse().find(n => cleared.includes(n.lvl));
-  return lastDone || CAMPAIGN_CHAPTER_1[0];
+  const lastDone = [...nodes].reverse().find(n => st.cleared.includes(n.lvl));
+  return lastDone || nodes[0];
 }
 
 function moveHeroTokenToNode(node) {
@@ -1616,6 +1887,10 @@ function moveHeroTokenToNode(node) {
 }
 
 function updateCampaignNodeSelectionUI() {
+  const ch = getActiveCampaignChapter();
+  const meta = getCampaignMeta(ch);
+  const nodes = getCampaignNodes(ch);
+  const st = getCampaignState(ch);
   const zoomedLvl = window._cfZoomedLvl;
   const root = document.querySelector(".cf-ow-root");
   if (root) root.classList.toggle("is-zoomed", !!zoomedLvl);
@@ -1633,13 +1908,13 @@ function updateCampaignNodeSelectionUI() {
   const hint = $("cf-hint-bar");
   if (hint) hint.classList.toggle("is-hidden", !!zoomedLvl);
 
-  const heroNode = getHeroHomeNode();
+  const heroNode = getHeroHomeNode(ch);
   moveHeroTokenToNode(heroNode);
 
   const cardSlot = $("cf-zoom-card-slot");
   if (!cardSlot) return;
 
-  const curNode = zoomedLvl ? CAMPAIGN_CHAPTER_1.find(n => n.lvl === zoomedLvl) : null;
+  const curNode = zoomedLvl ? nodes.find(n => n.lvl === zoomedLvl) : null;
   if (!curNode) {
     const existing = cardSlot.querySelector(".cf-duel-card");
     if (existing) {
@@ -1653,12 +1928,12 @@ function updateCampaignNodeSelectionUI() {
     return;
   }
 
-  const curUnlocked = isCampaignNodeUnlocked(curNode);
-  const starsMap = PROFILE.campaignStars || {};
-  const cleared = PROFILE.campaignCleared || [];
+  const curUnlocked = isCampaignNodeUnlocked(curNode, ch);
+  const starsMap = st.stars || {};
+  const cleared = st.cleared || [];
   const isDone = cleared.includes(curNode.lvl);
   const stCount = starsMap[curNode.lvl] || (isDone ? 3 : 0);
-  const rewardClaimed = (PROFILE.campaignRewards || []).includes(curNode.rewardId);
+  const rewardClaimed = (st.rewards || []).includes(curNode.rewardId);
   const bossAvSvg = AV_SVG[curNode.crestIdx] || AV_SVG[0];
   const bossBn = PL_BANNERS[curNode.bannerIdx] || PL_BANNERS[0];
 
@@ -1673,17 +1948,25 @@ function updateCampaignNodeSelectionUI() {
   const badgeText = curNode.isSide
     ? `${UI_IC.diamond} ТАЄМНЕ ВИПРОБУВАННЯ`
     : curNode.lvl === 10
-    ? `${UI_IC.crown} БОС ГЛАВИ I`
+    ? `${UI_IC.crown} БОС ГЛАВИ ${meta.roman}`
     : curNode.isBoss
-    ? `${UI_IC.shield} МІНІБОС ПЕРЕПРАВИ`
-    : `РІВЕНЬ ${curNode.lvl} · ГЛАВА I`;
+    ? `${UI_IC.shield} МІНІБОС ${ch === 2 ? "КУЗНІ ЛЬОДУ" : "ПЕРЕПРАВИ"}`
+    : `РІВЕНЬ ${curNode.lvl} · ГЛАВА ${meta.roman}`;
 
   const lockHint = curNode.isSide
     ? `${UI_IC.lock} Пройди рівень ${curNode.reqLvl}`
     : `${UI_IC.lock} Пройди рівень ${Math.max(1, curNode.lvl - 1)}`;
 
+  const arenaNoteHtml = ch === 2
+    ? `<div class="cf-dc-arena-tag">${UI_IC.snow} Арена: <b>Вічні мерзлоти</b> (лікування −25% · крижаний вітер)</div>`
+    : "";
+
+  const passiveHtml = curNode.bossPassive
+    ? `<div class="cf-dc-passive"><b>${UI_IC.wind} ПАСИВ БОСА · ${curNode.bossPassive.name.toUpperCase()}</b><span>${curNode.bossPassive.desc}</span></div>`
+    : "";
+
   cardSlot.innerHTML = `
-    <div class="cf-duel-card ${curNode.isBoss ? "is-boss-card" : ""} ${curNode.isSide ? "is-side-card" : ""}" id="cf-duel-card">
+    <div class="cf-duel-card ${ch === 2 ? "is-frost-card" : ""} ${curNode.isBoss ? "is-boss-card" : ""} ${curNode.isSide ? "is-side-card" : ""}" id="cf-duel-card">
       <div class="cf-dc-drag-pill" aria-hidden="true"></div>
       <div class="cf-dc-top">
         <span class="cf-dc-badge">${badgeText}</span>
@@ -1705,6 +1988,8 @@ function updateCampaignNodeSelectionUI() {
         </div>
       </div>
 
+      ${arenaNoteHtml}
+      ${passiveHtml}
       <p class="cf-dc-lore">«${curNode.lore}»</p>
 
       <div class="cf-dc-sec-lbl">${UI_IC.swords} АРСЕНАЛ СУПЕРНИКА</div>
@@ -1737,7 +2022,7 @@ function updateCampaignNodeSelectionUI() {
     fightBtn.onclick = (ev) => {
       ev.stopPropagation();
       if (!curUnlocked) return;
-      CAMPAIGN = { chapter: 1, lvl: curNode.lvl };
+      CAMPAIGN = { chapter: ch, lvl: curNode.lvl };
       TOUR = null;
       isPaused = false;
       closeCampaignMap();
@@ -1753,33 +2038,32 @@ function updateCampaignChestsUI() {
     slot.innerHTML = "";
     return;
   }
-  const starsMap = PROFILE.campaignStars || {};
-  const totalStars = Object.values(starsMap).reduce((s, v) => s + (Number(v) || 0), 0);
-  if (!Array.isArray(PROFILE.campaignChestsClaimed)) PROFILE.campaignChestsClaimed = [];
-  const chests = [
-    { id: "ch1_9",  req: 9,  title: "Скриня Новобранця", sub: "Зелений кейс",     rarity: "common" },
-    { id: "ch1_21", req: 21, title: "Скарб Агори",       sub: "Синій кейс",       rarity: "rare" },
-    { id: "ch1_33", req: 33, title: "Лавр Центуріона",   sub: "Фіолетовий кейс",  rarity: "epic" }
-  ];
+  const ch = getActiveCampaignChapter();
+  const meta = getCampaignMeta(ch);
+  const st = getCampaignState(ch);
+  const totalStars = Object.values(st.stars || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+  const chests = meta.chests || [];
   slot.innerHTML = `
-    <div class="cf-chests-pop" id="cf-chests-pop">
+    <div class="cf-chests-pop ${ch === 2 ? "is-frost-pop" : ""}" id="cf-chests-pop">
       <div class="cf-cp-head">
-        <span>${UI_IC.diamond} СКРИНІ МАРМУРОВОГО ПОЛІСА</span>
+        <span>${ch === 2 ? UI_IC.snow : UI_IC.diamond} СКРИНІ · ${meta.title}</span>
         <button type="button" class="cf-dc-close" id="btn-cf-chests-close">${UI_IC.close}</button>
       </div>
-      ${chests.map(ch => {
-        const ready = totalStars >= ch.req;
-        const claimed = PROFILE.campaignChestsClaimed.includes(ch.id);
-        const ico = window.DCARD_MARKET ? window.DCARD_MARKET.chestSvg(ch.rarity, claimed) : UI_IC.chest;
+      ${chests.map(chItem => {
+        const ready = totalStars >= chItem.req;
+        const claimed = st.chestsClaimed.includes(chItem.id);
+        const ico = ch === 2
+          ? (UI_IC[chItem.icon] || UI_IC.chest)
+          : (window.DCARD_MARKET ? window.DCARD_MARKET.chestSvg(chItem.rarity, claimed) : UI_IC.chest);
         return `
           <div class="cf-ms-row ${ready ? "ready" : ""} ${claimed ? "claimed" : ""}">
             <span class="cf-ms-ico">${ico}</span>
-            <div class="cf-ms-info"><b>${ch.title}</b><small>${ch.sub}</small></div>
+            <div class="cf-ms-info"><b>${chItem.title}</b><small>${chItem.sub}</small></div>
             ${claimed
               ? `<span class="cf-ms-req">${UI_IC.check} Відкрито</span>`
               : ready
-                ? `<button type="button" class="cf-ms-claim-btn" data-camp-chest="${ch.id}" data-camp-rar="${ch.rarity}">Відкрити</button>`
-                : `<span class="cf-ms-req">${totalStars}/${ch.req}${UI_IC.star}</span>`
+                ? `<button type="button" class="cf-ms-claim-btn" data-camp-chest="${chItem.id}">Відкрити</button>`
+                : `<span class="cf-ms-req">${totalStars}/${chItem.req}${UI_IC.star}</span>`
             }
           </div>`;
       }).join("")}
@@ -1798,20 +2082,14 @@ function updateCampaignChestsUI() {
     btn.onclick = (ev) => {
       ev.stopPropagation();
       const cid = btn.getAttribute("data-camp-chest");
-      const rar = btn.getAttribute("data-camp-rar") || "common";
-      if (!PROFILE.campaignChestsClaimed.includes(cid)) {
-        PROFILE.campaignChestsClaimed.push(cid);
-        saveProfile();
-        updateCampaignChestsUI();
-        if (window.DCARD_MARKET) {
-          window.DCARD_MARKET.openDirectCase(rar);
-        }
-      }
+      claimCampaignChest(cid, ch);
     };
   });
 }
 
 function selectCampaignNode(lvl, zoomBackOut = false) {
+  const ch = getActiveCampaignChapter();
+  const nodes = getCampaignNodes(ch);
   const prevLvl = window._cfZoomedLvl;
   window._cfZoomedLvl = lvl;
   window._cfShowChests = false;
@@ -1820,7 +2098,7 @@ function selectCampaignNode(lvl, zoomBackOut = false) {
 
   if (!_pxCam) return;
   if (lvl) {
-    const node = CAMPAIGN_CHAPTER_1.find(n => n.lvl === lvl);
+    const node = nodes.find(n => n.lvl === lvl);
     if (node) {
       const vw = _pxCam.vw();
       const vh = _pxCam.vh();
@@ -1832,7 +2110,7 @@ function selectCampaignNode(lvl, zoomBackOut = false) {
     }
     snd("swap");
   } else if (zoomBackOut && prevLvl) {
-    const node = CAMPAIGN_CHAPTER_1.find(n => n.lvl === prevLvl);
+    const node = nodes.find(n => n.lvl === prevLvl);
     const overviewScale = _pxCam.overviewScale();
     const isMob = _pxCam.vw() < 840;
     const anchorX = isMob ? _pxCam.vw() * 0.5 : (_pxCam.vw() + 240) * 0.5;
@@ -2202,31 +2480,503 @@ function buildCrownfallWorldSvg(cleared, liteMode = false) {
   `;
 }
 
-function renderCampaignMap() {
+// ===== КАРТА ГЛАВИ II: «ПІКИ ГІПЕРБОРЕЇ» — УНІКАЛЬНИЙ РОЗКОЛОТИЙ АРХІПЕЛАГ ЛЬОДОВИКІВ (2000×1250 px, 60 FPS) =====
+function buildHyperboreaWorldSvg(cleared, liteMode = false) {
+  const nodes = getCampaignNodes(2);
+  const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+  let trailLocked = "";
+  let trailActive = "";
+  let trailSide = "";
+  let runeStonesSvg = "";
+
+  // 1. Звивисті гірські рунічні стежки (cubic-bezier, без кутів 90°)
+  nodes.forEach(src => {
+    (src.next || []).forEach(dstId => {
+      const dst = nodeById[dstId];
+      if (!dst) return;
+      const key = `${src.id}-${dst.id}`;
+      const curve = HYPERBOREA_CURVE_PATHS[key];
+      const d = curve
+        ? curve.d
+        : `M ${src.x} ${src.y} C ${(src.x + dst.x) / 2} ${src.y}, ${(src.x + dst.x) / 2} ${dst.y}, ${dst.x} ${dst.y}`;
+      const runes = curve && Array.isArray(curve.runes) ? curve.runes : [];
+      const isSide = !!dst.isSide;
+      const isOpen = cleared.includes(src.lvl) && isCampaignNodeUnlocked(dst, 2);
+
+      // Підкладка викладеної плитами стежки (темно-синій іній для закритих)
+      trailLocked += `
+        <path d="${d}" fill="none" stroke="#020816" stroke-width="17" stroke-linecap="round" opacity="0.82"/>
+        <path d="${d}" fill="none" stroke="#102542" stroke-width="11" stroke-dasharray="15 8" stroke-linecap="butt" opacity="0.92"/>
+        <path d="${d}" fill="none" stroke="#284b73" stroke-width="4.5" stroke-dasharray="9 11" stroke-linecap="round" opacity="0.72"/>
+      `;
+
+      if (isSide) {
+        trailSide += `
+          <path d="${d}" fill="none" stroke="${isOpen ? "#4c1d95" : "#1f1147"}" stroke-width="12" stroke-dasharray="12 9" stroke-linecap="round" opacity="${isOpen ? "0.94" : "0.72"}"/>
+          <path d="${d}" fill="none" stroke="${isOpen ? "#c084fc" : "#6d28d9"}" stroke-width="${isOpen ? "5.2" : "3.4"}" stroke-dasharray="10 10" stroke-linecap="round"/>
+          ${(isOpen && !liteMode) ? `<path class="cf-rail-flow-side" d="${d}" fill="none" stroke="#a5f3fc" stroke-width="2.4" stroke-dasharray="8 20" stroke-linecap="round"/>` : ""}
+        `;
+      } else if (isOpen) {
+        trailActive += `
+          <path d="${d}" fill="none" stroke="#083344" stroke-width="15" stroke-linecap="round" opacity="0.9"/>
+          <path d="${d}" fill="none" stroke="url(#hbRunicTrailGrad)" stroke-width="10" stroke-dasharray="16 9" stroke-linecap="butt"/>
+          <path d="${d}" fill="none" stroke="#a5f3fc" stroke-width="3.2" stroke-dasharray="11 14" stroke-linecap="round" opacity="0.9"/>
+          ${!liteMode ? `<path class="cf-rail-flow-gold" d="${d}" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="10 26" stroke-linecap="round"/>` : ""}
+        `;
+      }
+
+      runes.forEach(([rx, ry]) => {
+        const strokeCol = isSide ? (isOpen ? "#e879f9" : "#6d28d9") : (isOpen ? "#a5f3fc" : "#335882");
+        const fillCol = isSide ? "#2e1065" : (isOpen ? "#0e7490" : "#0b1a30");
+        runeStonesSvg += `
+          <g transform="translate(${rx},${ry})">
+            <polygon points="0,-8 7,0 0,8 -7,0" fill="#020816" opacity="0.82"/>
+            <polygon points="0,-6 5.2,0 0,6 -5.2,0" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.4"/>
+            ${isOpen ? `<circle r="1.8" fill="#ffffff" opacity="0.92"/>` : ""}
+          </g>
+        `;
+      });
+    });
+  });
+
+  // 2. Дрейфуючі дрібні крижини в темному арктичному морі (оптимізовано під 60 FPS)
+  const seaIceFloes = liteMode
+    ? [[175, 675, 1.0, 0], [665, 290, 1.15, 1], [890, 470, 0.95, 2], [650, 1030, 1.1, 3], [1740, 955, 1.0, 4], [1860, 260, 0.95, 5]]
+    : [
+        [165, 680, 1.05, 0], [210, 1045, 0.95, 1], [630, 245, 1.18, 2], [790, 345, 0.9, 3],
+        [875, 485, 1.05, 4], [760, 560, 0.85, 5], [645, 995, 1.15, 6], [820, 1085, 0.92, 7],
+        [1020, 1110, 1.0, 8], [1690, 990, 1.12, 9], [1835, 845, 0.94, 10], [1870, 245, 1.05, 11],
+        [960, 170, 0.9, 12]
+      ];
+  const floesSvg = seaIceFloes.map(([x, y, s, idx]) => `
+    <g transform="translate(${x},${y}) scale(${s})">
+      <g class="hb-floe-drift" style="animation-delay:${(-idx * 0.72).toFixed(2)}s">
+        <polygon points="-26,4 -11,-11 16,-8 28,2 14,13 -16,11" fill="#0d2546" stroke="#7dd3fc" stroke-opacity="0.44" stroke-width="1.2"/>
+        <polygon points="-18,2 -7,-7 12,-5 19,2 9,8 -11,7" fill="#bae6fd" opacity="0.24"/>
+      </g>
+    </g>
+  `).join("");
+
+  // 3. Кільце рунічних обелісків у сніговій ущелині (навколо вузлів 5–6)
+  const obelisks = [
+    [1070, 875, 0.95, -6], [1185, 862, 1.08, 4], [1285, 815, 1.0, -4],
+    [1255, 1015, 1.04, 5], [1455, 915, 1.02, -5], [1345, 760, 0.92, 3]
+  ];
+  const obelisksSvg = obelisks.map(([ox, oy, sc, rot]) => `
+    <g transform="translate(${ox},${oy}) scale(${sc}) rotate(${rot})">
+      <ellipse cx="3" cy="18" rx="14" ry="6" fill="#020918" opacity="0.58"/>
+      <polygon points="0,-34 9,-22 11,16 -11,16 -9,-22" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.3" stroke-linejoin="round"/>
+      <polygon points="0,-34 9,-22 2,16 -3,16 -2,-22" fill="#294870" opacity="0.8"/>
+      <polygon points="0,-34 7,-23 -5,-21" fill="#f0f9ff" opacity="0.92"/>
+      <path d="M -2 -14 L 3 -10 L -2 -5 M 0 -2 V 9 M -3 4 L 3 4" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  `).join("");
+
+  // 4. Засніжені колони та замерзлі жаровні вздовж гірського серпантину (вузли 7–9)
+  const serpentineColumns = [
+    [1485, 695, 1.0], [1625, 595, 0.94], [1425, 558, 0.96], [1262, 468, 1.02],
+    [1465, 382, 0.95], [1595, 290, 1.0], [1355, 232, 0.95]
+  ];
+  const columnsSvg = serpentineColumns.map(([cx, cy, sc]) => `
+    <g transform="translate(${cx},${cy}) scale(${sc})">
+      <ellipse cx="4" cy="14" rx="11" ry="4.5" fill="#030a1a" opacity="0.55"/>
+      <rect x="-7" y="9" width="14" height="5" rx="1" fill="#47668a" stroke="#bae6fd" stroke-width="0.9"/>
+      <rect x="-5.5" y="-14" width="11" height="23" rx="1" fill="#cbd5e1" stroke="#47668a" stroke-width="1"/>
+      <line x1="-2" y1="-12" x2="-2" y2="8" stroke="#64748b" stroke-width="0.9"/>
+      <line x1="2" y1="-12" x2="2" y2="8" stroke="#64748b" stroke-width="0.9"/>
+      <path d="M -8 -14 Q 0 -21 8 -14 L 7 -11 H -7 Z" fill="#f8fafc" stroke="#7dd3fc" stroke-width="0.9"/>
+    </g>
+  `).join("");
+
+  const braziers = [
+    [1515, 610], [1285, 535], [1390, 465], [1480, 275], [1275, 268]
+  ];
+  const braziersSvg = braziers.map(([bx, by]) => `
+    <g transform="translate(${bx},${by})">
+      <ellipse cx="0" cy="10" rx="11" ry="4.5" fill="#020918" opacity="0.55"/>
+      <path d="M -7 9 L -4 1 M 7 9 L 4 1 M 0 10 V 1" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M -10 -3 H 10 L 6 4 H -6 Z" fill="#1e3a5f" stroke="#94a3b8" stroke-width="1.2"/>
+      <polygon points="0,-16 6,-4 0,-1 -6,-4" fill="#67e8f9" stroke="#ffffff" stroke-width="0.9"/>
+      <polygon points="0,-12 3,-4 0,-2 -3,-4" fill="#ffffff" opacity="0.88"/>
+    </g>
+  `).join("");
+
+  // 5. Гострі засніжені смереки по схилах гір
+  const alpinePines = liteMode
+    ? [[315, 430, 0.95], [520, 440, 0.9], [965, 835, 0.95], [1165, 1020, 1.0], [1655, 725, 0.95], [1135, 365, 0.95]]
+    : [
+        [290, 415, 1.0], [332, 448, 0.88], [528, 435, 0.94], [548, 545, 0.86],
+        [955, 825, 0.96], [1035, 965, 0.92], [1165, 1030, 1.02], [1475, 815, 0.95],
+        [1650, 725, 1.0], [1685, 675, 0.88], [1220, 565, 0.92], [1125, 365, 0.96],
+        [1610, 425, 0.92], [1045, 295, 0.9], [315, 915, 0.92]
+      ];
+  const pinesSvg = alpinePines.map(([px, py, sc]) => `
+    <g transform="translate(${px},${py}) scale(${sc})">
+      <ellipse cx="4" cy="11" rx="10" ry="4.5" fill="#020918" opacity="0.5"/>
+      <rect x="-1.8" y="4" width="3.6" height="7" fill="#1e293b"/>
+      <polygon points="0,-22 11,4 -11,4" fill="#163252" stroke="#7dd3fc" stroke-width="0.85" stroke-linejoin="round"/>
+      <polygon points="0,-22 7,-6 -7,-6" fill="#dbeafe" opacity="0.9"/>
+    </g>
+  `).join("");
+
+  return `
+    <svg class="cf-world-svg hb-world-svg" viewBox="0 0 2000 1250" width="2000" height="1250" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="hbSeaBg" cx="50%" cy="46%" r="72%">
+          <stop offset="0%" stop-color="#0a2444"/>
+          <stop offset="52%" stop-color="#051329"/>
+          <stop offset="100%" stop-color="#020612"/>
+        </radialGradient>
+        <linearGradient id="hbAuroraWaveA" x1="0" y1="0" x2="1" y2="0.25">
+          <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+          <stop offset="22%" stop-color="#2dd4bf" stop-opacity="0.24"/>
+          <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.2"/>
+          <stop offset="78%" stop-color="#a855f7" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="hbAuroraWaveB" x1="1" y1="0" x2="0" y2="0.35">
+          <stop offset="0%" stop-color="#c084fc" stop-opacity="0"/>
+          <stop offset="30%" stop-color="#818cf8" stop-opacity="0.18"/>
+          <stop offset="62%" stop-color="#22d3ee" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="hbAbyssGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="hbCliffDark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#324c70"/>
+          <stop offset="48%" stop-color="#162640"/>
+          <stop offset="100%" stop-color="#060d1c"/>
+        </linearGradient>
+        <linearGradient id="hbSnowBright" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f0f9ff"/>
+          <stop offset="50%" stop-color="#bae6fd"/>
+          <stop offset="100%" stop-color="#5d84b0"/>
+        </linearGradient>
+        <linearGradient id="hbSnowMid" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#dbeafe"/>
+          <stop offset="54%" stop-color="#8bb8e2"/>
+          <stop offset="100%" stop-color="#3e618c"/>
+        </linearGradient>
+        <linearGradient id="hbShadowSlope" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3b5b84"/>
+          <stop offset="100%" stop-color="#152642"/>
+        </linearGradient>
+        <linearGradient id="hbIceCrystal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="42%" stop-color="#7dd3fc"/>
+          <stop offset="100%" stop-color="#0369a1"/>
+        </linearGradient>
+        <linearGradient id="hbWaterfallGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="45%" stop-color="#67e8f9"/>
+          <stop offset="100%" stop-color="#0284c7" stop-opacity="0.35"/>
+        </linearGradient>
+        <linearGradient id="hbRunicTrailGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#06b6d4"/>
+          <stop offset="50%" stop-color="#67e8f9"/>
+          <stop offset="100%" stop-color="#bae6fd"/>
+        </linearGradient>
+        <radialGradient id="hbKhioneCavernGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#a855f7" stop-opacity="0.62"/>
+          <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#030712" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="hbAltarGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#c084fc" stop-opacity="0.54"/>
+          <stop offset="60%" stop-color="#22d3ee" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="hbSpireAura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.52"/>
+          <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.2"/>
+          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 1. АРКТИЧНА БЕЗОДНЯ ТА ХВИЛІ ПІВНІЧНОГО СЯЙВА У ВЕРХНІЙ ЧАСТИНІ ФОНУ -->
+      <rect width="2000" height="1250" fill="url(#hbSeaBg)"/>
+      <g class="hb-aurora-wrap" pointer-events="none">
+        <path class="hb-aurora-wave w1" d="M -80 140 C 260 15, 620 225, 1020 95 C 1380 -20, 1720 155, 2080 55 L 2080 235 C 1710 315, 1360 145, 995 255 C 610 375, 255 180, -80 285 Z" fill="url(#hbAuroraWaveA)"/>
+        <path class="hb-aurora-wave w2" d="M -40 45 C 340 165, 760 -15, 1185 115 C 1545 225, 1815 80, 2060 145 L 2060 280 C 1785 225, 1500 355, 1140 245 C 745 125, 345 275, -40 160 Z" fill="url(#hbAuroraWaveB)"/>
+        <path class="hb-aurora-wave w3" d="M 140 0 C 520 95, 940 25, 1380 130 C 1660 195, 1860 110, 2040 40 L 2040 140 C 1810 210, 1590 265, 1310 195 C 905 95, 515 170, 140 75 Z" fill="url(#hbAuroraWaveA)" opacity="0.65"/>
+      </g>
+
+      <!-- Північна роза вітрів у лівому нижньому куті моря -->
+      <g transform="translate(185, 1110)" opacity="0.22">
+        <circle r="60" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <polygon points="0,-56 8,-8 56,0 8,8 0,56 -8,8 -56,0 -8,-8" fill="#bae6fd" opacity="0.5"/>
+      </g>
+
+      <!-- Дрейфуючі крижини -->
+      ${floesSvg}
+
+      <!-- 2. МІЛКОВОДНЕ КРИЖАНЕ СВІТІННЯ ПІД ГОЛОВНИМИ ГРЯДАМИ -->
+      <ellipse cx="410" cy="410" rx="285" ry="265" fill="url(#hbAbyssGlow)"/>
+      <ellipse cx="785" cy="790" rx="280" ry="200" fill="url(#hbAbyssGlow)"/>
+      <ellipse cx="1370" cy="595" rx="465" ry="470" fill="url(#hbAbyssGlow)"/>
+
+      <!-- 3. ЗОНА 1: ВУЗЬКИЙ ЗИГЗАГОПОДІБНИЙ ПІВОСТРІВ «КРИЖАНИЙ РОЗЛОМ» + ВМЕРЗЛА ТРІЄРА (Вузли 1–2) -->
+      <g>
+        <!-- Скельна основа півострова (гострі грані льодовика) -->
+        <polygon points="182,228 338,158 518,225 562,338 498,424 612,512 528,632 368,608 282,494 338,396 196,342" fill="url(#hbCliffDark)"/>
+        <!-- Засніжена верхня грань зигзага -->
+        <polygon points="194,210 342,146 508,210 546,315 480,398 594,486 516,594 374,572 296,468 352,374 208,320" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+        <!-- Тіньові схили та глибокі тріщини розлому -->
+        <polygon points="342,146 508,210 546,315 426,274" fill="url(#hbSnowMid)" opacity="0.72"/>
+        <polygon points="480,398 594,486 516,594 434,492" fill="url(#hbShadowSlope)" opacity="0.48"/>
+        <path d="M 390 228 L 432 288 L 472 276 M 415 438 L 468 470 L 512 454" fill="none" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 392 226 L 432 286 L 472 274" fill="none" stroke="#e0f2fe" stroke-width="1.1"/>
+
+        <!-- ЛОКАЦІЯ 1: ВМЕРЗЛА АНТИЧНА ТРІЄРА У КРИЗІ (біля вузла 1) -->
+        <g transform="translate(275, 255) rotate(-26)">
+          <!-- Крижані брили, що затиснули корпус -->
+          <polygon points="-68,18 -38,-14 48,-18 76,12 58,34 -46,32" fill="#0c4a6e" opacity="0.58"/>
+          <!-- Корпус античної трієри з бронзовим тараном -->
+          <path d="M -62 12 L -40 -4 L 46 -6 L 68 8 L 44 22 L -42 22 Z" fill="#3b2214" stroke="#d4a24a" stroke-width="1.8" stroke-linejoin="round"/>
+          <polygon points="-62,12 -82,6 -60,2" fill="#eab308" stroke="#fef08a" stroke-width="1.1"/>
+          <!-- Уламки весел, що стирчать із криги -->
+          <path d="M -22 20 L -34 38 M -4 21 L -12 40 M 14 20 L 8 38 M 30 19 L 28 36" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Зламана щогла та замерзле багряне вітрило -->
+          <line x1="6" y1="-34" x2="16" y2="14" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 6 -30 C 32 -24, 42 -6, 34 6 L 12 2 Z" fill="#991b1b" stroke="#bae6fd" stroke-width="1.4" opacity="0.88"/>
+          <!-- Гострі крижані уламки поверх носа корабля -->
+          <polygon points="-34,-18 -14,16 -44,24" fill="url(#hbIceCrystal)" opacity="0.82" stroke="#ffffff" stroke-width="1"/>
+          <polygon points="36,-14 60,18 28,24" fill="url(#hbIceCrystal)" opacity="0.72" stroke="#e0f2fe" stroke-width="1"/>
+        </g>
+      </g>
+
+      <!-- 4. ТАЄМНА ЛОКАЦІЯ №1: «ПЕЧЕРА ХІОНИ» ВНИЗ ПІД ХРЕБТОМ (Вузол 11) -->
+      <g>
+        <!-- Тріщина в льоду між Крижаним Розломом та печерою -->
+        <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#1e1b4b" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+        <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#a855f7" stroke-width="3.2" stroke-dasharray="10 8" opacity="0.82"/>
+        <!-- Скеляста крижана чаша печери Хіони -->
+        <polygon points="274,872 342,786 484,798 552,884 514,992 356,1008 264,948" fill="url(#hbCliffDark)"/>
+        <polygon points="286,862 348,798 476,808 538,878 504,968 362,982 278,930" fill="#171738" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="415" cy="895" r="95" fill="url(#hbKhioneCavernGlow)"/>
+        <!-- Вхід у глибоку печеру з бурульками -->
+        <path d="M 342 872 Q 415 796 488 872 L 474 912 H 356 Z" fill="#060414" stroke="#a855f7" stroke-width="2"/>
+        <polygon points="366,842 374,864 382,840 398,868 412,834 428,870 444,838 456,862 466,844" fill="#bae6fd" opacity="0.85"/>
+        <!-- Кристали Хіони біля входу -->
+        <polygon points="332,916 346,882 358,918" fill="#c084fc" stroke="#f5d0fe" stroke-width="1.2"/>
+        <polygon points="476,918 492,876 504,920" fill="#7dd3fc" stroke="#ffffff" stroke-width="1.2"/>
+      </g>
+
+      <!-- 5. ЗОНА 2: ЛАНЦЮГ ДРІБНИХ КРИЖИН, ПІДВІСНІ МІСТКИ, МОНОЛІТИ ТА ЗАМЕРЗЛИЙ ВОДОСПАД (Вузли 3–4) -->
+      <g>
+        <!-- Крижина-сходинка А (між півостровом і вузлом 3) -->
+        <polygon points="546,612 606,574 646,618 612,658 558,648" fill="url(#hbCliffDark)"/>
+        <polygon points="552,602 604,568 638,608 608,642 562,634" fill="url(#hbSnowBright)" stroke="#bae6fd" stroke-width="1.6"/>
+
+        <!-- Крижина B (Вузол 3 — Уламки Крижин) -->
+        <polygon points="602,692 688,628 784,664 794,748 696,784 612,754" fill="url(#hbCliffDark)"/>
+        <polygon points="612,680 688,622 774,654 782,728 694,760 622,734" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
+        <polygon points="688,622 774,654 782,728 708,696" fill="url(#hbSnowMid)" opacity="0.62"/>
+
+        <!-- Висяча скеля-крижина C (між вузлом 3 і вузлом 4) -->
+        <polygon points="752,796 812,762 848,804 818,846 762,834" fill="url(#hbCliffDark)"/>
+        <polygon points="758,786 810,756 840,794 814,830 768,820" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.6"/>
+
+        <!-- Скеля Замерзлого Водоспаду та Монолітів (Вузол 4) -->
+        <polygon points="782,882 886,808 1004,846 1018,954 912,1012 794,966" fill="url(#hbCliffDark)"/>
+        <polygon points="794,866 888,802 992,836 1004,926 908,974 806,936" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
+
+        <!-- Підвісні мотузкові/крижані містки над прірвою -->
+        <g stroke-linecap="round" fill="none">
+          <!-- Міст 1: Півострів -> Крижина А -> Вузол 3 -->
+          <path d="M 526 570 Q 560 598 588 594 M 620 626 Q 648 656 668 654" stroke="#94a3b8" stroke-width="2.2"/>
+          <path d="M 516 584 Q 550 612 578 608 M 610 640 Q 638 670 658 668" stroke="#94a3b8" stroke-width="2.2"/>
+          <path d="M 522 578 L 584 602 M 615 634 L 664 662" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
+          <!-- Міст 2: Вузол 3 -> Крижина C -> Вузол 4 -->
+          <path d="M 738 740 Q 765 772 788 776 M 822 818 Q 848 846 870 848" stroke="#94a3b8" stroke-width="2.2"/>
+          <path d="M 728 754 Q 755 786 778 790 M 812 832 Q 838 860 860 862" stroke="#94a3b8" stroke-width="2.2"/>
+          <path d="M 734 748 L 784 784 M 818 825 L 866 856" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
+        </g>
+
+        <!-- ЛОКАЦІЯ 2: КРИЖАНІ МОНОЛІТИ ТА ЗАМЕРЗЛИЙ ВОДОСПАД (Вузол 4) -->
+        <g>
+          <!-- Високі гострі крижані моноліти -->
+          <polygon points="840,842 854,772 872,838" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="928,832 946,758 966,834" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="956,858 972,806 986,862" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+          <!-- Замерзлий водоспад, що спадає в безодню -->
+          <path d="M 832 938 L 878 952 L 870 1034 L 826 1020 Z" fill="url(#hbWaterfallGrad)"/>
+          <path d="M 840 944 V 1022 M 854 948 V 1032 M 866 950 V 1024" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.82"/>
+          <ellipse cx="850" cy="1032" rx="34" ry="11" fill="#bae6fd" opacity="0.34"/>
+        </g>
+      </g>
+
+      <!-- 6. ЗОНИ 3, 4, 5: ГІГАНТСЬКА СПІРАЛЬНО-СТУПІНЧАСТА ГІРСЬКА ГРЯДА СПРАВА (Вузли 5–10) -->
+      <g>
+        <!-- Підніжжя гігантського масиву — темні грановані урвища -->
+        <polygon points="1014,948 1126,844 1068,694 1148,554 1032,374 1094,186 1218,98 1392,148 1598,176 1712,318 1648,464 1732,626 1648,798 1516,954 1348,1034 1138,1068 1024,1018" fill="url(#hbCliffDark)"/>
+
+        <!-- Нижній ярус: Снігова ущелина рунічних обелісків (Вузли 5–6) -->
+        <polygon points="1028,934 1142,836 1358,766 1568,782 1498,926 1344,1004 1142,1032 1044,988" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="1062,928 1172,854 1378,796 1492,856 1352,974 1152,1002" fill="url(#hbSnowBright)" opacity="0.82"/>
+        <!-- Крижаний розлам по дну ущелини -->
+        <path d="M 1095 966 L 1205 934 L 1315 954 L 1410 895" fill="none" stroke="#0e7490" stroke-width="4" opacity="0.52"/>
+
+        <!-- Середній ярус: Східна ступінь гірського серпантину (Вузли 7–8) -->
+        <polygon points="1162,576 1348,442 1588,488 1708,618 1626,766 1428,744 1236,684" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+        <!-- Тіньові грані хребта для 2.5D-об'єму -->
+        <polygon points="1348,442 1588,488 1708,618 1482,586" fill="url(#hbShadowSlope)" opacity="0.52"/>
+        <polygon points="1162,576 1348,442 1304,598 1236,684" fill="url(#hbSnowMid)" opacity="0.7"/>
+
+        <!-- Верхній ярус: Високогірний серпантин та вершина піку (Вузли 9–10) -->
+        <polygon points="1048,366 1106,184 1218,108 1378,162 1586,188 1686,312 1574,432 1352,412 1172,428" fill="url(#hbSnowBright)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="1218,108 1378,162 1586,188 1686,312 1428,284 1296,216" fill="url(#hbShadowSlope)" opacity="0.46"/>
+
+        <!-- Гострі гірські піки-хребти позаду Цитаделі -->
+        <polygon points="1038,256 1098,136 1152,248" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
+        <polygon points="1098,136 1126,248 1072,248" fill="#e0f2fe" opacity="0.72"/>
+        <polygon points="1312,188 1384,88 1456,196" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
+        <polygon points="1384,88 1408,194 1344,190" fill="#f0f9ff" opacity="0.76"/>
+        <polygon points="1548,228 1612,126 1678,242" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.2"/>
+        <polygon points="1612,126 1632,236 1576,232" fill="#dbeafe" opacity="0.68"/>
+
+        <!-- Міст-переправа між Водоспадом (4) і Ущелиною Рун (5) -->
+        <path d="M 980 916 Q 1030 946 1078 948" fill="none" stroke="#94a3b8" stroke-width="3"/>
+        <path d="M 976 928 Q 1026 958 1074 960" fill="none" stroke="#94a3b8" stroke-width="3"/>
+        <path d="M 980 922 L 1076 954" fill="none" stroke="#bae6fd" stroke-width="9" stroke-dasharray="5 5"/>
+
+        <!-- ЛОКАЦІЯ 3: КІЛЬЦЕ РУНІЧНИХ ОБЕЛІСКІВ (Вузли 5–6) -->
+        <g>${obelisksSvg}</g>
+
+        <!-- ЛОКАЦІЯ 4: ГІРСЬКИЙ СЕРПАНТИН ІЗ ЗАСНІЖЕНИМИ КОЛОНАМИ ТА ЗАМЕРЗЛИМИ ЖАРОВНЯМИ (Вузли 7–9) -->
+        <g>${columnsSvg}${braziersSvg}</g>
+
+        <!-- ЛОКАЦІЯ 5: ГОСТРА КРИЖАНА ЦИТАДЕЛЬ-ШПИЛЬ НА НАЙВИЩОМУ ПІКУ (Фінальний бос, Вузол 10) -->
+        <g transform="translate(1185, 212)">
+          <circle r="134" fill="url(#hbSpireAura)"/>
+          <!-- Кристалічний фундамент на гострому піку -->
+          <polygon points="-84,48 -58,-12 58,-12 84,48 0,68" fill="#102542" stroke="#7dd3fc" stroke-width="2"/>
+          <!-- Замерзла колонада-основа -->
+          ${[-48, -28, -8, 12, 32, 52].map(cx => `
+            <rect x="${cx - 4}" y="-6" width="8" height="44" rx="1.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
+          `).join("")}
+          <!-- Бокові гострі льодові вежі-контрфорси -->
+          <polygon points="-64,32 -42,-58 -22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
+          <polygon points="64,32 42,-58 22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
+          <!-- Головний високий крижаний шпиль Борея -->
+          <polygon points="-32,18 0,-116 32,18 0,36" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="0,-116 32,18 0,36" fill="#0369a1" opacity="0.45"/>
+          <line x1="0" y1="-108" x2="0" y2="28" stroke="#ffffff" stroke-width="1.8" opacity="0.88"/>
+          <!-- Сяюче серце хуртовини у центрі шпиля -->
+          <polygon points="0,-46 11,-28 0,-10 -11,-28" fill="#ffffff" stroke="#22d3ee" stroke-width="1.6"/>
+        </g>
+      </g>
+
+      <!-- 7. ТАЄМНА ЛОКАЦІЯ №2: «ЗАБУТИЙ ВІВТАР БОРЕЯ» СПРАВА НА ВІДДАЛЕНОМУ ГОСТРОМУ ПІКУ (Вузол 12) -->
+      <g>
+        <!-- Вузький крижаний міст від вузла 7 (1565,650) до піку (1840,560) -->
+        <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="#083344" stroke-width="20" stroke-linecap="round"/>
+        <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="url(#hbIceCrystal)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M 1652 634 Q 1712 608 1774 584" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="14 8" opacity="0.85"/>
+
+        <!-- Гострий скелястий пік-острів у східній безодні -->
+        <polygon points="1742,576 1838,448 1938,538 1916,668 1806,692 1736,634" fill="url(#hbCliffDark)"/>
+        <polygon points="1754,568 1838,462 1924,536 1904,642 1812,664 1748,616" fill="#182748" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="1786,518 1838,462 1898,522 1844,548" fill="#dbeafe" opacity="0.72"/>
+        <circle cx="1840" cy="560" r="84" fill="url(#hbAltarGlow)"/>
+        <!-- Забутий вівтар з рунічним колом -->
+        <circle cx="1840" cy="560" r="46" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.82"/>
+        <polygon points="1840,486 1854,524 1840,542 1826,524" fill="#e0f2fe" stroke="#a855f7" stroke-width="1.6"/>
+      </g>
+
+      <!-- Засніжені ялини по схилах -->
+      <g>${pinesSvg}</g>
+
+      <!-- 8. ОРГАНІЧНІ РУНІЧНІ СТЕЖКИ ПРОГРЕСУ (cubic-bezier, без кутів 90°) -->
+      <g class="cf-rails-layer">
+        ${trailLocked}
+        ${trailSide}
+        ${trailActive}
+        ${runeStonesSvg}
+      </g>
+
+      <!-- 9. ЧИТАБЕЛЬНІ НАЗВИ ЗОН ТА ТАЄМНИХ ЛОКАЦІЙ -->
+      <g class="cf-region-labels" pointer-events="none">
+        <g transform="translate(362, 168)">
+          <rect x="-98" y="-14" width="196" height="28" rx="14" fill="rgba(4,12,28,0.92)" stroke="rgba(125,211,252,0.7)" stroke-width="1.4"/>
+          <text y="4" text-anchor="middle" fill="#e0f2fe" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">КРИЖАНИЙ РОЗЛОМ</text>
+        </g>
+        <g transform="translate(415, 996)">
+          <rect x="-86" y="-13" width="172" height="26" rx="13" fill="rgba(16,8,34,0.92)" stroke="rgba(192,132,252,0.75)" stroke-width="1.4"/>
+          <text y="4" text-anchor="middle" fill="#e9d5ff" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ПЕЧЕРА ХІОНИ</text>
+        </g>
+        <g transform="translate(765, 995)">
+          <rect x="-94" y="-13" width="188" height="26" rx="13" fill="rgba(4,14,32,0.92)" stroke="rgba(125,211,252,0.68)" stroke-width="1.3"/>
+          <text y="4" text-anchor="middle" fill="#bae6fd" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ЛЬОДОВІ ПРОТОКИ</text>
+        </g>
+        <g transform="translate(1265, 1044)">
+          <rect x="-86" y="-14" width="172" height="28" rx="14" fill="rgba(4,14,32,0.92)" stroke="rgba(103,232,249,0.72)" stroke-width="1.4"/>
+          <text y="4" text-anchor="middle" fill="#e0f2fe" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">УЩЕЛИНА РУН</text>
+        </g>
+        <g transform="translate(1602, 466)">
+          <rect x="-102" y="-13" width="204" height="26" rx="13" fill="rgba(4,16,38,0.92)" stroke="rgba(56,189,248,0.74)" stroke-width="1.3"/>
+          <text y="4" text-anchor="middle" fill="#7dd3fc" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ГІРСЬКИЙ СЕРПАНТИН</text>
+        </g>
+        <g transform="translate(1840, 686)">
+          <rect x="-104" y="-13" width="208" height="26" rx="13" fill="rgba(16,8,34,0.92)" stroke="rgba(192,132,252,0.76)" stroke-width="1.4"/>
+          <text y="4" text-anchor="middle" fill="#f3e8ff" font-family="'Cormorant Garamond', Georgia, serif" font-size="10.5" font-weight="800" letter-spacing="1.6">ЗАБУТИЙ ВІВТАР БОРЕЯ</text>
+        </g>
+        <g transform="translate(1185, 86)">
+          <rect x="-108" y="-14" width="216" height="28" rx="14" fill="rgba(4,14,34,0.94)" stroke="rgba(186,230,253,0.85)" stroke-width="1.6"/>
+          <text y="4" text-anchor="middle" fill="#ffffff" font-family="'Cormorant Garamond', Georgia, serif" font-size="12.5" font-weight="900" letter-spacing="2.2">ЦИТАДЕЛЬ БОРЕЯ</text>
+        </g>
+      </g>
+    </svg>
+  `;
+}
+
+function buildBlizzardOverlayHtml(isLowPower = false) {
+  const count = isLowPower ? 14 : 38;
+  const flakes = Array.from({ length: count }, (_, i) => {
+    const depth = i % 3; // 0: far mist, 1: mid wind-streak, 2: near crisp crystal
+    const left = ((i * 31) % 120) - 6;
+    const sz = depth === 0 ? 2.6 : depth === 1 ? 4.2 : 5.4;
+    const dur = (depth === 0 ? 5.8 : depth === 1 ? 3.5 : 2.5) + (i % 4) * 0.42;
+    const del = -((i * 0.43) % dur);
+    return `<span class="cf-blizz-flake d${depth}" style="left:${left}%;--sz:${sz}px;--dur:${dur.toFixed(2)}s;--del:${del.toFixed(2)}s"></span>`;
+  }).join("");
+  return `<div class="cf-blizzard-layer" aria-hidden="true">${flakes}</div><div class="cf-frost-vignette" aria-hidden="true"></div>`;
+}
+
+function renderCampaignMap(isChapterSwitch = false) {
   const ov = $("campaign-ov");
   if (!ov) return;
   stopCampaignCam();
 
+  const ch = getActiveCampaignChapter();
+  const meta = getCampaignMeta(ch);
+  const nodes = getCampaignNodes(ch);
+  const st = getCampaignState(ch);
+
   const isLowPower = (typeof SETTINGS !== "undefined" && (!SETTINGS.mapAnim || SETTINGS.preset === "low" || SETTINGS.gfx === "perf")) || window.matchMedia?.("(max-width: 767px)").matches;
   ov.classList.toggle("cf-lite-mode", !!isLowPower);
+  ov.classList.toggle("cf-chapter-2", ch === 2);
 
-  const maxLvl = PROFILE.campaignMaxLvl || 1;
-  const cleared = PROFILE.campaignCleared || [];
-  const starsMap = PROFILE.campaignStars || {};
-  const rewardsEarned = PROFILE.campaignRewards || [];
+  const maxLvl = st.maxLvl || 1;
+  const cleared = st.cleared || [];
+  const starsMap = st.stars || {};
+  const rewardsEarned = st.rewards || [];
+  const chestsClaimed = st.chestsClaimed || [];
   const totalStars = Object.values(starsMap).reduce((s, v) => s + (Number(v) || 0), 0);
-  const maxStars = CAMPAIGN_CHAPTER_1.length * 3;
-  const mainClearedCount = CAMPAIGN_CHAPTER_1.filter(n => !n.isSide && cleared.includes(n.lvl)).length;
+  const maxStars = nodes.length * 3;
+  const mainClearedCount = nodes.filter(n => !n.isSide && cleared.includes(n.lvl)).length;
   const mainPct = Math.round((mainClearedCount / 10) * 100);
   const starPct = Math.round((totalStars / maxStars) * 100);
+  const ch1Done = isChapter1BossCleared();
 
-  const heroNode = getHeroHomeNode();
+  const heroNode = getHeroHomeNode(ch);
   const heroAvSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
 
-  const nodesHtml = CAMPAIGN_CHAPTER_1.map(n => {
+  const nodesHtml = nodes.map(n => {
     const isDone = cleared.includes(n.lvl);
-    const unlocked = isCampaignNodeUnlocked(n);
-    const isCurrent = unlocked && !isDone && !n.isSide && n.lvl === maxLvl;
+    const unlocked = isCampaignNodeUnlocked(n, ch);
     const isMajor = !!(n.isBoss || n.isSide);
     const stCount = starsMap[n.lvl] || (isDone ? 3 : 0);
     const rewardClaimed = rewardsEarned.includes(n.rewardId);
@@ -2243,7 +2993,7 @@ function renderCampaignMap() {
       ? `<span class="cf-nd-lock">${UI_IC.lock}</span>`
       : n.lvl === 10
       ? `<span class="cf-nd-glyph">${UI_IC.crown}</span>`
-      : n.lvl === 4
+      : n.isBoss
       ? `<span class="cf-nd-glyph">${UI_IC.shield}</span>`
       : n.isSide
       ? `<span class="cf-nd-glyph">${UI_IC.diamond}</span>`
@@ -2253,7 +3003,7 @@ function renderCampaignMap() {
 
     return `
       <button type="button"
-        class="cf-ow-node ${isMajor ? "is-citadel" : "is-diamond"} ${stateCls} ${n.isBoss ? "is-boss" : ""} ${n.isSide ? "is-side" : ""}"
+        class="cf-ow-node ${isMajor ? "is-citadel" : "is-diamond"} ${stateCls} ${n.isBoss ? "is-boss" : ""} ${n.isSide ? "is-side" : ""} ${ch === 2 ? "is-frost-node" : ""}"
         data-cfnode="${n.lvl}"
         style="left:${n.x}px; top:${n.y}px;"
         title="${n.title} — ${n.boss}">
@@ -2271,9 +3021,9 @@ function renderCampaignMap() {
     `;
   }).join("");
 
-  const trophiesHtml = CAMPAIGN_CHAPTER_1.map(n => {
+  const trophiesHtml = nodes.map(n => {
     const owned = rewardsEarned.includes(n.rewardId);
-    const unlocked = isCampaignNodeUnlocked(n);
+    const unlocked = isCampaignNodeUnlocked(n, ch);
     return `
       <button type="button"
         class="cf-trophy-item ${owned ? "is-owned" : unlocked ? "is-avail" : "is-locked"} ${n.isSide ? "is-side" : ""}"
@@ -2292,30 +3042,58 @@ function renderCampaignMap() {
     const msz = 4 + (idx % 2) * 2.5;
     const dur = (6 + (idx % 3) * 1.8).toFixed(1);
     const del = (-(idx * 0.8) % 7).toFixed(2);
-    const dx = ((idx % 2 ? 1 : -1) * (18 + (idx % 3) * 10));
-    const dy = -(22 + (idx % 3) * 14);
-    return `<span class="cf-mote" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+    const dx = ch === 2 ? -(28 + (idx % 3) * 14) : ((idx % 2 ? 1 : -1) * (18 + (idx % 3) * 10));
+    const dy = ch === 2 ? (24 + (idx % 3) * 14) : -(22 + (idx % 3) * 14);
+    return `<span class="cf-mote ${ch === 2 ? "is-frost-mote" : ""}" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
   }).join("");
 
-  const worldSvg = buildCrownfallWorldSvg(cleared, !!isLowPower);
+  const worldSvg = ch === 2
+    ? buildHyperboreaWorldSvg(cleared, !!isLowPower)
+    : buildCrownfallWorldSvg(cleared, !!isLowPower);
+
+  const chevronRightSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const anyChestReady = (meta.chests || []).some(c => totalStars >= c.req && !chestsClaimed.includes(c.id));
+
+  const sidebarChestsHtml = (meta.chests || []).map(c => {
+    const ready = totalStars >= c.req;
+    const claimed = chestsClaimed.includes(c.id);
+    const canClaim = ready && !claimed;
+    const ico = UI_IC[c.icon] || UI_IC.chest;
+    return `
+      <button type="button" class="cf-ms-row ${ready ? "ready" : ""} ${claimed ? "claimed" : ""} ${canClaim ? "can-claim" : ""}" data-side-chest="${c.id}" ${!canClaim ? "disabled" : ""} title="${c.title}: ${c.sub}">
+        <span class="cf-ms-ico">${ico}</span>
+        <div class="cf-ms-info"><b>${c.title}</b><small>${c.sub}</small></div>
+        <span class="cf-ms-req">${claimed ? UI_IC.check : canClaim ? "ЗАБРАТИ" : `${c.req}${UI_IC.star}`}</span>
+      </button>
+    `;
+  }).join("");
 
   ov.innerHTML = `
-    <div class="cf-ow-root">
-      <aside class="cf-act-banner">
+    <div class="cf-ow-root ${ch === 2 ? "is-chapter-2" : ""} ${isChapterSwitch ? "is-chapter-enter" : ""}">
+      <aside class="cf-act-banner ${ch === 2 ? "is-frost-banner" : ""}">
         <div class="cf-ab-top-row">
           <button type="button" class="cf-ab-back" id="btn-cf-close">${UI_IC.back} МЕНЮ</button>
-          <span class="cf-ab-live-pill">АКТИВНА</span>
-          <button type="button" class="cf-ab-mob-chest ${totalStars >= 9 ? "has-ready" : ""}" id="btn-cf-chests-mob" title="Скрині Поліса">${UI_IC.chest}</button>
+          <span class="cf-ab-live-pill ${ch === 2 ? "is-frost-pill" : ""}">${ch === 2 ? (ch1Done ? "АКТИВНА" : "ТЕСТ · II") : "АКТИВНА"}</span>
+          <button type="button" class="cf-ab-mob-chest ${anyChestReady ? "has-ready" : ""}" id="btn-cf-chests-mob" title="Скрині ${meta.title}">${UI_IC.chest}</button>
+        </div>
+
+        <div class="cf-ch-switcher" role="tablist" aria-label="Перемикач глав кампанії">
+          <button type="button" class="cf-ch-btn ${ch === 1 ? "is-active" : ""}" id="btn-cf-ch1" role="tab" aria-selected="${ch === 1 ? "true" : "false"}">
+            ${UI_IC.back}<span>Глава I</span>
+          </button>
+          <button type="button" class="cf-ch-btn ${ch === 2 ? "is-active is-frost" : ""} ${!ch1Done ? "is-preview-lock" : ""}" id="btn-cf-ch2" role="tab" aria-selected="${ch === 2 ? "true" : "false"}" title="${ch1Done ? "Глава II: Піки Гіпербореї" : "Бос Глави I ще не пройдений (відкрито для тестування)"}">
+            ${!ch1Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Глава II</span>${chevronRightSvg}
+          </button>
         </div>
 
         <div class="cf-ab-title-block">
-          <div class="cf-ab-eyebrow">ШЛЯХ АРЕН · ГЛАВА I</div>
-          <h2 class="cf-ab-title">МАРМУРОВИЙ ПОЛІС</h2>
+          <div class="cf-ab-eyebrow">${meta.eyebrow}</div>
+          <h2 class="cf-ab-title">${meta.title}</h2>
         </div>
 
         <div class="cf-ab-progress">
           <div class="cf-ab-prog-item">
-            <div class="cf-ab-prog-lbl"><span>${UI_IC.pillar} Арени</span><b>${mainClearedCount}/10</b></div>
+            <div class="cf-ab-prog-lbl"><span>${ch === 2 ? UI_IC.snow : UI_IC.pillar} Арени</span><b>${mainClearedCount}/10</b></div>
             <div class="cf-ab-bar"><i style="width:${mainPct}%"></i></div>
           </div>
           <div class="cf-ab-prog-item">
@@ -2325,22 +3103,8 @@ function renderCampaignMap() {
         </div>
 
         <div class="cf-ab-milestones">
-          <div class="cf-ab-sec-hdr">${UI_IC.diamond} СКРИНІ НАГОРОД</div>
-          <div class="cf-ms-row ${totalStars >= 9 ? "ready" : ""}">
-            <span class="cf-ms-ico">${UI_IC.chest}</span>
-            <div class="cf-ms-info"><b>Скриня Новобранця</b><small>Шолом Гопліта</small></div>
-            <span class="cf-ms-req">${totalStars >= 9 ? UI_IC.check : `9${UI_IC.star}`}</span>
-          </div>
-          <div class="cf-ms-row ${totalStars >= 21 ? "ready" : ""}">
-            <span class="cf-ms-ico">${UI_IC.urn}</span>
-            <div class="cf-ms-info"><b>Скарб Агори</b><small>Нефритовий Ліс</small></div>
-            <span class="cf-ms-req">${totalStars >= 21 ? UI_IC.check : `21${UI_IC.star}`}</span>
-          </div>
-          <div class="cf-ms-row ${totalStars >= 33 ? "ready" : ""}">
-            <span class="cf-ms-ico">${UI_IC.crown}</span>
-            <div class="cf-ms-info"><b>Лавр Центуріона</b><small>Підкорювач Поліса</small></div>
-            <span class="cf-ms-req">${totalStars >= 33 ? UI_IC.check : `33${UI_IC.star}`}</span>
-          </div>
+          <div class="cf-ab-sec-hdr">${ch === 2 ? UI_IC.snow : UI_IC.diamond} СКРИНІ НАГОРОД</div>
+          ${sidebarChestsHtml}
         </div>
       </aside>
 
@@ -2368,17 +3132,19 @@ function renderCampaignMap() {
         </div>
       </div>
 
+      ${ch === 2 ? buildBlizzardOverlayHtml(!!isLowPower) : ""}
+
       <div id="cf-zoom-card-slot"></div>
 
-      <div class="cf-trophy-rail" id="cf-trophy-rail">
+      <div class="cf-trophy-rail ${ch === 2 ? "is-frost-rail" : ""}" id="cf-trophy-rail">
         <div class="cf-tr-hdr">
-          <span>ГЛАВА I</span>
-          <b>ТРОФЕЇ (${rewardsEarned.length}/${CAMPAIGN_CHAPTER_1.length})</b>
+          <span>ГЛАВА ${meta.roman}</span>
+          <b>ТРОФЕЇ (${rewardsEarned.length}/${nodes.length})</b>
         </div>
         <div class="cf-tr-list">${trophiesHtml}</div>
       </div>
 
-      <div class="cf-hint-bar" id="cf-hint-bar">Клікни на вузол · Коліщатко / 2 пальці — зум · Перетягуй архіпелаг</div>
+      <div class="cf-hint-bar" id="cf-hint-bar">${ch === 2 ? "Вічні мерзлоти (−25% хілу) · Клікни на вузол · Коліщатко / 2 пальці — зум" : "Клікни на вузол · Коліщатко / 2 пальці — зум · Перетягуй архіпелаг"}</div>
     </div>
   `;
 
@@ -2391,6 +3157,29 @@ function renderCampaignMap() {
 function initCampaignCameraAndEvents() {
   const closeBtn = $("btn-cf-close");
   if (closeBtn) closeBtn.onclick = closeCampaignMap;
+
+  const ch1Btn = $("btn-cf-ch1");
+  if (ch1Btn) {
+    ch1Btn.onclick = (ev) => {
+      ev.stopPropagation();
+      switchCampaignChapter(1);
+    };
+  }
+  const ch2Btn = $("btn-cf-ch2");
+  if (ch2Btn) {
+    ch2Btn.onclick = (ev) => {
+      ev.stopPropagation();
+      switchCampaignChapter(2);
+    };
+  }
+
+  document.querySelectorAll("[data-side-chest]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const cid = btn.getAttribute("data-side-chest");
+      claimCampaignChest(cid, getActiveCampaignChapter());
+    };
+  });
 
   const chestsMobBtn = $("btn-cf-chests-mob");
   if (chestsMobBtn) {
@@ -2872,6 +3661,8 @@ function renderProfileModal() {
     if (!passFilter(lock.locked, fr.rarity || "common")) return "";
     const isAct = (PROFILE.avatarFrame || "none") === fr.id;
     const tip = lockTipFor(lock, fr.name);
+    const isCampLock = lock.source === "campaign" || lock.source === "campaign2" || lock.source === "campaign2_chest";
+    const badgeTxt = isCampLock ? lock.badge : "Ринок";
     return `
       <button type="button" class="fr-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
               data-aframe="${fr.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
@@ -2880,7 +3671,7 @@ function renderProfileModal() {
           ${fr.renderSvg()}
         </div>
         <span class="pb-pick-lbl">${fr.name}</span>
-        ${lock.locked ? `<span class="cos-lock-tag cos-mkt-lock">${UI_IC.lock} Ринок</span>` : ""}
+        ${lock.locked ? `<span class="cos-lock-tag ${isCampLock ? "is-camp-lock" : "cos-mkt-lock"}">${UI_IC.lock} ${badgeTxt}</span>` : ""}
       </button>`;
   }).join("") : "";
 
@@ -3145,6 +3936,14 @@ function renderProfileModal() {
       hint.innerHTML = `${UI_IC.lock} Цей предмет відкривається у <b>«Ринку»</b> (кейси або «Вітрина дня»). <button type="button" class="prof-mkt-shortcut" id="hint-go-mkt">Відкрити Ринок</button>`;
       const goMkt = $("hint-go-mkt");
       if (goMkt) goMkt.onclick = () => { closeProfileModal(); if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases"); };
+    } else if (src === "campaign2_chest") {
+      hint.innerHTML = `${UI_IC.snow} Збери <b>${req} ${UI_IC.star}</b> у Главі II <b>«Піки Гіпербореї»</b> та відкрий скриню нагород у сайдбарі карти.`;
+    } else if (src === "campaign2") {
+      const cn2 = typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2.find(n => n.lvl === req) : null;
+      const lvlDesc2 = cn2
+        ? (cn2.isSide ? `таємне випробування <b>«${cn2.title}»</b>` : `рівень <b>${cn2.lvl} («${cn2.title}»)</b>`)
+        : `рівень <b>${req}</b>`;
+      hint.innerHTML = `${UI_IC.snow} Пройди ${lvlDesc2} у Главі II <b>«Піки Гіпербореї»</b> («Шлях Арен»), щоб відкрити цю нагороду.`;
     } else if (src === "campaign") {
       const cn = typeof CAMPAIGN_CHAPTER_1 !== "undefined" ? CAMPAIGN_CHAPTER_1.find(n => n.lvl === req) : null;
       const lvlDesc = cn
@@ -4150,7 +4949,7 @@ function renderBentoHub(resultTitle = "") {
               ${sapphireBgParticles}
 
               <div class="fac-content">
-                <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВА I</div>
+                <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВИ I–II</div>
 
                 <div class="fac-art-medallion sapphire-emblem">
                   <div class="fac-ring-orbit"></div>
@@ -4160,13 +4959,13 @@ function renderBentoHub(resultTitle = "") {
                 <div class="fac-title-block">
                   <div class="fac-title">ШЛЯХ АРЕН</div>
                   <div class="fac-divider sapphire-div"></div>
-                  <div class="fac-desc">Мармуровий Поліс · 12 вузлів із босами, зірками та нагородами</div>
+                  <div class="fac-desc">Мармуровий Поліс &amp; Піки Гіпербореї · 24 вузли, боси й крижані трофеї</div>
                 </div>
 
                 <div class="fac-bottom-controls">
                   <div class="sapphire-perks-strip">
                     <span>${UI_IC.pillar} Глава I: ${(PROFILE.campaignCleared || []).filter(x => x <= 10).length}/10</span>
-                    <span>${UI_IC.crown} Бос: Центуріон</span>
+                    <span>${UI_IC.snow} Глава II: ${(PROFILE.campaign2Cleared || []).filter(x => x <= 10).length}/10</span>
                   </div>
                   <button type="button" class="showcase-cta-btn sapphire-cta" id="btn-campaign-open">${UI_IC.map} ВІДКРИТИ КАРТУ</button>
                 </div>
@@ -4994,8 +5793,11 @@ function start(k, onlineCfg = null, draftCfg = null) {
  n = roster.length;
  ptr = rnd(n);
 
- const campNode = (CAMPAIGN && CAMPAIGN.chapter === 1)
-   ? (CAMPAIGN_CHAPTER_1.find(x => x.lvl === CAMPAIGN.lvl) || CAMPAIGN_CHAPTER_1[0])
+ const campNodesArr = CAMPAIGN
+   ? (CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1)
+   : null;
+ const campNode = (CAMPAIGN && campNodesArr)
+   ? (campNodesArr.find(x => x.lvl === CAMPAIGN.lvl) || campNodesArr[0])
    : null;
 
  let chosenArena;
@@ -5042,7 +5844,18 @@ function start(k, onlineCfg = null, draftCfg = null) {
    CAMPAIGN = null;
    chosenArena = ARENAS.find(a => a.id === draftCfg.arenaId) || ARENAS[0];
  } else if (campNode) {
-   chosenArena = ARENAS.find(a => a.id === "classic") || ARENAS[0];
+   if (CAMPAIGN && CAMPAIGN.chapter === 2) {
+     const pfBase = ARENAS.find(a => a.id === "permafrost") || ARENAS[1] || ARENAS[0];
+     chosenArena = Object.assign({}, pfBase, {
+       healMult: 0.75,
+       shortRule: `${UI_IC.snow} Хіл −25% · Крижаний вітер${campNode.bossPassive ? " · Порив Борея" : ""}`,
+       rule: campNode.bossPassive
+         ? `Усе лікування ослаблене на 25% · ${campNode.bossPassive.desc}`
+         : "Усе відновлення здоров'я ослаблене на 25% · Засніжений стіл та крижаний вітер Гіпербореї"
+     });
+   } else {
+     chosenArena = ARENAS.find(a => a.id === "classic") || ARENAS[0];
+   }
  } else if (TOUR) {
    if (!Array.isArray(TOUR.usedArenas)) TOUR.usedArenas = [];
    let pool = ARENAS.filter(a => !TOUR.usedArenas.includes(a.id));
@@ -5144,7 +5957,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
  } else if (campNode && tidx === 1) {
    startHand = JSON.parse(JSON.stringify(campNode.deck));
  } else if (campNode && tidx === 0) {
-   startHand = buildCampaignPlayerDeck(campNode.lvl);
+   startHand = buildCampaignPlayerDeck(campNode.lvl, CAMPAIGN ? CAMPAIGN.chapter : 1);
  } else if (mirrorMasterStart) {
    startHand = JSON.parse(JSON.stringify(mirrorMasterStart));
  } else {
@@ -5379,7 +6192,8 @@ function backSvg(k, styleId = null) {
     mkt_poseidon_wave: ["#7dd3fc", "#1e3a8a", "#041029", "#0284c7"],
     mkt_moirai_loom:   ["#f0abfc", "#4c1d95", "#0e031c", "#a855f7"],
     mkt_tartarus_rune: ["#fca5a5", "#7f1d1d", "#1a0305", "#ef4444"],
-    mkt_olympus_sun:   ["#fef08a", "#854d0e", "#1c0b01", "#facc15"]
+    mkt_olympus_sun:   ["#fef08a", "#854d0e", "#1c0b01", "#facc15"],
+    blizzard_heart:    ["#7dd3fc", "#0c223b", "#030712", "#38bdf8"]
   };
   const dynStyle = (window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackStyle === "function")
     ? window.DCARD_MARKET.getCardBackStyle(st)
@@ -5446,6 +6260,13 @@ function backSvg(k, styleId = null) {
     customDeco = `<g fill="none" stroke="#fca5a5" stroke-opacity=".48" stroke-width="1.3"><polygon points="50,10 88,36 74,122 26,122 12,36"/><path d="M20 42L50 18L80 42M20 98L50 122L80 98"/></g>`;
   } else if (st === "mkt_olympus_sun") {
     customDeco = `<g fill="none" stroke="#fef08a" stroke-opacity=".55" stroke-width="1.25"><circle cx="50" cy="70" r="42"/><circle cx="50" cy="70" r="35" stroke-dasharray="5 3"/><polygon points="50,12 58,28 76,28 62,40 68,56 50,46 32,56 38,40 24,28 42,28" fill="#fde047" fill-opacity=".14"/></g>`;
+  } else if (st === "blizzard_heart") {
+    customDeco = `<g class="cb-bh-runes" fill="none" stroke="#7dd3fc" stroke-width="1.25">` +
+      `<polygon points="50,10 86,34 86,106 50,130 14,106 14,34" stroke-opacity=".58"/>` +
+      `<polygon points="50,22 76,70 50,118 24,70" stroke="#bae6fd" stroke-opacity=".46"/>` +
+      `<path d="M50 10V130M14 70H86M24 34L76 106M76 34L24 106" stroke="#38bdf8" stroke-opacity=".26"/>` +
+      `<path class="cb-bh-glyph" d="M22 26l6 4-6 4M78 26l-6 4 6 4M22 114l6-4-6-4M78 114l-6-4 6-4M46 18h8M46 122h8" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round"/>` +
+      `</g>`;
   }
 
   if (k === "d") {
@@ -5850,6 +6671,8 @@ function stsHtml(i, p) {
  if (pz.length) out.push(chip("pz", UI_IC.skull, Math.max(...pz.map(f => f.left)), pz.length > 1 ? `<span class="x">×${pz.length}</span>` : "", tlCls));
  const bldFx = fx.filter(f => f.t === "bld");
  if (bldFx.length) out.push(chip("bld", UI_IC.blood, Math.max(...bldFx.map(f => f.left)), bldFx.length > 1 ? `<span class="x">×${bldFx.length}</span>` : "", tlCls));
+ const frbFx = fx.filter(f => f.t === "frb");
+ if (frbFx.length) out.push(chip("frb", UI_IC.snow, Math.max(...frbFx.map(f => f.left)), frbFx.length > 1 ? `<span class="x">×${frbFx.length}</span>` : "", tlCls));
  if (fx.some(f => f.blad)) out.push(chip("bl", UI_IC.heart, "∞"));
  if (p.burnImmune > 0) out.push(chip("bi", UI_IC.fireShield, String(p.burnImmune)));
  if (p.lifeRoot > 0) out.push(chip("lr", UI_IC.tree, "1"));
@@ -5903,6 +6726,11 @@ function statusInfo(i, k) {
  const z = fx.filter(f => f.t === "bld"); if (!z.length) return null;
  const dm = z.reduce((a, f) => a + f.v, 0), L = Math.max(...z.map(f => f.left));
  return { t: `${UI_IC.blood} Кровотеча (Укус Цербера)`, d: `−${dm} HP наприкінці кожного кола. Залишилось раундів: ${L}.` };
+ }
+ if (k === "frb") {
+ const z = fx.filter(f => f.t === "frb"); if (!z.length) return null;
+ const dm = z.reduce((a, f) => a + f.v, 0), L = Math.max(...z.map(f => f.left));
+ return { t: `${UI_IC.snow} Обмороження`, d: `−${dm} HP холодом наприкінці кола та −25% до лікування. Залишилось раундів: ${L}.` };
  }
  if (k === "tl") return { t: `${UI_IC.chrono} Викривлення часу (Кайдани Кроноса)`, d: "Найсильніша карта шкоди в руці заблокована піском часу на 1 хід і назавжди ослаблена на −25%, а всі негативні ефекти подовжено на +1 раунд." };
  if (k === "fb") return { t: `${UI_IC.wheel} Благословення Фортуни (Колесо Фортуни)`, d: `Перша зіграна атака або карта лікування отримає +${p.fortuneBonus} до сили.` };
@@ -6078,6 +6906,9 @@ function getCardCondState(c, p0, foe, hexed) {
  if (t === "ν" && foe && (foe.healedInMatch || (foe.fx || []).some(f => f.t === "g"))) return "−44!";
  if (t === "ξ" && foe && Object.keys(EFFECT_DEFS).filter(k => EFFECT_DEFS[k].active(foe)).length >= 2) return "−60!";
  if (t === "Ж" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.thorn > 0 || foe.stoneSkinRounds > 0)) return "ПО ЩИТУ";
+ if (t === "я" && foe && foe.hp < (foe.maxHp || 100) * 0.5) return "−15!";
+ if (t === "є" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.thorn > 0 || foe.stoneSkinRounds > 0)) return "ПО ЩИТУ";
+ if (t === "ї" && foe && (foe.shellDef > 0 || (foe.relicShield || 0) + (foe.tempShield || 0) > 0 || foe.stoneSkinRounds > 0)) return "ПРОБІЙ";
  if (t === "Ш" && foe && Object.keys(EFFECT_DEFS).some(k => EFFECT_DEFS[k].kind === "positive" && EFFECT_DEFS[k].active(foe))) return "ЗНЯТИ";
  if (t === "W" && p0.tookPrevDmg) return "−28!";
  if (t === "И" && (p0.lastRoundDmgTaken || 0) > 0) return `+${Math.min(12, p0.lastRoundDmgTaken)}!`;
@@ -6410,9 +7241,63 @@ function bot(p, seen) {
    }
    return ix[rnd(ix.length)];
  }
+  // Глава II «Піки Гіпербореї» — тактичний ШІ складності 4/10: комбінує щити з DoT (обмороження/кровотеча) та вичікує добивання
+  if (CAMPAIGN && CAMPAIGN.chapter === 2 && p !== 0) {
+    const c2Foe = P[0];
+    const c2Atk = ix.filter(i => !HEAL_CARDS.includes(h[i].t) && !isSp(h[i].t));
+    const c2Hl = ix.filter(i => HEAL_CARDS.includes(h[i].t));
+    const c2DefSpec = ix.filter(i => h[i].t === "i" || h[i].t === "s");
+    const c2Dot = ix.filter(i => "юЦPґ".includes(h[i].t));
+    const c2ShieldHeal = ix.filter(i => "гTи".includes(h[i].t));
+    const foeHasShield = c2Foe && ((c2Foe.relicShield || 0) + (c2Foe.tempShield || 0) > 0 || c2Foe.shellDef > 0 || c2Foe.stoneSkinRounds > 0);
+
+    // 1. Грамотно добиває, якщо в гравця низьке HP
+    if (c2Foe && c2Foe.hp <= 34 && c2Atk.length) {
+      const sortedBurst = [...c2Atk].sort((a, b) => {
+        const va = val(h[a], P[p].hp) + (h[a].t === "я" && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5 ? 4 : 0);
+        const vb = val(h[b], P[p].hp) + (h[b].t === "я" && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5 ? 4 : 0);
+        return vb - va;
+      });
+      if (val(h[sortedBurst[0]], P[p].hp) >= c2Foe.hp - 4 || Math.random() < 0.78) {
+        return sortedBurst[0];
+      }
+    }
+    // 2. Елітні вороги та боси прикриваються Крижаним Щитом / Егідою проти атаки гравця
+    if (c2DefSpec.length && (seen === "d" || seen === "x") && Math.random() < 0.72) {
+      return c2DefSpec[rnd(c2DefSpec.length)];
+    }
+    // 3. Якщо у гравця є активний щит — пробиваємо Осколком Коциту або Морозним Цестусом
+    if (foeHasShield) {
+      const antiSh = ix.filter(i => h[i].t === "ї" || h[i].t === "є" || h[i].t === "Ж");
+      if (antiSh.length && Math.random() < 0.72) return antiSh[rnd(antiSh.length)];
+    }
+    // 4. Комбінація щитів та періодичної шкоди (обмороження / кровотеча)
+    const foeHasDot = c2Foe && (c2Foe.fx || []).some(f => f.t === "frb" || f.t === "bld" || f.t === "p");
+    if (c2Dot.length && !foeHasDot && Math.random() < 0.62) {
+      return c2Dot[rnd(c2Dot.length)];
+    }
+    if (c2ShieldHeal.length && (P[p].hp <= Math.round((P[p].maxHp || 80) * 0.68) || seen === "d") && Math.random() < 0.56) {
+      return c2ShieldHeal[rnd(c2ShieldHeal.length)];
+    }
+    // 5. Лікування при падінні HP (враховуючи, що Вічні мерзлоти ріжуть хіл на 25%)
+    if (c2Hl.length && P[p].hp <= Math.round((P[p].maxHp || 80) * 0.44) && Math.random() < 0.66) {
+      return c2Hl[rnd(c2Hl.length)];
+    }
+    // 6. Кіготь Хіони при <50% HP гравця або стабільний темповий удар
+    if (c2Foe && c2Foe.hp < (c2Foe.maxHp || 100) * 0.5) {
+      const clawIdx = ix.find(i => h[i].t === "я");
+      if (clawIdx !== undefined && Math.random() < 0.74) return clawIdx;
+    }
+    if (c2Atk.length) {
+      const sortedAtk = [...c2Atk].sort((a, b) => val(h[b], P[p].hp) - val(h[a], P[p].hp));
+      const topPool = sortedAtk.slice(0, Math.min(3, sortedAtk.length));
+      return topPool[rnd(topPool.length)];
+    }
+    return ix[rnd(ix.length)];
+  }
  const f = types => ix.filter(i => types.includes(h[i].t));
  const colHex = !!(CUR_ARENA && CUR_ARENA.id === "colosseum" && P[p].hp > 60);
- const hl = colHex ? [] : f(HEAL_CARDS), df = f("smiΛΞ"), at = f("dpfvzxuwkboaqyjlcDACSPWGLENIJMOQRUVXYZ790αβγδεζηθικλμνξωΣΘΨΠΥБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ").concat(colHex ? f(HEAL_CARDS) : []);
+ const hl = colHex ? [] : f(HEAL_CARDS), df = f("smiΛΞ"), at = f("dpfvzxuwkboaqyjlcDACSPWGLENIJMOQRUVXYZ790αβγδεζηθικλμνξωΣΘΨΠΥБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ").concat(colHex ? f(HEAL_CARDS) : []);
  const foeIdx = CU.a === p ? CU.d : CU.a;
  const foeP = (foeIdx >= 0 && P[foeIdx]) ? P[foeIdx] : null;
  const isBurning = (P[p].fx || []).some(x => x.t === "b");
@@ -6742,32 +7627,44 @@ async function fight(a, d, pl) {
   if (handDirty && (P[p].tourIdx ?? p) === 0) renderHand();
  };
 
- // Поглинання плоского щита (спочатку тимчасовий щит Бинта, потім постійний relicShield)
- const consumeFlatShield = (defIdx, incomingDmg) => {
+ const triggerSnowShieldFx = (defIdx) => {
+  const bId = P[defIdx] && P[defIdx].bannerId;
+  if ((bId === "glacial_bastion" || bId === "aegis_permafrost") && typeof snowDustBlockFx === "function") {
+   snowDustBlockFx(defIdx, bId === "aegis_permafrost");
+  }
+ };
+
+ // Поглинання плоского щита (спочатку тимчасовий щит Бинта/Цестуса, потім постійний relicShield)
+ const consumeFlatShield = (defIdx, incomingDmg, pierceFrac = 0) => {
   if (incomingDmg <= 0) return 0;
   let rem = incomingDmg, absorbed = 0;
-  if (P[defIdx].tempShield > 0 && rem > 0) {
-   const tAbs = Math.min(P[defIdx].tempShield, rem);
-   P[defIdx].tempShield -= tAbs; rem -= tAbs; absorbed += tAbs;
+  const effMax = pierceFrac > 0 ? Math.max(1, Math.floor(incomingDmg * (1 - pierceFrac))) : incomingDmg;
+  let cap = effMax;
+  if (P[defIdx].tempShield > 0 && rem > 0 && cap > 0) {
+   const tAbs = Math.min(P[defIdx].tempShield, rem, cap);
+   P[defIdx].tempShield -= tAbs; rem -= tAbs; cap -= tAbs; absorbed += tAbs;
   }
-  if (P[defIdx].relicShield > 0 && rem > 0) {
-   const rAbs = Math.min(P[defIdx].relicShield, rem);
-   P[defIdx].relicShield -= rAbs; rem -= rAbs; absorbed += rAbs;
+  if (P[defIdx].relicShield > 0 && rem > 0 && cap > 0) {
+   const rAbs = Math.min(P[defIdx].relicShield, rem, cap);
+   P[defIdx].relicShield -= rAbs; rem -= rAbs; cap -= rAbs; absorbed += rAbs;
   }
   if (absorbed > 0) {
    pop(defIdx, `ЩИТ −${absorbed}`, "#38bdf8");
    snd("shield");
+   triggerSnowShieldFx(defIdx);
    ev.push(`${P[defIdx].name}: щит поглинає ${absorbed} шкоди`);
   }
   return rem;
  };
 
  // Кам'яна шкіра (Серце Голема): −5 до будь-якої вхідної атаки (мін. 0)
- const applyStoneSkin = (defIdx, incomingDmg) => {
+ const applyStoneSkin = (defIdx, incomingDmg, pierceFrac = 0) => {
   if (incomingDmg <= 0 || !(P[defIdx].stoneSkinRounds > 0)) return incomingDmg;
-  const reduced = Math.min(incomingDmg, 5);
+  const maxRed = pierceFrac > 0 ? Math.max(1, Math.floor(5 * (1 - pierceFrac))) : 5;
+  const reduced = Math.min(incomingDmg, maxRed);
   pop(defIdx, `КАМ'ЯНА ШКІРА −${reduced}`, "#f97316");
   snd("shield");
+  triggerSnowShieldFx(defIdx);
   return Math.max(0, incomingDmg - reduced);
  };
 
@@ -6787,12 +7684,12 @@ async function fight(a, d, pl) {
   if (!tp) return 0;
   let affected = 0, handDirty = false;
   (tp.fx || []).forEach(f => {
-   if (f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "sc") {
+   if (f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "frb" || f.t === "sc") {
     f.left -= 1;
     affected++;
    }
   });
-  tp.fx = (tp.fx || []).filter(f => !((f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "sc") && f.left <= 0));
+  tp.fx = (tp.fx || []).filter(f => !((f.t === "p" || f.t === "b" || f.t === "bld" || f.t === "frb" || f.t === "sc") && f.left <= 0));
   (tp.hand || []).forEach(x => {
    if (x.pz > 0) { x.pz = Math.max(0, x.pz - 1); affected++; handDirty = true; }
    if (x.twLock > 0) { x.twLock = 0; affected++; handDirty = true; }
@@ -7649,7 +8546,7 @@ async function fight(a, d, pl) {
  }
 
  let mainHermesRes = "none";
- if (c._colHex || ["d", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(c.t)) {
+ if (c._colHex || ["d", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ", "я", "ю", "є", "ї", "ґ"].includes(c.t)) {
  if (c.t !== "e" || suit !== "heart") P[act].attackedThisRound = true;
  if (c.t === "C") {
   c.rolled = (await syncRng(act, "chaos", 31)) + 5;
@@ -7702,6 +8599,10 @@ async function fight(a, d, pl) {
  }
  if (c.t === "П" && act === firstActor) { dmg += 3; pop(act, "ПЕРШИЙ ХІД +3!", "#fde047"); } // Праща Пастуха: 9 / 12 першим
  if (c.t === "Ж" && (P[def].shellDef > 0 || (P[def].relicShield || 0) + (P[def].tempShield || 0) > 0 || P[def].thorn > 0 || P[def].stoneSkinRounds > 0)) { sparkHitShield = true; dmg += 3; pop(act, "ПО ЩИТУ +3!", "#f4a261"); } // Іскра Гефеста: +3 по активному щиту
+ let chioneLowBonus = false;
+ let cestusHitShield = false;
+ if (c.t === "я" && defHpBefore < (P[def].maxHp || 100) * 0.5) { chioneLowBonus = true; dmg += 4; pop(act, "КІГОТЬ ХІОНИ +4!", "#7dd3fc"); }
+ if (c.t === "є" && (P[def].shellDef > 0 || (P[def].relicShield || 0) + (P[def].tempShield || 0) > 0 || P[def].thorn > 0 || P[def].stoneSkinRounds > 0)) { cestusHitShield = true; dmg += 3; pop(act, "ПРОБІЙ ЩИТА +3!", "#38bdf8"); }
  if (c.t === "j" && act === secondActor) dmg += 7; // Ікло Фафніра: 18 базово / 25 у захисті (+7)
  if (c.t === "W" && P[act].tookPrevDmg) dmg += 7; // Батіг Фурії: −21 базово / −28 якщо отримував шкоду в попередній дуелі (+7)
  if (c.t === "L" && P[act].hp < 50) dmg += 8; // Спис Ахілла: −34 базово / −42 якщо свого HP < 50 (+8)
@@ -7825,17 +8726,20 @@ async function fight(a, d, pl) {
    continue;
   }
  }
+ const cocytusPierce = c.t === "ї" ? 0.5 : 0;
  if (dmg > 0 && !charonExec) {
-  dmg = applyStoneSkin(def, dmg);
-  dmg = consumeFlatShield(def, dmg);
+  dmg = applyStoneSkin(def, dmg, cocytusPierce);
+  dmg = consumeFlatShield(def, dmg, cocytusPierce);
  }
  if (P[def].shellDef > 0 && dmg > 0 && !charonExec) {
- const blocked = Math.max(1, Math.round(dmg * 0.25));
+ const cutRate = cocytusPierce > 0 ? 0.125 : 0.25;
+ const blocked = Math.max(1, Math.round(dmg * cutRate));
  dmg = Math.max(0, dmg - blocked);
  P[def].shellDef = 0;
- pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8");
+ pop(def, cocytusPierce > 0 ? `КОЦИТ ПРОБИВ (−${blocked})` : `ПАНЦИР −25% (−${blocked})`, "#38bdf8");
  snd("shield");
- ev.push(`${P[def].name}: Панцир Черепахи поглинає 25% шкоди (−${blocked})`);
+ triggerSnowShieldFx(def);
+ ev.push(`${P[def].name}: Панцир Черепахи поглинає ${cocytusPierce > 0 ? "лише 12.5% проти Осколка Коциту" : "25% шкоди"} (−${blocked})`);
  }
  if (ariadneMap[def] && dmg > 0 && !charonExec) {
   const arM = await applyAriadneCut(def, dmg, true);
@@ -7847,7 +8751,7 @@ async function fight(a, d, pl) {
  }
  }
 
- if (c.t === "s" && !opp._colHex && !["d", "p", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Θ", "Ψ", "Υ", "Σ", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ"].includes(opp.t)) {
+ if (c.t === "s" && !opp._colHex && !["d", "p", "f", "v", "z", "x", "u", "k", "b", "o", "a", "e", "q", "y", "j", "l", "D", "A", "C", "S", "P", "W", "G", "L", "E", "I", "J", "M", "O", "Q", "R", "U", "V", "X", "Y", "Z", "7", "9", "0", "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν", "ξ", "ω", "Θ", "Ψ", "Υ", "Σ", "Χ", "Б", "Д", "Г", "П", "Ц", "Ж", "Ш", "Ю", "Ф", "Й", "И", "Ч", "Щ", "Я", "Ї", "Л", "Є", "Ґ", "я", "ю", "є", "ї", "ґ"].includes(opp.t)) {
  const shH = applyRelicHealBonus(act, healAmt(6, c), act === steps[1].act);
  await aegisCounterFx(act, def, false);
  if (myGame !== gameId) return;
@@ -7869,6 +8773,7 @@ async function fight(a, d, pl) {
   ev.push(`${P[act].name}: Іскра Гефеста пробиває край Егіди на −3 HP!`);
  }
  pop(def, "БЛОК!", "#3fb8a8");
+ triggerSnowShieldFx(def);
  await aegisCounterFx(def, act, true, () => {
   P[act].hp -= counter;
   hit(act, counter);
@@ -8082,6 +8987,11 @@ async function fight(a, d, pl) {
  else if (c.t === "Ж") await hephaestusSparkFx(act, def, sparkHitShield, strike);
  else if (c.t === "Ш") await poseidonWaveFx(act, def, strike);
  else if (c.t === "Ю") await boreasWindFx(act, def, strike);
+ else if (c.t === "я") await chioneClawFx(act, def, chioneLowBonus, strike);
+ else if (c.t === "ю") await boreasSpearFx(act, def, strike);
+ else if (c.t === "є") await frostCestusFx(act, def, cestusHitShield, strike);
+ else if (c.t === "ї") await cocytusShardFx(act, def, strike);
+ else if (c.t === "ґ") await glacialTridentFx(act, def, strike);
  else if (c.t === "d" && c.r === 2) await tridentVortexFx(act, def, strike);
  else if (c.t === "d" && c.r === 3) await aresSickleFx(act, def, strike);
  else if (c.t === "d" && c.r === 4) await titanSwordFx(act, def, strike);
@@ -8203,6 +9113,33 @@ async function fight(a, d, pl) {
  P[def].boreasCut = 1;
  pop(def, "БОРЕЙ −30% ХІЛУ", "#7dd3fc"); burst(def, "#7dd3fc");
  ev.push(`${P[act].name}: Вітер Борея ріже лікування ${P[def].name} на 30% у цьому раунді!`);
+ upd();
+ }
+ if (c.t === "ю" && P[def].hp > 0) {
+ const frDur = 1 + durBonus();
+ P[def].fx.push({ t: "frb", v: 3, left: frDur });
+ pop(def, `ОБМОРОЖЕННЯ −3×${frDur}`, "#7dd3fc");
+ ev.push(`${P[act].name}: Спис Борея накладає «Обмороження» на ${P[def].name} (−3 HP холодом та −25% хілу)!`);
+ upd();
+ }
+ if (c.t === "є" && P[act].alive) {
+ P[act].tempShield = (P[act].tempShield || 0) + 4;
+ pop(act, "+4 КРИЖАНИЙ ЩИТ", "#38bdf8");
+ ev.push(`${P[act].name}: Морозний Цестус дарує +4 тимчасового крижаного щита!`);
+ upd();
+ }
+ if (c.t === "ґ" && P[def].hp > 0) {
+ const frDur = 2 + durBonus();
+ P[def].fx.push({ t: "frb", v: 3, left: frDur });
+ if (Array.isArray(P[def].hand) && P[def].hand.length) {
+  const fIdx = P[def].hand.findIndex(x => !(x.frostRim > 0));
+  if (fIdx >= 0) {
+   P[def].hand[fIdx].frostRim = 1;
+   if ((P[def].tourIdx ?? def) === 0) renderHand();
+  }
+ }
+ pop(def, `МОРОЗНИЙ СЛІД −3×${frDur}`, "#7dd3fc");
+ ev.push(`${P[act].name}: Крижаний Тризуб залишає морозний слід (−3×${frDur}) і заморожує рамку карти ${P[def].name}!`);
  upd();
  }
  if (c.t === "E" && P[def].hp > 0) {
@@ -8444,6 +9381,11 @@ async function fight(a, d, pl) {
   finalHv = Math.max(1, Math.round(finalHv * 0.7));
   pop(pIdx, "БОРЕЙ −30%", "#7dd3fc");
   ev.push(`${P[pIdx].name}: Вітер Борея зменшує лікування на 30% (+${finalHv} HP)`);
+ }
+ if ((P[pIdx].fx || []).some(f => f.t === "frb")) {
+  finalHv = Math.max(1, Math.round(finalHv * 0.75));
+  pop(pIdx, "ОБМОРОЖЕННЯ −25%", "#7dd3fc");
+  ev.push(`${P[pIdx].name}: Обмороження ослаблює лікування на 25% (+${finalHv} HP)`);
  }
  if (P[pIdx].disorient > 0) {
   P[pIdx].disorient = 0; P[pIdx].dsAge = 0;
@@ -9301,6 +10243,9 @@ async function run(myGame) {
       delete card._reconTTL;
      }
     }
+    if ((card.frostRim || 0) > 0) {
+     card.frostRim--;
+    }
    });
   }
  });
@@ -9367,6 +10312,39 @@ async function run(myGame) {
     }
    }
   });
+  // Пасив фінального боса Глави II (Борей, Володар Хуртовини): раз на 3 ходи «Крижаний порив»
+  if (CAMPAIGN && CAMPAIGN.chapter === 2 && CAMPAIGN.lvl === 10 && P[1] && P[1].alive && P[0] && P[0].alive) {
+   $("banner").innerHTML = `<span class="pill def" style="border-color:#7dd3fc;box-shadow:0 0 18px rgba(56,189,248,0.55)">${UI_IC.snow} БОРЕЙ ВИКЛИКАЄ «КРИЖАНИЙ ПОРИВ»!</span>`;
+   await boreasPassiveGustFx(1, 0, () => {
+    let gDmg = 4;
+    if (P[0].tempShield > 0 && gDmg > 0) {
+     const tAbs = Math.min(P[0].tempShield, gDmg);
+     P[0].tempShield -= tAbs; gDmg -= tAbs;
+     if (tAbs > 0 && (P[0].bannerId === "glacial_bastion" || P[0].bannerId === "aegis_permafrost") && typeof snowDustBlockFx === "function") {
+      snowDustBlockFx(0, P[0].bannerId === "aegis_permafrost");
+     }
+    }
+    if (P[0].relicShield > 0 && gDmg > 0) {
+     const rAbs = Math.min(P[0].relicShield, gDmg);
+     P[0].relicShield -= rAbs; gDmg -= rAbs;
+     if (rAbs > 0 && (P[0].bannerId === "glacial_bastion" || P[0].bannerId === "aegis_permafrost") && typeof snowDustBlockFx === "function") {
+      snowDustBlockFx(0, P[0].bannerId === "aegis_permafrost");
+     }
+    }
+    if (gDmg > 0) {
+     P[0].hp = Math.max(0, P[0].hp - gDmg);
+     hit(0, gDmg);
+    }
+    P[0].atkDebuff = (P[0].atkDebuff || 0) + 4;
+    pop(0, gDmg > 0 ? `ПОРИВ −${gDmg} · −4 АТАКА` : "ПОРИВ: −4 АТАКА", "#7dd3fc");
+    pushLog(`Борей, Володар Хуртовини викликає «Крижаний порив»: −${gDmg} HP та −4 до наступної атаки ${P[0].name}!`);
+    if (P[0].hp <= 0) { P[0].alive = false; pop(0, "ВИБУВ", "#ef4444"); }
+    upd();
+   });
+   if (myGame !== gameId) return;
+   if (alive().length <= 1) return end();
+   await sl(380);
+  }
  }
  continue;
  }
@@ -9387,11 +10365,12 @@ async function run(myGame) {
     CUR_ARENA._mirrorDecks[p.refillCount] = dealPool(0, CUR_ARENA);
    }
    p.hand = JSON.parse(JSON.stringify(CUR_ARENA._mirrorDecks[p.refillCount]));
-  } else if (CAMPAIGN && CAMPAIGN.chapter === 1 && (P[idx].tourIdx ?? idx) === 1) {
-   const cNode = CAMPAIGN_CHAPTER_1.find(x => x.lvl === CAMPAIGN.lvl);
+  } else if (CAMPAIGN && (P[idx].tourIdx ?? idx) === 1) {
+   const cArr = CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
+   const cNode = cArr.find(x => x.lvl === CAMPAIGN.lvl);
    p.hand = cNode ? JSON.parse(JSON.stringify(cNode.deck)) : dealPool(idx, CUR_ARENA);
-  } else if (CAMPAIGN && CAMPAIGN.chapter === 1 && (P[idx].tourIdx ?? idx) === 0) {
-   p.hand = buildCampaignPlayerDeck(CAMPAIGN.lvl);
+  } else if (CAMPAIGN && (P[idx].tourIdx ?? idx) === 0) {
+   p.hand = buildCampaignPlayerDeck(CAMPAIGN.lvl, CAMPAIGN.chapter || 1);
   } else {
    p.hand = dealPool(idx, CUR_ARENA);
   }
@@ -9486,7 +10465,7 @@ async function run(myGame) {
  pl[p] = c;
  if ((P[p].tourIdx ?? p) === 0) renderHand();
  throwCard(p, c, k, (P[p].tourIdx ?? p) !== 0);
- seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
+ seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
  upd();
  await sl(750);
  }
@@ -9583,38 +10562,72 @@ function end() {
    w = 1;
    if (iAmInMatch) { PROFILE.games++; PROFILE.wins++; PROFILE.streak++; }
    let wonCampaignLvl = null;
-   if (CAMPAIGN && CAMPAIGN.chapter === 1) {
-     const cNode = CAMPAIGN_CHAPTER_1.find(x => x.lvl === CAMPAIGN.lvl);
+   if (CAMPAIGN && (CAMPAIGN.chapter === 1 || CAMPAIGN.chapter === 2)) {
+     const cCh = CAMPAIGN.chapter;
+     const cArr = cCh === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
+     const cNode = cArr.find(x => x.lvl === CAMPAIGN.lvl);
      if (cNode) {
        wonCampaignLvl = cNode.lvl;
+       window._cfActiveChapter = cCh;
        const myFinalHp = P[0] ? P[0].hp : 100;
        const earnedStars = myFinalHp >= 65 ? 3 : myFinalHp >= 30 ? 2 : 1;
-       PROFILE.campaignStars[cNode.lvl] = Math.max(PROFILE.campaignStars[cNode.lvl] || 0, earnedStars);
-       if (!PROFILE.campaignCleared.includes(cNode.lvl)) PROFILE.campaignCleared.push(cNode.lvl);
-       const firstTimeReward = !PROFILE.campaignRewards.includes(cNode.rewardId);
+       const cState = getCampaignState(cCh);
+       cState.stars[cNode.lvl] = Math.max(cState.stars[cNode.lvl] || 0, earnedStars);
+       if (!cState.cleared.includes(cNode.lvl)) cState.cleared.push(cNode.lvl);
+       const firstTimeReward = !cState.rewards.includes(cNode.rewardId);
        if (firstTimeReward) {
-         PROFILE.campaignRewards.push(cNode.rewardId);
-         if (cNode.rewardType === "case" && cNode.caseRarity && window.DCARD_MARKET) {
+         cState.rewards.push(cNode.rewardId);
+         if (Array.isArray(cNode.bonusTokens)) {
+           campBonusTokens = cNode.bonusTokens.map(bt => ({ rarity: bt.rarity, amount: bt.amount, bonusTag: cNode.title }));
+         }
+         if (cNode.caseRarity && window.DCARD_MARKET) {
            window.DCARD_MARKET.addCaseToInventory(cNode.caseRarity, 1);
            newlyAwardedCampaignCase = {
              caseRarity: cNode.caseRarity,
              nodeTitle: cNode.title,
              earnedStars
            };
-           if (Array.isArray(cNode.bonusTokens)) {
-             campBonusTokens = cNode.bonusTokens.map(bt => ({ rarity: bt.rarity, amount: bt.amount, bonusTag: cNode.title }));
+         }
+         if (cNode.rewardWeapon && cNode.rewardWeapon.t) {
+           if (!Array.isArray(PROFILE.campaignWeapons)) PROFILE.campaignWeapons = [];
+           if (!PROFILE.campaignWeapons.includes(cNode.rewardWeapon.t)) {
+             PROFILE.campaignWeapons.push(cNode.rewardWeapon.t);
            }
-           if (cNode.bonusTitleId || cNode.bonusBannerId) {
-             if (cNode.bonusBannerId && !PROFILE.ownedCosmetics.includes(cNode.bonusBannerId)) {
-               PROFILE.ownedCosmetics.push(cNode.bonusBannerId);
-             }
-             newlyUnlockedCampaignReward = {
-               type: "boss_bundle",
-               label: "Титул «Підкорювач Поліса» + Плашка «Лавр Поліса»",
-               sub: "Ексклюзивні нагороди за першу перемогу над Центуріоном додано до Профілю!"
-             };
+         }
+         if (cNode.bonusCardBackId) {
+           if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
+           if (!PROFILE.ownedCosmetics.includes(cNode.bonusCardBackId)) {
+             PROFILE.ownedCosmetics.push(cNode.bonusCardBackId);
            }
-         } else {
+         }
+         if (cNode.bonusBannerId) {
+           if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
+           if (!PROFILE.ownedCosmetics.includes(cNode.bonusBannerId)) {
+             PROFILE.ownedCosmetics.push(cNode.bonusBannerId);
+           }
+         }
+         if (cNode.bonusTitleId || cNode.bonusBannerId || cNode.bonusCardBackId) {
+           newlyUnlockedCampaignReward = cCh === 2
+             ? {
+                 type: "boss_bundle",
+                 label: `Зброя «${cardName(cNode.rewardWeapon || { t: "ґ", r: 3 })}» + Сорочка «Серце Хуртовини»`,
+                 sub: "Легендарні трофеї Борея додано до твоєї колекції та гардеробу Профілю!"
+               }
+             : {
+                 type: "boss_bundle",
+                 label: "Титул «Підкорювач Поліса» + Плашка «Лавр Поліса»",
+                 sub: "Ексклюзивні нагороди за першу перемогу над Центуріоном додано до Профілю!"
+               };
+         } else if (cNode.rewardType === "weapon" && cNode.rewardWeapon) {
+           newlyUnlockedCampaignReward = {
+             type: "weapon",
+             itemId: cNode.rewardWeapon.t,
+             label: `Нова зброя: «${cardName(cNode.rewardWeapon)}»`,
+             sub: "Додано до твоєї колекції та пулу колоди!",
+             nodeTitle: cNode.title,
+             earnedStars
+           };
+         } else if (cNode.rewardType !== "case") {
            const cleanLabel = cNode.rewardLabel
              .replace(/^[^:]+:\s*/, "")
              .replace(/[«»]/g, "")
@@ -9634,8 +10647,12 @@ function end() {
          }
        }
        if (!cNode.isSide) {
-         PROFILE.campaignMaxLvl = Math.min(10, Math.max(PROFILE.campaignMaxLvl || 1, cNode.lvl + 1));
-         window._selCampaignLvl = PROFILE.campaignMaxLvl;
+         if (cCh === 2) {
+           PROFILE.campaign2MaxLvl = Math.min(10, Math.max(PROFILE.campaign2MaxLvl || 1, cNode.lvl + 1));
+         } else {
+           PROFILE.campaignMaxLvl = Math.min(10, Math.max(PROFILE.campaignMaxLvl || 1, cNode.lvl + 1));
+           window._selCampaignLvl = PROFILE.campaignMaxLvl;
+         }
        }
        t = `${UI_IC.trophy} ${cNode.title} (${earnedStars} ${UI_IC.star})! Отримано: ${cNode.rewardLabel}`;
      }
@@ -9708,8 +10725,8 @@ function end() {
    }
  }
 
- const _campNodeRef = (CAMPAIGN && CAMPAIGN.chapter === 1)
-   ? CAMPAIGN_CHAPTER_1.find(x => x.lvl === CAMPAIGN.lvl)
+ const _campNodeRef = CAMPAIGN
+   ? (CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1).find(x => x.lvl === CAMPAIGN.lvl)
    : null;
  const _postModeKey = CAMPAIGN
    ? "campaign"

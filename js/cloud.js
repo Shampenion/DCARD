@@ -60,6 +60,12 @@
       mergedStars[k] = Math.max(Number(mergedStars[k]) || 0, Number(cStars[k]) || 0);
     });
 
+    const mergedStars2 = Object.assign({}, safeObj(localP.campaign2Stars));
+    const cStars2 = safeObj(cloudP.campaign2Stars);
+    Object.keys(cStars2).forEach((k) => {
+      mergedStars2[k] = Math.max(Number(mergedStars2[k]) || 0, Number(cStars2[k]) || 0);
+    });
+
     const mergedUsage = Object.assign({}, safeObj(localP.cardUsage));
     const cUsage = safeObj(cloudP.cardUsage);
     Object.keys(cUsage).forEach((k) => {
@@ -142,6 +148,12 @@
       campaignStars: mergedStars,
       campaignRewards: uniqArr(localP.campaignRewards, cloudP.campaignRewards),
       campaignChestsClaimed: uniqArr(localP.campaignChestsClaimed, cloudP.campaignChestsClaimed),
+      campaign2MaxLvl: Math.max(Number(localP.campaign2MaxLvl) || 1, Number(cloudP.campaign2MaxLvl) || 1),
+      campaign2Cleared: uniqArr(localP.campaign2Cleared, cloudP.campaign2Cleared),
+      campaign2Stars: mergedStars2,
+      campaign2Rewards: uniqArr(localP.campaign2Rewards, cloudP.campaign2Rewards),
+      campaign2ChestsClaimed: uniqArr(localP.campaign2ChestsClaimed, cloudP.campaign2ChestsClaimed),
+      campaignWeapons: uniqArr(localP.campaignWeapons, cloudP.campaignWeapons),
       trophies: Math.max(localTr, cloudTr),
       claimedRewards: uniqArr(localP.claimedRewards, cloudP.claimedRewards),
       history: mergedHist,

@@ -758,6 +758,40 @@
       }
     },
     {
+      id: "fr_hyperborea_frost",
+      name: "Іній Гіпербореї",
+      rarity: "epic",
+      campaignChapter: 2,
+      campaignChestId: "ch2_9",
+      desc: "Кришталева рамка вічного морозу за 9 зірок у Главі II «Піки Гіпербореї»",
+      renderSvg: () => {
+        const g1 = uid("frHypA"), g2 = uid("frHypB");
+        return `<svg class="av-frame-svg fr-anim-frost" viewBox="0 0 80 80" aria-hidden="true">
+          <defs>
+            <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="42%" stop-color="#bae6fd"/>
+              <stop offset="78%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+            <linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g1})" stroke-width="3.2"/>
+          <circle cx="40" cy="40" r="31.8" fill="none" stroke="#bae6fd" stroke-opacity="0.58" stroke-width="1.1" stroke-dasharray="6 3"/>
+          <polygon points="40,1 45,9.5 40,14 35,9.5" fill="url(#${g2})" stroke="#ffffff" stroke-width="0.9"/>
+          <polygon points="31,4 35,10 31.5,12 28.5,8.5" fill="#bae6fd" stroke="#ffffff" stroke-width="0.6"/>
+          <polygon points="49,4 45,10 48.5,12 51.5,8.5" fill="#bae6fd" stroke="#ffffff" stroke-width="0.6"/>
+          <polygon points="40,79 44.5,71 40,67 35.5,71" fill="url(#${g2})" stroke="#e0f2fe" stroke-width="0.8"/>
+          <polygon points="1,40 9,35.5 13,40 9,44.5" fill="#7dd3fc" stroke="#ffffff" stroke-width="0.7"/>
+          <polygon points="79,40 71,35.5 67,40 71,44.5" fill="#7dd3fc" stroke="#ffffff" stroke-width="0.7"/>
+          <path d="M13 13l7 3-4 4-3-7zM67 13l-7 3 4 4 3-7zM13 67l7-3-4-4-3 7zM67 67l-7-3 4-4 3 7z" fill="#e0f2fe" opacity="0.9"/>
+        </svg>`;
+      }
+    },
+    {
       id: "fr_olympus_crown",
       name: "Корона Сонця Олімпу",
       rarity: "legendary",
@@ -1079,7 +1113,7 @@
     ...MARKET_AVATARS.map(a => ({
       id: a.id, type: "avatar", itemId: a.id, name: a.name, rarity: a.rarity, desc: a.desc, meta: a
     })),
-    ...AVATAR_FRAMES.filter(f => !f.free && !f.campaignLvl && !f.gloryReq).map(f => ({
+    ...AVATAR_FRAMES.filter(f => !f.free && !f.campaignLvl && !f.campaignChestId && !f.campaignChapter && !f.gloryReq).map(f => ({
       id: f.id, type: "avatarFrame", itemId: f.id, name: f.name, rarity: f.rarity, desc: f.desc, meta: f
     })),
     ...MARKET_BATTLE_SHIELDS.map(s => ({
