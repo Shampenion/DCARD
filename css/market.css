@@ -2324,3 +2324,223 @@
   .co-card-front { padding: 18px 14px; }
   .co-rays { width: 380px; height: 380px; }
 }
+
+/* ==========================================================================
+   7. УЛЬТРА-ЛАКОНІЧНИЙ ПІСЛЯМАТЧЕВИЙ ЕКРАН (1-SEC SCAN REDESIGN)
+   ========================================================================== */
+.pm-card.pm-compact-card {
+  max-width: 440px;
+  padding: 22px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pm-compact-card .pm-head {
+  margin-bottom: 0;
+}
+.pm-compact-card .pm-title {
+  font-size: clamp(30px, 6.5vw, 40px);
+  line-height: 1.05;
+}
+.pm-compact-card .pm-sub {
+  margin-top: 5px;
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.76);
+}
+
+/* Компактний блок кубків (відображається лише при зміні != 0) */
+.pm-trophy-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.3px solid rgba(255, 255, 255, 0.1);
+}
+.pm-trophy-compact.pos {
+  background: linear-gradient(135deg, rgba(22, 101, 52, 0.28), rgba(10, 15, 26, 0.85));
+  border-color: rgba(74, 222, 128, 0.42);
+}
+.pm-trophy-compact.neg {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.28), rgba(10, 15, 26, 0.85));
+  border-color: rgba(248, 113, 113, 0.42);
+}
+.pm-trc-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pm-trc-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.34);
+}
+.pm-trc-ico .ui-svg { width: 18px; height: 18px; }
+.pm-trophy-compact.pos .pm-trc-ico,
+.pm-trophy-compact.pos .pm-trc-delta b { color: #4ade80; }
+.pm-trophy-compact.neg .pm-trc-ico,
+.pm-trophy-compact.neg .pm-trc-delta b { color: #f87171; }
+.pm-trc-delta b {
+  font: 900 22px/1 var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.pm-trc-bal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(6, 10, 18, 0.72);
+  border: 1px solid rgba(212, 162, 74, 0.36);
+  color: #fde047;
+  font: 800 13px/1 var(--font-mono, monospace);
+}
+.pm-trc-bal .ui-svg { width: 13px; height: 13px; }
+
+/* Горизонтальний ряд нагород (лише іконка жетона + велика цифра) */
+.pm-tokens-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.pm-tok-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rc) 24%, #0f172a), rgba(8, 12, 22, 0.92));
+  border: 1.4px solid color-mix(in srgb, var(--rb) 58%, transparent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.pm-tok-pill .mkt-tok-svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.pm-tok-pill b {
+  font: 900 20px/1 var(--font-mono, monospace);
+  color: var(--rb);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Компактна картка кейсу (іконка + назва + одна кнопка «Відкрити») */
+.pm-case-compact {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rc) 24%, #0f172a), rgba(8, 12, 22, 0.94));
+  border: 1.5px solid var(--rb, #fde047);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52);
+}
+.pm-cc-ico .mkt-chest-svg {
+  width: 48px;
+  height: 40px;
+  display: block;
+}
+.pm-cc-name {
+  flex: 1;
+  min-width: 0;
+  font: 800 15px/1.2 var(--font-display, "Oswald", sans-serif);
+  color: #fffbeb;
+  letter-spacing: 0.03em;
+}
+.pm-cc-act {
+  flex: none;
+}
+.pm-case-compact .pm-case-open-btn {
+  padding: 9px 15px;
+  border-radius: 10px;
+  font: 900 12.5px/1 var(--font-ui, Inter, sans-serif);
+  letter-spacing: 0.04em;
+}
+
+/* Компактний трофей кампанії */
+.pm-camp-compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(217, 119, 6, 0.18);
+  border: 1.2px solid rgba(250, 204, 21, 0.5);
+  color: #fef08a;
+  font: 800 13px/1.2 var(--font-ui, Inter, sans-serif);
+}
+.pm-cr-ico .ui-svg { width: 16px; height: 16px; }
+
+/* Нижні кнопки дії */
+.pm-compact-card .pm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 2px;
+}
+.pm-compact-card .pm-actions.is-online-stack {
+  flex-direction: column;
+}
+.pm-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.pm-btn {
+  flex: 1 1 140px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 13px;
+  font: 800 14px/1 var(--font-ui, Inter, sans-serif);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.pm-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.pm-btn:active { transform: translateY(1px); }
+.pm-btn .ui-svg { width: 17px; height: 17px; flex: none; }
+
+.pm-btn-primary {
+  border: 1.5px solid #fef08a;
+  background: linear-gradient(135deg, #b45309 0%, #eab308 54%, #fde047 100%);
+  color: #1c0f02;
+  box-shadow: 0 8px 22px rgba(234, 179, 8, 0.36);
+}
+.pm-btn-primary.pm-rematch-btn.is-voted {
+  border-color: #86efac;
+  background: linear-gradient(135deg, #15803d 0%, #22c55e 55%, #4ade80 100%);
+  color: #052e16;
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.38);
+}
+.pm-btn-secondary {
+  border: 1.3px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f1f5f9;
+}
+.pm-btn-secondary:hover { border-color: rgba(250, 204, 21, 0.55); }
+.pm-btn-ghost-danger {
+  border: 1.2px solid rgba(248, 113, 113, 0.38);
+  background: rgba(127, 29, 29, 0.24);
+  color: #fecaca;
+  font-size: 12.5px;
+}
+.pm-btn-ghost-danger:hover { border-color: #f87171; background: rgba(185, 28, 28, 0.38); }
+
+@media (max-width: 440px) {
+  .pm-card.pm-compact-card { padding: 18px 14px 16px; }
+  .pm-sub-actions { grid-template-columns: 1fr; }
+}

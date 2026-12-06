@@ -90,15 +90,18 @@
   }
 
   function makeDraftBackEl(card, stepKind) {
-    const backId = (typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic";
+    const backId = typeof getPlayerCardBackId === "function"
+      ? getPlayerCardBackId()
+      : ((typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic");
     if (typeof backSvg === "function") {
       const k = stepKind === "spec" ? "s" : stepKind === "heal" ? "h" : "d";
       const e = document.createElement("div");
       e.className = `card back cback-${backId}`;
+      if (typeof applyCardBackStyle === "function") applyCardBackStyle(e, backId);
       e.innerHTML = backSvg(k, backId);
       return e;
     }
-    return typeof hidEl === "function" ? hidEl(card) : document.createElement("div");
+    return typeof hidEl === "function" ? hidEl(card, backId) : document.createElement("div");
   }
 
   function spawnDraftSparks(px, py, cols, n, spd) {
@@ -1226,7 +1229,10 @@
       uid: s.uid,
       name: s.nick || `Гравець ${idx + 1}`,
       crestIdx: Number(s.crest) || 0,
+      avatarId: s.avatarId || "",
       bannerIdx: Number(s.banner) || 0,
+      bannerId: s.bannerId || "",
+      avatarFrame: s.avatarFrame || "none",
       cardBack: s.cardBack || "classic",
       isBot: !!s.isBot
     }));
@@ -1513,7 +1519,10 @@
           uid: p.uid,
           name: p.name,
           crestIdx: Number(p.crestIdx) || 0,
+          avatarId: p.avatarId || "",
           bannerIdx: Number(p.bannerIdx) || 0,
+          bannerId: p.bannerId || "",
+          avatarFrame: p.avatarFrame || "none",
           cardBack: p.cardBack || "classic",
           isBot: !!p.isBot,
           hand: sortDraftHandForBattle(decks[p.uid] || [])
@@ -1529,7 +1538,8 @@
           players: playersPayload,
           moves: {},
           rng: {},
-          refills: {}
+          refills: {},
+          leftUids: {}
         };
 
         setTimeout(async () => {

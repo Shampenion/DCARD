@@ -1154,6 +1154,14 @@ body.gfx-no-particles .showcase-cta-btn::after {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
+#campaign-ov.cf-interacting .cf-act-banner,
+#campaign-ov.cf-interacting .cf-duel-card,
+#campaign-ov.cf-interacting .cf-trophy-rail,
+#campaign-ov.cf-interacting .cf-chests-pop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65) !important;
+}
 
 /* 3.6 Плавна анімація відкриття й закриття всіх модальних вікон (fade + scale 0.95 <-> 1.0 за 220ms) */
 #settings-ov,

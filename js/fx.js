@@ -85,11 +85,13 @@ async function altarAwakeningIntro(myGame) {
  P.forEach((p, idx) => {
  if (idx === 0) return;
  const D = seatC(idx);
+ const cbId = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : ((typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic");
  for (let b = 0; b < 3; b++) {
  const mini = document.createElement("div");
- mini.className = `card back cback-${(typeof PROFILE !== "undefined" && PROFILE.cardBack) || "classic"}`;
+ mini.className = `card back cback-${cbId}`;
  mini.style.cssText = `position:fixed;left:${cx - 18}px;top:${cy - 26}px;width:36px;height:52px;z-index:68;pointer-events:none;border-radius:6px`;
- mini.innerHTML = backSvg(CUR_ARENA && CUR_ARENA.blindCards ? "q" : ["d", "h", "s"][b % 3]);
+ if (typeof applyCardBackStyle === "function") applyCardBackStyle(mini, cbId);
+ mini.innerHTML = backSvg(CUR_ARENA && CUR_ARENA.blindCards ? "q" : ["d", "h", "s"][b % 3], cbId);
  document.body.appendChild(mini);
  an(mini, [
  { transform: "translate(0,0) scale(0.5) rotate(-30deg)", opacity: 0 },
@@ -2840,7 +2842,8 @@ function throwCard(p, c, slot, hid) {
  w.className = "tc";
  w.style.left = `calc(50% + ${slot ? tcOff : -tcOff}px)`;
  w.style.top = "50%";
- const e = hid ? hidEl(c, P[p].cardBack || null) : cardEl(c, p);
+ const activeCb = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : (P[p].cardBack || null);
+ const e = hid ? hidEl(c, activeCb) : cardEl(c, p);
  const l = document.createElement("div");
  l.className = "who";
  l.textContent = (slot ? "ЗАХ: " : "АТК: ") + P[p].name;
@@ -3918,12 +3921,14 @@ async function weirdDealFx(act, def, onSwap) {
  snd("swap");
  const cardsAnims = [];
  const pairs = [[A, D, "d"], [D, A, "h"]];
+ const cbId = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : ((typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic");
  pairs.forEach(([from, to, kind], side) => {
  for (let k = 0; k < 5; k++) {
  const mc = document.createElement("div");
- mc.className = `card back cback-${(typeof PROFILE !== "undefined" && PROFILE.cardBack) || "classic"}`;
+ mc.className = `card back cback-${cbId}`;
  mc.style.cssText = `position:fixed;left:${from.x - 20}px;top:${from.y - 28}px;width:40px;height:56px;border-radius:7px;z-index:74;pointer-events:none;box-shadow:0 0 14px #c084fc`;
- mc.innerHTML = backSvg(k % 2 ? kind : "s");
+ if (typeof applyCardBackStyle === "function") applyCardBackStyle(mc, cbId);
+ mc.innerHTML = backSvg(k % 2 ? kind : "s", cbId);
  document.body.appendChild(mc);
  const ang = (side ? Math.PI : 0) + (k - 2) * 0.45;
  const orbX = cx + Math.cos(ang) * 56 - from.x;
@@ -4757,10 +4762,12 @@ async function charonWrathFx(act, def, isExec, onHit, onSteal) {
 
   const stolenCard = (!isExec && onSteal) ? onSteal() : null;
   if (stolenCard) {
+   const cbId = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : ((typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic");
    const fly = document.createElement("div");
-   fly.className = `card back cback-${(typeof PROFILE !== "undefined" && PROFILE.cardBack) || "classic"}`;
+   fly.className = `card back cback-${cbId}`;
    fly.style.cssText = `position:fixed;left:${D.x - 24}px;top:${D.y - 34}px;width:48px;height:68px;border-radius:8px;z-index:77;pointer-events:none;box-shadow:0 0 20px #fde047`;
-   fly.innerHTML = backSvg("s");
+   if (typeof applyCardBackStyle === "function") applyCardBackStyle(fly, cbId);
+   fly.innerHTML = backSvg("s", cbId);
    document.body.appendChild(fly);
    snd("swap");
    await an(fly, [

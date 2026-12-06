@@ -22,6 +22,7 @@ let SESSION_PREV_DMG = {}; // пам'ять сеансу про отриману
 let isPaused = false;
 let STAT = [], TOUR = null, CAMPAIGN = null;
 let tourElimPromptShown = false, tourSpectating = false, endFxTimer = null, tartarusTimers = [];
+let earlyElimSettled = false, earlyElimSummary = null;
 
 // ===== ПОМІЧНИКИ ДЛЯ «ДАРІВ ВІВТАРЯ» =====
 const hasRelic = (pIdx, relicId) => {
@@ -146,7 +147,37 @@ function saveProfile() {
   PROFILE.updatedAt = Date.now();
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) {}
   if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.scheduleSave === "function") window.DCARD_CLOUD.scheduleSave();
+  if (window.DCARD_NET && typeof window.DCARD_NET.syncMySeatMeta === "function") window.DCARD_NET.syncMySeatMeta();
 }
+
+function getPlayerCardBackId() {
+  const raw = (typeof PROFILE !== "undefined" && PROFILE && typeof PROFILE.cardBack === "string") ? PROFILE.cardBack.trim() : "";
+  if (raw && typeof CARD_BACKS !== "undefined" && Array.isArray(CARD_BACKS) && CARD_BACKS.some(cb => cb.id === raw)) {
+    return raw;
+  }
+  return "classic";
+}
+window.getPlayerCardBackId = getPlayerCardBackId;
+
+function applyCardBackStyle(el, styleId = null) {
+  if (!el || !el.style) return;
+  const backId = (styleId && typeof styleId === "string") ? styleId : getPlayerCardBackId();
+  let accent = "";
+  if (typeof CARD_BACKS !== "undefined" && Array.isArray(CARD_BACKS)) {
+    const found = CARD_BACKS.find(cb => cb.id === backId);
+    if (found && found.accent) accent = found.accent;
+  }
+  if (!accent && window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackStyle === "function") {
+    const dyn = window.DCARD_MARKET.getCardBackStyle(backId);
+    if (dyn && dyn.pal && dyn.pal[0]) accent = dyn.pal[0];
+  }
+  if (accent && backId !== "classic") {
+    el.style.setProperty("--cb-accent", accent);
+  } else {
+    el.style.removeProperty("--cb-accent");
+  }
+}
+window.applyCardBackStyle = applyCardBackStyle;
 
 function getFavoriteCard() {
   const entries = Object.entries(PROFILE.cardUsage || {}).filter(([k]) => {
@@ -721,7 +752,7 @@ function syncSettingsUI() {
       return;
     }
     if ($("net-ov")?.classList.contains("show")) {
-      if (window.DCARD_NET && typeof window.DCARD_NET.closeNetModal === "function") window.DCARD_NET.closeNetModal(false);
+      if (window.DCARD_NET && typeof window.DCARD_NET.closeNetModal === "function") window.DCARD_NET.closeNetModal(true);
       else {
         $("net-ov").classList.remove("show");
         $("net-ov").setAttribute("aria-hidden", "true");
@@ -1398,8 +1429,9 @@ function hidEl(c, styleOverride = null) {
  const k = (CUR_ARENA && CUR_ARENA.blindCards)
  ? "q"
  : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "s");
- const backId = styleOverride || (PROFILE && PROFILE.cardBack) || "classic";
+ const backId = (styleOverride && typeof styleOverride === "string") ? styleOverride : getPlayerCardBackId();
  e.className = `card back cback-${backId}`;
+ applyCardBackStyle(e, backId);
  e.innerHTML = backSvg(k, backId);
  return e;
 }
@@ -1854,8 +1886,7 @@ function getHeroHomeNode(ch = getActiveCampaignChapter()) {
 function moveHeroTokenToNode(node) {
   const token = $("cf-hero-token");
   if (!token || !node) return;
-  token.style.left = node.x + "px";
-  token.style.top = node.y + "px";
+  token.style.transform = `translate3d(${node.x}px, ${node.y}px, 0)`;
   token.classList.remove("is-gliding");
   void token.offsetWidth;
   token.classList.add("is-gliding");
@@ -2098,8 +2129,625 @@ function selectCampaignNode(lvl, zoomBackOut = false) {
   }
 }
 
-// Легка 2.5D векторна карта 2000×1250 без важких SVG-фільтрів (<filter>), що гальмують GPU на мобільних
-function buildCrownfallWorldSvg(cleared, liteMode = false) {
+// ===== ОПТИМІЗОВАНИЙ РУШІЙ МАПИ «ШЛЯХ АРЕН»: ПРОГРАМНЕ ЗАПІКАННЯ ЛАНДШАФТУ У CANVAS =====
+const _campaignTerrainCache = new Map();
+const _campaignTerrainPending = new Map();
+let _campaignBakeSeq = 0;
+
+function buildCrownfallTerrainSvg() {
+  const oliveTrees = [
+    [185, 865, 1.05], [225, 825, 0.9], [415, 880, 1.0], [455, 845, 0.85], [645, 795, 1.1],
+    [685, 765, 0.92], [795, 920, 1.05], [835, 875, 0.88], [625, 930, 0.95], [715, 965, 1.0],
+    [1040, 610, 0.95], [1085, 580, 1.08], [1305, 595, 0.95], [1345, 855, 1.05], [1485, 845, 1.0],
+    [1525, 805, 0.85], [1055, 865, 1.0], [1015, 920, 0.92], [1280, 965, 0.95]
+  ];
+  const cypressTrees = [
+    [1520, 415, 1.0], [1555, 370, 1.1], [1595, 325, 1.0], [1740, 345, 1.05], [1780, 395, 0.95],
+    [1755, 445, 1.0], [1460, 290, 0.95], [1235, 345, 1.05], [1215, 290, 0.95], [1445, 185, 1.0],
+    [1805, 255, 1.0], [260, 520, 0.92], [415, 515, 0.95], [385, 465, 0.85]
+  ];
+
+  const treesSvg = oliveTrees.map(([x, y, s]) => `
+    <g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="6" cy="13" rx="16" ry="8" fill="#041512" opacity="0.45"/>
+      <rect x="-2.5" y="2" width="5" height="11" rx="1.5" fill="#4e3424"/>
+      <circle cx="-7" cy="-2" r="12" fill="#1b4d3e"/>
+      <circle cx="7" cy="-1" r="11" fill="#174236"/>
+      <circle cx="0" cy="-8" r="14" fill="#2a6b54"/>
+    </g>
+  `).join("") + cypressTrees.map(([x, y, s]) => `
+    <g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="5" cy="13" rx="10" ry="5" fill="#031110" opacity="0.48"/>
+      <rect x="-2" y="4" width="4" height="9" fill="#3f2718"/>
+      <path d="M 0 -26 C 10 -13 11 2 0 8 C -11 2 -10 -13 0 -26 Z" fill="#1b5949"/>
+    </g>
+  `).join("");
+
+  const waveCoords = [
+    [140, 290], [240, 340], [640, 390], [780, 290], [870, 560], [660, 620],
+    [170, 740], [880, 1080], [960, 960], [1480, 1060], [1810, 920], [1860, 540]
+  ];
+  const seaWaves = waveCoords.map(([x, y]) => `
+    <path d="M ${x - 26} ${y} Q ${x - 13} ${y - 5} ${x} ${y} T ${x + 26} ${y}" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" opacity="0.24"/>
+  `).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1250" width="2000" height="1250">
+    <defs>
+      <radialGradient id="cfSeaBg" cx="52%" cy="48%" r="65%">
+        <stop offset="0%" stop-color="#0f3c4c"/>
+        <stop offset="52%" stop-color="#092735"/>
+        <stop offset="100%" stop-color="#04121b"/>
+      </radialGradient>
+      <radialGradient id="cfShallowGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="cfCliffDark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#334155"/>
+        <stop offset="55%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#0b111c"/>
+      </linearGradient>
+      <linearGradient id="cfGrass1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#2d5f4e"/>
+        <stop offset="60%" stop-color="#1e4439"/>
+        <stop offset="100%" stop-color="#142f2a"/>
+      </linearGradient>
+      <linearGradient id="cfGrass2" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#366c56"/>
+        <stop offset="65%" stop-color="#224c3e"/>
+        <stop offset="100%" stop-color="#17352e"/>
+      </linearGradient>
+      <linearGradient id="cfBasalt" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#3a2d36"/>
+        <stop offset="100%" stop-color="#120d14"/>
+      </linearGradient>
+      <linearGradient id="cfMarbleTop" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#eae2ce"/>
+        <stop offset="60%" stop-color="#cfc3a8"/>
+        <stop offset="100%" stop-color="#a89b80"/>
+      </linearGradient>
+      <linearGradient id="cfMarbleWall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9e9278"/>
+        <stop offset="100%" stop-color="#5c5343"/>
+      </linearGradient>
+      <linearGradient id="cfCapitolRoof" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="50%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#92400e"/>
+      </linearGradient>
+      <radialGradient id="cfLavaGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f97316" stop-opacity="0.58"/>
+        <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="cfArcaneGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#c084fc" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="cfSunAura" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fde047" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="2000" height="1250" fill="url(#cfSeaBg)"/>
+    <g transform="translate(1820, 1085)" opacity="0.2">
+      <circle r="72" fill="none" stroke="#fde047" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <polygon points="0,-68 9,-9 68,0 9,9 0,68 -9,9 -68,0 -9,-9" fill="#fde047" opacity="0.45"/>
+    </g>
+    ${seaWaves}
+
+    <ellipse cx="500" cy="965" rx="440" ry="260" fill="url(#cfShallowGlow)"/>
+    <ellipse cx="340" cy="540" rx="195" ry="155" fill="url(#cfShallowGlow)"/>
+    <ellipse cx="1370" cy="770" rx="480" ry="360" fill="url(#cfShallowGlow)"/>
+    <ellipse cx="1520" cy="275" rx="440" ry="240" fill="url(#cfShallowGlow)"/>
+
+    <g>
+      <path d="M 118 980 C 110 850 220 770 390 775 C 510 778 585 735 710 740 C 815 745 865 820 845 925 C 825 1030 740 1120 570 1138 C 380 1158 140 1110 118 980 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.34"/>
+      <path d="M 135 985 C 128 875 235 805 395 810 C 515 814 590 772 708 776 C 805 780 848 845 830 945 C 812 1042 732 1126 570 1142 C 392 1160 155 1112 135 985 Z" fill="url(#cfCliffDark)"/>
+      <path d="M 142 1015 L 220 1095 L 440 1140 L 660 1122 L 808 1018 L 828 945 L 790 1005 L 650 1078 L 435 1094 L 225 1052 Z" fill="#09101a" opacity="0.5"/>
+      <path d="M 142 945 C 138 840 242 778 398 782 C 515 785 592 744 708 748 C 802 752 842 812 825 906 C 808 998 725 1075 568 1090 C 395 1106 160 1062 142 945 Z" fill="url(#cfGrass1)" stroke="#4c8c72" stroke-width="2"/>
+    </g>
+
+    <g>
+      <path d="M 625 832 C 625 785 680 764 745 768 C 804 772 822 815 814 868 C 806 916 742 938 682 928 C 638 920 625 878 625 832 Z" fill="#1b3a34"/>
+      <path d="M 630 818 C 630 774 682 754 744 758 C 800 762 816 802 808 852 C 800 896 740 916 684 908 C 642 900 630 860 630 818 Z" fill="url(#cfGrass2)" stroke="#5ba385" stroke-width="1.5"/>
+      <g transform="translate(658, 902) rotate(-18)">
+        <rect x="0" y="0" width="38" height="26" rx="2" fill="#8b8270" stroke="#474137" stroke-width="1.2"/>
+        <line x1="2" y1="7" x2="36" y2="7" stroke="#d9d0bc" stroke-width="2"/>
+        <line x1="2" y1="15" x2="36" y2="15" stroke="#d9d0bc" stroke-width="2"/>
+      </g>
+    </g>
+
+    <g transform="translate(132, 1020)">
+      <rect x="0" y="14" width="112" height="24" rx="3" fill="#6b4426" stroke="#3b2210" stroke-width="2"/>
+      <g transform="translate(-26, 48) rotate(-12)">
+        <path d="M 0 12 C 18 -2 68 -2 92 12 C 74 26 22 26 0 12 Z" fill="#5c3318" stroke="#d4a24a" stroke-width="1.8"/>
+        <rect x="34" y="4" width="22" height="16" rx="3" fill="#991b1b" stroke="#fde047" stroke-width="1.2"/>
+        <line x1="45" y1="-8" x2="45" y2="28" stroke="#fef08a" stroke-width="2.2"/>
+      </g>
+    </g>
+
+    <g>
+      <rect x="200" y="925" width="405" height="122" rx="14" fill="url(#cfMarbleWall)"/>
+      <rect x="200" y="915" width="405" height="120" rx="14" fill="url(#cfMarbleTop)" stroke="#f5eedc" stroke-width="2"/>
+      <g transform="translate(245, 962)">
+        <circle r="30" fill="#a89b80" stroke="#f5eedc" stroke-width="2.5"/>
+        <circle r="22" fill="#0e7490" stroke="#67e8f9" stroke-width="1.5"/>
+        <circle r="10" fill="#22d3ee" opacity="0.5"/>
+      </g>
+      <g>
+        ${[385, 430, 475, 520, 565].map(cx => `
+          <circle cx="${cx}" cy="932" r="8" fill="#f8f4e8" stroke="#a89b80" stroke-width="1.8"/>
+          <circle cx="${cx}" cy="1020" r="8" fill="#f8f4e8" stroke="#a89b80" stroke-width="1.8"/>
+        `).join("")}
+      </g>
+      <g transform="translate(278, 868) rotate(-8)">
+        <polygon points="0,4 50,0 52,36 2,38" fill="#c2593b" stroke="#f6e6cc" stroke-width="1.6"/>
+      </g>
+      <g transform="translate(342, 858) rotate(5)">
+        <polygon points="0,2 44,0 46,32 2,34" fill="#e5d5b5" stroke="#8f7a5a" stroke-width="1.6"/>
+      </g>
+    </g>
+
+    <g>
+      <path d="M 218 555 C 208 475 268 420 348 424 C 428 428 476 484 468 558 C 460 628 395 668 322 664 C 254 660 226 615 218 555 Z" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="14 12" opacity="0.38"/>
+      <path d="M 232 560 C 224 490 278 442 348 446 C 418 450 458 498 450 562 C 442 624 388 656 324 652 C 264 648 238 608 232 560 Z" fill="url(#cfCliffDark)"/>
+      <path d="M 236 534 C 228 468 280 426 346 430 C 414 434 452 478 444 538 C 436 594 386 624 324 620 C 266 616 242 580 236 534 Z" fill="#18353b" stroke="#5eead4" stroke-width="1.8"/>
+      <circle cx="340" cy="540" r="76" fill="url(#cfArcaneGlow)"/>
+      <circle cx="340" cy="540" r="56" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.72"/>
+      <polygon points="340,468 354,492 340,510 326,492" fill="#34d399" stroke="#ecfdf5" stroke-width="1.6"/>
+    </g>
+
+    <g>
+      <path d="M 995 660 C 1020 535 1210 492 1425 508 C 1610 522 1815 548 1835 665 C 1852 768 1755 868 1595 886 C 1455 902 1355 918 1308 1030 C 1272 1118 1192 1152 1118 1132 C 1035 1110 1022 995 1035 892 C 982 842 978 742 995 660 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.34"/>
+      <path d="M 1012 675 C 1035 562 1215 524 1425 538 C 1598 550 1796 575 1814 680 C 1830 778 1738 874 1588 892 C 1448 908 1350 924 1302 1035 C 1268 1115 1192 1146 1122 1126 C 1046 1104 1038 996 1048 896 C 998 848 996 752 1012 675 Z" fill="url(#cfCliffDark)"/>
+      <path d="M 1018 642 C 1040 534 1218 498 1422 512 C 1592 524 1788 548 1806 648 C 1820 738 1732 828 1585 844 C 1445 860 1344 878 1296 986 C 1262 1062 1192 1094 1124 1076 C 1052 1056 1044 956 1054 858 C 1004 812 1002 718 1018 642 Z" fill="url(#cfGrass1)" stroke="#4d8f75" stroke-width="2"/>
+      <path d="M 1542 528 C 1658 532 1788 558 1804 648 C 1816 716 1756 792 1658 820 C 1575 812 1534 744 1530 662 C 1528 602 1532 558 1542 528 Z" fill="url(#cfBasalt)" stroke="#fb923c" stroke-width="1.5" stroke-opacity="0.45"/>
+    </g>
+
+    <g>
+      <rect x="852" y="756" width="32" height="32" rx="4" fill="#334155"/>
+      <rect x="944" y="756" width="32" height="34" rx="4" fill="#334155"/>
+      <rect x="1036" y="756" width="32" height="32" rx="4" fill="#334155"/>
+      <rect x="802" y="742" width="298" height="22" rx="4" fill="url(#cfMarbleWall)"/>
+      <rect x="802" y="688" width="298" height="58" rx="6" fill="url(#cfMarbleTop)" stroke="#f8f2e4" stroke-width="2.2"/>
+      ${[[832, 684], [832, 748], [1068, 684], [1068, 748]].map(([bx, by]) => `
+        <circle cx="${bx}" cy="${by}" r="8.5" fill="#78350f" stroke="#fde047" stroke-width="2"/>
+        <circle cx="${bx}" cy="${by}" r="4" fill="#fb923c"/>
+      `).join("")}
+    </g>
+
+    <g>
+      <rect x="1088" y="646" width="218" height="154" rx="14" fill="url(#cfMarbleWall)"/>
+      <rect x="1088" y="638" width="218" height="150" rx="14" fill="url(#cfMarbleTop)" stroke="#f5eedc" stroke-width="2"/>
+      <polygon points="1098,600 1152,594 1156,630 1102,634" fill="#4f46e5" stroke="#e0e7ff" stroke-width="1.5"/>
+      <polygon points="1176,590 1232,588 1234,624 1178,626" fill="#b45309" stroke="#fef3c7" stroke-width="1.5"/>
+      <polygon points="1248,604 1296,600 1298,634 1250,636" fill="#be123c" stroke="#ffe4e6" stroke-width="1.5"/>
+      <path d="M 1110 632 Q 1190 662 1280 634" fill="none" stroke="#fef08a" stroke-width="1.4" opacity="0.85"/>
+      <polygon points="1145,642 1157,645 1149,656" fill="#34d399"/>
+      <polygon points="1182,647 1195,648 1188,660" fill="#fbbf24"/>
+      <polygon points="1220,645 1232,643 1227,656" fill="#f43f5e"/>
+    </g>
+
+    <g transform="translate(1180, 1030)">
+      <circle r="66" fill="url(#cfArcaneGlow)" opacity="0.75"/>
+      <polygon points="-58,-44 58,-44 66,34 0,58 -66,34" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/>
+      <polygon points="-46,-34 46,-34 52,24 0,44 -52,24" fill="#0f172a" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="6 4"/>
+    </g>
+
+    <g transform="translate(1410, 720)">
+      <circle r="76" fill="#7c725d" stroke="#eae2ce" stroke-width="3"/>
+      <circle r="62" fill="#b8a98a" stroke="#6b614e" stroke-width="2"/>
+      <circle r="48" fill="#c9a870" stroke="#7c5d32" stroke-width="1.5"/>
+    </g>
+
+    <g transform="translate(1670, 610)">
+      <circle cx="52" cy="12" r="88" fill="url(#cfLavaGlow)"/>
+      <path d="M 35 -25 L 72 4 L 106 -12 M 64 26 L 96 58 L 118 46" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+      <polygon points="34,-48 112,-34 104,24 28,14" fill="#3b262a" stroke="#fb923c" stroke-width="2"/>
+      <circle cx="72" cy="-10" r="18" fill="#181214" stroke="#f97316" stroke-width="2.5"/>
+      <circle cx="72" cy="-10" r="9" fill="#fde047"/>
+    </g>
+
+    <g>
+      <rect x="1636" y="438" width="68" height="126" rx="5" fill="url(#cfMarbleWall)"/>
+      <rect x="1642" y="438" width="56" height="126" rx="4" fill="url(#cfMarbleTop)" stroke="#f8f2e4" stroke-width="2"/>
+      <path d="M 1110 300 C 1115 165 1275 82 1515 74 C 1735 68 1898 135 1905 268 C 1912 396 1812 486 1650 488 C 1495 490 1385 452 1265 446 C 1162 440 1106 382 1110 300 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.36"/>
+      <path d="M 1126 312 C 1132 186 1286 108 1518 102 C 1726 96 1882 158 1888 280 C 1894 398 1798 476 1648 478 C 1498 480 1392 444 1274 438 C 1178 432 1122 384 1126 312 Z" fill="url(#cfCliffDark)"/>
+      <path d="M 1132 280 C 1138 158 1290 86 1516 80 C 1722 74 1874 134 1880 248 C 1886 356 1792 432 1646 434 C 1498 436 1394 402 1278 396 C 1184 390 1128 346 1132 280 Z" fill="url(#cfGrass2)" stroke="#5ba385" stroke-width="2"/>
+      <path d="M 1275 215 C 1275 135 1415 95 1615 96 C 1785 98 1855 152 1848 242 C 1842 320 1745 352 1595 344 C 1445 336 1275 305 1275 215 Z" fill="url(#cfMarbleWall)"/>
+      <path d="M 1275 198 C 1275 122 1415 84 1615 86 C 1785 88 1852 140 1846 226 C 1840 302 1745 332 1595 324 C 1445 316 1275 286 1275 198 Z" fill="url(#cfMarbleTop)" stroke="#fffbeb" stroke-width="2.4"/>
+    </g>
+
+    <g transform="translate(1316, 286)">
+      <rect x="0" y="0" width="68" height="72" rx="4" fill="#9e9278" stroke="#f8f2e4" stroke-width="1.8"/>
+      ${[12, 24, 36, 48, 60].map(sy => `<line x1="4" y1="${sy}" x2="64" y2="${sy}" stroke="#f5eedc" stroke-width="2.2"/>`).join("")}
+    </g>
+
+    <g transform="translate(1690, 180)">
+      <circle r="130" fill="url(#cfSunAura)"/>
+      <rect x="-102" y="-76" width="204" height="128" rx="8" fill="#8f826a" stroke="#fef3c7" stroke-width="2"/>
+      <rect x="-90" y="-66" width="180" height="108" rx="6" fill="#dfd5be" stroke="#fde047" stroke-width="2"/>
+      ${[-74, -44, -14, 16, 46, 74].map(cx => `
+        <rect x="${cx - 6}" y="-28" width="12" height="62" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      `).join("")}
+      <polygon points="-96,-28 0,-88 96,-28" fill="url(#cfCapitolRoof)" stroke="#fffbeb" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="-70,-34 0,-74 70,-34" fill="#78350f" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="0" cy="-50" r="9" fill="#fef08a"/>
+    </g>
+
+    <g>${treesSvg}</g>
+  </svg>`;
+}
+
+function buildHyperboreaTerrainSvg() {
+  const seaIceFloes = [
+    [165, 680, 1.05], [210, 1045, 0.95], [630, 245, 1.18], [790, 345, 0.9],
+    [875, 485, 1.05], [760, 560, 0.85], [645, 995, 1.15], [820, 1085, 0.92],
+    [1020, 1110, 1.0], [1690, 990, 1.12], [1835, 845, 0.94], [1870, 245, 1.05],
+    [960, 170, 0.9]
+  ];
+  const floesSvg = seaIceFloes.map(([x, y, s]) => `
+    <g transform="translate(${x},${y}) scale(${s})">
+      <polygon points="-26,4 -11,-11 16,-8 28,2 14,13 -16,11" fill="#0d2546" stroke="#7dd3fc" stroke-opacity="0.44" stroke-width="1.2"/>
+      <polygon points="-18,2 -7,-7 12,-5 19,2 9,8 -11,7" fill="#bae6fd" opacity="0.24"/>
+    </g>
+  `).join("");
+
+  const obelisks = [
+    [1070, 875, 0.95, -6], [1185, 862, 1.08, 4], [1285, 815, 1.0, -4],
+    [1255, 1015, 1.04, 5], [1455, 915, 1.02, -5], [1345, 760, 0.92, 3]
+  ];
+  const obelisksSvg = obelisks.map(([ox, oy, sc, rot]) => `
+    <g transform="translate(${ox},${oy}) scale(${sc}) rotate(${rot})">
+      <ellipse cx="3" cy="18" rx="14" ry="6" fill="#020918" opacity="0.58"/>
+      <polygon points="0,-34 9,-22 11,16 -11,16 -9,-22" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.3" stroke-linejoin="round"/>
+      <polygon points="0,-34 9,-22 2,16 -3,16 -2,-22" fill="#294870" opacity="0.8"/>
+      <polygon points="0,-34 7,-23 -5,-21" fill="#f0f9ff" opacity="0.92"/>
+      <path d="M -2 -14 L 3 -10 L -2 -5 M 0 -2 V 9 M -3 4 L 3 4" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  `).join("");
+
+  const serpentineColumns = [
+    [1485, 695, 1.0], [1625, 595, 0.94], [1425, 558, 0.96], [1262, 468, 1.02],
+    [1465, 382, 0.95], [1595, 290, 1.0], [1355, 232, 0.95]
+  ];
+  const columnsSvg = serpentineColumns.map(([cx, cy, sc]) => `
+    <g transform="translate(${cx},${cy}) scale(${sc})">
+      <ellipse cx="4" cy="14" rx="11" ry="4.5" fill="#030a1a" opacity="0.55"/>
+      <rect x="-7" y="9" width="14" height="5" rx="1" fill="#47668a" stroke="#bae6fd" stroke-width="0.9"/>
+      <rect x="-5.5" y="-14" width="11" height="23" rx="1" fill="#cbd5e1" stroke="#47668a" stroke-width="1"/>
+      <line x1="-2" y1="-12" x2="-2" y2="8" stroke="#64748b" stroke-width="0.9"/>
+      <line x1="2" y1="-12" x2="2" y2="8" stroke="#64748b" stroke-width="0.9"/>
+      <path d="M -8 -14 Q 0 -21 8 -14 L 7 -11 H -7 Z" fill="#f8fafc" stroke="#7dd3fc" stroke-width="0.9"/>
+    </g>
+  `).join("");
+
+  const braziers = [
+    [1515, 610], [1285, 535], [1390, 465], [1480, 275], [1275, 268]
+  ];
+  const braziersSvg = braziers.map(([bx, by]) => `
+    <g transform="translate(${bx},${by})">
+      <ellipse cx="0" cy="10" rx="11" ry="4.5" fill="#020918" opacity="0.55"/>
+      <path d="M -7 9 L -4 1 M 7 9 L 4 1 M 0 10 V 1" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M -10 -3 H 10 L 6 4 H -6 Z" fill="#1e3a5f" stroke="#94a3b8" stroke-width="1.2"/>
+      <polygon points="0,-16 6,-4 0,-1 -6,-4" fill="#67e8f9" stroke="#ffffff" stroke-width="0.9"/>
+      <polygon points="0,-12 3,-4 0,-2 -3,-4" fill="#ffffff" opacity="0.88"/>
+    </g>
+  `).join("");
+
+  const alpinePines = [
+    [290, 415, 1.0], [332, 448, 0.88], [528, 435, 0.94], [548, 545, 0.86],
+    [955, 825, 0.96], [1035, 965, 0.92], [1165, 1030, 1.02], [1475, 815, 0.95],
+    [1650, 725, 1.0], [1685, 675, 0.88], [1220, 565, 0.92], [1125, 365, 0.96],
+    [1610, 425, 0.92], [1045, 295, 0.9], [315, 915, 0.92]
+  ];
+  const pinesSvg = alpinePines.map(([px, py, sc]) => `
+    <g transform="translate(${px},${py}) scale(${sc})">
+      <ellipse cx="4" cy="11" rx="10" ry="4.5" fill="#020918" opacity="0.5"/>
+      <rect x="-1.8" y="4" width="3.6" height="7" fill="#1e293b"/>
+      <polygon points="0,-22 11,4 -11,4" fill="#163252" stroke="#7dd3fc" stroke-width="0.85" stroke-linejoin="round"/>
+      <polygon points="0,-22 7,-6 -7,-6" fill="#dbeafe" opacity="0.9"/>
+    </g>
+  `).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1250" width="2000" height="1250">
+    <defs>
+      <radialGradient id="hbSeaBg" cx="50%" cy="46%" r="72%">
+        <stop offset="0%" stop-color="#0a2444"/>
+        <stop offset="52%" stop-color="#051329"/>
+        <stop offset="100%" stop-color="#020612"/>
+      </radialGradient>
+      <linearGradient id="hbAuroraWaveA" x1="0" y1="0" x2="1" y2="0.25">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+        <stop offset="22%" stop-color="#2dd4bf" stop-opacity="0.24"/>
+        <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.2"/>
+        <stop offset="78%" stop-color="#a855f7" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="hbAuroraWaveB" x1="1" y1="0" x2="0" y2="0.35">
+        <stop offset="0%" stop-color="#c084fc" stop-opacity="0"/>
+        <stop offset="30%" stop-color="#818cf8" stop-opacity="0.18"/>
+        <stop offset="62%" stop-color="#22d3ee" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="hbAbyssGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="hbCliffDark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#324c70"/>
+        <stop offset="48%" stop-color="#162640"/>
+        <stop offset="100%" stop-color="#060d1c"/>
+      </linearGradient>
+      <linearGradient id="hbSnowBright" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f0f9ff"/>
+        <stop offset="50%" stop-color="#bae6fd"/>
+        <stop offset="100%" stop-color="#5d84b0"/>
+      </linearGradient>
+      <linearGradient id="hbSnowMid" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#dbeafe"/>
+        <stop offset="54%" stop-color="#8bb8e2"/>
+        <stop offset="100%" stop-color="#3e618c"/>
+      </linearGradient>
+      <linearGradient id="hbShadowSlope" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#3b5b84"/>
+        <stop offset="100%" stop-color="#152642"/>
+      </linearGradient>
+      <linearGradient id="hbIceCrystal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="42%" stop-color="#7dd3fc"/>
+        <stop offset="100%" stop-color="#0369a1"/>
+      </linearGradient>
+      <linearGradient id="hbWaterfallGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="45%" stop-color="#67e8f9"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.35"/>
+      </linearGradient>
+      <radialGradient id="hbKhioneCavernGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.62"/>
+        <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#030712" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="hbAltarGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#c084fc" stop-opacity="0.54"/>
+        <stop offset="60%" stop-color="#22d3ee" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="hbSpireAura" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.52"/>
+        <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="2000" height="1250" fill="url(#hbSeaBg)"/>
+    <g>
+      <path d="M -80 140 C 260 15, 620 225, 1020 95 C 1380 -20, 1720 155, 2080 55 L 2080 235 C 1710 315, 1360 145, 995 255 C 610 375, 255 180, -80 285 Z" fill="url(#hbAuroraWaveA)" opacity="0.82"/>
+      <path d="M -40 45 C 340 165, 760 -15, 1185 115 C 1545 225, 1815 80, 2060 145 L 2060 280 C 1785 225, 1500 355, 1140 245 C 745 125, 345 275, -40 160 Z" fill="url(#hbAuroraWaveB)" opacity="0.76"/>
+      <path d="M 140 0 C 520 95, 940 25, 1380 130 C 1660 195, 1860 110, 2040 40 L 2040 140 C 1810 210, 1590 265, 1310 195 C 905 95, 515 170, 140 75 Z" fill="url(#hbAuroraWaveA)" opacity="0.58"/>
+    </g>
+
+    <g transform="translate(185, 1110)" opacity="0.22">
+      <circle r="60" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <polygon points="0,-56 8,-8 56,0 8,8 0,56 -8,8 -56,0 -8,-8" fill="#bae6fd" opacity="0.5"/>
+    </g>
+
+    ${floesSvg}
+
+    <ellipse cx="410" cy="410" rx="285" ry="265" fill="url(#hbAbyssGlow)"/>
+    <ellipse cx="785" cy="790" rx="280" ry="200" fill="url(#hbAbyssGlow)"/>
+    <ellipse cx="1370" cy="595" rx="465" ry="470" fill="url(#hbAbyssGlow)"/>
+
+    <g>
+      <polygon points="182,228 338,158 518,225 562,338 498,424 612,512 528,632 368,608 282,494 338,396 196,342" fill="url(#hbCliffDark)"/>
+      <polygon points="194,210 342,146 508,210 546,315 480,398 594,486 516,594 374,572 296,468 352,374 208,320" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="342,146 508,210 546,315 426,274" fill="url(#hbSnowMid)" opacity="0.72"/>
+      <polygon points="480,398 594,486 516,594 434,492" fill="url(#hbShadowSlope)" opacity="0.48"/>
+      <path d="M 390 228 L 432 288 L 472 276 M 415 438 L 468 470 L 512 454" fill="none" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 392 226 L 432 286 L 472 274" fill="none" stroke="#e0f2fe" stroke-width="1.1"/>
+
+      <g transform="translate(275, 255) rotate(-26)">
+        <polygon points="-68,18 -38,-14 48,-18 76,12 58,34 -46,32" fill="#0c4a6e" opacity="0.58"/>
+        <path d="M -62 12 L -40 -4 L 46 -6 L 68 8 L 44 22 L -42 22 Z" fill="#3b2214" stroke="#d4a24a" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="-62,12 -82,6 -60,2" fill="#eab308" stroke="#fef08a" stroke-width="1.1"/>
+        <path d="M -22 20 L -34 38 M -4 21 L -12 40 M 14 20 L 8 38 M 30 19 L 28 36" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="6" y1="-34" x2="16" y2="14" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 6 -30 C 32 -24, 42 -6, 34 6 L 12 2 Z" fill="#991b1b" stroke="#bae6fd" stroke-width="1.4" opacity="0.88"/>
+        <polygon points="-34,-18 -14,16 -44,24" fill="url(#hbIceCrystal)" opacity="0.82" stroke="#ffffff" stroke-width="1"/>
+        <polygon points="36,-14 60,18 28,24" fill="url(#hbIceCrystal)" opacity="0.72" stroke="#e0f2fe" stroke-width="1"/>
+      </g>
+    </g>
+
+    <g>
+      <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#1e1b4b" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+      <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#a855f7" stroke-width="3.2" stroke-dasharray="10 8" opacity="0.82"/>
+      <polygon points="274,872 342,786 484,798 552,884 514,992 356,1008 264,948" fill="url(#hbCliffDark)"/>
+      <polygon points="286,862 348,798 476,808 538,878 504,968 362,982 278,930" fill="#171738" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="415" cy="895" r="95" fill="url(#hbKhioneCavernGlow)"/>
+      <path d="M 342 872 Q 415 796 488 872 L 474 912 H 356 Z" fill="#060414" stroke="#a855f7" stroke-width="2"/>
+      <polygon points="366,842 374,864 382,840 398,868 412,834 428,870 444,838 456,862 466,844" fill="#bae6fd" opacity="0.85"/>
+      <polygon points="332,916 346,882 358,918" fill="#c084fc" stroke="#f5d0fe" stroke-width="1.2"/>
+      <polygon points="476,918 492,876 504,920" fill="#7dd3fc" stroke="#ffffff" stroke-width="1.2"/>
+    </g>
+
+    <g>
+      <polygon points="546,612 606,574 646,618 612,658 558,648" fill="url(#hbCliffDark)"/>
+      <polygon points="552,602 604,568 638,608 608,642 562,634" fill="url(#hbSnowBright)" stroke="#bae6fd" stroke-width="1.6"/>
+      <polygon points="602,692 688,628 784,664 794,748 696,784 612,754" fill="url(#hbCliffDark)"/>
+      <polygon points="612,680 688,622 774,654 782,728 694,760 622,734" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
+      <polygon points="688,622 774,654 782,728 708,696" fill="url(#hbSnowMid)" opacity="0.62"/>
+      <polygon points="752,796 812,762 848,804 818,846 762,834" fill="url(#hbCliffDark)"/>
+      <polygon points="758,786 810,756 840,794 814,830 768,820" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.6"/>
+      <polygon points="782,882 886,808 1004,846 1018,954 912,1012 794,966" fill="url(#hbCliffDark)"/>
+      <polygon points="794,866 888,802 992,836 1004,926 908,974 806,936" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
+
+      <g stroke-linecap="round" fill="none">
+        <path d="M 526 570 Q 560 598 588 594 M 620 626 Q 648 656 668 654" stroke="#94a3b8" stroke-width="2.2"/>
+        <path d="M 516 584 Q 550 612 578 608 M 610 640 Q 638 670 658 668" stroke="#94a3b8" stroke-width="2.2"/>
+        <path d="M 522 578 L 584 602 M 615 634 L 664 662" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
+        <path d="M 738 740 Q 765 772 788 776 M 822 818 Q 848 846 870 848" stroke="#94a3b8" stroke-width="2.2"/>
+        <path d="M 728 754 Q 755 786 778 790 M 812 832 Q 838 860 860 862" stroke="#94a3b8" stroke-width="2.2"/>
+        <path d="M 734 748 L 784 784 M 818 825 L 866 856" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
+      </g>
+
+      <g>
+        <polygon points="840,842 854,772 872,838" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="928,832 946,758 966,834" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="956,858 972,806 986,862" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+        <path d="M 832 938 L 878 952 L 870 1034 L 826 1020 Z" fill="url(#hbWaterfallGrad)"/>
+        <path d="M 840 944 V 1022 M 854 948 V 1032 M 866 950 V 1024" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.82"/>
+        <ellipse cx="850" cy="1032" rx="34" ry="11" fill="#bae6fd" opacity="0.34"/>
+      </g>
+    </g>
+
+    <g>
+      <polygon points="1014,948 1126,844 1068,694 1148,554 1032,374 1094,186 1218,98 1392,148 1598,176 1712,318 1648,464 1732,626 1648,798 1516,954 1348,1034 1138,1068 1024,1018" fill="url(#hbCliffDark)"/>
+      <polygon points="1028,934 1142,836 1358,766 1568,782 1498,926 1344,1004 1142,1032 1044,988" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="1062,928 1172,854 1378,796 1492,856 1352,974 1152,1002" fill="url(#hbSnowBright)" opacity="0.82"/>
+      <path d="M 1095 966 L 1205 934 L 1315 954 L 1410 895" fill="none" stroke="#0e7490" stroke-width="4" opacity="0.52"/>
+
+      <polygon points="1162,576 1348,442 1588,488 1708,618 1626,766 1428,744 1236,684" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="1348,442 1588,488 1708,618 1482,586" fill="url(#hbShadowSlope)" opacity="0.52"/>
+      <polygon points="1162,576 1348,442 1304,598 1236,684" fill="url(#hbSnowMid)" opacity="0.7"/>
+
+      <polygon points="1048,366 1106,184 1218,108 1378,162 1586,188 1686,312 1574,432 1352,412 1172,428" fill="url(#hbSnowBright)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="1218,108 1378,162 1586,188 1686,312 1428,284 1296,216" fill="url(#hbShadowSlope)" opacity="0.46"/>
+
+      <polygon points="1038,256 1098,136 1152,248" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
+      <polygon points="1098,136 1126,248 1072,248" fill="#e0f2fe" opacity="0.72"/>
+      <polygon points="1312,188 1384,88 1456,196" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
+      <polygon points="1384,88 1408,194 1344,190" fill="#f0f9ff" opacity="0.76"/>
+      <polygon points="1548,228 1612,126 1678,242" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.2"/>
+      <polygon points="1612,126 1632,236 1576,232" fill="#dbeafe" opacity="0.68"/>
+
+      <path d="M 980 916 Q 1030 946 1078 948" fill="none" stroke="#94a3b8" stroke-width="3"/>
+      <path d="M 976 928 Q 1026 958 1074 960" fill="none" stroke="#94a3b8" stroke-width="3"/>
+      <path d="M 980 922 L 1076 954" fill="none" stroke="#bae6fd" stroke-width="9" stroke-dasharray="5 5"/>
+
+      <g>${obelisksSvg}</g>
+      <g>${columnsSvg}${braziersSvg}</g>
+
+      <g transform="translate(1185, 212)">
+        <circle r="134" fill="url(#hbSpireAura)"/>
+        <polygon points="-84,48 -58,-12 58,-12 84,48 0,68" fill="#102542" stroke="#7dd3fc" stroke-width="2"/>
+        ${[-48, -28, -8, 12, 32, 52].map(cx => `
+          <rect x="${cx - 4}" y="-6" width="8" height="44" rx="1.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
+        `).join("")}
+        <polygon points="-64,32 -42,-58 -22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="64,32 42,-58 22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="-32,18 0,-116 32,18 0,36" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="0,-116 32,18 0,36" fill="#0369a1" opacity="0.45"/>
+        <line x1="0" y1="-108" x2="0" y2="28" stroke="#ffffff" stroke-width="1.8" opacity="0.88"/>
+        <polygon points="0,-46 11,-28 0,-10 -11,-28" fill="#ffffff" stroke="#22d3ee" stroke-width="1.6"/>
+      </g>
+    </g>
+
+    <g>
+      <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="#083344" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="url(#hbIceCrystal)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 1652 634 Q 1712 608 1774 584" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="14 8" opacity="0.85"/>
+      <polygon points="1742,576 1838,448 1938,538 1916,668 1806,692 1736,634" fill="url(#hbCliffDark)"/>
+      <polygon points="1754,568 1838,462 1924,536 1904,642 1812,664 1748,616" fill="#182748" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="1786,518 1838,462 1898,522 1844,548" fill="#dbeafe" opacity="0.72"/>
+      <circle cx="1840" cy="560" r="84" fill="url(#hbAltarGlow)"/>
+      <circle cx="1840" cy="560" r="46" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.82"/>
+      <polygon points="1840,486 1854,524 1840,542 1826,524" fill="#e0f2fe" stroke="#a855f7" stroke-width="1.6"/>
+    </g>
+
+    <g>${pinesSvg}</g>
+  </svg>`;
+}
+
+// Програмне запікання (Raster Caching) статичного ландшафту глави в прихований Canvas / OffscreenCanvas
+function bakeCampaignTerrain(ch, isLowPower = false) {
+  const scale = isLowPower ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+  const cacheKey = `${ch}_${scale.toFixed(2)}`;
+  if (_campaignTerrainCache.has(cacheKey)) {
+    return Promise.resolve(_campaignTerrainCache.get(cacheKey));
+  }
+  if (_campaignTerrainPending.has(cacheKey)) {
+    return _campaignTerrainPending.get(cacheKey);
+  }
+
+  const p = new Promise((resolve, reject) => {
+    const svgStr = ch === 2 ? buildHyperboreaTerrainSvg() : buildCrownfallTerrainSvg();
+    const cw = Math.round(2000 * scale);
+    const chH = Math.round(1250 * scale);
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      try {
+        let off = null;
+        let ctx = null;
+        if (typeof OffscreenCanvas !== "undefined") {
+          off = new OffscreenCanvas(cw, chH);
+          ctx = off.getContext("2d", { alpha: false });
+        } else {
+          off = document.createElement("canvas");
+          off.width = cw;
+          off.height = chH;
+          ctx = off.getContext("2d", { alpha: false });
+        }
+        if (!ctx) throw new Error("2D context unavailable");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, cw, chH);
+        const entry = { canvas: off, cw, ch: chH, scale };
+        _campaignTerrainCache.set(cacheKey, entry);
+        _campaignTerrainPending.delete(cacheKey);
+        resolve(entry);
+      } catch (err) {
+        _campaignTerrainPending.delete(cacheKey);
+        reject(err);
+      }
+    };
+    img.onerror = (err) => {
+      _campaignTerrainPending.delete(cacheKey);
+      reject(err);
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  });
+
+  _campaignTerrainPending.set(cacheKey, p);
+  return p;
+}
+
+function mountBakedCampaignTerrain(ch, canvasEl, isLowPower = false) {
+  if (!canvasEl) return;
+  const seq = ++_campaignBakeSeq;
+  const scale = isLowPower ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+  const cw = Math.round(2000 * scale);
+  const chH = Math.round(1250 * scale);
+  canvasEl.width = cw;
+  canvasEl.height = chH;
+  const ctx = canvasEl.getContext("2d", { alpha: false });
+  if (ctx) {
+    // Миттєва базова заливка моря до завершення першого запікання (~15мс)
+    ctx.fillStyle = ch === 2 ? "#051329" : "#092735";
+    ctx.fillRect(0, 0, cw, chH);
+  }
+  const cacheKey = `${ch}_${scale.toFixed(2)}`;
+  const cached = _campaignTerrainCache.get(cacheKey);
+  if (cached && ctx) {
+    ctx.drawImage(cached.canvas, 0, 0, cw, chH);
+    canvasEl.classList.add("is-baked");
+    return;
+  }
+  bakeCampaignTerrain(ch, isLowPower).then((entry) => {
+    if (seq !== _campaignBakeSeq || !canvasEl.isConnected) return;
+    const drawCtx = canvasEl.getContext("2d", { alpha: false });
+    if (drawCtx && entry && entry.canvas) {
+      drawCtx.drawImage(entry.canvas, 0, 0, cw, chH);
+      canvasEl.classList.add("is-baked");
+    }
+  }).catch((err) => {
+    console.warn("[DCARD] Terrain raster bake fallback:", err);
+  });
+}
+
+// Легкий інтерактивний шар маршрутів поверх запеченого фону (тільки лінії шляхів та руни)
+function buildCrownfallRoutesSvg(cleared, liteMode = false) {
   const nodeById = Object.fromEntries(CAMPAIGN_CHAPTER_1.map(n => [n.id, n]));
   let railsLocked = "";
   let railsActive = "";
@@ -2150,301 +2798,15 @@ function buildCrownfallWorldSvg(cleared, liteMode = false) {
     });
   });
 
-  const oliveTrees = liteMode
-    ? [[185, 865, 1.0], [455, 845, 0.9], [685, 765, 0.95], [795, 920, 1.0], [1085, 580, 1.0], [1345, 855, 1.0], [1525, 805, 0.9], [1055, 865, 0.95]]
-    : [
-        [185, 865, 1.05], [225, 825, 0.9], [415, 880, 1.0], [455, 845, 0.85], [645, 795, 1.1],
-        [685, 765, 0.92], [795, 920, 1.05], [835, 875, 0.88], [625, 930, 0.95], [715, 965, 1.0],
-        [1040, 610, 0.95], [1085, 580, 1.08], [1305, 595, 0.95], [1345, 855, 1.05], [1485, 845, 1.0],
-        [1525, 805, 0.85], [1055, 865, 1.0], [1015, 920, 0.92], [1280, 965, 0.95]
-      ];
-  const cypressTrees = liteMode
-    ? [[1555, 370, 1.0], [1740, 345, 1.0], [1235, 345, 1.0], [1445, 185, 1.0], [260, 520, 0.92], [415, 515, 0.95]]
-    : [
-        [1520, 415, 1.0], [1555, 370, 1.1], [1595, 325, 1.0], [1740, 345, 1.05], [1780, 395, 0.95],
-        [1755, 445, 1.0], [1460, 290, 0.95], [1235, 345, 1.05], [1215, 290, 0.95], [1445, 185, 1.0],
-        [1805, 255, 1.0], [260, 520, 0.92], [415, 515, 0.95], [385, 465, 0.85]
-      ];
-
-  const treesSvg = oliveTrees.map(([x, y, s]) => `
-    <g transform="translate(${x},${y}) scale(${s})">
-      <ellipse cx="6" cy="13" rx="16" ry="8" fill="#041512" opacity="0.45"/>
-      <rect x="-2.5" y="2" width="5" height="11" rx="1.5" fill="#4e3424"/>
-      <circle cx="-7" cy="-2" r="12" fill="#1b4d3e"/>
-      <circle cx="7" cy="-1" r="11" fill="#174236"/>
-      <circle cx="0" cy="-8" r="14" fill="#2a6b54"/>
-    </g>
-  `).join("") + cypressTrees.map(([x, y, s]) => `
-    <g transform="translate(${x},${y}) scale(${s})">
-      <ellipse cx="5" cy="13" rx="10" ry="5" fill="#031110" opacity="0.48"/>
-      <rect x="-2" y="4" width="4" height="9" fill="#3f2718"/>
-      <path d="M 0 -26 C 10 -13 11 2 0 8 C -11 2 -10 -13 0 -26 Z" fill="#1b5949"/>
-    </g>
-  `).join("");
-
-  const waveCoords = liteMode
-    ? [[240, 340], [780, 290], [660, 620], [880, 1080], [1480, 1060], [1100, 160]]
-    : [[140, 290], [240, 340], [640, 390], [780, 290], [870, 560], [660, 620],
-       [170, 740], [880, 1080], [960, 960], [1480, 1060], [1810, 920], [1860, 540]];
-  const seaWaves = waveCoords.map(([x, y], idx) => `
-    <path class="cf-sea-wave" style="animation-delay:${(-idx * 0.6).toFixed(2)}s" d="M ${x - 26} ${y} Q ${x - 13} ${y - 5} ${x} ${y} T ${x + 26} ${y}" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" opacity="0.24"/>
-  `).join("");
-
   return `
-    <svg class="cf-world-svg" viewBox="0 0 2000 1250" width="2000" height="1250" xmlns="http://www.w3.org/2000/svg">
+    <svg class="cf-routes-svg" viewBox="0 0 2000 1250" width="2000" height="1250" aria-hidden="true">
       <defs>
-        <radialGradient id="cfSeaBg" cx="52%" cy="48%" r="65%">
-          <stop offset="0%" stop-color="#0f3c4c"/>
-          <stop offset="52%" stop-color="#092735"/>
-          <stop offset="100%" stop-color="#04121b"/>
-        </radialGradient>
-        <radialGradient id="cfShallowGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"/>
-          <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="cfCliffDark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#334155"/>
-          <stop offset="55%" stop-color="#1e293b"/>
-          <stop offset="100%" stop-color="#0b111c"/>
-        </linearGradient>
-        <linearGradient id="cfGrass1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2d5f4e"/>
-          <stop offset="60%" stop-color="#1e4439"/>
-          <stop offset="100%" stop-color="#142f2a"/>
-        </linearGradient>
-        <linearGradient id="cfGrass2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#366c56"/>
-          <stop offset="65%" stop-color="#224c3e"/>
-          <stop offset="100%" stop-color="#17352e"/>
-        </linearGradient>
-        <linearGradient id="cfBasalt" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3a2d36"/>
-          <stop offset="100%" stop-color="#120d14"/>
-        </linearGradient>
-        <linearGradient id="cfMarbleTop" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#eae2ce"/>
-          <stop offset="60%" stop-color="#cfc3a8"/>
-          <stop offset="100%" stop-color="#a89b80"/>
-        </linearGradient>
-        <linearGradient id="cfMarbleWall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#9e9278"/>
-          <stop offset="100%" stop-color="#5c5343"/>
-        </linearGradient>
         <linearGradient id="cfGoldRailGrad" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stop-color="#d97706"/>
           <stop offset="50%" stop-color="#facc15"/>
           <stop offset="100%" stop-color="#eab308"/>
         </linearGradient>
-        <linearGradient id="cfCapitolRoof" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="50%" stop-color="#f59e0b"/>
-          <stop offset="100%" stop-color="#92400e"/>
-        </linearGradient>
-        <radialGradient id="cfLavaGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#f97316" stop-opacity="0.58"/>
-          <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="cfArcaneGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#c084fc" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="cfSunAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fde047" stop-opacity="0.38"/>
-          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
-        </radialGradient>
       </defs>
-
-      <!-- 1. ГЛИБОКЕ МОРЕ ТА РОЗА ВІТРІВ -->
-      <rect width="2000" height="1250" fill="url(#cfSeaBg)"/>
-      <g transform="translate(1820, 1085)" opacity="0.2">
-        <circle r="72" fill="none" stroke="#fde047" stroke-width="1.2" stroke-dasharray="4 4"/>
-        <polygon points="0,-68 9,-9 68,0 9,9 0,68 -9,9 -68,0 -9,-9" fill="#fde047" opacity="0.45"/>
-      </g>
-      ${seaWaves}
-
-      <!-- 2. МІЛКОВОДДЯ -->
-      <ellipse cx="500" cy="965" rx="440" ry="260" fill="url(#cfShallowGlow)"/>
-      <ellipse cx="340" cy="540" rx="195" ry="155" fill="url(#cfShallowGlow)"/>
-      <ellipse cx="1370" cy="770" rx="480" ry="360" fill="url(#cfShallowGlow)"/>
-      <ellipse cx="1520" cy="275" rx="440" ry="240" fill="url(#cfShallowGlow)"/>
-
-      <!-- 3. ОСТРІВ I: ПІВДЕННА ГАВАНЬ ТА ОЛИВКОВІ СХИЛИ (Рівні 1–3) -->
-      <g>
-        <path class="cf-foam" d="M 118 980 C 110 850 220 770 390 775 C 510 778 585 735 710 740 C 815 745 865 820 845 925 C 825 1030 740 1120 570 1138 C 380 1158 140 1110 118 980 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.34"/>
-        <path d="M 135 985 C 128 875 235 805 395 810 C 515 814 590 772 708 776 C 805 780 848 845 830 945 C 812 1042 732 1126 570 1142 C 392 1160 155 1112 135 985 Z" fill="url(#cfCliffDark)"/>
-        <path d="M 142 1015 L 220 1095 L 440 1140 L 660 1122 L 808 1018 L 828 945 L 790 1005 L 650 1078 L 435 1094 L 225 1052 Z" fill="#09101a" opacity="0.5"/>
-        <path d="M 142 945 C 138 840 242 778 398 782 C 515 785 592 744 708 748 C 802 752 842 812 825 906 C 808 998 725 1075 568 1090 C 395 1106 160 1062 142 945 Z" fill="url(#cfGrass1)" stroke="#4c8c72" stroke-width="2"/>
-      </g>
-
-      <!-- Тераса Оливкового Гаю (Рівень 3) -->
-      <g>
-        <path d="M 625 832 C 625 785 680 764 745 768 C 804 772 822 815 814 868 C 806 916 742 938 682 928 C 638 920 625 878 625 832 Z" fill="#1b3a34"/>
-        <path d="M 630 818 C 630 774 682 754 744 758 C 800 762 816 802 808 852 C 800 896 740 916 684 908 C 642 900 630 860 630 818 Z" fill="url(#cfGrass2)" stroke="#5ba385" stroke-width="1.5"/>
-        <g transform="translate(658, 902) rotate(-18)">
-          <rect x="0" y="0" width="38" height="26" rx="2" fill="#8b8270" stroke="#474137" stroke-width="1.2"/>
-          <line x1="2" y1="7" x2="36" y2="7" stroke="#d9d0bc" stroke-width="2"/>
-          <line x1="2" y1="15" x2="36" y2="15" stroke="#d9d0bc" stroke-width="2"/>
-        </g>
-      </g>
-
-      <!-- Причал Південної Гавані та трирема -->
-      <g transform="translate(132, 1020)">
-        <rect x="0" y="14" width="112" height="24" rx="3" fill="#6b4426" stroke="#3b2210" stroke-width="2"/>
-        <g transform="translate(-26, 48) rotate(-12)">
-          <path d="M 0 12 C 18 -2 68 -2 92 12 C 74 26 22 26 0 12 Z" fill="#5c3318" stroke="#d4a24a" stroke-width="1.8"/>
-          <rect x="34" y="4" width="22" height="16" rx="3" fill="#991b1b" stroke="#fde047" stroke-width="1.2"/>
-          <line x1="45" y1="-8" x2="45" y2="28" stroke="#fef08a" stroke-width="2.2"/>
-        </g>
-      </g>
-
-      <!-- Біломармурова Площа Воріт Поліса (Рівень 1 + Алея Колон 2) -->
-      <g>
-        <rect x="200" y="925" width="405" height="122" rx="14" fill="url(#cfMarbleWall)"/>
-        <rect x="200" y="915" width="405" height="120" rx="14" fill="url(#cfMarbleTop)" stroke="#f5eedc" stroke-width="2"/>
-        <g transform="translate(245, 962)">
-          <circle r="30" fill="#a89b80" stroke="#f5eedc" stroke-width="2.5"/>
-          <circle r="22" fill="#0e7490" stroke="#67e8f9" stroke-width="1.5"/>
-          <circle r="10" fill="#22d3ee" opacity="0.5"/>
-        </g>
-        <g>
-          ${[385, 430, 475, 520, 565].map(cx => `
-            <circle cx="${cx}" cy="932" r="8" fill="#f8f4e8" stroke="#a89b80" stroke-width="1.8"/>
-            <circle cx="${cx}" cy="1020" r="8" fill="#f8f4e8" stroke="#a89b80" stroke-width="1.8"/>
-          `).join("")}
-        </g>
-        <g transform="translate(278, 868) rotate(-8)">
-          <polygon points="0,4 50,0 52,36 2,38" fill="#c2593b" stroke="#f6e6cc" stroke-width="1.6"/>
-        </g>
-        <g transform="translate(342, 858) rotate(5)">
-          <polygon points="0,2 44,0 46,32 2,34" fill="#e5d5b5" stroke="#8f7a5a" stroke-width="1.6"/>
-        </g>
-      </g>
-
-      <!-- 4. ТАЄМНИЙ ОСТРІВ: ЗАНЕДБАНИЙ ВІВТАР (Рівень 11) -->
-      <g>
-        <path class="cf-foam" d="M 218 555 C 208 475 268 420 348 424 C 428 428 476 484 468 558 C 460 628 395 668 322 664 C 254 660 226 615 218 555 Z" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="14 12" opacity="0.38"/>
-        <path d="M 232 560 C 224 490 278 442 348 446 C 418 450 458 498 450 562 C 442 624 388 656 324 652 C 264 648 238 608 232 560 Z" fill="url(#cfCliffDark)"/>
-        <path d="M 236 534 C 228 468 280 426 346 430 C 414 434 452 478 444 538 C 436 594 386 624 324 620 C 266 616 242 580 236 534 Z" fill="#18353b" stroke="#5eead4" stroke-width="1.8"/>
-        <circle cx="340" cy="540" r="76" fill="url(#cfArcaneGlow)"/>
-        <circle cx="340" cy="540" r="56" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.72"/>
-        <polygon points="340,468 354,492 340,510 326,492" fill="#34d399" stroke="#ecfdf5" stroke-width="1.6"/>
-      </g>
-
-      <!-- 5. ОСТРІВ II: ЦЕНТРАЛЬНА АГОРА, АКАДЕМІЯ, КУЗНЯ ТА ПІВДЕННА СКАРБНИЦЯ (Рівні 5–7, 12) -->
-      <g>
-        <path class="cf-foam" d="M 995 660 C 1020 535 1210 492 1425 508 C 1610 522 1815 548 1835 665 C 1852 768 1755 868 1595 886 C 1455 902 1355 918 1308 1030 C 1272 1118 1192 1152 1118 1132 C 1035 1110 1022 995 1035 892 C 982 842 978 742 995 660 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.34"/>
-        <path d="M 1012 675 C 1035 562 1215 524 1425 538 C 1598 550 1796 575 1814 680 C 1830 778 1738 874 1588 892 C 1448 908 1350 924 1302 1035 C 1268 1115 1192 1146 1122 1126 C 1046 1104 1038 996 1048 896 C 998 848 996 752 1012 675 Z" fill="url(#cfCliffDark)"/>
-        <path d="M 1018 642 C 1040 534 1218 498 1422 512 C 1592 524 1788 548 1806 648 C 1820 738 1732 828 1585 844 C 1445 860 1344 878 1296 986 C 1262 1062 1192 1094 1124 1076 C 1052 1056 1044 956 1054 858 C 1004 812 1002 718 1018 642 Z" fill="url(#cfGrass1)" stroke="#4d8f75" stroke-width="2"/>
-        <path d="M 1542 528 C 1658 532 1788 558 1804 648 C 1816 716 1756 792 1658 820 C 1575 812 1534 744 1530 662 C 1528 602 1532 558 1542 528 Z" fill="url(#cfBasalt)" stroke="#fb923c" stroke-width="1.5" stroke-opacity="0.45"/>
-      </g>
-
-      <!-- Мармуровий Міст (Рівень 4) -->
-      <g>
-        <rect x="852" y="756" width="32" height="32" rx="4" fill="#334155"/>
-        <rect x="944" y="756" width="32" height="34" rx="4" fill="#334155"/>
-        <rect x="1036" y="756" width="32" height="32" rx="4" fill="#334155"/>
-        <rect x="802" y="742" width="298" height="22" rx="4" fill="url(#cfMarbleWall)"/>
-        <rect x="802" y="688" width="298" height="58" rx="6" fill="url(#cfMarbleTop)" stroke="#f8f2e4" stroke-width="2.2"/>
-        ${[[832, 684], [832, 748], [1068, 684], [1068, 748]].map(([bx, by]) => `
-          <circle cx="${bx}" cy="${by}" r="8.5" fill="#78350f" stroke="#fde047" stroke-width="2"/>
-          <circle cx="${bx}" cy="${by}" r="4" fill="#fb923c"/>
-        `).join("")}
-      </g>
-
-      <!-- Ринкова Агора (Рівень 5) -->
-      <g>
-        <rect x="1088" y="646" width="218" height="154" rx="14" fill="url(#cfMarbleWall)"/>
-        <rect x="1088" y="638" width="218" height="150" rx="14" fill="url(#cfMarbleTop)" stroke="#f5eedc" stroke-width="2"/>
-        <polygon points="1098,600 1152,594 1156,630 1102,634" fill="#4f46e5" stroke="#e0e7ff" stroke-width="1.5"/>
-        <polygon points="1176,590 1232,588 1234,624 1178,626" fill="#b45309" stroke="#fef3c7" stroke-width="1.5"/>
-        <polygon points="1248,604 1296,600 1298,634 1250,636" fill="#be123c" stroke="#ffe4e6" stroke-width="1.5"/>
-        <path d="M 1110 632 Q 1190 662 1280 634" fill="none" stroke="#fef08a" stroke-width="1.4" opacity="0.85"/>
-        <polygon points="1145,642 1157,645 1149,656" fill="#34d399"/>
-        <polygon points="1182,647 1195,648 1188,660" fill="#fbbf24"/>
-        <polygon points="1220,645 1232,643 1227,656" fill="#f43f5e"/>
-      </g>
-
-      <!-- Скарбниця Кузні (Рівень 12) -->
-      <g transform="translate(1180, 1030)">
-        <circle r="66" fill="url(#cfArcaneGlow)" opacity="0.75"/>
-        <polygon points="-58,-44 58,-44 66,34 0,58 -66,34" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/>
-        <polygon points="-46,-34 46,-34 52,24 0,44 -52,24" fill="#0f172a" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="6 4"/>
-      </g>
-
-      <!-- Академія Гоплітів (Рівень 6) -->
-      <g transform="translate(1410, 720)">
-        <circle r="76" fill="#7c725d" stroke="#eae2ce" stroke-width="3"/>
-        <circle r="62" fill="#b8a98a" stroke="#6b614e" stroke-width="2"/>
-        <circle r="48" fill="#c9a870" stroke="#7c5d32" stroke-width="1.5"/>
-      </g>
-
-      <!-- Збройова Кузня Гефеста (Рівень 7) -->
-      <g transform="translate(1670, 610)">
-        <circle cx="52" cy="12" r="88" fill="url(#cfLavaGlow)"/>
-        <path d="M 35 -25 L 72 4 L 106 -12 M 64 26 L 96 58 L 118 46" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
-        <polygon points="34,-48 112,-34 104,24 28,14" fill="#3b262a" stroke="#fb923c" stroke-width="2"/>
-        <circle cx="72" cy="-10" r="18" fill="#181214" stroke="#f97316" stroke-width="2.5"/>
-        <circle cx="72" cy="-10" r="9" fill="#fde047"/>
-      </g>
-
-      <!-- 6. ОСТРІВ III: ПІВНІЧНИЙ ПІК КАПІТОЛІЯ (Рівні 8–10) -->
-      <g>
-        <rect x="1636" y="438" width="68" height="126" rx="5" fill="url(#cfMarbleWall)"/>
-        <rect x="1642" y="438" width="56" height="126" rx="4" fill="url(#cfMarbleTop)" stroke="#f8f2e4" stroke-width="2"/>
-        <path class="cf-foam" d="M 1110 300 C 1115 165 1275 82 1515 74 C 1735 68 1898 135 1905 268 C 1912 396 1812 486 1650 488 C 1495 490 1385 452 1265 446 C 1162 440 1106 382 1110 300 Z" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="18 14" opacity="0.36"/>
-        <path d="M 1126 312 C 1132 186 1286 108 1518 102 C 1726 96 1882 158 1888 280 C 1894 398 1798 476 1648 478 C 1498 480 1392 444 1274 438 C 1178 432 1122 384 1126 312 Z" fill="url(#cfCliffDark)"/>
-        <path d="M 1132 280 C 1138 158 1290 86 1516 80 C 1722 74 1874 134 1880 248 C 1886 356 1792 432 1646 434 C 1498 436 1394 402 1278 396 C 1184 390 1128 346 1132 280 Z" fill="url(#cfGrass2)" stroke="#5ba385" stroke-width="2"/>
-        <path d="M 1275 215 C 1275 135 1415 95 1615 96 C 1785 98 1855 152 1848 242 C 1842 320 1745 352 1595 344 C 1445 336 1275 305 1275 215 Z" fill="url(#cfMarbleWall)"/>
-        <path d="M 1275 198 C 1275 122 1415 84 1615 86 C 1785 88 1852 140 1846 226 C 1840 302 1745 332 1595 324 C 1445 316 1275 286 1275 198 Z" fill="url(#cfMarbleTop)" stroke="#fffbeb" stroke-width="2.4"/>
-      </g>
-
-      <!-- Мармурові Сходи (Рівень 9) -->
-      <g transform="translate(1316, 286)">
-        <rect x="0" y="0" width="68" height="72" rx="4" fill="#9e9278" stroke="#f8f2e4" stroke-width="1.8"/>
-        ${[12, 24, 36, 48, 60].map(sy => `<line x1="4" y1="${sy}" x2="64" y2="${sy}" stroke="#f5eedc" stroke-width="2.2"/>`).join("")}
-      </g>
-
-      <!-- Золотий Капітолій Поліса (Рівень 10) -->
-      <g transform="translate(1690, 180)">
-        <circle r="130" fill="url(#cfSunAura)"/>
-        <rect x="-102" y="-76" width="204" height="128" rx="8" fill="#8f826a" stroke="#fef3c7" stroke-width="2"/>
-        <rect x="-90" y="-66" width="180" height="108" rx="6" fill="#dfd5be" stroke="#fde047" stroke-width="2"/>
-        ${[-74, -44, -14, 16, 46, 74].map(cx => `
-          <rect x="${cx - 6}" y="-28" width="12" height="62" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
-        `).join("")}
-        <polygon points="-96,-28 0,-88 96,-28" fill="url(#cfCapitolRoof)" stroke="#fffbeb" stroke-width="2.4" stroke-linejoin="round"/>
-        <polygon points="-70,-34 0,-74 70,-34" fill="#78350f" stroke="#fde047" stroke-width="1.5"/>
-        <circle cx="0" cy="-50" r="9" fill="#fef08a"/>
-      </g>
-
-      <!-- Гаї -->
-      <g>${treesSvg}</g>
-
-      <!-- 7. НАЗВИ РЕГІОНІВ -->
-      <g class="cf-region-labels" pointer-events="none">
-        <g transform="translate(435, 1084)">
-          <rect x="-98" y="-14" width="196" height="28" rx="14" fill="rgba(7,12,22,0.86)" stroke="rgba(212,162,74,0.55)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#f5e6c4" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">ПІВДЕННА ГАВАНЬ</text>
-        </g>
-        <g transform="translate(340, 444)">
-          <rect x="-86" y="-13" width="172" height="26" rx="13" fill="rgba(16,8,30,0.86)" stroke="rgba(192,132,252,0.58)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#e9d5ff" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ТАЄМНИЙ ВІВТАР</text>
-        </g>
-        <g transform="translate(1200, 566)">
-          <rect x="-92" y="-14" width="184" height="28" rx="14" fill="rgba(7,12,22,0.86)" stroke="rgba(212,162,74,0.55)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#f5e6c4" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">РИНКОВА АГОРА</text>
-        </g>
-        <g transform="translate(1690, 775)">
-          <rect x="-88" y="-13" width="176" height="26" rx="13" fill="rgba(24,10,8,0.86)" stroke="rgba(251,146,60,0.6)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#ffedd5" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ЗБРОЙОВА КУЗНЯ</text>
-        </g>
-        <g transform="translate(1515, 118)">
-          <rect x="-112" y="-14" width="224" height="28" rx="14" fill="rgba(18,12,4,0.88)" stroke="rgba(253,224,71,0.72)" stroke-width="1.5"/>
-          <text y="4" text-anchor="middle" fill="#fef08a" font-family="'Cormorant Garamond', Georgia, serif" font-size="12.5" font-weight="900" letter-spacing="2.2">АКРОПОЛЬ КАПІТОЛІЯ</text>
-        </g>
-      </g>
-
-      <!-- 8. ОРТОГОНАЛЬНІ РЕЙКИ ПРОГРЕСУ -->
       <g class="cf-rails-layer">
         ${railsLocked}
         ${railsSide}
@@ -2455,8 +2817,7 @@ function buildCrownfallWorldSvg(cleared, liteMode = false) {
   `;
 }
 
-// ===== КАРТА ГЛАВИ II: «ПІКИ ГІПЕРБОРЕЇ» — УНІКАЛЬНИЙ РОЗКОЛОТИЙ АРХІПЕЛАГ ЛЬОДОВИКІВ (2000×1250 px, 60 FPS) =====
-function buildHyperboreaWorldSvg(cleared, liteMode = false) {
+function buildHyperboreaRoutesSvg(cleared, liteMode = false) {
   const nodes = getCampaignNodes(2);
   const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
   let trailLocked = "";
@@ -2464,7 +2825,6 @@ function buildHyperboreaWorldSvg(cleared, liteMode = false) {
   let trailSide = "";
   let runeStonesSvg = "";
 
-  // 1. Звивисті гірські рунічні стежки (cubic-bezier, без кутів 90°)
   nodes.forEach(src => {
     (src.next || []).forEach(dstId => {
       const dst = nodeById[dstId];
@@ -2478,7 +2838,6 @@ function buildHyperboreaWorldSvg(cleared, liteMode = false) {
       const isSide = !!dst.isSide;
       const isOpen = cleared.includes(src.lvl) && isCampaignNodeUnlocked(dst, 2);
 
-      // Підкладка викладеної плитами стежки (темно-синій іній для закритих)
       trailLocked += `
         <path d="${d}" fill="none" stroke="#020816" stroke-width="17" stroke-linecap="round" opacity="0.82"/>
         <path d="${d}" fill="none" stroke="#102542" stroke-width="11" stroke-dasharray="15 8" stroke-linecap="butt" opacity="0.92"/>
@@ -2514,397 +2873,46 @@ function buildHyperboreaWorldSvg(cleared, liteMode = false) {
     });
   });
 
-  // 2. Дрейфуючі дрібні крижини в темному арктичному морі (оптимізовано під 60 FPS)
-  const seaIceFloes = liteMode
-    ? [[175, 675, 1.0, 0], [665, 290, 1.15, 1], [890, 470, 0.95, 2], [650, 1030, 1.1, 3], [1740, 955, 1.0, 4], [1860, 260, 0.95, 5]]
-    : [
-        [165, 680, 1.05, 0], [210, 1045, 0.95, 1], [630, 245, 1.18, 2], [790, 345, 0.9, 3],
-        [875, 485, 1.05, 4], [760, 560, 0.85, 5], [645, 995, 1.15, 6], [820, 1085, 0.92, 7],
-        [1020, 1110, 1.0, 8], [1690, 990, 1.12, 9], [1835, 845, 0.94, 10], [1870, 245, 1.05, 11],
-        [960, 170, 0.9, 12]
-      ];
-  const floesSvg = seaIceFloes.map(([x, y, s, idx]) => `
-    <g transform="translate(${x},${y}) scale(${s})">
-      <g class="hb-floe-drift" style="animation-delay:${(-idx * 0.72).toFixed(2)}s">
-        <polygon points="-26,4 -11,-11 16,-8 28,2 14,13 -16,11" fill="#0d2546" stroke="#7dd3fc" stroke-opacity="0.44" stroke-width="1.2"/>
-        <polygon points="-18,2 -7,-7 12,-5 19,2 9,8 -11,7" fill="#bae6fd" opacity="0.24"/>
-      </g>
-    </g>
-  `).join("");
-
-  // 3. Кільце рунічних обелісків у сніговій ущелині (навколо вузлів 5–6)
-  const obelisks = [
-    [1070, 875, 0.95, -6], [1185, 862, 1.08, 4], [1285, 815, 1.0, -4],
-    [1255, 1015, 1.04, 5], [1455, 915, 1.02, -5], [1345, 760, 0.92, 3]
-  ];
-  const obelisksSvg = obelisks.map(([ox, oy, sc, rot]) => `
-    <g transform="translate(${ox},${oy}) scale(${sc}) rotate(${rot})">
-      <ellipse cx="3" cy="18" rx="14" ry="6" fill="#020918" opacity="0.58"/>
-      <polygon points="0,-34 9,-22 11,16 -11,16 -9,-22" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.3" stroke-linejoin="round"/>
-      <polygon points="0,-34 9,-22 2,16 -3,16 -2,-22" fill="#294870" opacity="0.8"/>
-      <polygon points="0,-34 7,-23 -5,-21" fill="#f0f9ff" opacity="0.92"/>
-      <path d="M -2 -14 L 3 -10 L -2 -5 M 0 -2 V 9 M -3 4 L 3 4" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round"/>
-    </g>
-  `).join("");
-
-  // 4. Засніжені колони та замерзлі жаровні вздовж гірського серпантину (вузли 7–9)
-  const serpentineColumns = [
-    [1485, 695, 1.0], [1625, 595, 0.94], [1425, 558, 0.96], [1262, 468, 1.02],
-    [1465, 382, 0.95], [1595, 290, 1.0], [1355, 232, 0.95]
-  ];
-  const columnsSvg = serpentineColumns.map(([cx, cy, sc]) => `
-    <g transform="translate(${cx},${cy}) scale(${sc})">
-      <ellipse cx="4" cy="14" rx="11" ry="4.5" fill="#030a1a" opacity="0.55"/>
-      <rect x="-7" y="9" width="14" height="5" rx="1" fill="#47668a" stroke="#bae6fd" stroke-width="0.9"/>
-      <rect x="-5.5" y="-14" width="11" height="23" rx="1" fill="#cbd5e1" stroke="#47668a" stroke-width="1"/>
-      <line x1="-2" y1="-12" x2="-2" y2="8" stroke="#64748b" stroke-width="0.9"/>
-      <line x1="2" y1="-12" x2="2" y2="8" stroke="#64748b" stroke-width="0.9"/>
-      <path d="M -8 -14 Q 0 -21 8 -14 L 7 -11 H -7 Z" fill="#f8fafc" stroke="#7dd3fc" stroke-width="0.9"/>
-    </g>
-  `).join("");
-
-  const braziers = [
-    [1515, 610], [1285, 535], [1390, 465], [1480, 275], [1275, 268]
-  ];
-  const braziersSvg = braziers.map(([bx, by]) => `
-    <g transform="translate(${bx},${by})">
-      <ellipse cx="0" cy="10" rx="11" ry="4.5" fill="#020918" opacity="0.55"/>
-      <path d="M -7 9 L -4 1 M 7 9 L 4 1 M 0 10 V 1" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M -10 -3 H 10 L 6 4 H -6 Z" fill="#1e3a5f" stroke="#94a3b8" stroke-width="1.2"/>
-      <polygon points="0,-16 6,-4 0,-1 -6,-4" fill="#67e8f9" stroke="#ffffff" stroke-width="0.9"/>
-      <polygon points="0,-12 3,-4 0,-2 -3,-4" fill="#ffffff" opacity="0.88"/>
-    </g>
-  `).join("");
-
-  // 5. Гострі засніжені смереки по схилах гір
-  const alpinePines = liteMode
-    ? [[315, 430, 0.95], [520, 440, 0.9], [965, 835, 0.95], [1165, 1020, 1.0], [1655, 725, 0.95], [1135, 365, 0.95]]
-    : [
-        [290, 415, 1.0], [332, 448, 0.88], [528, 435, 0.94], [548, 545, 0.86],
-        [955, 825, 0.96], [1035, 965, 0.92], [1165, 1030, 1.02], [1475, 815, 0.95],
-        [1650, 725, 1.0], [1685, 675, 0.88], [1220, 565, 0.92], [1125, 365, 0.96],
-        [1610, 425, 0.92], [1045, 295, 0.9], [315, 915, 0.92]
-      ];
-  const pinesSvg = alpinePines.map(([px, py, sc]) => `
-    <g transform="translate(${px},${py}) scale(${sc})">
-      <ellipse cx="4" cy="11" rx="10" ry="4.5" fill="#020918" opacity="0.5"/>
-      <rect x="-1.8" y="4" width="3.6" height="7" fill="#1e293b"/>
-      <polygon points="0,-22 11,4 -11,4" fill="#163252" stroke="#7dd3fc" stroke-width="0.85" stroke-linejoin="round"/>
-      <polygon points="0,-22 7,-6 -7,-6" fill="#dbeafe" opacity="0.9"/>
-    </g>
-  `).join("");
-
   return `
-    <svg class="cf-world-svg hb-world-svg" viewBox="0 0 2000 1250" width="2000" height="1250" xmlns="http://www.w3.org/2000/svg">
+    <svg class="cf-routes-svg" viewBox="0 0 2000 1250" width="2000" height="1250" aria-hidden="true">
       <defs>
-        <radialGradient id="hbSeaBg" cx="50%" cy="46%" r="72%">
-          <stop offset="0%" stop-color="#0a2444"/>
-          <stop offset="52%" stop-color="#051329"/>
-          <stop offset="100%" stop-color="#020612"/>
-        </radialGradient>
-        <linearGradient id="hbAuroraWaveA" x1="0" y1="0" x2="1" y2="0.25">
-          <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
-          <stop offset="22%" stop-color="#2dd4bf" stop-opacity="0.24"/>
-          <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.2"/>
-          <stop offset="78%" stop-color="#a855f7" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
-        </linearGradient>
-        <linearGradient id="hbAuroraWaveB" x1="1" y1="0" x2="0" y2="0.35">
-          <stop offset="0%" stop-color="#c084fc" stop-opacity="0"/>
-          <stop offset="30%" stop-color="#818cf8" stop-opacity="0.18"/>
-          <stop offset="62%" stop-color="#22d3ee" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
-        </linearGradient>
-        <radialGradient id="hbAbyssGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="hbCliffDark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#324c70"/>
-          <stop offset="48%" stop-color="#162640"/>
-          <stop offset="100%" stop-color="#060d1c"/>
-        </linearGradient>
-        <linearGradient id="hbSnowBright" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#f0f9ff"/>
-          <stop offset="50%" stop-color="#bae6fd"/>
-          <stop offset="100%" stop-color="#5d84b0"/>
-        </linearGradient>
-        <linearGradient id="hbSnowMid" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#dbeafe"/>
-          <stop offset="54%" stop-color="#8bb8e2"/>
-          <stop offset="100%" stop-color="#3e618c"/>
-        </linearGradient>
-        <linearGradient id="hbShadowSlope" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3b5b84"/>
-          <stop offset="100%" stop-color="#152642"/>
-        </linearGradient>
-        <linearGradient id="hbIceCrystal" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="42%" stop-color="#7dd3fc"/>
-          <stop offset="100%" stop-color="#0369a1"/>
-        </linearGradient>
-        <linearGradient id="hbWaterfallGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="45%" stop-color="#67e8f9"/>
-          <stop offset="100%" stop-color="#0284c7" stop-opacity="0.35"/>
-        </linearGradient>
         <linearGradient id="hbRunicTrailGrad" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stop-color="#06b6d4"/>
           <stop offset="50%" stop-color="#67e8f9"/>
           <stop offset="100%" stop-color="#bae6fd"/>
         </linearGradient>
-        <radialGradient id="hbKhioneCavernGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#a855f7" stop-opacity="0.62"/>
-          <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#030712" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="hbAltarGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#c084fc" stop-opacity="0.54"/>
-          <stop offset="60%" stop-color="#22d3ee" stop-opacity="0.18"/>
-          <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="hbSpireAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.52"/>
-          <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.2"/>
-          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
-        </radialGradient>
       </defs>
-
-      <!-- 1. АРКТИЧНА БЕЗОДНЯ ТА ХВИЛІ ПІВНІЧНОГО СЯЙВА У ВЕРХНІЙ ЧАСТИНІ ФОНУ -->
-      <rect width="2000" height="1250" fill="url(#hbSeaBg)"/>
-      <g class="hb-aurora-wrap" pointer-events="none">
-        <path class="hb-aurora-wave w1" d="M -80 140 C 260 15, 620 225, 1020 95 C 1380 -20, 1720 155, 2080 55 L 2080 235 C 1710 315, 1360 145, 995 255 C 610 375, 255 180, -80 285 Z" fill="url(#hbAuroraWaveA)"/>
-        <path class="hb-aurora-wave w2" d="M -40 45 C 340 165, 760 -15, 1185 115 C 1545 225, 1815 80, 2060 145 L 2060 280 C 1785 225, 1500 355, 1140 245 C 745 125, 345 275, -40 160 Z" fill="url(#hbAuroraWaveB)"/>
-        <path class="hb-aurora-wave w3" d="M 140 0 C 520 95, 940 25, 1380 130 C 1660 195, 1860 110, 2040 40 L 2040 140 C 1810 210, 1590 265, 1310 195 C 905 95, 515 170, 140 75 Z" fill="url(#hbAuroraWaveA)" opacity="0.65"/>
-      </g>
-
-      <!-- Північна роза вітрів у лівому нижньому куті моря -->
-      <g transform="translate(185, 1110)" opacity="0.22">
-        <circle r="60" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-dasharray="4 4"/>
-        <polygon points="0,-56 8,-8 56,0 8,8 0,56 -8,8 -56,0 -8,-8" fill="#bae6fd" opacity="0.5"/>
-      </g>
-
-      <!-- Дрейфуючі крижини -->
-      ${floesSvg}
-
-      <!-- 2. МІЛКОВОДНЕ КРИЖАНЕ СВІТІННЯ ПІД ГОЛОВНИМИ ГРЯДАМИ -->
-      <ellipse cx="410" cy="410" rx="285" ry="265" fill="url(#hbAbyssGlow)"/>
-      <ellipse cx="785" cy="790" rx="280" ry="200" fill="url(#hbAbyssGlow)"/>
-      <ellipse cx="1370" cy="595" rx="465" ry="470" fill="url(#hbAbyssGlow)"/>
-
-      <!-- 3. ЗОНА 1: ВУЗЬКИЙ ЗИГЗАГОПОДІБНИЙ ПІВОСТРІВ «КРИЖАНИЙ РОЗЛОМ» + ВМЕРЗЛА ТРІЄРА (Вузли 1–2) -->
-      <g>
-        <!-- Скельна основа півострова (гострі грані льодовика) -->
-        <polygon points="182,228 338,158 518,225 562,338 498,424 612,512 528,632 368,608 282,494 338,396 196,342" fill="url(#hbCliffDark)"/>
-        <!-- Засніжена верхня грань зигзага -->
-        <polygon points="194,210 342,146 508,210 546,315 480,398 594,486 516,594 374,572 296,468 352,374 208,320" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
-        <!-- Тіньові схили та глибокі тріщини розлому -->
-        <polygon points="342,146 508,210 546,315 426,274" fill="url(#hbSnowMid)" opacity="0.72"/>
-        <polygon points="480,398 594,486 516,594 434,492" fill="url(#hbShadowSlope)" opacity="0.48"/>
-        <path d="M 390 228 L 432 288 L 472 276 M 415 438 L 468 470 L 512 454" fill="none" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>
-        <path d="M 392 226 L 432 286 L 472 274" fill="none" stroke="#e0f2fe" stroke-width="1.1"/>
-
-        <!-- ЛОКАЦІЯ 1: ВМЕРЗЛА АНТИЧНА ТРІЄРА У КРИЗІ (біля вузла 1) -->
-        <g transform="translate(275, 255) rotate(-26)">
-          <!-- Крижані брили, що затиснули корпус -->
-          <polygon points="-68,18 -38,-14 48,-18 76,12 58,34 -46,32" fill="#0c4a6e" opacity="0.58"/>
-          <!-- Корпус античної трієри з бронзовим тараном -->
-          <path d="M -62 12 L -40 -4 L 46 -6 L 68 8 L 44 22 L -42 22 Z" fill="#3b2214" stroke="#d4a24a" stroke-width="1.8" stroke-linejoin="round"/>
-          <polygon points="-62,12 -82,6 -60,2" fill="#eab308" stroke="#fef08a" stroke-width="1.1"/>
-          <!-- Уламки весел, що стирчать із криги -->
-          <path d="M -22 20 L -34 38 M -4 21 L -12 40 M 14 20 L 8 38 M 30 19 L 28 36" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
-          <!-- Зламана щогла та замерзле багряне вітрило -->
-          <line x1="6" y1="-34" x2="16" y2="14" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
-          <path d="M 6 -30 C 32 -24, 42 -6, 34 6 L 12 2 Z" fill="#991b1b" stroke="#bae6fd" stroke-width="1.4" opacity="0.88"/>
-          <!-- Гострі крижані уламки поверх носа корабля -->
-          <polygon points="-34,-18 -14,16 -44,24" fill="url(#hbIceCrystal)" opacity="0.82" stroke="#ffffff" stroke-width="1"/>
-          <polygon points="36,-14 60,18 28,24" fill="url(#hbIceCrystal)" opacity="0.72" stroke="#e0f2fe" stroke-width="1"/>
-        </g>
-      </g>
-
-      <!-- 4. ТАЄМНА ЛОКАЦІЯ №1: «ПЕЧЕРА ХІОНИ» ВНИЗ ПІД ХРЕБТОМ (Вузол 11) -->
-      <g>
-        <!-- Тріщина в льоду між Крижаним Розломом та печерою -->
-        <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#1e1b4b" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
-        <path d="M 465 568 L 442 632 L 458 692 L 424 760 L 435 812" fill="none" stroke="#a855f7" stroke-width="3.2" stroke-dasharray="10 8" opacity="0.82"/>
-        <!-- Скеляста крижана чаша печери Хіони -->
-        <polygon points="274,872 342,786 484,798 552,884 514,992 356,1008 264,948" fill="url(#hbCliffDark)"/>
-        <polygon points="286,862 348,798 476,808 538,878 504,968 362,982 278,930" fill="#171738" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="415" cy="895" r="95" fill="url(#hbKhioneCavernGlow)"/>
-        <!-- Вхід у глибоку печеру з бурульками -->
-        <path d="M 342 872 Q 415 796 488 872 L 474 912 H 356 Z" fill="#060414" stroke="#a855f7" stroke-width="2"/>
-        <polygon points="366,842 374,864 382,840 398,868 412,834 428,870 444,838 456,862 466,844" fill="#bae6fd" opacity="0.85"/>
-        <!-- Кристали Хіони біля входу -->
-        <polygon points="332,916 346,882 358,918" fill="#c084fc" stroke="#f5d0fe" stroke-width="1.2"/>
-        <polygon points="476,918 492,876 504,920" fill="#7dd3fc" stroke="#ffffff" stroke-width="1.2"/>
-      </g>
-
-      <!-- 5. ЗОНА 2: ЛАНЦЮГ ДРІБНИХ КРИЖИН, ПІДВІСНІ МІСТКИ, МОНОЛІТИ ТА ЗАМЕРЗЛИЙ ВОДОСПАД (Вузли 3–4) -->
-      <g>
-        <!-- Крижина-сходинка А (між півостровом і вузлом 3) -->
-        <polygon points="546,612 606,574 646,618 612,658 558,648" fill="url(#hbCliffDark)"/>
-        <polygon points="552,602 604,568 638,608 608,642 562,634" fill="url(#hbSnowBright)" stroke="#bae6fd" stroke-width="1.6"/>
-
-        <!-- Крижина B (Вузол 3 — Уламки Крижин) -->
-        <polygon points="602,692 688,628 784,664 794,748 696,784 612,754" fill="url(#hbCliffDark)"/>
-        <polygon points="612,680 688,622 774,654 782,728 694,760 622,734" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
-        <polygon points="688,622 774,654 782,728 708,696" fill="url(#hbSnowMid)" opacity="0.62"/>
-
-        <!-- Висяча скеля-крижина C (між вузлом 3 і вузлом 4) -->
-        <polygon points="752,796 812,762 848,804 818,846 762,834" fill="url(#hbCliffDark)"/>
-        <polygon points="758,786 810,756 840,794 814,830 768,820" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.6"/>
-
-        <!-- Скеля Замерзлого Водоспаду та Монолітів (Вузол 4) -->
-        <polygon points="782,882 886,808 1004,846 1018,954 912,1012 794,966" fill="url(#hbCliffDark)"/>
-        <polygon points="794,866 888,802 992,836 1004,926 908,974 806,936" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2"/>
-
-        <!-- Підвісні мотузкові/крижані містки над прірвою -->
-        <g stroke-linecap="round" fill="none">
-          <!-- Міст 1: Півострів -> Крижина А -> Вузол 3 -->
-          <path d="M 526 570 Q 560 598 588 594 M 620 626 Q 648 656 668 654" stroke="#94a3b8" stroke-width="2.2"/>
-          <path d="M 516 584 Q 550 612 578 608 M 610 640 Q 638 670 658 668" stroke="#94a3b8" stroke-width="2.2"/>
-          <path d="M 522 578 L 584 602 M 615 634 L 664 662" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
-          <!-- Міст 2: Вузол 3 -> Крижина C -> Вузол 4 -->
-          <path d="M 738 740 Q 765 772 788 776 M 822 818 Q 848 846 870 848" stroke="#94a3b8" stroke-width="2.2"/>
-          <path d="M 728 754 Q 755 786 778 790 M 812 832 Q 838 860 860 862" stroke="#94a3b8" stroke-width="2.2"/>
-          <path d="M 734 748 L 784 784 M 818 825 L 866 856" stroke="#bae6fd" stroke-width="8" stroke-dasharray="4 5"/>
-        </g>
-
-        <!-- ЛОКАЦІЯ 2: КРИЖАНІ МОНОЛІТИ ТА ЗАМЕРЗЛИЙ ВОДОСПАД (Вузол 4) -->
-        <g>
-          <!-- Високі гострі крижані моноліти -->
-          <polygon points="840,842 854,772 872,838" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
-          <polygon points="928,832 946,758 966,834" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
-          <polygon points="956,858 972,806 986,862" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
-          <!-- Замерзлий водоспад, що спадає в безодню -->
-          <path d="M 832 938 L 878 952 L 870 1034 L 826 1020 Z" fill="url(#hbWaterfallGrad)"/>
-          <path d="M 840 944 V 1022 M 854 948 V 1032 M 866 950 V 1024" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.82"/>
-          <ellipse cx="850" cy="1032" rx="34" ry="11" fill="#bae6fd" opacity="0.34"/>
-        </g>
-      </g>
-
-      <!-- 6. ЗОНИ 3, 4, 5: ГІГАНТСЬКА СПІРАЛЬНО-СТУПІНЧАСТА ГІРСЬКА ГРЯДА СПРАВА (Вузли 5–10) -->
-      <g>
-        <!-- Підніжжя гігантського масиву — темні грановані урвища -->
-        <polygon points="1014,948 1126,844 1068,694 1148,554 1032,374 1094,186 1218,98 1392,148 1598,176 1712,318 1648,464 1732,626 1648,798 1516,954 1348,1034 1138,1068 1024,1018" fill="url(#hbCliffDark)"/>
-
-        <!-- Нижній ярус: Снігова ущелина рунічних обелісків (Вузли 5–6) -->
-        <polygon points="1028,934 1142,836 1358,766 1568,782 1498,926 1344,1004 1142,1032 1044,988" fill="url(#hbSnowMid)" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
-        <polygon points="1062,928 1172,854 1378,796 1492,856 1352,974 1152,1002" fill="url(#hbSnowBright)" opacity="0.82"/>
-        <!-- Крижаний розлам по дну ущелини -->
-        <path d="M 1095 966 L 1205 934 L 1315 954 L 1410 895" fill="none" stroke="#0e7490" stroke-width="4" opacity="0.52"/>
-
-        <!-- Середній ярус: Східна ступінь гірського серпантину (Вузли 7–8) -->
-        <polygon points="1162,576 1348,442 1588,488 1708,618 1626,766 1428,744 1236,684" fill="url(#hbSnowBright)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
-        <!-- Тіньові грані хребта для 2.5D-об'єму -->
-        <polygon points="1348,442 1588,488 1708,618 1482,586" fill="url(#hbShadowSlope)" opacity="0.52"/>
-        <polygon points="1162,576 1348,442 1304,598 1236,684" fill="url(#hbSnowMid)" opacity="0.7"/>
-
-        <!-- Верхній ярус: Високогірний серпантин та вершина піку (Вузли 9–10) -->
-        <polygon points="1048,366 1106,184 1218,108 1378,162 1586,188 1686,312 1574,432 1352,412 1172,428" fill="url(#hbSnowBright)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="1218,108 1378,162 1586,188 1686,312 1428,284 1296,216" fill="url(#hbShadowSlope)" opacity="0.46"/>
-
-        <!-- Гострі гірські піки-хребти позаду Цитаделі -->
-        <polygon points="1038,256 1098,136 1152,248" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
-        <polygon points="1098,136 1126,248 1072,248" fill="#e0f2fe" opacity="0.72"/>
-        <polygon points="1312,188 1384,88 1456,196" fill="#1e3a5f" stroke="#bae6fd" stroke-width="1.3"/>
-        <polygon points="1384,88 1408,194 1344,190" fill="#f0f9ff" opacity="0.76"/>
-        <polygon points="1548,228 1612,126 1678,242" fill="#172c4a" stroke="#7dd3fc" stroke-width="1.2"/>
-        <polygon points="1612,126 1632,236 1576,232" fill="#dbeafe" opacity="0.68"/>
-
-        <!-- Міст-переправа між Водоспадом (4) і Ущелиною Рун (5) -->
-        <path d="M 980 916 Q 1030 946 1078 948" fill="none" stroke="#94a3b8" stroke-width="3"/>
-        <path d="M 976 928 Q 1026 958 1074 960" fill="none" stroke="#94a3b8" stroke-width="3"/>
-        <path d="M 980 922 L 1076 954" fill="none" stroke="#bae6fd" stroke-width="9" stroke-dasharray="5 5"/>
-
-        <!-- ЛОКАЦІЯ 3: КІЛЬЦЕ РУНІЧНИХ ОБЕЛІСКІВ (Вузли 5–6) -->
-        <g>${obelisksSvg}</g>
-
-        <!-- ЛОКАЦІЯ 4: ГІРСЬКИЙ СЕРПАНТИН ІЗ ЗАСНІЖЕНИМИ КОЛОНАМИ ТА ЗАМЕРЗЛИМИ ЖАРОВНЯМИ (Вузли 7–9) -->
-        <g>${columnsSvg}${braziersSvg}</g>
-
-        <!-- ЛОКАЦІЯ 5: ГОСТРА КРИЖАНА ЦИТАДЕЛЬ-ШПИЛЬ НА НАЙВИЩОМУ ПІКУ (Фінальний бос, Вузол 10) -->
-        <g transform="translate(1185, 212)">
-          <circle r="134" fill="url(#hbSpireAura)"/>
-          <!-- Кристалічний фундамент на гострому піку -->
-          <polygon points="-84,48 -58,-12 58,-12 84,48 0,68" fill="#102542" stroke="#7dd3fc" stroke-width="2"/>
-          <!-- Замерзла колонада-основа -->
-          ${[-48, -28, -8, 12, 32, 52].map(cx => `
-            <rect x="${cx - 4}" y="-6" width="8" height="44" rx="1.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
-          `).join("")}
-          <!-- Бокові гострі льодові вежі-контрфорси -->
-          <polygon points="-64,32 -42,-58 -22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
-          <polygon points="64,32 42,-58 22,22" fill="url(#hbIceCrystal)" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/>
-          <!-- Головний високий крижаний шпиль Борея -->
-          <polygon points="-32,18 0,-116 32,18 0,36" fill="url(#hbIceCrystal)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
-          <polygon points="0,-116 32,18 0,36" fill="#0369a1" opacity="0.45"/>
-          <line x1="0" y1="-108" x2="0" y2="28" stroke="#ffffff" stroke-width="1.8" opacity="0.88"/>
-          <!-- Сяюче серце хуртовини у центрі шпиля -->
-          <polygon points="0,-46 11,-28 0,-10 -11,-28" fill="#ffffff" stroke="#22d3ee" stroke-width="1.6"/>
-        </g>
-      </g>
-
-      <!-- 7. ТАЄМНА ЛОКАЦІЯ №2: «ЗАБУТИЙ ВІВТАР БОРЕЯ» СПРАВА НА ВІДДАЛЕНОМУ ГОСТРОМУ ПІКУ (Вузол 12) -->
-      <g>
-        <!-- Вузький крижаний міст від вузла 7 (1565,650) до піку (1840,560) -->
-        <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="#083344" stroke-width="20" stroke-linecap="round"/>
-        <path d="M 1648 638 Q 1712 612 1776 588" fill="none" stroke="url(#hbIceCrystal)" stroke-width="12" stroke-linecap="round"/>
-        <path d="M 1652 634 Q 1712 608 1774 584" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="14 8" opacity="0.85"/>
-
-        <!-- Гострий скелястий пік-острів у східній безодні -->
-        <polygon points="1742,576 1838,448 1938,538 1916,668 1806,692 1736,634" fill="url(#hbCliffDark)"/>
-        <polygon points="1754,568 1838,462 1924,536 1904,642 1812,664 1748,616" fill="#182748" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="1786,518 1838,462 1898,522 1844,548" fill="#dbeafe" opacity="0.72"/>
-        <circle cx="1840" cy="560" r="84" fill="url(#hbAltarGlow)"/>
-        <!-- Забутий вівтар з рунічним колом -->
-        <circle cx="1840" cy="560" r="46" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.82"/>
-        <polygon points="1840,486 1854,524 1840,542 1826,524" fill="#e0f2fe" stroke="#a855f7" stroke-width="1.6"/>
-      </g>
-
-      <!-- Засніжені ялини по схилах -->
-      <g>${pinesSvg}</g>
-
-      <!-- 8. ОРГАНІЧНІ РУНІЧНІ СТЕЖКИ ПРОГРЕСУ (cubic-bezier, без кутів 90°) -->
       <g class="cf-rails-layer">
         ${trailLocked}
         ${trailSide}
         ${trailActive}
         ${runeStonesSvg}
       </g>
-
-      <!-- 9. ЧИТАБЕЛЬНІ НАЗВИ ЗОН ТА ТАЄМНИХ ЛОКАЦІЙ -->
-      <g class="cf-region-labels" pointer-events="none">
-        <g transform="translate(362, 168)">
-          <rect x="-98" y="-14" width="196" height="28" rx="14" fill="rgba(4,12,28,0.92)" stroke="rgba(125,211,252,0.7)" stroke-width="1.4"/>
-          <text y="4" text-anchor="middle" fill="#e0f2fe" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">КРИЖАНИЙ РОЗЛОМ</text>
-        </g>
-        <g transform="translate(415, 996)">
-          <rect x="-86" y="-13" width="172" height="26" rx="13" fill="rgba(16,8,34,0.92)" stroke="rgba(192,132,252,0.75)" stroke-width="1.4"/>
-          <text y="4" text-anchor="middle" fill="#e9d5ff" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ПЕЧЕРА ХІОНИ</text>
-        </g>
-        <g transform="translate(765, 995)">
-          <rect x="-94" y="-13" width="188" height="26" rx="13" fill="rgba(4,14,32,0.92)" stroke="rgba(125,211,252,0.68)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#bae6fd" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ЛЬОДОВІ ПРОТОКИ</text>
-        </g>
-        <g transform="translate(1265, 1044)">
-          <rect x="-86" y="-14" width="172" height="28" rx="14" fill="rgba(4,14,32,0.92)" stroke="rgba(103,232,249,0.72)" stroke-width="1.4"/>
-          <text y="4" text-anchor="middle" fill="#e0f2fe" font-family="'Cormorant Garamond', Georgia, serif" font-size="12" font-weight="800" letter-spacing="2">УЩЕЛИНА РУН</text>
-        </g>
-        <g transform="translate(1602, 466)">
-          <rect x="-102" y="-13" width="204" height="26" rx="13" fill="rgba(4,16,38,0.92)" stroke="rgba(56,189,248,0.74)" stroke-width="1.3"/>
-          <text y="4" text-anchor="middle" fill="#7dd3fc" font-family="'Cormorant Garamond', Georgia, serif" font-size="11" font-weight="800" letter-spacing="1.8">ГІРСЬКИЙ СЕРПАНТИН</text>
-        </g>
-        <g transform="translate(1840, 686)">
-          <rect x="-104" y="-13" width="208" height="26" rx="13" fill="rgba(16,8,34,0.92)" stroke="rgba(192,132,252,0.76)" stroke-width="1.4"/>
-          <text y="4" text-anchor="middle" fill="#f3e8ff" font-family="'Cormorant Garamond', Georgia, serif" font-size="10.5" font-weight="800" letter-spacing="1.6">ЗАБУТИЙ ВІВТАР БОРЕЯ</text>
-        </g>
-        <g transform="translate(1185, 86)">
-          <rect x="-108" y="-14" width="216" height="28" rx="14" fill="rgba(4,14,34,0.94)" stroke="rgba(186,230,253,0.85)" stroke-width="1.6"/>
-          <text y="4" text-anchor="middle" fill="#ffffff" font-family="'Cormorant Garamond', Georgia, serif" font-size="12.5" font-weight="900" letter-spacing="2.2">ЦИТАДЕЛЬ БОРЕЯ</text>
-        </g>
-      </g>
     </svg>
   `;
+}
+
+function buildChapterRegionLabelsHtml(ch) {
+  const labels = ch === 2
+    ? [
+        { x: 362,  y: 168,  text: "КРИЖАНИЙ РОЗЛОМ",       cls: "is-frost" },
+        { x: 415,  y: 996,  text: "ПЕЧЕРА ХІОНИ",          cls: "is-side" },
+        { x: 765,  y: 995,  text: "ЛЬОДОВІ ПРОТОКИ",       cls: "is-frost" },
+        { x: 1265, y: 1044, text: "УЩЕЛИНА РУН",           cls: "is-frost" },
+        { x: 1602, y: 466,  text: "ГІРСЬКИЙ СЕРПАНТИН",    cls: "is-frost" },
+        { x: 1840, y: 686,  text: "ЗАБУТИЙ ВІВТАР БОРЕЯ",  cls: "is-side" },
+        { x: 1185, y: 86,   text: "ЦИТАДЕЛЬ БОРЕЯ",        cls: "is-boss-frost" }
+      ]
+    : [
+        { x: 435,  y: 1084, text: "ПІВДЕННА ГАВАНЬ",       cls: "is-gold" },
+        { x: 340,  y: 444,  text: "ТАЄМНИЙ ВІВТАР",        cls: "is-side" },
+        { x: 1200, y: 566,  text: "РИНКОВА АГОРА",         cls: "is-gold" },
+        { x: 1690, y: 775,  text: "ЗБРОЙОВА КУЗНЯ",        cls: "is-forge" },
+        { x: 1515, y: 118,  text: "АКРОПОЛЬ КАПІТОЛІЯ",    cls: "is-boss-gold" }
+      ];
+  return `<div class="cf-region-tags" aria-hidden="true">${labels.map(lb =>
+    `<span class="cf-reg-tag ${lb.cls}" style="transform:translate3d(${lb.x}px,${lb.y}px,0) translate(-50%,-50%)">${lb.text}</span>`
+  ).join("")}</div>`;
 }
 
 function buildBlizzardOverlayHtml(isLowPower = false) {
@@ -3022,9 +3030,10 @@ function renderCampaignMap(isChapterSwitch = false) {
     return `<span class="cf-mote ${ch === 2 ? "is-frost-mote" : ""}" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
   }).join("");
 
-  const worldSvg = ch === 2
-    ? buildHyperboreaWorldSvg(cleared, !!isLowPower)
-    : buildCrownfallWorldSvg(cleared, !!isLowPower);
+  const routesSvg = ch === 2
+    ? buildHyperboreaRoutesSvg(cleared, !!isLowPower)
+    : buildCrownfallRoutesSvg(cleared, !!isLowPower);
+  const regionLabelsHtml = buildChapterRegionLabelsHtml(ch);
 
   const chevronRightSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const anyChestReady = (meta.chests || []).some(c => totalStars >= c.req && !chestsClaimed.includes(c.id));
@@ -3093,21 +3102,25 @@ function renderCampaignMap(isChapterSwitch = false) {
 
       <div class="cf-viewport" id="cf-viewport">
         <div class="cf-world" id="cf-world" style="width:2000px; height:1250px;">
-          ${worldSvg}
-          <div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>
+          <canvas class="cf-terrain-canvas" id="cf-terrain-canvas" width="2000" height="1250" aria-hidden="true"></canvas>
+          ${routesSvg}
+          ${regionLabelsHtml}
+          ${!isLowPower ? `<div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>` : ""}
 
-          <div class="cf-hero-token" id="cf-hero-token" style="left:${heroNode.x}px; top:${heroNode.y}px;" aria-hidden="true">
-            <div class="cf-ht-aura"></div>
-            <div class="cf-ht-crown">${UI_IC.crown}</div>
-            <div class="cf-ht-disc">${heroAvSvg}</div>
-            <div class="cf-ht-pin"></div>
+          <div class="cf-hero-token" id="cf-hero-token" style="transform:translate3d(${heroNode.x}px, ${heroNode.y}px, 0);" aria-hidden="true">
+            <div class="cf-ht-bob">
+              <div class="cf-ht-aura"></div>
+              <div class="cf-ht-crown">${UI_IC.crown}</div>
+              <div class="cf-ht-disc">${heroAvSvg}</div>
+              <div class="cf-ht-pin"></div>
+            </div>
           </div>
 
           ${nodesHtml}
         </div>
       </div>
 
-      ${ch === 2 ? buildBlizzardOverlayHtml(!!isLowPower) : ""}
+      ${ch === 2 && !isLowPower ? buildBlizzardOverlayHtml(!!isLowPower) : ""}
 
       <div id="cf-zoom-card-slot"></div>
 
@@ -3123,6 +3136,7 @@ function renderCampaignMap(isChapterSwitch = false) {
     </div>
   `;
 
+  mountBakedCampaignTerrain(ch, $("cf-terrain-canvas"), !!isLowPower);
   initCampaignCameraAndEvents();
   if (window._cfZoomedLvl) {
     selectCampaignNode(window._cfZoomedLvl, false);
@@ -3214,6 +3228,30 @@ function initCampaignCameraAndEvents() {
   const initAnchorX = isDeskInit ? (vw() + 240) * 0.5 : vw() * 0.5;
   const initPos = clampTarget(initAnchorX - focusNode.x * initSc, vh() * 0.52 - focusNode.y * initSc, initSc);
 
+  const ovEl = $("campaign-ov");
+  let isInteracting = false;
+  let interactOffTimer = 0;
+  const setMapInteracting = (active) => {
+    if (active) {
+      if (interactOffTimer) {
+        clearTimeout(interactOffTimer);
+        interactOffTimer = 0;
+      }
+      if (!isInteracting) {
+        isInteracting = true;
+        if (ovEl) ovEl.classList.add("cf-interacting");
+      }
+    } else if (isInteracting && !interactOffTimer) {
+      interactOffTimer = setTimeout(() => {
+        interactOffTimer = 0;
+        if (!cam.isDragging && !cam.isPinching && !dirty) {
+          isInteracting = false;
+          if (ovEl) ovEl.classList.remove("cf-interacting");
+        }
+      }, 140);
+    }
+  };
+
   let dirty = true;
   let lastAppliedStr = "";
   const applyWorldTransform = () => {
@@ -3242,6 +3280,7 @@ function initCampaignCameraAndEvents() {
       cam.tx = clamped.x;
       cam.ty = clamped.y;
       dirty = true;
+      setMapInteracting(true);
     },
     zoomAt(screenX, screenY, factor) {
       const nextSc = Math.max(minScale(), Math.min(MAX_SCALE, cam.tscale * factor));
@@ -3254,6 +3293,7 @@ function initCampaignCameraAndEvents() {
       cam.tx = clamped.x;
       cam.ty = clamped.y;
       dirty = true;
+      setMapInteracting(true);
     },
     resetView() {
       const n = getHeroHomeNode();
@@ -3300,6 +3340,7 @@ function initCampaignCameraAndEvents() {
         cam.scale = cam.tscale;
         applyWorldTransform();
         dirty = false;
+        setMapInteracting(false);
       }
     }
     return true;
@@ -3380,6 +3421,7 @@ function initCampaignCameraAndEvents() {
       pinchMidWorldX = (info.mx - cam.tx) / cam.tscale;
       pinchMidWorldY = (info.my - cam.ty) / cam.tscale;
       dirty = true;
+      setMapInteracting(true);
     }
   };
 
@@ -3388,6 +3430,7 @@ function initCampaignCameraAndEvents() {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 2 && cam.isPinching) {
+      setMapInteracting(true);
       const info = getPinchInfo();
       const nextSc = Math.max(minScale(), Math.min(MAX_SCALE, pinchScale0 * (info.dist / pinchDist0)));
       const cl = clampTarget(info.mx - pinchMidWorldX * nextSc, info.my - pinchMidWorldY * nextSc, nextSc);
@@ -3403,9 +3446,11 @@ function initCampaignCameraAndEvents() {
       if (movedDist > 6 && capturedPid === null) {
         downNodeBtn = null;
         capturedPid = e.pointerId;
+        setMapInteracting(true);
         try { vp.setPointerCapture(e.pointerId); } catch (_) {}
       }
       if (movedDist <= 6) return;
+      setMapInteracting(true);
       const cl = clampTarget(startTx + dx, startTy + dy, cam.tscale);
       cam.tx = cl.x;
       cam.ty = cl.y;
@@ -3524,6 +3569,11 @@ function initCampaignCameraAndEvents() {
   };
 
   cam.cleanup = () => {
+    if (interactOffTimer) {
+      clearTimeout(interactOffTimer);
+      interactOffTimer = 0;
+    }
+    if (ovEl) ovEl.classList.remove("cf-interacting");
     vp.removeEventListener("pointerdown", onPointerDown);
     vp.removeEventListener("pointermove", onPointerMove);
     vp.removeEventListener("pointerup", onPointerUp);
@@ -3701,46 +3751,38 @@ function renderProfileModal() {
       </button>`;
   }).join("") : "";
 
-  const livePlaqueHtml = buildPlayerPlaqueHtml({
-    id: "menu-pl-preview",
-    nick: PROFILE.name || "ТИ",
-    crestIdx: PROFILE.crest || 0,
-    bannerIdx: PROFILE.banner || 0,
-    frameId: PROFILE.avatarFrame || "none",
-    hpText: `100 ${UI_IC.heart} · 10 ${UI_IC.card}`,
-    isMenuPreview: true
-  });
+  const curBnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
+  const curBnId = (curBnObj && curBnObj.id) || "obsidian";
+  const curSc = curBnObj && curBnObj.shieldColors ? curBnObj.shieldColors : null;
+  const curShStyle = curSc
+    ? `--sh-fill:${curSc.fill};--sh-stroke:${curSc.stroke};--sh-inner:${curSc.inner};--sh-glow:${curSc.glow};--sh-disc1:${curSc.disc1};--sh-disc2:${curSc.disc2}`
+    : "";
+  const rawAvSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+  const safeAvSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
+  const nickVal = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
+  const hitSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="currentColor"/></svg>`;
 
-  const profTokensHtml = mkt ? `
-    <div class="prof-tokens-strip">
-      ${mkt.RARITIES.map(r => `
-        <span class="prof-tok-chip" style="--rc:${r.color};--rb:${r.bright}" title="${r.name} жетон">
-          ${mkt.tokenSvg(r.key, "xs")}<span>${mkt.getTokens()[r.key] || 0}</span>
-        </span>
-      `).join("")}
-      <button type="button" class="prof-mkt-shortcut" id="prof-open-market">${mkt.showcaseIconSvg()} Ринок</button>
-      <button type="button" class="prof-customize-btn ${isCustomizing ? "is-open" : ""}" id="prof-toggle-customize">
-        ${brushSvg}
-        <span>${isCustomizing ? "ГОТОВО / ЗГОРНУТИ" : "КАСТОМІЗУВАТИ ПРОФІЛЬ"}</span>
-      </button>
-    </div>
-  ` : "";
-
-  const pillPreviewHtml = `
-    <div class="prof-pill-preview-wrap">
-      <div class="prof-pill-preview ${activePb ? activePb.fxClass : ""}" id="prof-pill-prev"
-           style="--pb-bg:${activePb ? activePb.bg : ""};--pb-border:${activePb ? activePb.border : ""}">
-        <span class="hpp-av-wrap">
-          <span class="hpp-av" id="prof-pill-av">${AV_SVG[PROFILE.crest || 0] || AV_SVG[0]}</span>
-          <span id="prof-pill-fr">${activeFr ? activeFr.renderSvg() : ""}</span>
-        </span>
-        <span class="hpp-info">
-          <b class="hpp-nick" id="prof-pill-nick">${(PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ"}</b>
-          <small class="hpp-sub" id="prof-pill-sub" ${activeTitleColor ? `style="color:${activeTitleColor}"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${rankTitle}</small>
-        </span>
+  const profActionBarHtml = mkt ? `
+    <div class="prof-bar-row">
+      <div class="prof-tok-row">
+        ${mkt.RARITIES.map(r => `
+          <span class="prof-tok-chip" style="--rc:${r.color};--rb:${r.bright}" title="${r.name} жетон">
+            ${mkt.tokenSvg(r.key, "xs")}<b>${mkt.getTokens()[r.key] || 0}</b>
+          </span>
+        `).join("")}
+      </div>
+      <div class="prof-bar-actions">
+        <button type="button" class="prof-act-btn is-customize ${isCustomizing ? "is-open" : ""}" id="prof-toggle-customize">
+          ${brushSvg}
+          <span>${isCustomizing ? "Готово" : "Кастомізувати"}</span>
+        </button>
+        <button type="button" class="prof-act-btn is-market" id="prof-open-market">
+          ${mkt.showcaseIconSvg()}
+          <span>Ринок</span>
+        </button>
       </div>
     </div>
-  `;
+  ` : "";
 
   const filterChips = [
     { k: "owned", lbl: "Доступні" },
@@ -3755,15 +3797,15 @@ function renderProfileModal() {
   const wardrobeSectionHtml = isCustomizing ? `
     <div class="set-section prof-wardrobe-drawer open" id="prof-wardrobe-drawer">
       <div class="prof-wardrobe-head">
-        <div class="set-sec-lbl">${UI_IC.crown} ГАРДЕРОБ ТА КОСМЕТИКА</div>
-        <button type="button" class="prof-wardrobe-done" id="prof-wardrobe-done">${UI_IC.check} Готово / Згорнути</button>
+        <div class="set-sec-lbl">${UI_IC.crown} ГАРДЕРОБ</div>
+        <button type="button" class="prof-wardrobe-done" id="prof-wardrobe-done">${UI_IC.check} Готово</button>
       </div>
       <div class="prof-wardrobe-tabs" id="prof-wardrobe-tabs">
-        <button type="button" class="pw-tab ${curTab === "pb" ? "act" : ""}" data-pwtab="pb">Плашки профілю</button>
+        <button type="button" class="pw-tab ${curTab === "pb" ? "act" : ""}" data-pwtab="pb">Плашки</button>
         <button type="button" class="pw-tab ${curTab === "av" ? "act" : ""}" data-pwtab="av">Аватари</button>
-        <button type="button" class="pw-tab ${curTab === "fr" ? "act" : ""}" data-pwtab="fr">Рамки аватара</button>
-        <button type="button" class="pw-tab ${curTab === "bn" ? "act" : ""}" data-pwtab="bn">Щити бою</button>
-        <button type="button" class="pw-tab ${curTab === "cb" ? "act" : ""}" data-pwtab="cb">Сорочки карт</button>
+        <button type="button" class="pw-tab ${curTab === "fr" ? "act" : ""}" data-pwtab="fr">Рамки</button>
+        <button type="button" class="pw-tab ${curTab === "bn" ? "act" : ""}" data-pwtab="bn">Щити</button>
+        <button type="button" class="pw-tab ${curTab === "cb" ? "act" : ""}" data-pwtab="cb">Сорочки</button>
         <button type="button" class="pw-tab ${curTab === "ttl" ? "act" : ""}" data-pwtab="ttl">Титули</button>
       </div>
       <div class="prof-wardrobe-filters" id="prof-wardrobe-filters">
@@ -3793,49 +3835,69 @@ function renderProfileModal() {
 
   ov.innerHTML = `
     <div class="set-modal prof-modal ${isCustomizing ? "is-customizing" : ""}">
-      <div class="set-head">
+      <div class="set-head prof-head-clean">
         <div class="set-title-wrap">
           <span class="set-ico">${UI_IC.shield}</span>
-          <div>
-            <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА</div>
-            <div class="set-sub">Статистика, рейтинг Олімпу, хмарне збереження та історія боїв</div>
-          </div>
+          <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА</div>
         </div>
-        <button type="button" class="icon-btn" id="prof-close">${UI_IC.close}</button>
+        <button type="button" class="icon-btn" id="prof-close" title="Закрити (Esc)">${UI_IC.close}</button>
       </div>
 
       <div class="set-body prof-modal-body">
-        <div class="prof-hero-row">
-          <div class="dock-live-plaque-wrap">
-            ${livePlaqueHtml}
+        <div class="prof-id-card ${activePb ? activePb.fxClass : ""}" id="prof-id-card"
+             style="--pb-bg:${activePb ? activePb.bg : ""};--pb-border:${activePb ? activePb.border : ""}">
+          <div class="prof-id-scrim" aria-hidden="true"></div>
+          <div class="prof-id-left">
+            <div class="pl prof-id-shield banner-${curBnId}${curSc ? " has-custom-shield" : ""}" id="prof-id-shield" data-banner-id="${curBnId}" style="${curShStyle}">
+              <div class="pl-banner-shield" aria-hidden="true">
+                <svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none">
+                  <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
+                  <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+                </svg>
+              </div>
+              <div class="prof-id-disc" id="prof-id-disc">
+                <div class="pl-av-wrap" id="prof-medallion" title="Натисни, щоб змінити аватар">${safeAvSvg}</div>
+                <span class="prof-id-frame" id="prof-id-frame">${activeFr && activeFr.id !== "none" ? activeFr.renderSvg() : ""}</span>
+              </div>
+            </div>
           </div>
-          <div class="prof-hero-meta">
-            <div class="prof-badges-line">
-              <div class="prof-rank-pill" id="prof-rank-pill" ${activeTitleColor ? `style="color:${activeTitleColor};border-color:${activeTitleColor}"` : ""}>${UI_IC.diamond} ${rankTitle}</div>
-              <button type="button" class="prof-league-mini" id="prof-open-glory" style="--lg-col:${curLeague.color}" title="Відкрити Дорогу Олімпу">
-                ${curLeague.icon()}<span>${PROFILE.trophies || 0} ${UI_IC.trophy} · ${curLeague.name}</span>
+
+          <div class="prof-id-right">
+            <label class="prof-nick-box" title="Натисни, щоб змінити нікнейм">
+              <input type="text" class="prof-nick-inp" id="prof-name-inp" maxlength="14" value="${nickVal.replace(/"/g, "&quot;")}" aria-label="Нікнейм гравця">
+              <span class="prof-nick-pen">${UI_IC.pen}</span>
+            </label>
+            <div class="prof-id-badges">
+              <span class="prof-rank-pill" id="prof-rank-pill" ${activeTitleColor ? `style="color:${activeTitleColor};border-color:${activeTitleColor}"` : ""}>${UI_IC.diamond} ${rankTitle}</span>
+              <button type="button" class="prof-league-mini" id="prof-open-glory" style="--lg-col:${curLeague.color}" title="Дорога Олімпу">
+                ${curLeague.icon()}<b>${PROFILE.trophies || 0}</b><span>${curLeague.name}</span>
               </button>
             </div>
-            ${pillPreviewHtml}
-            ${profTokensHtml}
-            <div class="prof-stats-grid-4">
-              <div class="dock-stat">
-                <span class="ds-lbl">Перемоги</span>
-                <b class="ds-val">${PROFILE.wins} <small>(${winRate}%)</small></b>
-              </div>
-              <div class="dock-stat">
-                <span class="ds-lbl">Серія</span>
-                <b class="ds-val">${UI_IC.fire} ${PROFILE.streak}</b>
-              </div>
-              <div class="dock-stat">
-                <span class="ds-lbl">Макс. удар</span>
-                <b class="ds-val">${PROFILE.bestHit > 0 ? "−" + PROFILE.bestHit : "—"}</b>
-              </div>
-              <div class="dock-stat fav-stat" style="--fav-c:${favRarityCol}">
-                <span class="ds-lbl">Улюблена</span>
-                <b class="ds-val ds-fav">${favIcon}<span>${favName}</span></b>
-              </div>
-            </div>
+          </div>
+        </div>
+
+        ${profActionBarHtml}
+
+        <div class="prof-stats-grid-4">
+          <div class="prof-stat-tile">
+            <span class="pst-ico is-win">${UI_IC.trophy}</span>
+            <b class="pst-num">${PROFILE.wins}<small>${winRate}%</small></b>
+            <span class="pst-lbl">Перемоги</span>
+          </div>
+          <div class="prof-stat-tile">
+            <span class="pst-ico is-streak">${UI_IC.fire}</span>
+            <b class="pst-num">${PROFILE.streak}</b>
+            <span class="pst-lbl">Серія</span>
+          </div>
+          <div class="prof-stat-tile">
+            <span class="pst-ico is-hit">${hitSvg}</span>
+            <b class="pst-num">${PROFILE.bestHit > 0 ? "−" + PROFILE.bestHit : "—"}</b>
+            <span class="pst-lbl">Макс. удар</span>
+          </div>
+          <div class="prof-stat-tile is-fav" style="--fav-c:${favRarityCol}">
+            <span class="pst-fav-ico">${favIcon}</span>
+            <b class="pst-fav-name">${favName}</b>
+            <span class="pst-lbl">Топ карта</span>
           </div>
         </div>
 
@@ -3949,47 +4011,40 @@ function renderProfileModal() {
   }
 
   const refreshLivePreview = () => {
-    const prevEl = $("menu-pl-preview");
-    if (prevEl) {
+    const shEl = $("prof-id-shield");
+    if (shEl) {
       const bnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
       const bId = (bnObj && bnObj.id) || "obsidian";
       const sc = bnObj && bnObj.shieldColors ? bnObj.shieldColors : null;
-      prevEl.className = `pl pl-medallion banner-${bId}${sc ? " has-custom-shield" : ""} pl-preview-card`;
-      prevEl.setAttribute("data-banner-id", bId);
+      shEl.className = `pl prof-id-shield banner-${bId}${sc ? " has-custom-shield" : ""}`;
+      shEl.setAttribute("data-banner-id", bId);
       if (sc) {
-        prevEl.style.setProperty("--sh-fill", sc.fill);
-        prevEl.style.setProperty("--sh-stroke", sc.stroke);
-        prevEl.style.setProperty("--sh-inner", sc.inner);
-        prevEl.style.setProperty("--sh-glow", sc.glow);
-        prevEl.style.setProperty("--sh-disc1", sc.disc1);
-        prevEl.style.setProperty("--sh-disc2", sc.disc2);
+        shEl.style.setProperty("--sh-fill", sc.fill);
+        shEl.style.setProperty("--sh-stroke", sc.stroke);
+        shEl.style.setProperty("--sh-inner", sc.inner);
+        shEl.style.setProperty("--sh-glow", sc.glow);
+        shEl.style.setProperty("--sh-disc1", sc.disc1);
+        shEl.style.setProperty("--sh-disc2", sc.disc2);
       } else {
-        ["--sh-fill", "--sh-stroke", "--sh-inner", "--sh-glow", "--sh-disc1", "--sh-disc2"].forEach(k => prevEl.style.removeProperty(k));
+        ["--sh-fill", "--sh-stroke", "--sh-inner", "--sh-glow", "--sh-disc1", "--sh-disc2"].forEach(k => shEl.style.removeProperty(k));
       }
-      const avWrap = prevEl.querySelector(".pl-av-wrap");
+      const avWrap = $("prof-medallion");
       if (avWrap) {
         const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
         avWrap.innerHTML = window.uniquifySvgIds ? window.uniquifySvgIds(rawAv) : rawAv;
       }
-      const disc = prevEl.querySelector(".pl-disc");
-      if (disc) {
-        disc.querySelectorAll(".av-frame-svg").forEach(el => el.remove());
+      const frWrap = $("prof-id-frame");
+      if (frWrap) {
         const fr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
-        if (fr && fr.id !== "none") disc.insertAdjacentHTML("beforeend", fr.renderSvg());
+        frWrap.innerHTML = (fr && fr.id !== "none") ? fr.renderSvg() : "";
       }
     }
-    const pillEl = $("prof-pill-prev");
-    if (pillEl && mkt) {
+    const idCard = $("prof-id-card");
+    if (idCard && mkt) {
       const pb = mkt.getProfileBannerById(PROFILE.profileBanner || "default");
-      const fr = mkt.getAvatarFrameById(PROFILE.avatarFrame || "none");
-      pillEl.className = `prof-pill-preview ${pb.fxClass}`;
-      pillEl.style.setProperty("--pb-bg", pb.bg);
-      pillEl.style.setProperty("--pb-border", pb.border);
-      if ($("prof-pill-av")) {
-        const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
-        $("prof-pill-av").innerHTML = window.uniquifySvgIds ? window.uniquifySvgIds(rawAv) : rawAv;
-      }
-      if ($("prof-pill-fr")) $("prof-pill-fr").innerHTML = fr ? fr.renderSvg() : "";
+      idCard.className = `prof-id-card ${pb.fxClass || ""}`;
+      idCard.style.setProperty("--pb-bg", pb.bg);
+      idCard.style.setProperty("--pb-border", pb.border);
     }
     const curTitle = PROFILE.activeTitle || autoRank;
     const tCol = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
@@ -3998,11 +4053,6 @@ function renderProfileModal() {
       rankEl.innerHTML = `${UI_IC.diamond} ${curTitle}`;
       rankEl.style.color = tCol || "";
       rankEl.style.borderColor = tCol || "";
-    }
-    const pillSub = $("prof-pill-sub");
-    if (pillSub) {
-      pillSub.innerHTML = `${UI_IC.swords} ${PROFILE.wins} · ${curTitle}`;
-      pillSub.style.color = tCol || "";
     }
   };
 
@@ -5677,6 +5727,8 @@ function abortMatchToMenu() {
   arrowKey = "";
   REFORGE_MODE = false;
   tourElimPromptShown = false;
+  earlyElimSettled = false;
+  earlyElimSummary = null;
   setTourSpectating(false);
 
   if (window.MatchCleanup) {
@@ -5725,7 +5777,22 @@ if ($("btn-pause")) $("btn-pause").onclick = () => {
   else showMenu();
 };
 $("btn-menu").onclick = showMenu;
-if ($("btn-tour-skip")) $("btn-tour-skip").onclick = () => exitTourRoundEarly();
+if ($("btn-tour-skip")) $("btn-tour-skip").onclick = () => {
+  if (window.NET && NET.active && window.DCARD_NET && typeof DCARD_NET.returnToRoomLobby === "function") {
+    exitOnlineBattleToRoomLobby(true);
+    return;
+  }
+  if (TOUR) {
+    if (isPlayerDefinitivelyEliminatedFromTour()) {
+      exitDefinitivelyEliminatedTour();
+    } else {
+      exitTourRoundEarly();
+    }
+    return;
+  }
+  // Швидкий бій 3+ у режимі глядача -> вихід у лобі/меню
+  exitSpectatorToMenu();
+};
 if ($("btn-log-toggle")) $("btn-log-toggle").onclick = (ev) => { ev.stopPropagation(); toggleBattleLog(); snd("throw"); };
 document.addEventListener("keydown", ev => {
  if ((ev.key === "l" || ev.key === "L" || ev.key === "д" || ev.key === "Д") && document.body.classList.contains("in-active-match") && !ev.target.closest("input, textarea")) {
@@ -5756,7 +5823,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
  window._ACTIVE_ONLINE_RANKED = onlineCfg ? !!onlineCfg.ranked : null;
  window._ACTIVE_ONLINE_MODE = onlineCfg ? (onlineCfg.gameMode || "duel") : null;
  n = k; ptr = rnd(n); turn = 1; res = null; P = []; isPaused = false;
- tourElimPromptShown = false; setTourSpectating(false); hideEndOverlays();
+ tourElimPromptShown = false; earlyElimSettled = false; earlyElimSummary = null; setTourSpectating(false); hideEndOverlays();
  clearTurnTimer(); LOGH.length = 0; _logOpen = false; if ($("log")) $("log").classList.remove("open"); renderLog(); setRoundCounter(1);
  availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
  const botNames = ["Тінь", "Кібер", "Лорд", "Вартовий", "Фантом"];
@@ -5878,7 +5945,8 @@ function start(k, onlineCfg = null, draftCfg = null) {
        bannerId: (bnObj && bnObj.id) || "obsidian",
        hasCustomShield: !!(bnObj && bnObj.shieldColors),
        avatarFrame: op.avatarFrame || "none",
-       cardBack: (typeof op.cardBack === "string" && op.cardBack) ? op.cardBack : "classic",
+       cardBack: getPlayerCardBackId(),
+       ownerCardBack: (typeof op.cardBack === "string" && op.cardBack) ? op.cardBack : "classic",
        hp: startHpVal,
        maxHp: maxHpVal,
        relicShield: hasHermes ? 15 : 0,
@@ -5967,7 +6035,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
  bannerId: (localBnObj && localBnObj.id) || "obsidian",
  hasCustomShield: !!(localBnObj && localBnObj.shieldColors),
  avatarFrame: isMe ? (PROFILE.avatarFrame || "none") : "none",
- cardBack: isMe ? (PROFILE.cardBack || "classic") : "classic",
+ cardBack: getPlayerCardBackId(),
  hp: initHpVal,
  maxHp: maxHpVal,
  relicShield: isCampBoss ? (campNode.shield || 0) : (hasHermes ? 12 : 0),
@@ -6055,6 +6123,9 @@ function start(k, onlineCfg = null, draftCfg = null) {
  focus(0);
  renderHand();
  upd();
+ if ((onlineCfg && onlineCfg.isSpectator) || (TOUR && !onlineCfg && !P.some(pl => (pl.tourIdx ?? 0) === 0))) {
+  setTourSpectating(true);
+ }
  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
  if (typeof window.auraEnsureRunning === "function") window.auraEnsureRunning();
 
@@ -6155,7 +6226,7 @@ function blob(c, N, amp, jag) {
  return `<polygon points="${pts.join(" ")}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`;
 }
 function backSvg(k, styleId = null) {
- const st = styleId || (typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic";
+ const st = (styleId && typeof styleId === "string") ? styleId : getPlayerCardBackId();
  const build = () => {
   const [origC, origM, origB] = BK[k] || BK.s;
   const themePal = {
@@ -9828,13 +9899,93 @@ async function fight(a, d, pl) {
  await sl(750);
 }
 
+function isPlayerDefinitivelyEliminatedFromTour() {
+  if (!TOUR) return false;
+  const myTIdx = TOUR.online ? (TOUR.myTourIdx ?? 0) : 0;
+  const W = TOUR.wins || [];
+  const target = Number(TOUR.target) || 2;
+  if (W.some(w => (Number(w) || 0) >= target)) return true;
+  if (Array.isArray(TOUR.finalists) && TOUR.finalists.length === 2) {
+    return !TOUR.finalists.includes(myTIdx);
+  }
+  const myWins = Number(W[myTIdx]) || 0;
+  const othersWithOne = W.filter((w, idx) => idx !== myTIdx && (Number(w) || 0) >= 1).length;
+  if (myWins === 0 && othersWithOne >= 1) return true;
+  const liveOthers = alive().filter(i => (P[i].globalTourIdx ?? P[i].tourIdx ?? i) !== myTIdx);
+  if (liveOthers.length > 0 && liveOthers.every(i => {
+    const gi = P[i].globalTourIdx ?? P[i].tourIdx ?? i;
+    return (Number(W[gi]) || 0) >= target - 1;
+  })) return true;
+  return false;
+}
+
 function setTourSpectating(active) {
   tourSpectating = !!active;
   const skipBtn = $("btn-tour-skip");
   if (skipBtn) {
-    skipBtn.style.display = (tourSpectating && !!TOUR) ? "inline-flex" : "none";
+    const isOnline = !!(window.NET && NET.active);
+    const shouldShow = tourSpectating && (!!TOUR || P.length >= 3 || isOnline);
+    skipBtn.style.display = shouldShow ? "inline-flex" : "none";
+    const lbl = skipBtn.querySelector(".btn-lbl");
+    if (lbl) {
+      if (isOnline) {
+        lbl.textContent = "Вийти в лобі";
+      } else if (TOUR) {
+        lbl.textContent = isPlayerDefinitivelyEliminatedFromTour() ? "Вийти" : "Наступний раунд";
+      } else {
+        lbl.textContent = "Вийти в лобі";
+      }
+    }
   }
 }
+
+function exitSpectatorToMenu() {
+  gameId++;
+  isPaused = false;
+  clearTurnTimer();
+  setTourSpectating(false);
+  hideEndOverlays();
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.closePostMatchModal === "function") {
+    window.DCARD_MARKET.closePostMatchModal();
+  }
+  CAMPAIGN = null;
+  TOUR = null;
+  P = [];
+  window._ACTIVE_DRAFT_MATCH = false;
+  if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+  $("ov").style.display = "flex";
+  renderBentoHub("");
+  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+}
+
+function exitOnlineBattleToRoomLobby(duringMatch = true) {
+  gameId++;
+  isPaused = false;
+  clearTurnTimer();
+  setTourSpectating(false);
+  hideEndOverlays();
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.closePostMatchModal === "function") {
+    window.DCARD_MARKET.closePostMatchModal();
+  }
+  TOUR = null;
+  CAMPAIGN = null;
+  P = [];
+  window._ACTIVE_DRAFT_MATCH = false;
+  CU = { a: -1, d: -1 };
+  arrowKey = "";
+  const seatsEl = $("seats");
+  if (seatsEl) seatsEl.innerHTML = "";
+  const handEl = $("hand");
+  if (handEl) { handEl.innerHTML = ""; handEl.className = "off"; handEl._handSig = ""; }
+  if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: true, keepArenaDom: false });
+  $("ov").style.display = "flex";
+  renderBentoHub("");
+  if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+  if (window.DCARD_NET && typeof DCARD_NET.returnToRoomLobby === "function") {
+    DCARD_NET.returnToRoomLobby(duringMatch);
+  }
+}
+window.exitOnlineBattleToRoomLobby = exitOnlineBattleToRoomLobby;
 
 function clearTartarusFx() {
   tartarusTimers.forEach(id => clearTimeout(id));
@@ -9997,8 +10148,55 @@ function triggerTartarusDefeat(targetIdx) {
   }, 220));
 }
 
+function exitDefinitivelyEliminatedTour() {
+  if (!TOUR) return exitSpectatorToMenu();
+  if (TOUR.online) {
+    return exitOnlineBattleToRoomLobby(true);
+  }
+  gameId++;
+  isPaused = false;
+  clearTurnTimer();
+  setTourSpectating(false);
+  hideEndOverlays();
+  document.body.classList.remove("cine");
+  CU = { a: -1, d: -1 };
+  const handEl = $("hand");
+  if (handEl) handEl.classList.add("off");
+  const bannerEl = $("banner");
+  if (bannerEl) bannerEl.innerHTML = "";
+
+  // Досимулюємо завершення поточного раунду та фіналу серед інших учасників
+  const W = TOUR.wins;
+  if (!W.some(x => x >= TOUR.target)) {
+    const liveBots = alive().filter(i => (P[i].tourIdx ?? i) !== 0);
+    const fallbackBots = P.map((_, i) => i).filter(i => (P[i].tourIdx ?? i) !== 0);
+    const pool = liveBots.length ? liveBots : fallbackBots;
+    if (pool.length) {
+      const chosen = pool[rnd(pool.length)];
+      const tWinner = P[chosen] ? (P[chosen].tourIdx ?? chosen) : 1;
+      W[tWinner] = (W[tWinner] || 0) + 1;
+    }
+  }
+  if (!W.some(x => x >= TOUR.target)) {
+    const oneWin = W.map((w, idx) => (idx !== 0 && w >= 1) ? idx : -1).filter(idx => idx >= 0);
+    const candidates = oneWin.length ? oneWin : W.map((_, idx) => idx).filter(idx => idx !== 0);
+    if (candidates.length >= 2) TOUR.finalists = candidates.slice(0, 2);
+    const champPick = candidates[rnd(candidates.length)] ?? 1;
+    W[champPick] = TOUR.target;
+  }
+
+  PROFILE.games++;
+  PROFILE.streak = 0;
+  saveProfile();
+  snd("swap");
+  return tourScreen();
+}
+
 function exitTourRoundEarly() {
   if (!TOUR) return;
+  if (TOUR.online) {
+    return exitOnlineBattleToRoomLobby(true);
+  }
   gameId++;
   isPaused = false;
   clearTurnTimer();
@@ -10043,8 +10241,6 @@ function exitTourRoundEarly() {
   const oneWinPlayers = W.map((wins, idx) => wins === 1 ? idx : -1).filter(idx => idx >= 0);
   if (oneWinPlayers.length === 2 && !oneWinPlayers.includes(0)) {
     TOUR.finalists = oneWinPlayers;
-    const simFinalChamp = oneWinPlayers[rnd(oneWinPlayers.length)];
-    TOUR.wins[simFinalChamp] = (TOUR.wins[simFinalChamp] || 0) + 1;
     snd("swap");
     return tourScreen();
   }
@@ -10053,7 +10249,58 @@ function exitTourRoundEarly() {
   return tourScreen();
 }
 
-function showTourDefeatChoice(myIdx, myGame) {
+function settleEarlyElimination() {
+  if (earlyElimSettled) return earlyElimSummary;
+  earlyElimSettled = true;
+  const _wasOnline = !!(window.NET && NET.active);
+  const _allowTrophies = !_wasOnline || window._ACTIVE_ONLINE_RANKED === true;
+  const myElimPos = MATCH_ELIM_ORDER.indexOf(0);
+  const myPlace = myElimPos >= 0
+    ? Math.max(2, P.length - myElimPos)
+    : Math.max(2, alive().length + 1);
+
+  PROFILE.games++;
+  PROFILE.streak = 0;
+  saveProfile();
+
+  let trophyRes = null;
+  if (!TOUR && !CAMPAIGN && _allowTrophies) {
+    trophyRes = applyTrophyResult("quick", {
+      playersCount: P.length,
+      place: myPlace,
+      wonMatch: false
+    });
+  }
+  if (window.DCARD_CLOUD && !TOUR) {
+    const foes = P.filter((_, idx) => idx !== 0).map(pl => pl.name);
+    DCARD_CLOUD.recordMatch({
+      mode: window._ACTIVE_DRAFT_MATCH
+        ? `Вибір Мойр · ${P.length}`
+        : _wasOnline ? "Онлайн-бій" : (P.length === 3 ? "Трикутник" : "Коло"),
+      won: false,
+      delta: trophyRes ? trophyRes.delta : 0,
+      arena: CUR_ARENA ? CUR_ARENA.name : "Арена",
+      foes
+    });
+  }
+  const tokenDrops = (!TOUR && window.DCARD_MARKET)
+    ? window.DCARD_MARKET.rollAndGrantMatchTokens({
+        won: false,
+        draw: false,
+        mode: window._ACTIVE_DRAFT_MATCH ? "moirai" : (_wasOnline ? "online" : "quick")
+      })
+    : [];
+
+  earlyElimSummary = {
+    place: myPlace,
+    trophyRes,
+    tokenDrops,
+    arenaName: CUR_ARENA ? CUR_ARENA.name : "Арена"
+  };
+  return earlyElimSummary;
+}
+
+function showTourDefeatChoice(myIdx, myGame, opts = {}) {
   return new Promise(resolve => {
     const loseOv = $("lose-ov");
     const subEl = $("lose-sub");
@@ -10067,10 +10314,42 @@ function showTourDefeatChoice(myIdx, myGame) {
       return;
     }
 
+    const isDefinitivelyOut = !!opts.definitivelyEliminated;
+    const isRoundOver = !!opts.roundOver;
+    const isOnline = !!(TOUR && TOUR.online);
+
     if (endFxTimer) { clearTimeout(endFxTimer); endFxTimer = null; }
     if (pillEl) { pillEl.innerHTML = ""; pillEl.classList.remove("show"); }
-    const _tartarusLines = ["Твій вогонь згас у безодні Тартару", "Хроніки не збережуть це ім'я", "Арена поглинула чергового дуелянта", "Твій клинок зламано в цьому раунді"];
-    if (subEl) subEl.textContent = _tartarusLines[Math.floor(Math.random() * _tartarusLines.length)];
+
+    if (subEl) {
+      if (isDefinitivelyOut) {
+        subEl.textContent = "Ти вибув із турніру";
+      } else {
+        subEl.textContent = "Раунд програно — ти ще в турнірі";
+      }
+    }
+
+    const watchTxt = watchBtn.querySelector(".act-txt");
+    const exitTxt = exitBtn.querySelector(".act-txt");
+
+    if (isDefinitivelyOut) {
+      watchBtn.style.display = "inline-flex";
+      if (watchTxt) watchTxt.textContent = "Спостерігати далі";
+      exitBtn.style.display = "inline-flex";
+      exitBtn.classList.remove("next-round");
+      if (exitTxt) exitTxt.textContent = isOnline ? "Вийти в лобі" : "Вийти";
+    } else {
+      // Гравець ще залишається в турнірі: замість «Вийти» — «Наступний раунд»
+      watchBtn.style.display = isRoundOver ? "none" : "inline-flex";
+      if (watchTxt) watchTxt.textContent = "Спостерігати";
+      exitBtn.style.display = isOnline && !isRoundOver ? "none" : "inline-flex";
+      exitBtn.classList.add("next-round");
+      if (exitTxt) exitTxt.textContent = "Наступний раунд";
+      if (isOnline && !isRoundOver) {
+        if (watchTxt) watchTxt.textContent = "Спостерігати до наступного раунду";
+      }
+    }
+
     actBox.style.display = "flex";
 
     triggerTartarusDefeat(myIdx);
@@ -10087,6 +10366,9 @@ function showTourDefeatChoice(myIdx, myGame) {
     const cleanup = () => {
       watchBtn.onclick = null;
       exitBtn.onclick = null;
+      exitBtn.classList.remove("next-round");
+      watchBtn.style.display = "inline-flex";
+      exitBtn.style.display = "inline-flex";
       hideEndOverlays();
     };
 
@@ -10102,14 +10384,22 @@ function showTourDefeatChoice(myIdx, myGame) {
     exitBtn.onclick = () => {
       if (myGame !== gameId) return resolve("aborted");
       cleanup();
-      exitTourRoundEarly();
+      if (isRoundOver) {
+        resolve("next_or_exit");
+        return;
+      }
+      if (isDefinitivelyOut) {
+        exitDefinitivelyEliminatedTour();
+      } else {
+        exitTourRoundEarly();
+      }
       resolve("exit");
     };
   });
 }
 
 async function checkTourPlayerEliminated(myGame) {
-  if (!TOUR || TOUR.online || tourElimPromptShown || myGame !== gameId) return false;
+  if (tourElimPromptShown || myGame !== gameId) return false;
   const myIdx = P.findIndex((p, i) => (p.tourIdx ?? i) === 0);
   if (myIdx < 0) return false;
   const me = P[myIdx];
@@ -10117,11 +10407,101 @@ async function checkTourPlayerEliminated(myGame) {
   if (alive().length <= 1) return false;
 
   tourElimPromptShown = true;
-  isPaused = true;
   const handEl = $("hand");
   if (handEl) handEl.classList.add("off");
-  const choice = await showTourDefeatChoice(myIdx, myGame);
-  return choice === "exit" || choice === "aborted" || myGame !== gameId;
+
+  // 1. ТУРНІР (офлайн або онлайн)
+  if (TOUR) {
+    const isDefOut = isPlayerDefinitivelyEliminatedFromTour();
+    if (!TOUR.online) isPaused = true;
+    const choice = await showTourDefeatChoice(myIdx, myGame, {
+      definitivelyEliminated: isDefOut,
+      roundOver: false
+    });
+    return choice === "exit" || choice === "aborted" || myGame !== gameId;
+  }
+
+  // 2. ШВИДКИЙ БІЙ / ДРАФТ / ОНЛАЙН НА 3+ ГРАВЦІВ — миттєва поразка + панель завершення
+  if (P.length >= 3) {
+    const isOnline = !!(window.NET && NET.active);
+    if (!isOnline) isPaused = true;
+    const summary = settleEarlyElimination();
+
+    // Одразу програємо анімацію поразки
+    triggerTartarusDefeat(myIdx);
+    populateLoseAshField();
+    snd("tartarus");
+    const loseOv = $("lose-ov");
+    const subEl = $("lose-sub");
+    const pillEl = $("lose-trophy-pill");
+    const actBox = $("lose-actions");
+    if (pillEl) {
+      pillEl.innerHTML = (summary.trophyRes && summary.trophyRes.delta !== 0) ? buildTrophyDeltaHtml(summary.trophyRes) : "";
+      pillEl.classList.toggle("show", !!(summary.trophyRes && summary.trophyRes.delta !== 0));
+    }
+    if (subEl) subEl.textContent = `${summary.place} місце · ${summary.arenaName}`;
+    if (actBox) actBox.style.display = "none";
+    if (loseOv) {
+      loseOv.classList.remove("show", "interactive");
+      void loseOv.offsetWidth;
+      loseOv.classList.add("show");
+    }
+
+    await new Promise(r => setTimeout(r, 1250));
+    if (myGame !== gameId) return true;
+    hideEndOverlays();
+
+    // Якщо в онлайні матч вже встиг завершитись за час анімації — end() сам покаже фінальний екран
+    if (alive().length <= 1) return false;
+
+    return new Promise(resolve => {
+      const doExitToLobby = () => {
+        if (isOnline) {
+          exitOnlineBattleToRoomLobby(true);
+        } else {
+          exitSpectatorToMenu();
+        }
+        resolve(true);
+      };
+      const doSpectate = () => {
+        if (myGame !== gameId) return resolve(true);
+        setTourSpectating(true);
+        isPaused = false;
+        resolve(false);
+      };
+
+      if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showPostMatchModal === "function") {
+        window.DCARD_MARKET.showPostMatchModal({
+          outcome: "lose",
+          won: false,
+          headline: "ПОРАЗКА",
+          subtitle: `${summary.arenaName} · ${summary.place} місце`,
+          trophyRes: summary.trophyRes,
+          tokenDrops: summary.tokenDrops,
+          actions: [
+            {
+              id: "btn-pm-spectate",
+              label: "Спостерігати",
+              variant: "secondary",
+              icon: "eye",
+              onClick: doSpectate
+            },
+            {
+              id: "btn-pm-exit",
+              label: "Вийти в лобі",
+              variant: "primary",
+              icon: "exit",
+              onClick: doExitToLobby
+            }
+          ]
+        });
+      } else {
+        doExitToLobby();
+      }
+    });
+  }
+
+  return false;
 }
 
 async function run(myGame) {
@@ -10330,7 +10710,7 @@ async function run(myGame) {
      if (myGame !== gameId) return;
      c = P[0].hand.splice(i, 1)[0];
      await DCARD_NET.publishMove(turnKey, cSeat, i, c);
-   } else if (P[p].isBot && NET.isHost) {
+   } else if (P[p].isBot && (typeof DCARD_NET.isMatchAuthority === "function" ? DCARD_NET.isMatchAuthority() : NET.isHost)) {
      if (P[p].labyrinth > 0) {
        i = await pickLabyrinthCard(p, myGame);
        if (myGame !== gameId) return;
@@ -10469,14 +10849,15 @@ function end() {
  let campBonusTokens = [];
  const iAmInMatch = P.some(p => (p.tourIdx ?? 0) === 0);
  const topTourIdx = a.length ? (P[a[0]].tourIdx ?? a[0]) : -1;
+ const alreadySettledEarly = !!earlyElimSettled;
 
  if (!a.length) {
    t = "Нічия!";
-   if (iAmInMatch) { PROFILE.games++; PROFILE.streak = 0; saveProfile(); }
+   if (iAmInMatch && !alreadySettledEarly) { PROFILE.games++; PROFILE.streak = 0; saveProfile(); }
  } else if (topTourIdx === 0) {
    t = `${myNick} ПЕРЕМІГ!`;
    w = 1;
-   if (iAmInMatch) { PROFILE.games++; PROFILE.wins++; PROFILE.streak++; }
+   if (iAmInMatch && !alreadySettledEarly) { PROFILE.games++; PROFILE.wins++; PROFILE.streak++; }
    let wonCampaignLvl = null;
    if (CAMPAIGN && (CAMPAIGN.chapter === 1 || CAMPAIGN.chapter === 2)) {
      const cCh = CAMPAIGN.chapter;
@@ -10560,10 +10941,10 @@ function end() {
        t = `${UI_IC.trophy} ${cNode.title} (${earnedStars} ${UI_IC.star})! Отримано: ${cNode.rewardLabel}`;
      }
    }
-   if (iAmInMatch) saveProfile();
+   if (iAmInMatch && !alreadySettledEarly) saveProfile();
  } else {
    t = `Переміг ${P[a[0]].name}`;
-   if (iAmInMatch) { PROFILE.games++; PROFILE.streak = 0; saveProfile(); }
+   if (iAmInMatch && !alreadySettledEarly) { PROFILE.games++; PROFILE.streak = 0; saveProfile(); }
  }
 
  const winner = a.length === 1 ? a[0] : -1;
@@ -10581,9 +10962,10 @@ function end() {
 
  // Нарахування та списання кубків для Швидкої дуелі / Трикутника / Кола (та рейтингових онлайн-матчів)
  const _wasOnlineMatch = !!(window.NET && NET.active);
+ const _keepOnlineGroup = _wasOnlineMatch && !!(window.NET && NET.roomId);
  const _allowTrophies = !_wasOnlineMatch || window._ACTIVE_ONLINE_RANKED === true;
- let trophyRes = null;
- if (!TOUR && !CAMPAIGN && iAmInMatch && _allowTrophies) {
+ let trophyRes = alreadySettledEarly && earlyElimSummary ? earlyElimSummary.trophyRes : null;
+ if (!alreadySettledEarly && !TOUR && !CAMPAIGN && iAmInMatch && _allowTrophies) {
    let myPlace = P.length;
    if (topTourIdx === 0) {
      myPlace = 1;
@@ -10602,7 +10984,7 @@ function end() {
      wonMatch: w === 1
    });
  }
- if (window.DCARD_CLOUD && iAmInMatch && !TOUR) {
+ if (!alreadySettledEarly && window.DCARD_CLOUD && iAmInMatch && !TOUR) {
    const foes = P.filter((_, idx) => idx !== 0).map(pl => pl.name);
    DCARD_CLOUD.recordMatch({
      mode: window._ACTIVE_DRAFT_MATCH
@@ -10617,12 +10999,15 @@ function end() {
    });
  }
  if (_wasOnlineMatch && window.DCARD_NET) {
+   const isAuth = typeof DCARD_NET.isMatchAuthority === "function" ? DCARD_NET.isMatchAuthority() : NET.isHost;
    if (isOnlineTour) {
      // НЕ закриваємо онлайн-кімнату після проміжного раунду турніру!
-     // Хост переводить кімнату в intermission (вибір Дарів Вівтаря -> наступний раунд) або tour_finished
-     if (NET.isHost) {
+     if (isAuth) {
        DCARD_NET.hostCompleteTourRound(TOUR.round, winnerGlobalIdx, STAT);
      }
+   } else if (typeof DCARD_NET.enterOnlinePostMatch === "function") {
+     // Постійна кімната: залишаємо групу відкритою та запускаємо голосування за наступну гру!
+     DCARD_NET.enterOnlinePostMatch();
    } else {
      DCARD_NET.finishOnlineMatch();
    }
@@ -10647,16 +11032,18 @@ function end() {
        : (P.length === 2 ? "Швидка дуель" : P.length === 3 ? "Трикутник" : "Коло");
  const _postArenaName = CUR_ARENA ? CUR_ARENA.name : "Арена";
  const _postWinnerName = a.length ? P[a[0]].name : "";
- const _matchTokenDrops = (!TOUR && iAmInMatch && window.DCARD_MARKET)
-   ? window.DCARD_MARKET.rollAndGrantMatchTokens({
-       won: w === 1,
-       draw: !a.length,
-       mode: _postModeKey,
-       isCampaignBoss: !!(_campNodeRef && _campNodeRef.isBoss),
-       isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10),
-       bonusTokens: campBonusTokens
-     })
-   : [];
+ const _matchTokenDrops = alreadySettledEarly && earlyElimSummary
+   ? (earlyElimSummary.tokenDrops || [])
+   : ((!TOUR && iAmInMatch && window.DCARD_MARKET)
+     ? window.DCARD_MARKET.rollAndGrantMatchTokens({
+         won: w === 1,
+         draw: !a.length,
+         mode: _postModeKey,
+         isCampaignBoss: !!(_campNodeRef && _campNodeRef.isBoss),
+         isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10),
+         bonusTokens: campBonusTokens
+       })
+     : []);
 
  snd(w ? "win" : "tartarus");
  const exitToMainMenu = () => {
@@ -10664,9 +11051,25 @@ function end() {
    P = [];
    window._ACTIVE_DRAFT_MATCH = false;
    if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+   if (_keepOnlineGroup && window.DCARD_NET && typeof DCARD_NET.leaveRoom === "function") {
+     DCARD_NET.leaveRoom(true);
+   }
    $("ov").style.display = "flex";
    renderBentoHub(t);
    if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+ };
+
+ const returnToPersistentLobby = () => {
+   CAMPAIGN = null;
+   P = [];
+   window._ACTIVE_DRAFT_MATCH = false;
+   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: true, keepArenaDom: false });
+   $("ov").style.display = "flex";
+   renderBentoHub("");
+   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+   if (window.DCARD_NET && typeof DCARD_NET.returnToRoomLobby === "function") {
+     DCARD_NET.returnToRoomLobby(false);
+   }
  };
 
  const menu = () => {
@@ -10680,15 +11083,10 @@ function end() {
      const outcome = !a.length ? "draw" : (w === 1 ? "win" : "lose");
      const headline = !a.length ? "НІЧИЯ" : (w === 1 ? "ПЕРЕМОГА" : "ПОРАЗКА");
      const subText = !a.length
-       ? `${_postArenaName} · Взаємне знищення`
+       ? _postArenaName
        : w === 1
-         ? (_campNodeRef ? `${_campNodeRef.title} · ${_campNodeRef.boss} переможений` : `${_postArenaName} · Арена підкорена`)
-         : `${_postArenaName} · Переміг ${_postWinnerName}`;
-     const trophyReason = CAMPAIGN
-       ? "PvE-кампанія · кубки без змін"
-       : (_wasOnlineMatch && !_allowTrophies)
-         ? "Товариський онлайн-бій · без змін"
-         : "Рейтинг без змін";
+         ? (_campNodeRef ? _campNodeRef.title : _postArenaName)
+         : (_campNodeRef ? `${_campNodeRef.title} · ${_campNodeRef.boss}` : `${_postArenaName} · Переміг ${_postWinnerName}`);
      window.DCARD_MARKET.showPostMatchModal({
        outcome,
        won: w === 1,
@@ -10697,16 +11095,51 @@ function end() {
        modeLabel: _postModeLabel,
        subtitle: subText,
        trophyRes,
-       trophyReason,
        tokenDrops: _matchTokenDrops,
        campaignReward: newlyUnlockedCampaignReward,
        campaignCaseReward: newlyAwardedCampaignCase,
+       onlineRematch: _keepOnlineGroup,
+       onReturnToLobby: _keepOnlineGroup ? returnToPersistentLobby : null,
        onExit: exitToMainMenu
      });
      return;
    }
    exitToMainMenu();
  };
+
+ // Якщо гравець уже пройшов анімацію раннього вибуття і просто спостерігав до фіналу — одразу відкриваємо підсумки
+ if (alreadySettledEarly && !TOUR) {
+   hideEndOverlays();
+   menu();
+   return;
+ }
+
+ // У Турнірі після поразки в раунді (коли турнір ще не завершено):
+ // якщо гравець ще в турнірі -> кнопка «Наступний раунд», якщо остаточно вибув -> «Вийти» та «Спостерігати далі»
+ if (TOUR && w === 0 && iAmInMatch) {
+   const W = TOUR.wins || [];
+   const tourOver = W.some(x => x >= TOUR.target);
+   if (!tourOver) {
+     const myTIdx = TOUR.online ? (TOUR.myTourIdx ?? 0) : 0;
+     const oneWin = W.map((wins, idx) => wins === 1 ? idx : -1).filter(idx => idx >= 0);
+     if (oneWin.length === 2) TOUR.finalists = oneWin;
+     const isDefOut = !!(TOUR.finalists && TOUR.finalists.length === 2 && !TOUR.finalists.includes(myTIdx));
+     const myIdx = P.findIndex((p, i) => (p.tourIdx ?? i) === 0);
+     showTourDefeatChoice(myIdx >= 0 ? myIdx : 0, gid, {
+       definitivelyEliminated: isDefOut,
+       roundOver: true
+     }).then(choice => {
+       if (gid !== gameId) return;
+       if (isDefOut && choice === "next_or_exit") {
+         exitDefinitivelyEliminatedTour();
+         return;
+       }
+       menu();
+     });
+     return;
+   }
+ }
+
  if (!a.length) {
    endFx(false, "Нічия!", menu, trophyRes);
  } else {
@@ -10829,11 +11262,16 @@ function tourScreen(isLiveRefresh = false) {
      : [];
 
    if (isOnlineTour && window.DCARD_NET) {
-     DCARD_NET.finishOnlineMatch();
+     if (typeof DCARD_NET.enterOnlinePostMatch === "function") {
+       DCARD_NET.enterOnlinePostMatch();
+     } else {
+       DCARD_NET.finishOnlineMatch();
+     }
    }
+   const keepOnlineRoom = isOnlineTour && !!(window.NET && NET.roomId);
    TOUR = null;
    P = [];
-   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom, keepArenaDom: false });
    if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 
    if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showPostMatchModal === "function") {
@@ -10841,14 +11279,23 @@ function tourScreen(isLiveRefresh = false) {
      window.DCARD_MARKET.showPostMatchModal({
        outcome: isChamp ? "win" : "lose",
        won: isChamp,
-       headline: placeHeadline,
+       headline: isChamp ? "ПЕРЕМОГА" : "ПОРАЗКА",
        modeLabel: isOnlineTour ? `Онлайн · Турнір (${tourN} гр.)` : `Турнір (${tourN} гр.)`,
-       subtitle: isChamp ? "Ти підкорив усі раунди Турніру Олімпу!" : `Чемпіон турніру: ${name}`,
+       subtitle: isChamp ? `Турнір Олімпу · 1 місце` : `${placeHeadline} · Чемпіон: ${name}`,
        trophyRes: tourTrophyRes,
-       trophyReason: allowTourTrophies ? "Рейтинг без змін" : "Товариський онлайн-турнір",
        tokenDrops: tourTokenDrops,
        tourTableHtml: table,
+       onlineRematch: keepOnlineRoom,
+       onReturnToLobby: keepOnlineRoom ? () => {
+         $("ov").style.display = "flex";
+         renderBentoHub("");
+         if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+         if (window.DCARD_NET && typeof DCARD_NET.returnToRoomLobby === "function") DCARD_NET.returnToRoomLobby(false);
+       } : null,
        onExit: () => {
+         if (keepOnlineRoom && window.DCARD_NET && typeof DCARD_NET.leaveRoom === "function") {
+           DCARD_NET.leaveRoom(true);
+         }
          $("ov").style.display = "flex";
          renderBentoHub(`${UI_IC.trophy} Чемпіон турніру: ${name}`);
          if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
@@ -10895,7 +11342,52 @@ function tourScreen(isLiveRefresh = false) {
  const alreadySubmitted = isOnlineTour && !!(TOUR.relicPicks && TOUR.relicPicks[myUid]);
  let selectedRelicId = alreadySubmitted ? TOUR.relicPicks[myUid] : (TOUR.selectedRelicId || null);
  const isFinal = !!(TOUR.finalists && TOUR.finalists.length === 2);
+ const amSpectatingFinal = isFinal && !TOUR.finalists.includes(myTIdx);
  const nextRoundNum = TOUR.round + 1;
+
+ // Якщо гравець остаточно вибув перед фіналом і залишився спостерігати — показуємо екран глядача Фіналу
+ if (amSpectatingFinal && root) {
+   const f1 = names[TOUR.finalists[0]] || "Фіналіст 1";
+   const f2 = names[TOUR.finalists[1]] || "Фіналіст 2";
+   const scorePills = names.map((nm, i) => {
+     const isFin = TOUR.finalists.includes(i);
+     return `<div class="tour-score-chip ${isFin ? "fin" : ""}">
+       <span class="tsc-name">${nm}</span>
+       <span class="tsc-wins">${W[i]}/${TOUR.target}</span>
+     </div>`;
+   }).join("");
+   const leftSec = isOnlineTour && TOUR.intermissionEndsAt
+     ? Math.max(0, Math.ceil((TOUR.intermissionEndsAt - Date.now()) / 1000))
+     : 0;
+   root.innerHTML = `
+     <div class="tour-hub">
+       <div class="tour-stage-header">
+         <div class="tour-round-done">ТИ ВИБУВ ІЗ ТУРНІРУ${isOnlineTour && leftSec > 0 ? ` · <span id="tour-online-cd">${leftSec}с</span>` : ""}</div>
+         <h1 class="res tour-next-banner">${UI_IC.swords} ФІНАЛЬНА ДУЕЛЬ 1 НА 1</h1>
+         <div class="tour-finalists-sub"><b>${f1}</b> проти <b>${f2}</b> · Режим глядача</div>
+       </div>
+       <div class="tour-score-strip">${scorePills}</div>
+       <div class="tour-hub-actions">
+         ${!isOnlineTour ? `<button type="button" class="battle-start-btn" id="btn-spec-final">${UI_IC.play} Спостерігати далі</button>` : `<span class="tour-wait-pill">${UI_IC.hourglass} Очікуємо старт фіналу...</span>`}
+         <button type="button" class="icon-btn" id="btn-spec-exit">${UI_IC.exit} ${isOnlineTour ? "Вийти в лобі" : "Вийти"}</button>
+       </div>
+     </div>
+   `;
+   if ($("btn-spec-final")) {
+     $("btn-spec-final").onclick = () => {
+       TOUR.round++;
+       start(2);
+     };
+   }
+   if ($("btn-spec-exit")) {
+     $("btn-spec-exit").onclick = () => {
+       clearOnlineTourTimer();
+       if (isOnlineTour) exitOnlineBattleToRoomLobby(true);
+       else exitDefinitivelyEliminatedTour();
+     };
+   }
+   return;
+ }
 
  const bindDraftEvents = (animateEntrance = false) => {
    if (!TOUR) return;

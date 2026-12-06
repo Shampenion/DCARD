@@ -1406,77 +1406,77 @@
     return ov;
   }
 
+  let _pmRematchListener = null;
+
   function showPostMatchModal(cfg = {}) {
     const ov = getPostMatchOverlay();
+    if (_pmRematchListener) {
+      window.removeEventListener("dcard:rematch-state", _pmRematchListener);
+      _pmRematchListener = null;
+    }
+
     const p = ensureProfileEconomy();
     const curTr = p ? (Number(p.trophies) || 0) : 0;
-    const curLeague = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(curTr) : null;
 
     const outcome = cfg.outcome || (cfg.won ? "win" : cfg.draw ? "draw" : "lose");
     const headline = cfg.headline || (outcome === "win" ? "ПЕРЕМОГА" : outcome === "draw" ? "НІЧИЯ" : "ПОРАЗКА");
-    const kicker = cfg.kicker || (cfg.modeLabel ? `ПІДСУМКИ · ${cfg.modeLabel.toUpperCase()}` : "ПІДСУМКИ МАТЧУ");
     const subtitle = cfg.subtitle || "";
 
+    // Блок кубків показуємо ТІЛЬКИ якщо кубки реально змінилися (delta !== 0)
     const trRes = cfg.trophyRes || null;
     const trDelta = trRes ? Number(trRes.delta) || 0 : 0;
+    const showTrophies = !!(trRes && trDelta !== 0);
     const trIsPos = trDelta > 0;
-    const trIsNeg = trDelta < 0;
-    const trStateCls = trIsPos ? "pos" : trIsNeg ? "neg" : "neu";
+    const trStateCls = trIsPos ? "pos" : "neg";
     const trSign = trIsPos ? "+" : "";
-    const trDeltaLabel = trRes
-      ? (trRes.newbieShield ? "0 кубків" : `${trSign}${trDelta} кубків`)
-      : "0 кубків";
-    const trNote = trRes
-      ? (trRes.newbieShield
-          ? "Захист новачка (< 200 кубків)"
-          : trRes.streakBonus > 0
-            ? `Бонус за серію перемог: +${trRes.streakBonus}`
-            : "")
-      : (cfg.trophyReason || "Рейтинг без змін");
+    const trophyMiniSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4zM6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-    const drops = Array.isArray(cfg.tokenDrops) ? cfg.tokenDrops.filter(d => d && d.amount > 0) : [];
-    const dropsHtml = drops.map((d, idx) => {
-      const r = RARITY_BY_KEY[d.rarity] || RARITIES[0];
-      return `
-        <div class="pm-tok-card pm-tok-enter" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow};--stagger:${180 + idx * 120}ms">
-          <div class="pm-tok-ico">${tokenSvg(r.key)}</div>
-          <div class="pm-tok-info">
-            <b class="pm-tok-amt">+${d.amount}</b>
-            <span class="pm-tok-lbl">${r.pluralGen}</span>
-            ${d.bonusTag ? `<em class="pm-tok-bonus">${esc(d.bonusTag)}</em>` : ""}
-          </div>
+    const trophyBlockHtml = showTrophies ? `
+      <div class="pm-trophy-compact ${trStateCls}">
+        <div class="pm-trc-delta">
+          <span class="pm-trc-ico">${trophyMiniSvg}</span>
+          <b>${trSign}${trDelta}</b>
         </div>
-      `;
-    }).join("");
+        <div class="pm-trc-bal">
+          <span>${curTr}</span>${trophyMiniSvg}
+        </div>
+      </div>
+    ` : "";
 
-    // Нагорода-кейс за вузол «Шляху Арен» (можна відкрити одразу або залишити в інвентарі Ринку)
+    // Нагороди (жетони): один чистий горизонтальний ряд (тільки кольорова іконка + велика цифра)
+    const drops = Array.isArray(cfg.tokenDrops) ? cfg.tokenDrops.filter(d => d && d.amount > 0) : [];
+    const dropsHtml = drops.length ? `
+      <div class="pm-tokens-row">
+        ${drops.map((d, idx) => {
+          const r = RARITY_BY_KEY[d.rarity] || RARITIES[0];
+          return `
+            <div class="pm-tok-pill pm-tok-enter" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow};--stagger:${120 + idx * 90}ms" title="${r.name} жетон">
+              ${tokenSvg(r.key)}
+              <b>+${d.amount}</b>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    ` : "";
+
+    // Кейс (якщо випав): компактна картка = іконка + назва + одна кнопка «Відкрити»
     const caseReward = cfg.campaignCaseReward || null;
     let caseRewardState = caseReward ? "pending" : "none";
     const caseR = caseReward ? (RARITY_BY_KEY[caseReward.caseRarity] || RARITIES[0]) : null;
     const caseRewardHtml = caseReward && caseR ? `
-      <div class="pm-case-reward" id="pm-case-reward-box" style="--rc:${caseR.color};--rb:${caseR.bright};--rg:${caseR.glow}">
-        <div class="pm-case-left">${chestSvg(caseR.key, false)}</div>
-        <div class="pm-case-info">
-          <span class="pm-cr-badge">${typeof UI_IC !== "undefined" ? UI_IC.star : ""} НАГОРОДА ВУЗЛА</span>
-          <b>${esc(caseR.caseTitle)}</b>
-          <small id="pm-case-status">Збережено в інвентарі «Ринку» — можеш відкрити просто зараз!</small>
-          <div class="pm-case-actions" id="pm-case-actions">
-            <button type="button" class="pm-case-open-btn" id="btn-pm-open-case">
-              ${showcaseIconSvg()} ВІДКРИТИ КЕЙС ЗАРАЗ
-            </button>
-            <button type="button" class="pm-case-save-btn" id="btn-pm-keep-case">
-              Залишити в інвентарі
-            </button>
-          </div>
+      <div class="pm-case-compact" id="pm-case-reward-box" style="--rc:${caseR.color};--rb:${caseR.bright};--rg:${caseR.glow}">
+        <div class="pm-cc-ico">${chestSvg(caseR.key, false)}</div>
+        <b class="pm-cc-name">${esc(caseR.caseTitle)}</b>
+        <div class="pm-cc-act" id="pm-case-actions">
+          <button type="button" class="pm-case-open-btn" id="btn-pm-open-case">Відкрити</button>
         </div>
       </div>
     ` : "";
 
     const campRewardHtml = cfg.campaignReward ? `
-      <div class="pm-camp-reward">
-        <span class="pm-cr-badge">${typeof UI_IC !== "undefined" ? UI_IC.crown : ""} ${esc(cfg.campaignReward.badge || "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ I")}</span>
+      <div class="pm-camp-compact">
+        <span class="pm-cr-ico">${typeof UI_IC !== "undefined" ? UI_IC.crown : ""}</span>
         <b>${esc(cfg.campaignReward.label)}</b>
-        <small>${esc(cfg.campaignReward.sub || "Додано до гардеробу у твоєму Профілі")}</small>
       </div>
     ` : "";
 
@@ -1484,51 +1484,67 @@
       <div class="pm-tour-table-wrap">${cfg.tourTableHtml}</div>
     ` : "";
 
+    const iconMap = {
+      exit: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      eye: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12C5 6.8 8.5 4.5 12 4.5S19 6.8 22 12c-3 5.2-6.5 7.5-10 7.5S5 17.2 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`,
+      play: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="currentColor"/></svg>`,
+      check: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      users: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16.5 14.5c2.2.4 4.5 1.9 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`
+    };
+
+    const isOnlineRematch = !!(cfg.onlineRematch && window.DCARD_NET && window.NET && NET.inGroup);
+    let actionsHtml = "";
+    if (Array.isArray(cfg.actions) && cfg.actions.length) {
+      actionsHtml = cfg.actions.map((act, idx) => {
+        const variant = act.variant || (idx === cfg.actions.length - 1 ? "primary" : "secondary");
+        const ico = act.icon && iconMap[act.icon] ? iconMap[act.icon] : "";
+        return `
+          <button type="button" class="pm-btn pm-btn-${variant}" id="${esc(act.id || ("btn-pm-act-" + idx))}" data-pm-act="${idx}">
+            ${ico}<span>${esc(act.label)}</span>
+          </button>
+        `;
+      }).join("");
+    } else if (isOnlineRematch) {
+      actionsHtml = `
+        <button type="button" class="pm-btn pm-btn-primary pm-rematch-btn" id="btn-pm-rematch">
+          ${iconMap.play}<span id="pm-rematch-lbl">Грати ще</span>
+        </button>
+        <div class="pm-sub-actions">
+          <button type="button" class="pm-btn pm-btn-secondary" id="btn-pm-lobby">
+            ${iconMap.users}<span>В лобі</span>
+          </button>
+          <button type="button" class="pm-btn pm-btn-ghost-danger" id="btn-pm-leave">
+            ${iconMap.exit}<span>Покинути групу</span>
+          </button>
+        </div>
+      `;
+    } else {
+      actionsHtml = `
+        <button type="button" class="pm-btn pm-btn-primary" id="btn-pm-exit">
+          ${iconMap.exit}<span>Вийти</span>
+        </button>
+      `;
+    }
+
     ov.className = `pm-ov open pm-state-${outcome}`;
     ov.setAttribute("aria-hidden", "false");
     ov.innerHTML = `
       <div class="pm-backdrop" aria-hidden="true"></div>
-      <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pm-headline">
+      <div class="pm-card pm-compact-card" role="dialog" aria-modal="true" aria-labelledby="pm-headline">
         <div class="pm-top-glow" aria-hidden="true"></div>
         <div class="pm-head">
-          <div class="pm-kicker">${esc(kicker)}</div>
           <h2 class="pm-title" id="pm-headline">${esc(headline)}</h2>
           ${subtitle ? `<div class="pm-sub">${esc(subtitle)}</div>` : ""}
         </div>
 
-        <div class="pm-section pm-trophy-box ${trStateCls}">
-          <div class="pm-trophy-left">
-            ${bigTrophySvg(trIsPos, !trIsPos && !trIsNeg)}
-          </div>
-          <div class="pm-trophy-right">
-            <div class="pm-sec-kicker">РЕЙТИНГ ОЛІМПУ</div>
-            <div class="pm-trophy-delta ${trStateCls}">${trDeltaLabel}</div>
-            ${trNote ? `<div class="pm-trophy-note">${esc(trNote)}</div>` : ""}
-            <div class="pm-trophy-total">
-              <span>Загальний баланс:</span>
-              <b>${curTr}</b>
-              ${curLeague ? `<span class="pm-league-chip" style="--lg-c:${curLeague.color}">${curLeague.name}</span>` : ""}
-            </div>
-          </div>
-        </div>
-
+        ${trophyBlockHtml}
+        ${dropsHtml}
         ${caseRewardHtml}
         ${campRewardHtml}
-
-        <div class="pm-section pm-tokens-box">
-          <div class="pm-sec-kicker">ОТРИМАНІ ЖЕТОНИ СКАРБНИЦІ</div>
-          <div class="pm-tokens-grid">
-            ${dropsHtml}
-          </div>
-        </div>
-
         ${extraTableHtml}
 
-        <div class="pm-actions">
-          <button type="button" class="pm-exit-btn" id="btn-pm-exit">
-            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>ВИЙТИ</span>
-          </button>
+        <div class="pm-actions ${isOnlineRematch ? "is-online-stack" : ""}">
+          ${actionsHtml}
         </div>
       </div>
     `;
@@ -1536,51 +1552,102 @@
     ov.onclick = (ev) => { ev.stopPropagation(); };
 
     const openCaseBtn = document.getElementById("btn-pm-open-case");
-    const keepCaseBtn = document.getElementById("btn-pm-keep-case");
     if (openCaseBtn && caseReward && caseR) {
       openCaseBtn.onclick = () => {
         if (caseRewardState !== "pending") return;
         caseRewardState = "opened";
-        // Кейс вже додано до інвентарю в end() — відкриваємо його з інвентарю
         openCaseFromInventory(caseR.key, {
           onDone: () => {
-            const st = document.getElementById("pm-case-status");
             const acts = document.getElementById("pm-case-actions");
-            if (st) st.textContent = "Кейс відкрито! Нагорода додана до твоєї колекції.";
-            if (acts) acts.innerHTML = `<span class="pm-case-done-pill">Кейс відкрито</span>`;
+            if (acts) acts.innerHTML = `<span class="pm-case-done-pill">${iconMap.check} Відкрито</span>`;
           }
         });
       };
     }
-    if (keepCaseBtn && caseReward) {
-      keepCaseBtn.onclick = () => {
-        if (caseRewardState !== "pending") return;
-        caseRewardState = "saved";
-        if (typeof snd === "function") snd("throw");
-        const st = document.getElementById("pm-case-status");
-        const acts = document.getElementById("pm-case-actions");
-        if (st) st.textContent = "Кейс збережено в інвентарі на вкладці «Кейси» у Ринку.";
-        if (acts) acts.innerHTML = `<span class="pm-case-done-pill">Збережено в інвентар</span>`;
-      };
-    }
 
-    const exitBtn = document.getElementById("btn-pm-exit");
-    if (exitBtn) {
-      exitBtn.onclick = () => {
-        if (typeof snd === "function") snd("swap");
-        closePostMatchModal();
-        if (typeof cfg.onExit === "function") {
-          cfg.onExit();
-        } else if (typeof window.showMenu === "function") {
-          window.showMenu();
+    if (Array.isArray(cfg.actions) && cfg.actions.length) {
+      ov.querySelectorAll("[data-pm-act]").forEach(btn => {
+        const idx = parseInt(btn.getAttribute("data-pm-act"), 10);
+        const act = cfg.actions[idx];
+        if (!act) return;
+        btn.onclick = () => {
+          if (typeof snd === "function") snd("swap");
+          if (act.keepOpen !== true) closePostMatchModal();
+          if (typeof act.onClick === "function") act.onClick();
+        };
+      });
+    } else if (isOnlineRematch) {
+      const rmBtn = document.getElementById("btn-pm-rematch");
+      const rmLbl = document.getElementById("pm-rematch-lbl");
+      const lobbyBtn = document.getElementById("btn-pm-lobby");
+      const leaveBtn = document.getElementById("btn-pm-leave");
+
+      const paintRematch = (st) => {
+        if (!rmBtn || !rmLbl || !st) return;
+        const cntTxt = st.totalHumans > 0 ? ` (${st.readyCount}/${st.totalHumans})` : "";
+        rmBtn.classList.toggle("is-voted", !!st.myVoted);
+        if (st.myVoted) {
+          rmLbl.textContent = `Готовий${cntTxt}`;
+        } else if (st.isHost && st.canHostStart && st.readyCount > 0) {
+          rmLbl.textContent = `Почати гру${cntTxt}`;
+        } else {
+          rmLbl.textContent = `Грати ще${cntTxt}`;
         }
       };
+
+      paintRematch(window.DCARD_NET.getRematchState());
+      _pmRematchListener = (ev) => paintRematch(ev.detail);
+      window.addEventListener("dcard:rematch-state", _pmRematchListener);
+
+      if (rmBtn) {
+        rmBtn.onclick = () => {
+          const st = window.DCARD_NET.getRematchState();
+          if (st.isHost && st.canHostStart && !st.myVoted && st.totalHumans > 1 && st.readyCount === st.totalHumans - 1) {
+            window.DCARD_NET.toggleRematchVote();
+            return;
+          }
+          window.DCARD_NET.toggleRematchVote();
+        };
+      }
+      if (lobbyBtn) {
+        lobbyBtn.onclick = () => {
+          if (typeof snd === "function") snd("swap");
+          closePostMatchModal();
+          if (typeof cfg.onReturnToLobby === "function") cfg.onReturnToLobby();
+          else if (window.DCARD_NET) window.DCARD_NET.returnToRoomLobby(false);
+        };
+      }
+      if (leaveBtn) {
+        leaveBtn.onclick = () => {
+          if (typeof snd === "function") snd("swap");
+          closePostMatchModal();
+          if (typeof cfg.onExit === "function") cfg.onExit();
+          else if (window.DCARD_NET) window.DCARD_NET.leaveRoom(true);
+        };
+      }
+    } else {
+      const exitBtn = document.getElementById("btn-pm-exit");
+      if (exitBtn) {
+        exitBtn.onclick = () => {
+          if (typeof snd === "function") snd("swap");
+          closePostMatchModal();
+          if (typeof cfg.onExit === "function") {
+            cfg.onExit();
+          } else if (typeof window.showMenu === "function") {
+            window.showMenu();
+          }
+        };
+      }
     }
 
     if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
   }
 
   function closePostMatchModal() {
+    if (_pmRematchListener) {
+      window.removeEventListener("dcard:rematch-state", _pmRematchListener);
+      _pmRematchListener = null;
+    }
     const ov = document.getElementById("postmatch-ov");
     if (!ov) return;
     ov.classList.remove("open");

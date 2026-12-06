@@ -1,16 +1,16 @@
 /* ==========================================================================
-   DCARD V75 — SERVER BROWSER, WAITING LOBBY & MULTIPLAYER ENGINE (Firebase RTDB)
-   Host-Authoritative синхронізація бою з обмеженням вибірки серверів.
+   DCARD V88 — SERVER BROWSER, PERSISTENT LOBBY, REMATCH & MULTIPLAYER ENGINE
+   Firebase RTDB · Host-Authoritative + Authority Failover + Persistent Groups
    ========================================================================== */
 (function () {
   "use strict";
 
   const MODE_META = {
-    2: { id: "duel", label: "2 гравці", max: 2 },
-    3: { id: "tri", label: "3 гравці", max: 3 },
-    4: { id: "quad", label: "4 гравці", max: 4 },
+    2: { id: "duel",  label: "2 гравці", max: 2 },
+    3: { id: "tri",   label: "3 гравці", max: 3 },
+    4: { id: "quad",  label: "4 гравці", max: 4 },
     5: { id: "penta", label: "5 гравців", max: 5 },
-    6: { id: "hexa", label: "6 гравців", max: 6 }
+    6: { id: "hexa",  label: "6 гравців", max: 6 }
   };
 
   const GAME_MODE_META = {
@@ -22,19 +22,25 @@
   const NET = {
     active: false,
     inLobby: false,
+    inGroup: false,
+    inPostMatch: false,
     isHost: false,
     roomId: null,
     mySeat: 0,
+    myOrigSeat: 0,
     n: 2,
     roomData: null,
     _browserRef: null,
     _browserCb: null,
+    _browserErrCb: null,
     _roomRef: null,
     _roomCb: null,
-    _matchRef: null,
-    _matchCb: null,
+    _emoteRef: null,
+    _emoteCb: null,
+    _pingTimer: null,
     _startedMatchId: null,
     _startedDraftId: null,
+    _rematchAutoKey: "",
     _tab: "browse",
     _createMode: 2,
     _createGameMode: "duel", // "duel" | "tournament" | "draft"
@@ -42,10 +48,34 @@
     _createPrivate: false,
     _createRanked: false,
     _createDraft: false,
-    _roomsCache: {}
+    _roomsCache: {},
+    _roomsLoaded: false,
+    _browserError: ""
   };
 
   window.NET = NET;
+
+  let _serverTimeOffset = 0;
+  let _offsetSubscribed = false;
+  function ensureServerOffset() {
+    if (_offsetSubscribed || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    _offsetSubscribed = true;
+    try {
+      DCARD_FB.db.ref(".info/serverTimeOffset").on("value", (snap) => {
+        _serverTimeOffset = Number(snap.val()) || 0;
+      });
+    } catch (_) {}
+  }
+
+  function serverNow() {
+    return Date.now() + _serverTimeOffset;
+  }
+
+  function serverTs() {
+    return (typeof firebase !== "undefined" && firebase.database && firebase.database.ServerValue)
+      ? firebase.database.ServerValue.TIMESTAMP
+      : Date.now();
+  }
 
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,12 +88,42 @@
     return code;
   }
 
+  function getSeatsMap(rawSeats) {
+    const map = {};
+    if (!rawSeats) return map;
+    if (Array.isArray(rawSeats)) {
+      rawSeats.forEach((s, idx) => {
+        if (s && typeof s === "object" && s.uid) map[idx] = Object.assign({ seat: idx }, s);
+      });
+    } else if (typeof rawSeats === "object") {
+      Object.entries(rawSeats).forEach(([k, s]) => {
+        const idx = Number(k);
+        if (!Number.isNaN(idx) && s && typeof s === "object" && s.uid) {
+          map[idx] = Object.assign({ seat: idx }, s);
+        }
+      });
+    }
+    return map;
+  }
+
+  function getSortedSeats(rawSeats, maxP = 6) {
+    const map = getSeatsMap(rawSeats);
+    const out = [];
+    for (let i = 0; i < maxP; i++) {
+      if (map[i]) out.push(map[i]);
+    }
+    return out;
+  }
+
   function myPlayerPayload(seat, isHost) {
     const nick = (typeof PROFILE !== "undefined" && PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт";
     const crestIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.crest) || 0) : 0;
     const bannerIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.banner) || 0) : 0;
     const avObj = (typeof AVATARS !== "undefined" && AVATARS[crestIdx]) ? AVATARS[crestIdx] : null;
     const bnObj = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[bannerIdx]) ? PL_BANNERS[bannerIdx] : null;
+    const cbId = typeof window.getPlayerCardBackId === "function"
+      ? window.getPlayerCardBackId()
+      : ((typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic");
     return {
       uid: DCARD_FB.uid,
       nick,
@@ -72,22 +132,63 @@
       banner: bannerIdx,
       bannerId: (typeof PROFILE !== "undefined" && PROFILE.bannerId) || (bnObj ? bnObj.id : "obsidian"),
       avatarFrame: (typeof PROFILE !== "undefined" && PROFILE.avatarFrame) ? PROFILE.avatarFrame : "none",
-      cardBack: (typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic",
+      cardBack: cbId,
       trophies: (typeof PROFILE !== "undefined" ? Number(PROFILE.trophies) || 0 : 0),
       seat,
       isHost: !!isHost,
       isBot: false,
       ready: !!isHost,
+      inLobby: true,
       joinedAt: Date.now()
     };
   }
 
+  function getMatchAuthorityUid(data = NET.roomData) {
+    if (!data || !data.match || !Array.isArray(data.match.players)) {
+      return (data && data.meta && data.meta.hostUid) || "";
+    }
+    const leftMap = (data.match.leftUids && typeof data.match.leftUids === "object") ? data.match.leftUids : {};
+    const hostUid = data.meta ? data.meta.hostUid : "";
+    const activeHumans = data.match.players.filter(p => p && !p.isBot && p.uid && !leftMap[p.uid]);
+    if (!activeHumans.length) return hostUid;
+    if (hostUid && activeHumans.some(p => p.uid === hostUid)) return hostUid;
+    return activeHumans[0].uid;
+  }
+
+  function isMatchAuthority() {
+    if (!window.DCARD_FB || !DCARD_FB.uid) return !!NET.isHost;
+    const authUid = getMatchAuthorityUid(NET.roomData);
+    return authUid ? (authUid === DCARD_FB.uid) : !!NET.isHost;
+  }
+
+  function startHostHeartbeat() {
+    stopHostHeartbeat();
+    if (!NET.roomId || !NET.isHost || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    const ping = () => {
+      if (!NET.roomId || !NET.isHost || !NET.inGroup || !window.DCARD_FB || !DCARD_FB.ok) {
+        stopHostHeartbeat();
+        return;
+      }
+      DCARD_FB.db.ref(`rooms/${NET.roomId}/meta/lastPing`).set(serverTs()).catch(() => {});
+    };
+    ping();
+    NET._pingTimer = setInterval(ping, 25000);
+  }
+
+  function stopHostHeartbeat() {
+    if (NET._pingTimer) {
+      clearInterval(NET._pingTimer);
+      NET._pingTimer = null;
+    }
+  }
+
   function stopBrowserListener() {
     if (NET._browserRef && NET._browserCb) {
-      NET._browserRef.off("value", NET._browserCb);
+      try { NET._browserRef.off("value", NET._browserCb); } catch (_) {}
     }
     NET._browserRef = null;
     NET._browserCb = null;
+    NET._browserErrCb = null;
   }
 
   function stopEmoteListener() {
@@ -100,6 +201,7 @@
   }
 
   function stopRoomListener() {
+    stopHostHeartbeat();
     if (NET._roomRef && NET._roomCb) {
       if (window.MatchCleanup) MatchCleanup.untrackFirebase(NET._roomRef, "value", NET._roomCb);
       else try { NET._roomRef.off("value", NET._roomCb); } catch (_) {}
@@ -108,36 +210,85 @@
     NET._roomCb = null;
   }
 
+  async function syncMySeatMeta() {
+    if (!NET.roomId || !NET.inGroup || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    const seatIdx = NET.myOrigSeat;
+    if (typeof seatIdx !== "number" || seatIdx < 0) return;
+    try {
+      const p = myPlayerPayload(seatIdx, NET.isHost);
+      await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${seatIdx}`).update({
+        nick: p.nick,
+        crest: p.crest,
+        avatarId: p.avatarId,
+        banner: p.banner,
+        bannerId: p.bannerId,
+        avatarFrame: p.avatarFrame,
+        cardBack: p.cardBack,
+        trophies: p.trophies
+      });
+    } catch (_) {}
+  }
+
   async function leaveRoom(silent = false) {
     const rId = NET.roomId;
     const wasHost = NET.isHost;
-    const seat = NET.mySeat;
+    const origSeat = NET.myOrigSeat;
     const wasPlaying = NET.active;
+    const cachedData = NET.roomData;
+    const myUid = window.DCARD_FB ? DCARD_FB.uid : "";
 
     stopRoomListener();
     stopEmoteListener();
     NET.active = false;
     NET.inLobby = false;
+    NET.inGroup = false;
+    NET.inPostMatch = false;
     NET.isHost = false;
     NET.roomId = null;
     NET.mySeat = 0;
+    NET.myOrigSeat = 0;
     NET.roomData = null;
     NET._startedMatchId = null;
     NET._startedDraftId = null;
+    NET._rematchAutoKey = "";
     if (window.DraftEngine) DraftEngine.cleanup(true);
 
     if (rId && window.DCARD_FB && DCARD_FB.ok && DCARD_FB.db) {
       try {
         const ref = DCARD_FB.db.ref(`rooms/${rId}`);
-        ref.onDisconnect().cancel();
-        if (wasHost && !wasPlaying) {
+        ref.onDisconnect().cancel().catch(() => {});
+        ref.child(`seats/${origSeat}`).onDisconnect().cancel().catch(() => {});
+
+        const snap = await ref.once("value").catch(() => null);
+        const cur = (snap && snap.val()) || cachedData;
+        const maxP = Number(cur && cur.meta && cur.meta.maxPlayers) || 6;
+        const seats = getSortedSeats(cur && cur.seats, maxP);
+        const otherHumans = seats.filter(s => !s.isBot && s.uid !== myUid);
+
+        if (myUid && cur && cur.rematch && cur.rematch.votes && cur.rematch.votes[myUid]) {
+          await ref.child(`rematch/votes/${myUid}`).remove().catch(() => {});
+        }
+        if (wasPlaying && myUid) {
+          await ref.child(`match/leftUids/${myUid}`).set(true).catch(() => {});
+        }
+
+        if (otherHumans.length === 0) {
+          // Більше немає живих гравців у кімнаті — видаляємо кімнату, щоб не засмічувати список
           await ref.remove();
         } else {
-          await ref.child(`seats/${seat}`).onDisconnect().cancel();
-          if (!wasPlaying) {
-            await ref.child(`seats/${seat}`).remove();
-          } else {
-            await ref.child(`seats/${seat}/disconnected`).set(true);
+          await ref.child(`seats/${origSeat}`).remove();
+          if (wasHost) {
+            const nextHost = otherHumans[0];
+            await ref.child("meta").update({
+              hostUid: nextHost.uid,
+              hostName: nextHost.nick || "Дуелянт",
+              hostCrest: Number(nextHost.crest) || 0,
+              lastPing: serverTs()
+            });
+            await ref.child(`seats/${nextHost.seat}`).update({
+              isHost: true,
+              ready: true
+            });
           }
         }
       } catch (err) {
@@ -150,21 +301,74 @@
       renderNetModal();
       startBrowserListener();
     }
+    if (typeof renderBentoHub === "function" && $("ov") && $("ov").style.display !== "none" && !window.TOUR) {
+      renderBentoHub("");
+    }
   }
 
   function startBrowserListener() {
     stopBrowserListener();
-    if (!window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
-    const ref = DCARD_FB.db.ref("rooms").limitToLast(25);
+    if (!window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) {
+      NET._roomsLoaded = true;
+      NET._browserError = "Немає з'єднання з сервером Firebase.";
+      if (NET._tab === "browse" && !NET.inLobby) renderRoomsListOnly();
+      return;
+    }
+    ensureServerOffset();
+    NET._roomsLoaded = false;
+    NET._browserError = "";
+    const ref = DCARD_FB.db.ref("rooms");
     const cb = (snap) => {
       NET._roomsCache = snap.val() || {};
+      NET._roomsLoaded = true;
+      NET._browserError = "";
+      pruneDeadRooms(NET._roomsCache);
+      if (NET._tab === "browse" && !NET.inLobby) {
+        renderRoomsListOnly();
+      }
+    };
+    const errCb = (err) => {
+      console.warn("[DCARD_NET] browser listener error:", err);
+      NET._roomsLoaded = true;
+      NET._browserError = "Не вдалося завантажити список кімнат.";
       if (NET._tab === "browse" && !NET.inLobby) {
         renderRoomsListOnly();
       }
     };
     NET._browserRef = ref;
     NET._browserCb = cb;
-    ref.on("value", cb);
+    NET._browserErrCb = errCb;
+    ref.on("value", cb, errCb);
+  }
+
+  let _lastPruneAt = 0;
+  function pruneDeadRooms(roomsObj) {
+    if (!window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db || !roomsObj) return;
+    const now = serverNow();
+    if (now - _lastPruneAt < 15000) return;
+    _lastPruneAt = now;
+    let removed = 0;
+    Object.entries(roomsObj).forEach(([key, r]) => {
+      if (removed >= 8) return;
+      if (key === NET.roomId) return;
+      if (!r || !r.meta) {
+        DCARD_FB.db.ref(`rooms/${key}`).remove().catch(() => {});
+        removed++;
+        return;
+      }
+      const maxP = Number(r.meta.maxPlayers) || 6;
+      const seats = getSortedSeats(r.seats, maxP);
+      const humans = seats.filter(s => !s.isBot);
+      const lastAct = Number(r.meta.lastPing) || Number(r.meta.createdAt) || 0;
+      const age = lastAct ? (now - lastAct) : Infinity;
+      const isEmpty = humans.length === 0;
+      const isStaleWaiting = r.meta.status === "waiting" && age > 1000 * 60 * 10;
+      const isStaleOther = r.meta.status !== "waiting" && age > 1000 * 60 * 45;
+      if (isEmpty || isStaleWaiting || isStaleOther) {
+        DCARD_FB.db.ref(`rooms/${key}`).remove().catch(() => {});
+        removed++;
+      }
+    });
   }
 
   async function createRoom(titleInput) {
@@ -172,6 +376,10 @@
     if (!DCARD_FB.ok || !DCARD_FB.uid) {
       showNetError("Немає підключення до сервера Firebase.");
       return;
+    }
+    ensureServerOffset();
+    if (NET.inGroup && NET.roomId) {
+      await leaveRoom(true);
     }
 
     const gModeKey = GAME_MODE_META[NET._createGameMode] ? NET._createGameMode : (NET._createDraft ? "draft" : "duel");
@@ -184,9 +392,18 @@
     const modeLabel = gMeta.short;
     const nick = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт";
     const cleanTitle = (titleInput || "").trim().slice(0, 26) || `${gMeta.label} · ${nick}`;
-    const roomId = genRoomCode();
-    const roomRef = DCARD_FB.db.ref(`rooms/${roomId}`);
 
+    // Унікальний 4-значний код кімнати
+    let roomId = genRoomCode();
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const existsSnap = await DCARD_FB.db.ref(`rooms/${roomId}/meta`).once("value");
+        if (!existsSnap.val()) break;
+        roomId = genRoomCode();
+      }
+    } catch (_) {}
+
+    const roomRef = DCARD_FB.db.ref(`rooms/${roomId}`);
     const roomObj = {
       meta: {
         id: roomId,
@@ -202,7 +419,8 @@
         arenaId: NET._createArena || "random",
         isPrivate,
         status: "waiting",
-        createdAt: Date.now()
+        createdAt: serverTs(),
+        lastPing: serverTs()
       },
       seats: {
         0: myPlayerPayload(0, true)
@@ -211,7 +429,7 @@
 
     try {
       await roomRef.set(roomObj);
-      roomRef.onDisconnect().remove();
+      roomRef.child("seats/0").onDisconnect().remove();
       enterLobby(roomId, 0, true);
       if (typeof snd === "function") snd("swap");
     } catch (err) {
@@ -226,10 +444,15 @@
       showNetError("Немає підключення до сервера Firebase.");
       return;
     }
+    ensureServerOffset();
     const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
     if (code.length < 4) {
       showNetError("Введи 4-значний код кімнати.");
       return;
+    }
+
+    if (NET.inGroup && NET.roomId && NET.roomId !== code) {
+      await leaveRoom(true);
     }
 
     const roomRef = DCARD_FB.db.ref(`rooms/${code}`);
@@ -240,24 +463,33 @@
         showNetError(`Кімнату «${code}» не знайдено або її вже закрито.`);
         return;
       }
-      if (data.meta.status !== "waiting") {
-        showNetError(`У кімнаті «${code}» бій уже триває.`);
-        return;
-      }
 
       const maxP = Number(data.meta.maxPlayers) || 2;
-      const seats = data.seats || {};
+      const seatsMap = getSeatsMap(data.seats);
+      const humans = Object.values(seatsMap).filter(s => !s.isBot);
 
+      // Якщо ми вже в цій кімнаті — просто повертаємося в лобі кімнати
       for (let i = 0; i < maxP; i++) {
-        if (seats[i] && seats[i].uid === DCARD_FB.uid) {
-          enterLobby(code, i, i === 0);
+        if (seatsMap[i] && seatsMap[i].uid === DCARD_FB.uid) {
+          roomRef.child(`seats/${i}`).onDisconnect().remove();
+          enterLobby(code, i, data.meta.hostUid === DCARD_FB.uid);
           return;
         }
       }
 
+      if (humans.length === 0) {
+        await roomRef.remove().catch(() => {});
+        showNetError(`Кімнату «${code}» вже закрито.`);
+        return;
+      }
+      if (data.meta.status !== "waiting" && data.meta.status !== "postmatch") {
+        showNetError(`У кімнаті «${code}» бій уже триває.`);
+        return;
+      }
+
       let freeSeat = -1;
       for (let i = 0; i < maxP; i++) {
-        if (!seats[i]) { freeSeat = i; break; }
+        if (!seatsMap[i]) { freeSeat = i; break; }
       }
       if (freeSeat < 0) {
         showNetError(`У кімнаті «${code}» немає вільних місць.`);
@@ -275,73 +507,194 @@
     }
   }
 
+  function getRematchState(data = NET.roomData) {
+    if (!NET.inGroup || !NET.roomId || !data || !data.meta) {
+      return {
+        active: false,
+        roomId: null,
+        isHost: false,
+        myVoted: false,
+        readyCount: 0,
+        totalHumans: 0,
+        allReady: false,
+        canHostStart: false,
+        status: "none"
+      };
+    }
+    const maxP = Number(data.meta.maxPlayers) || 2;
+    const seats = getSortedSeats(data.seats, maxP);
+    const humans = seats.filter(s => !s.isBot);
+    const votes = (data.rematch && data.rematch.votes && typeof data.rematch.votes === "object")
+      ? data.rematch.votes
+      : {};
+    const myUid = window.DCARD_FB ? DCARD_FB.uid : "";
+    const readyHumans = humans.filter(s => !!votes[s.uid]);
+    const myVoted = !!(myUid && votes[myUid]);
+    const totalHumans = humans.length;
+    const readyCount = readyHumans.length;
+    const allReady = totalHumans > 0 && readyCount >= totalHumans;
+    const minNeed = data.meta.gameMode === "tournament" ? 3 : 2;
+    const otherHumansReady = humans.filter(s => s.uid !== myUid).every(s => !!votes[s.uid]);
+    const canHostStart = NET.isHost && seats.length >= minNeed && otherHumansReady;
+
+    return {
+      active: data.meta.status === "postmatch" || data.meta.status === "waiting",
+      roomId: NET.roomId,
+      isHost: NET.isHost,
+      myVoted,
+      readyCount,
+      totalHumans,
+      filledSeats: seats.length,
+      minNeed,
+      allReady,
+      canHostStart,
+      status: data.meta.status
+    };
+  }
+
+  function notifyRematchState(data = NET.roomData) {
+    const st = getRematchState(data);
+    try {
+      window.dispatchEvent(new CustomEvent("dcard:rematch-state", { detail: st }));
+    } catch (_) {}
+    if (typeof window.onOnlineRematchState === "function") {
+      try { window.onOnlineRematchState(st); } catch (_) {}
+    }
+  }
+
   function enterLobby(roomId, mySeat, isHost) {
     stopBrowserListener();
     stopRoomListener();
+    ensureServerOffset();
+
     NET.roomId = roomId;
     NET.mySeat = mySeat;
+    NET.myOrigSeat = mySeat;
     NET.isHost = isHost;
     NET.inLobby = true;
+    NET.inGroup = true;
+    NET.inPostMatch = false;
     NET.active = false;
     NET._tab = "lobby";
     NET._startedMatchId = null;
+    NET._startedDraftId = null;
+    NET._rematchAutoKey = "";
 
     const roomRef = DCARD_FB.db.ref(`rooms/${roomId}`);
+    if (isHost) startHostHeartbeat();
+
     const cb = (snap) => {
       const data = snap.val();
       if (!data || !data.meta) {
-        if (NET.inLobby) {
+        if (NET.inGroup) {
+          stopRoomListener();
+          stopEmoteListener();
           NET.inLobby = false;
+          NET.inGroup = false;
+          NET.inPostMatch = false;
+          NET.active = false;
           NET.roomId = null;
+          NET.roomData = null;
           NET._tab = "browse";
-          renderNetModal("Хост закрив кімнату.");
-          startBrowserListener();
+          if ($("net-ov") && $("net-ov").classList.contains("show")) {
+            renderNetModal("Кімнату було закрито.");
+            startBrowserListener();
+          }
+          notifyRematchState(null);
         }
         return;
       }
       NET.roomData = data;
 
+      // Авто-міграція хоста, якщо попередній хост відключився або зник зі списку місць
+      const maxP = Number(data.meta.maxPlayers) || 2;
+      const seats = getSortedSeats(data.seats, maxP);
+      const humans = seats.filter(s => !s.isBot);
+      const myUid = window.DCARD_FB ? DCARD_FB.uid : "";
+      const mySeatEntry = seats.find(s => s.uid === myUid);
+      if (mySeatEntry) {
+        NET.myOrigSeat = mySeatEntry.seat;
+      }
+      const hostPresent = humans.some(s => s.uid === data.meta.hostUid);
+      if (!hostPresent && humans.length > 0 && humans[0].uid === myUid) {
+        NET.isHost = true;
+        startHostHeartbeat();
+        roomRef.child("meta").update({
+          hostUid: myUid,
+          hostName: humans[0].nick || "Дуелянт",
+          hostCrest: Number(humans[0].crest) || 0,
+          lastPing: serverTs()
+        }).catch(() => {});
+        roomRef.child(`seats/${humans[0].seat}`).update({ isHost: true, ready: true }).catch(() => {});
+      } else {
+        const nowHost = data.meta.hostUid === myUid;
+        if (nowHost !== NET.isHost) {
+          NET.isHost = nowHost;
+          if (nowHost) startHostHeartbeat();
+          else stopHostHeartbeat();
+        }
+      }
+
+      // 1. Перехід у Драфт (Вибір Мойр)
       if (data.meta.status === "draft" && data.draft && data.draft.draftId && NET._startedDraftId !== data.draft.draftId) {
-        NET._startedDraftId = data.draft.draftId;
-        NET.inLobby = false;
-        NET.n = (data.draft.players && data.draft.players.length) || 2;
-        const myDIdx = (data.draft.players || []).findIndex(p => p.uid === DCARD_FB.uid);
-        if (myDIdx >= 0) NET.mySeat = myDIdx;
-        closeNetModal(true);
-        if (window.DraftEngine) {
-          DraftEngine.startOnline(NET.roomId, data);
+        const myDIdx = (data.draft.players || []).findIndex(p => p.uid === myUid);
+        if (myDIdx >= 0) {
+          NET._startedDraftId = data.draft.draftId;
+          NET.inLobby = false;
+          NET.inPostMatch = false;
+          NET.active = false;
+          NET.n = (data.draft.players && data.draft.players.length) || 2;
+          NET.mySeat = myDIdx;
+          if (window.DCARD_MARKET && typeof window.DCARD_MARKET.closePostMatchModal === "function") {
+            window.DCARD_MARKET.closePostMatchModal();
+          }
+          closeNetModal(true);
+          if (window.DraftEngine) {
+            DraftEngine.startOnline(NET.roomId, data);
+          }
+          return;
         }
-        return;
       }
 
+      // 2. Перехід у Матч
       if (data.meta.status === "playing" && data.match && data.match.matchId && NET._startedMatchId !== data.match.matchId) {
-        NET._startedMatchId = data.match.matchId;
-        NET.inLobby = false;
-        NET.active = true;
-        NET.n = data.match.players.length;
-        const myMIdx = (data.match.players || []).findIndex(p => p.uid === DCARD_FB.uid);
-        NET.mySeat = myMIdx;
-        if (window.DraftEngine) DraftEngine.cleanup(true);
-        closeNetModal(true);
-        if (typeof start === "function") {
-          start(NET.n, {
-            matchId: data.match.matchId,
-            roomId: NET.roomId,
-            mySeat: myMIdx >= 0 ? myMIdx : 0,
-            isSpectator: myMIdx < 0,
-            isHost: NET.isHost,
-            isDraft: !!data.match.isDraft,
-            ranked: !!data.match.ranked,
-            gameMode: data.match.gameMode || (data.meta && data.meta.gameMode) || "duel",
-            arenaId: data.match.arenaId,
-            startPtr: data.match.startPtr,
-            players: data.match.players,
-            tournament: data.tournament || null
-          });
+        const leftMap = (data.match.leftUids && typeof data.match.leftUids === "object") ? data.match.leftUids : {};
+        // Якщо гравець сам вийшов із ЦЬОГО матчу в лобі після вибуття — не затягуємо його назад у той самий матч!
+        if (!leftMap[myUid]) {
+          NET._startedMatchId = data.match.matchId;
+          NET._rematchAutoKey = "";
+          NET.inLobby = false;
+          NET.inPostMatch = false;
+          NET.active = true;
+          NET.n = data.match.players.length;
+          const myMIdx = (data.match.players || []).findIndex(p => p.uid === myUid);
+          NET.mySeat = myMIdx;
+          if (window.DraftEngine) DraftEngine.cleanup(true);
+          if (window.DCARD_MARKET && typeof window.DCARD_MARKET.closePostMatchModal === "function") {
+            window.DCARD_MARKET.closePostMatchModal();
+          }
+          closeNetModal(true);
+          if (typeof start === "function") {
+            start(NET.n, {
+              matchId: data.match.matchId,
+              roomId: NET.roomId,
+              mySeat: myMIdx >= 0 ? myMIdx : 0,
+              isSpectator: myMIdx < 0,
+              isHost: NET.isHost,
+              isDraft: !!data.match.isDraft,
+              ranked: !!data.match.ranked,
+              gameMode: data.match.gameMode || (data.meta && data.meta.gameMode) || "duel",
+              arenaId: data.match.arenaId,
+              startPtr: data.match.startPtr,
+              players: data.match.players,
+              tournament: data.tournament || null
+            });
+          }
+          return;
         }
-        return;
       }
 
+      // 3. Проміжний екран / завершення онлайн-турніру
       if ((data.meta.status === "tour_intermission" || data.meta.status === "tour_finished") && data.tournament) {
         if (typeof window.onOnlineTourSnapshot === "function") {
           window.onOnlineTourSnapshot(data.tournament);
@@ -349,19 +702,43 @@
         if (NET.isHost && data.tournament.phase === "intermission") {
           const tPlayers = data.tournament.players || [];
           const picks = data.tournament.relicPicks || {};
-          const humans = tPlayers.filter(p => !p.isBot);
-          const allHumansPicked = humans.length > 0 && humans.every(p => !!picks[p.uid]);
+          const fins = (Array.isArray(data.tournament.finalists) && data.tournament.finalists.length === 2)
+            ? data.tournament.finalists
+            : null;
+          const activeHumans = tPlayers.filter((p, idx) => !p.isBot && (!fins || fins.includes(idx)));
+          const allHumansPicked = activeHumans.length > 0 && activeHumans.every(p => !!picks[p.uid]);
           if (allHumansPicked) {
             setTimeout(() => hostStartNextTourRound(), 450);
           }
         }
+        if (NET.inLobby && $("net-ov") && $("net-ov").classList.contains("show")) {
+          renderLobbyBody();
+        }
         return;
+      }
+
+      // 4. Режим післяматчевого голосування за наступну гру (Persistent Room)
+      if (data.meta.status === "postmatch") {
+        notifyRematchState(data);
+        const rState = getRematchState(data);
+        const rKey = (data.rematch && data.rematch.matchId) || (data.match && data.match.matchId) || "pm";
+        if (NET.isHost && rState.allReady && rState.filledSeats >= rState.minNeed && NET._rematchAutoKey !== rKey) {
+          NET._rematchAutoKey = rKey;
+          setTimeout(() => {
+            if (NET.isHost && NET.roomData && NET.roomData.meta && NET.roomData.meta.status === "postmatch") {
+              hostStartMatch(true);
+            }
+          }, 480);
+        }
+      } else {
+        notifyRematchState(data);
       }
 
       if (NET.inLobby && $("net-ov") && $("net-ov").classList.contains("show")) {
         renderLobbyBody();
       }
     };
+
     NET._roomRef = roomRef;
     NET._roomCb = cb;
     if (window.MatchCleanup) MatchCleanup.trackFirebase(roomRef, "value", cb, { isRoom: true });
@@ -370,16 +747,120 @@
   }
 
   async function toggleGuestReady() {
-    if (!NET.roomId || !NET.roomData || NET.isHost) return;
-    const cur = !!(NET.roomData.seats && NET.roomData.seats[NET.mySeat] && NET.roomData.seats[NET.mySeat].ready);
-    await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${NET.mySeat}/ready`).set(!cur);
+    if (!NET.roomId || !NET.roomData) return;
+    const status = NET.roomData.meta ? NET.roomData.meta.status : "waiting";
+    if (status === "postmatch") {
+      return toggleRematchVote();
+    }
+    if (NET.isHost) return;
+    const seatsMap = getSeatsMap(NET.roomData.seats);
+    const cur = !!(seatsMap[NET.myOrigSeat] && seatsMap[NET.myOrigSeat].ready);
+    await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${NET.myOrigSeat}/ready`).set(!cur);
     if (typeof snd === "function") snd("throw");
+  }
+
+  async function toggleRematchVote() {
+    if (!NET.roomId || !NET.inGroup || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    const myUid = DCARD_FB.uid;
+    if (!myUid) return;
+    const data = NET.roomData;
+    const curVotes = (data && data.rematch && data.rematch.votes) ? data.rematch.votes : {};
+    const nextVal = !curVotes[myUid];
+    const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+    try {
+      const mId = (data && data.rematch && data.rematch.matchId) || (data && data.match && data.match.matchId) || "pm";
+      const updates = {};
+      updates["rematch/matchId"] = mId;
+      updates[`rematch/votes/${myUid}`] = nextVal ? true : null;
+      if (typeof NET.myOrigSeat === "number" && NET.myOrigSeat >= 0) {
+        updates[`seats/${NET.myOrigSeat}/ready`] = nextVal || NET.isHost;
+      }
+      await roomRef.update(updates);
+      if (typeof snd === "function") snd("throw");
+    } catch (err) {
+      console.warn("[DCARD_NET] toggleRematchVote error:", err);
+    }
+  }
+
+  async function enterOnlinePostMatch() {
+    if (!NET.roomId || !NET.inGroup) return;
+    NET.active = false;
+    NET.inPostMatch = true;
+    stopEmoteListener();
+    if (window.DraftEngine) DraftEngine.cleanup(true);
+
+    if (!window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    if (isMatchAuthority()) {
+      const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+      try {
+        const snap = await roomRef.once("value");
+        const cur = snap.val();
+        if (!cur || !cur.meta) return;
+        const finishedMatchId = (cur.match && cur.match.matchId) || ("pm_" + Date.now());
+        if (cur.meta.status === "postmatch" && cur.rematch && cur.rematch.matchId === finishedMatchId) {
+          return;
+        }
+        const sameMatchRematch = !!(cur.rematch && cur.rematch.matchId === finishedMatchId);
+        const existingVotes = (sameMatchRematch && cur.rematch && cur.rematch.votes) ? cur.rematch.votes : {};
+        const updates = {};
+        updates["meta/status"] = "postmatch";
+        updates["meta/lastPing"] = serverTs();
+        updates["rematch/matchId"] = finishedMatchId;
+        updates["rematch/createdAt"] = serverTs();
+        if (!sameMatchRematch) {
+          updates["rematch/votes"] = null;
+        }
+        const maxP = Number(cur.meta.maxPlayers) || 6;
+        const seatsMap = getSeatsMap(cur.seats);
+        for (let i = 0; i < maxP; i++) {
+          if (seatsMap[i] && !seatsMap[i].isBot) {
+            updates[`seats/${i}/ready`] = !!existingVotes[seatsMap[i].uid];
+            updates[`seats/${i}/disconnected`] = null;
+          }
+        }
+        await roomRef.update(updates);
+      } catch (err) {
+        console.warn("[DCARD_NET] enterOnlinePostMatch error:", err);
+      }
+    }
+    notifyRematchState();
+  }
+
+  async function returnToRoomLobby(duringMatch = false) {
+    if (!NET.roomId || !NET.inGroup) return;
+    NET.active = false;
+    NET.inPostMatch = false;
+    NET.inLobby = true;
+    NET._tab = "lobby";
+    stopEmoteListener();
+
+    if (window.DCARD_FB && DCARD_FB.ok && DCARD_FB.db) {
+      const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+      const myUid = DCARD_FB.uid;
+      try {
+        if (duringMatch && myUid) {
+          await roomRef.child(`match/leftUids/${myUid}`).set(true);
+        }
+        if (typeof NET.myOrigSeat === "number" && NET.myOrigSeat >= 0) {
+          await roomRef.child(`seats/${NET.myOrigSeat}/inLobby`).set(true);
+        }
+      } catch (_) {}
+    }
+
+    const ov = $("net-ov");
+    if (ov) {
+      ov.setAttribute("aria-hidden", "false");
+      ov.classList.add("show");
+      renderNetModal();
+    }
   }
 
   async function toggleBotAtSeat(seatIdx) {
     if (!NET.roomId || !NET.isHost || !NET.roomData) return;
-    const seats = NET.roomData.seats || {};
-    const existing = seats[seatIdx];
+    const status = NET.roomData.meta ? NET.roomData.meta.status : "waiting";
+    if (status === "playing" || status === "draft" || status === "tour_intermission") return;
+    const seatsMap = getSeatsMap(NET.roomData.seats);
+    const existing = seatsMap[seatIdx];
     const botNames = ["Тінь", "Кібер", "Лорд", "Вартовий", "Фантом", "Арес"];
     if (existing && existing.isBot) {
       await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${seatIdx}`).remove();
@@ -395,31 +876,51 @@
         isHost: false,
         isBot: true,
         ready: true,
+        inLobby: true,
         joinedAt: Date.now()
       });
     }
     if (typeof snd === "function") snd("throw");
   }
 
-  async function hostStartMatch() {
+  async function hostStartMatch(fromRematch = false) {
     if (!NET.roomId || !NET.isHost || !NET.roomData) return;
-    const data = NET.roomData;
+    const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
+    // Оновлюємо власні дані хоста (актуальна сорочка карт, аватар, нік) перед стартом
+    await syncMySeatMeta();
+    const freshSnap = await roomRef.once("value").catch(() => null);
+    const data = (freshSnap && freshSnap.val()) || NET.roomData;
+    if (!data || !data.meta) return;
+
     const maxP = Number(data.meta.maxPlayers) || 2;
-    const seatsObj = data.seats || {};
-    const activeSeats = [];
-    for (let i = 0; i < maxP; i++) {
-      if (seatsObj[i]) activeSeats.push(Object.assign({ seat: i }, seatsObj[i]));
-    }
+    const activeSeats = getSortedSeats(data.seats, maxP);
     const minNeed = (data.meta.gameMode === "tournament") ? 3 : 2;
     if (activeSeats.length < minNeed) {
       showNetError(`Потрібно щонайменше ${minNeed} гравці (або додай ботів).`);
       return;
     }
-    const unready = activeSeats.find(s => !s.isBot && !s.isHost && !s.ready);
-    if (unready) {
+
+    const isPostMatch = data.meta.status === "postmatch";
+    const votes = (data.rematch && data.rematch.votes) ? data.rematch.votes : {};
+    const unready = activeSeats.find(s => {
+      if (s.isBot || s.isHost) return false;
+      return isPostMatch ? !votes[s.uid] : !s.ready;
+    });
+    if (unready && !fromRematch) {
       showNetError(`Очікуємо готовності гравця ${unready.nick}.`);
       return;
     }
+
+    // Очищаємо старі статуси попереднього матчу
+    const seatResetUpdates = {
+      "rematch": null,
+      "meta/lastPing": serverTs()
+    };
+    activeSeats.forEach(s => {
+      seatResetUpdates[`seats/${s.seat}/inLobby`] = false;
+      seatResetUpdates[`seats/${s.seat}/disconnected`] = null;
+    });
+    await roomRef.update(seatResetUpdates).catch(() => {});
 
     if ((data.meta.isDraft || data.meta.gameMode === "draft") && window.DraftEngine) {
       const draftPool = (DraftEngine.DRAFT_ARENAS || ["classic"]);
@@ -429,7 +930,6 @@
       const draftPayload = DraftEngine.buildInitialOnlineDraftPayload(activeSeats, chosenDraftArenaId, !!data.meta.ranked);
       const myDIdx = draftPayload.players.findIndex(p => p.uid === DCARD_FB.uid);
       if (myDIdx >= 0) NET.mySeat = myDIdx;
-      const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
       await roomRef.child("draft").set(draftPayload);
       await roomRef.child("meta/status").set("draft");
       return;
@@ -477,10 +977,10 @@
       players: playersPayload,
       moves: {},
       rng: {},
-      refills: {}
+      refills: {},
+      leftUids: {}
     };
 
-    const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
     if (isTournament) {
       const tourPayload = {
         tourId,
@@ -519,7 +1019,7 @@
 
   let _advancingTourKey = "";
   async function hostCompleteTourRound(roundNum, winnerGlobalIdx, localStat) {
-    if (!NET.isHost || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
+    if (!isMatchAuthority() || !NET.roomId || !window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) return;
     const roomRef = DCARD_FB.db.ref(`rooms/${NET.roomId}`);
     try {
       const snap = await roomRef.child("tournament").once("value");
@@ -560,7 +1060,7 @@
           if (avail.length) {
             relicPicks[tp.uid] = avail[Math.floor(Math.random() * avail.length)].id;
           }
-        } else {
+        } else if (!nextFinalists || nextFinalists.includes(idx)) {
           const offered = (typeof rollThreeRelics === "function" ? rollThreeRelics(owned) : []).map(r => r.id);
           relicOffers[tp.uid] = offered;
         }
@@ -640,7 +1140,6 @@
       const playersPayload = activeIndices.map((gIdx, seatIdx) => {
         const tp = tPlayers[gIdx];
         const hand = mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(seatIdx, chosenArena);
-        // Алхімічний Тигель на стороні хоста, щоб усі клієнти отримали однакову руку
         if (Array.isArray(relics[gIdx]) && relics[gIdx].includes("alchemical_crucible")) {
           const greens = hand.filter(c => c.r === 0 && !isSp(c.t));
           greens.sort(() => Math.random() - 0.5).slice(0, 2).forEach(c => {
@@ -679,7 +1178,8 @@
         players: playersPayload,
         moves: {},
         rng: {},
-        refills: {}
+        refills: {},
+        leftUids: {}
       };
 
       await roomRef.child("tournament").update({
@@ -736,7 +1236,7 @@
       };
       const timerFn = () => {
         if (done) return;
-        if (NET.isHost && typeof fallbackFn === "function") {
+        if (isMatchAuthority() && typeof fallbackFn === "function") {
           const fb = fallbackFn();
           if (fb) {
             publishMove(turnKey, netSeat, fb.cardIdx, fb.card).catch(() => {});
@@ -755,7 +1255,7 @@
   async function syncRngInt(rngKey, maxVal, myGame) {
     if (!NET.active || !NET.roomId) return Math.floor(Math.random() * maxVal);
     const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/rng/${rngKey}`);
-    if (NET.isHost) {
+    if (isMatchAuthority()) {
       const val = Math.floor(Math.random() * maxVal);
       await ref.set(val);
       return val;
@@ -785,7 +1285,7 @@
   async function syncRefillHand(refillKey, dealFn, myGame) {
     if (!NET.active || !NET.roomId) return dealFn();
     const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/refills/${refillKey}`);
-    if (NET.isHost) {
+    if (isMatchAuthority()) {
       const hand = dealFn();
       await ref.set(hand);
       return hand;
@@ -848,26 +1348,13 @@
     else ref.on("child_added", cb);
   }
 
+  // Зберігаємо сумісність із попереднім викликом: тепер делегує в enterOnlinePostMatch (не розформовує групу!)
   function finishOnlineMatch() {
-    if (!NET.active) return;
-    const rId = NET.roomId;
-    const isH = NET.isHost;
-    NET.active = false;
-    NET.inLobby = false;
-    stopRoomListener();
-    stopEmoteListener();
-    stopBrowserListener();
-    if (rId && isH && window.DCARD_FB && DCARD_FB.ok && DCARD_FB.db) {
-      setTimeout(() => {
-        DCARD_FB.db.ref(`rooms/${rId}`).remove().catch(() => {});
-      }, 4000);
+    if (NET.inGroup && NET.roomId) {
+      return enterOnlinePostMatch();
     }
-    NET.roomId = null;
-    NET.isHost = false;
-    NET.roomData = null;
-    NET._startedMatchId = null;
-    NET._startedDraftId = null;
-    if (window.DraftEngine) DraftEngine.cleanup(true);
+    NET.active = false;
+    stopEmoteListener();
   }
 
   function showNetError(msg) {
@@ -885,27 +1372,32 @@
     ov.setAttribute("aria-hidden", "false");
     ov.classList.add("show");
 
-    if (!NET.inLobby) {
-      NET._tab = "browse";
+    if (NET.inGroup && NET.roomId && !prefillCode) {
+      NET.inLobby = true;
+      NET._tab = "lobby";
       renderNetModal();
-      DCARD_FB.whenReady().then(() => {
-        startBrowserListener();
-        if (prefillCode) {
-          const inp = $("net-join-code");
-          if (inp) inp.value = prefillCode;
-          joinRoomByCode(prefillCode);
-        }
-      });
-    } else {
-      renderNetModal();
+      return;
     }
+
+    NET._tab = "browse";
+    NET._roomsLoaded = false;
+    renderNetModal();
+    DCARD_FB.whenReady().then(() => {
+      startBrowserListener();
+      if (prefillCode) {
+        const inp = $("net-join-code");
+        if (inp) inp.value = prefillCode;
+        joinRoomByCode(prefillCode);
+      }
+    });
   }
 
-  function closeNetModal(keepRoom = false) {
+  // Закриття модалки НЕ розформовує групу (покинути групу можна лише кнопкою «Покинути групу»)
+  function closeNetModal(keepRoom = true) {
     const ov = $("net-ov");
     if (!ov) return;
     stopBrowserListener();
-    if (!keepRoom && NET.inLobby) {
+    if (keepRoom === "force_leave" && NET.inGroup) {
       leaveRoom(true);
     }
     ov.classList.remove("show");
@@ -915,14 +1407,40 @@
   function renderRoomsListOnly() {
     const box = $("net-rooms-list");
     if (!box) return;
-    const now = Date.now();
+
+    if (!NET._roomsLoaded) {
+      box.innerHTML = `<div class="lb-loading">${UI_IC.sparkle} Пошук відкритих серверів...</div>`;
+      return;
+    }
+    if (NET._browserError) {
+      box.innerHTML = `
+        <div class="net-empty">
+          ${UI_IC.globe}
+          <b>${esc(NET._browserError)}</b>
+          <span>Натисни «Оновити» або перевір інтернет-з'єднання.</span>
+        </div>
+      `;
+      return;
+    }
+
+    const now = serverNow();
     const rooms = Object.values(NET._roomsCache || {}).filter((r) => {
       if (!r || !r.meta) return false;
       if (r.meta.status !== "waiting") return false;
-      if (r.meta.isPrivate) return false;
-      if (now - (r.meta.createdAt || 0) > 1000 * 60 * 60 * 3) return false;
+      if (r.meta.isPrivate === true || r.meta.isPrivate === "true") return false;
+      const maxP = Number(r.meta.maxPlayers) || 6;
+      const seats = getSortedSeats(r.seats, maxP);
+      const humans = seats.filter(s => !s.isBot);
+      if (humans.length === 0) return false;
+      const lastPing = Number(r.meta.lastPing) || 0;
+      const createdAt = Number(r.meta.createdAt) || 0;
+      if (lastPing > 0) {
+        if (now - lastPing > 1000 * 180) return false; // 3 хв без пінгу хоста = мертва кімната
+      } else if (createdAt > 0) {
+        if (now - createdAt > 1000 * 60 * 30) return false;
+      }
       return true;
-    }).sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    }).sort((a, b) => (Number(b.meta.createdAt) || 0) - (Number(a.meta.createdAt) || 0));
 
     if (!rooms.length) {
       box.innerHTML = `
@@ -937,9 +1455,9 @@
 
     box.innerHTML = rooms.map((r) => {
       const m = r.meta;
-      const seats = r.seats || {};
-      const cnt = Object.keys(seats).length;
       const maxP = Number(m.maxPlayers) || 2;
+      const seats = getSortedSeats(r.seats, maxP);
+      const cnt = seats.length;
       const full = cnt >= maxP;
       const av = (typeof AV_SVG !== "undefined" && AV_SVG[m.hostCrest || 0]) ? AV_SVG[m.hostCrest || 0] : "";
       const arObj = m.arenaId && m.arenaId !== "random" ? ARENAS.find(a => a.id === m.arenaId) : null;
@@ -979,35 +1497,52 @@
     if (!body || !NET.roomData || !NET.roomData.meta) return;
     const m = NET.roomData.meta;
     const maxP = Number(m.maxPlayers) || 2;
-    const seats = NET.roomData.seats || {};
+    const seatsMap = getSeatsMap(NET.roomData.seats);
     const arObj = m.arenaId && m.arenaId !== "random" ? ARENAS.find(a => a.id === m.arenaId) : null;
     const arLabel = arObj ? arObj.name : "Випадкова арена";
+    const matchRunning = m.status === "playing" || m.status === "draft" || m.status === "tour_intermission";
+    const isPostMatch = m.status === "postmatch";
+    const votes = (NET.roomData.rematch && NET.roomData.rematch.votes) ? NET.roomData.rematch.votes : {};
+    const leftUids = (NET.roomData.match && NET.roomData.match.leftUids) ? NET.roomData.match.leftUids : {};
 
     let filledCount = 0;
     let allReady = true;
     const seatCards = [];
     for (let i = 0; i < maxP; i++) {
-      const s = seats[i];
+      const s = seatsMap[i];
       if (s) {
         filledCount++;
-        if (!s.isBot && !s.isHost && !s.ready) allReady = false;
+        const isReadyNow = isPostMatch ? !!votes[s.uid] : !!s.ready;
+        if (!s.isBot && !s.isHost && !isReadyNow) allReady = false;
         const av = (typeof AV_SVG !== "undefined" && AV_SVG[s.crest || 0]) ? AV_SVG[s.crest || 0] : "";
         const isMe = s.uid === DCARD_FB.uid;
+        const inBattleNow = matchRunning && !s.inLobby && !leftUids[s.uid];
+
+        let statusPillHtml = "";
+        if (matchRunning) {
+          statusPillHtml = inBattleNow
+            ? `<span class="ls-pill battle">${UI_IC.swords} У бою</span>`
+            : `<span class="ls-pill wait">В лобі</span>`;
+        } else if (s.isHost) {
+          statusPillHtml = isPostMatch && isReadyNow
+            ? `<span class="ls-pill ready">${UI_IC.check} Хост · Готовий</span>`
+            : `<span class="ls-pill host">Хост</span>`;
+        } else if (s.isBot) {
+          statusPillHtml = NET.isHost
+            ? `<button type="button" class="ls-bot-rm" data-bot-seat="${i}">Прибрати</button>`
+            : `<span class="ls-pill ready">Бот</span>`;
+        } else {
+          statusPillHtml = `<span class="ls-pill ${isReadyNow ? "ready" : "wait"}">${isReadyNow ? `${UI_IC.check} Готовий` : "Очікує"}</span>`;
+        }
+
         seatCards.push(`
-          <div class="lobby-seat filled ${s.ready ? "is-ready" : ""} ${isMe ? "is-me" : ""}">
+          <div class="lobby-seat filled ${isReadyNow && !matchRunning ? "is-ready" : ""} ${isMe ? "is-me" : ""}">
             <div class="ls-av">${av}</div>
             <div class="ls-meta">
               <b>${esc(s.nick)}${s.isHost ? ` <span class="ls-host">${UI_IC.crown}</span>` : ""}</b>
               <span>${s.isBot ? "ШІ-суперник" : `${s.trophies || 0} ${UI_IC.trophy}`}</span>
             </div>
-            <div class="ls-status">
-              ${s.isHost
-                ? `<span class="ls-pill host">Хост</span>`
-                : s.isBot
-                  ? (NET.isHost ? `<button type="button" class="ls-bot-rm" data-bot-seat="${i}">Прибрати</button>` : `<span class="ls-pill ready">Бот</span>`)
-                  : `<span class="ls-pill ${s.ready ? "ready" : "wait"}">${s.ready ? `${UI_IC.check} Готовий` : "Очікує"}</span>`
-              }
-            </div>
+            <div class="ls-status">${statusPillHtml}</div>
           </div>
         `);
       } else {
@@ -1018,16 +1553,25 @@
               <b>Вільне місце #${i + 1}</b>
               <span>Поділися кодом ${esc(m.id)} із другом</span>
             </div>
-            ${NET.isHost ? `<button type="button" class="ls-bot-add" data-bot-seat="${i}">+ Додати бота</button>` : ""}
+            ${(NET.isHost && !matchRunning) ? `<button type="button" class="ls-bot-add" data-bot-seat="${i}">+ Додати бота</button>` : ""}
           </div>
         `);
       }
     }
 
-    const mySeatObj = seats[NET.mySeat];
-    const amReady = !!(mySeatObj && mySeatObj.ready);
+    const mySeatObj = seatsMap[NET.myOrigSeat];
+    const amReady = isPostMatch
+      ? !!(DCARD_FB.uid && votes[DCARD_FB.uid])
+      : !!(mySeatObj && mySeatObj.ready);
     const minNeed = m.gameMode === "tournament" ? 3 : 2;
-    const canStart = NET.isHost && filledCount >= minNeed && allReady;
+    const canStart = !matchRunning && NET.isHost && filledCount >= minNeed && allReady;
+    const rState = getRematchState(NET.roomData);
+
+    const statusBannerHtml = matchRunning
+      ? `<div class="lobby-wait-banner">${UI_IC.hourglass} <b>Бій ще триває</b> — ти в групі, новий матч стане доступним одразу після завершення.</div>`
+      : isPostMatch
+        ? `<div class="lobby-wait-banner is-rematch">${UI_IC.swords} <b>Готовність до наступної гри:</b> ${rState.readyCount}/${rState.totalHumans}</div>`
+        : "";
 
     body.innerHTML = `
       <div class="lobby-head-bar">
@@ -1047,15 +1591,18 @@
         </div>
       </div>
 
+      ${statusBannerHtml}
       <div class="net-err-box" id="net-err-box" style="display:none"></div>
 
       <div class="lobby-seats-grid">${seatCards.join("")}</div>
 
       <div class="lobby-footer">
-        <button type="button" class="set-danger-btn" id="btn-lobby-leave">${UI_IC.exit} Покинути кімнату</button>
-        ${NET.isHost
-          ? `<button type="button" class="showcase-cta-btn gold-cta lobby-start-btn" id="btn-lobby-start" ${canStart ? "" : "disabled"}>${UI_IC.swords} ПОЧАТИ БІЙ (${filledCount}/${maxP})</button>`
-          : `<button type="button" class="showcase-cta-btn ${amReady ? "emerald-cta" : "ruby-cta"} lobby-start-btn" id="btn-lobby-ready">${amReady ? `${UI_IC.check} ГОТОВИЙ` : "ПІДТВЕРДИТИ ГОТОВНІСТЬ"}</button>`
+        <button type="button" class="set-danger-btn" id="btn-lobby-leave">${UI_IC.exit} Покинути групу</button>
+        ${matchRunning
+          ? `<button type="button" class="showcase-cta-btn gold-cta lobby-start-btn" disabled>${UI_IC.hourglass} ОЧІКУВАННЯ ЗАВЕРШЕННЯ...</button>`
+          : NET.isHost
+            ? `<button type="button" class="showcase-cta-btn gold-cta lobby-start-btn" id="btn-lobby-start" ${canStart ? "" : "disabled"}>${UI_IC.swords} ПОЧАТИ БІЙ (${filledCount}/${maxP})</button>`
+            : `<button type="button" class="showcase-cta-btn ${amReady ? "emerald-cta" : "ruby-cta"} lobby-start-btn" id="btn-lobby-ready">${amReady ? `${UI_IC.check} ГОТОВИЙ` : "ГОТОВИЙ"}</button>`
         }
       </div>
     `;
@@ -1076,7 +1623,7 @@
       };
     }
     if ($("btn-lobby-leave")) $("btn-lobby-leave").onclick = () => leaveRoom(false);
-    if ($("btn-lobby-start")) $("btn-lobby-start").onclick = () => hostStartMatch();
+    if ($("btn-lobby-start")) $("btn-lobby-start").onclick = () => hostStartMatch(false);
     if ($("btn-lobby-ready")) $("btn-lobby-ready").onclick = () => toggleGuestReady();
     body.querySelectorAll("[data-bot-seat]").forEach((btn) => {
       btn.onclick = () => toggleBotAtSeat(parseInt(btn.getAttribute("data-bot-seat"), 10));
@@ -1086,7 +1633,8 @@
   function renderNetModal(notice = "") {
     const ov = $("net-ov");
     if (!ov) return;
-    const isLobby = NET.inLobby && NET._tab === "lobby";
+    const isLobby = NET.inGroup && NET._tab === "lobby";
+    const refreshSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
     ov.innerHTML = `
       <div class="set-modal net-modal">
@@ -1094,11 +1642,11 @@
           <div class="set-title-wrap">
             <span class="set-ico-box">${UI_IC.globe}</span>
             <div>
-              <div class="set-title">${isLobby ? "ЛОБІ МАТЧУ" : "БРАУЗЕР СЕРВЕРІВ"}</div>
-              <div class="set-sub">${isLobby ? "Підготовка дуелянтів перед виходом на арену" : "Онлайн-дуелі з друзями в реальному часі"}</div>
+              <div class="set-title">${isLobby ? "ЛОБІ ГРУПИ" : "БРАУЗЕР СЕРВЕРІВ"}</div>
+              <div class="set-sub">${isLobby ? "Постійна кімната · група зберігається між матчами" : "Онлайн-дуелі з друзями в реальному часі"}</div>
             </div>
           </div>
-          <button type="button" class="set-close-x" id="net-close" title="Закрити (Esc)">${UI_IC.close}</button>
+          <button type="button" class="set-close-x" id="net-close" title="Згорнути (Esc)">${UI_IC.close}</button>
         </div>
 
         ${!isLobby ? `
@@ -1112,8 +1660,8 @@
       </div>
     `;
 
-    ov.onclick = (ev) => { if (ev.target === ov) closeNetModal(false); };
-    if ($("net-close")) $("net-close").onclick = () => closeNetModal(false);
+    ov.onclick = (ev) => { if (ev.target === ov) closeNetModal(true); };
+    if ($("net-close")) $("net-close").onclick = () => closeNetModal(true);
 
     ov.querySelectorAll("[data-ntab]").forEach((btn) => {
       btn.onclick = () => {
@@ -1139,7 +1687,10 @@
           <button type="button" class="showcase-cta-btn gold-cta net-code-btn" id="btn-net-join-code">Увійти за кодом</button>
         </div>
         <div class="net-err-box" id="net-err-box" style="${notice ? "display:block" : "display:none"}">${esc(notice)}</div>
-        <div class="set-sec-lbl">${UI_IC.users} АКТИВНІ КІМНАТИ</div>
+        <div class="net-rooms-head">
+          <div class="set-sec-lbl">${UI_IC.users} АКТИВНІ КІМНАТИ</div>
+          <button type="button" class="net-refresh-btn" id="btn-net-refresh" title="Оновити список серверів">${refreshSvg} Оновити</button>
+        </div>
         <div class="net-rooms-list" id="net-rooms-list">
           <div class="lb-loading">${UI_IC.sparkle} Пошук відкритих серверів...</div>
         </div>
@@ -1151,6 +1702,12 @@
       }
       if ($("btn-net-join-code")) {
         $("btn-net-join-code").onclick = () => joinRoomByCode(codeInp ? codeInp.value : "");
+      }
+      if ($("btn-net-refresh")) {
+        $("btn-net-refresh").onclick = () => {
+          if (typeof snd === "function") snd("throw");
+          startBrowserListener();
+        };
       }
       renderRoomsListOnly();
     } else {
@@ -1289,11 +1846,13 @@
     if (typeof snd === "function") snd("throw");
     ov.setAttribute("aria-hidden", "false");
     ov.classList.add("show");
-    if (!NET.inLobby) {
+    if (!NET.inGroup) {
       NET._tab = "create";
       renderNetModal();
       DCARD_FB.whenReady().catch(() => {});
     } else {
+      NET.inLobby = true;
+      NET._tab = "lobby";
       renderNetModal();
     }
   }
@@ -1310,6 +1869,13 @@
     syncRngInt,
     syncRefillHand,
     finishOnlineMatch,
+    enterOnlinePostMatch,
+    returnToRoomLobby,
+    toggleRematchVote,
+    getRematchState,
+    hostStartMatch,
+    isMatchAuthority,
+    syncMySeatMeta,
     hostCompleteTourRound,
     submitTourRelicPick,
     hostStartNextTourRound

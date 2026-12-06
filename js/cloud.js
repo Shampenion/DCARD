@@ -327,53 +327,37 @@
     const online = !!(fb && fb.ok && fb.uid);
     const isG = !!(fb && fb.isGoogle && fb.user);
     const email = isG && fb.user.email ? fb.user.email : "";
-    const statusTxt = !online
-      ? "Офлайн-режим (локальне збереження)"
-      : isG
-        ? `Синхронізовано з Google · ${email}`
-        : "Гостьова хмарна сесія (прив'яжи Google для переносу на інші пристрої)";
+    const refreshSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
     return `
-      <div class="set-section cloud-prof-sec">
-        <div class="set-sec-lbl">${UI_IC.cloud} ХМАРНЕ ЗБЕРЕЖЕННЯ ПРОГРЕСУ</div>
-        <div class="cloud-auth-card ${isG ? "is-linked" : ""}">
-          <div class="cloud-auth-info">
-            <span class="cloud-dot ${online ? "on" : "off"}"></span>
-            <div>
-              <b>${isG ? "Акаунт Google підключено" : "Збереження прогресу"}</b>
-              <span>${statusTxt}</span>
-            </div>
-          </div>
-          <div class="cloud-auth-actions">
-            ${isG
-              ? `<button type="button" class="set-toggle-btn" id="btn-cloud-sync">${UI_IC.cloud} Оновити</button>
-                 <button type="button" class="set-danger-btn" id="btn-cloud-signout">Вийти</button>`
-              : `<button type="button" class="cloud-google-btn" id="btn-cloud-google">${UI_IC.google} Увійти через Google</button>`
-            }
-          </div>
+      <div class="cloud-slim-bar ${isG ? "is-linked" : ""}">
+        <span class="cloud-dot ${online ? "on" : "off"}" title="${online ? "Онлайн" : "Офлайн"}"></span>
+        <span class="cloud-slim-email">${isG ? escHtml(email || "Google") : (online ? "Гостьова сесія" : "Офлайн")}</span>
+        <div class="cloud-slim-acts">
+          ${isG
+            ? `<button type="button" class="cloud-ico-btn" id="btn-cloud-sync" title="Оновити" aria-label="Оновити">${refreshSvg}</button>
+               <button type="button" class="cloud-ico-btn is-danger" id="btn-cloud-signout" title="Вийти" aria-label="Вийти">${UI_IC.exit}</button>`
+            : `<button type="button" class="cloud-google-slim" id="btn-cloud-google">${UI_IC.google} Google</button>`
+          }
         </div>
       </div>
     `;
   }
 
-  function renderHistoryListHtml(histArr, emptyMsg = "Зіграй перший матч, щоб побачити історію боїв.") {
+  function renderHistoryListHtml(histArr, emptyMsg = "Історія боїв поки порожня.") {
     const hist = safeArr(histArr);
     const rows = hist.length
-      ? hist.slice(0, 10).map((h) => {
+      ? hist.slice(0, 8).map((h) => {
           const d = new Date(h.ts || Date.now());
           const tm = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-          const deltaTxt = h.delta > 0 ? `+${h.delta}` : h.delta < 0 ? `${h.delta}` : "";
-          const foesArr = safeArr(h.foes);
-          const foesTxt = foesArr.length ? `vs ${foesArr.join(", ")}` : "";
+          const deltaNum = Number(h.delta) || 0;
+          const deltaTxt = deltaNum > 0 ? `+${deltaNum}` : deltaNum < 0 ? `${deltaNum}` : "";
           return `
-            <div class="hist-row ${h.won ? "win" : "lose"}">
+            <div class="hist-row hist-compact ${h.won ? "win" : "lose"}">
               <span class="hist-badge">${h.won ? UI_IC.trophy : UI_IC.skull}</span>
-              <div class="hist-main">
-                <b>${h.won ? "Перемога" : "Поразка"} · ${escHtml(h.mode || "Дуель")}</b>
-                <span>${escHtml(h.arena || "Арена")}${foesTxt ? " · " + escHtml(foesTxt) : ""}</span>
-              </div>
+              <b class="hist-mode">${escHtml(h.mode || "Дуель")}</b>
               <div class="hist-right">
-                ${deltaTxt ? `<b class="hist-delta ${h.delta > 0 ? "pos" : "neg"}">${deltaTxt} ${UI_IC.trophy}</b>` : ""}
+                ${deltaTxt ? `<b class="hist-delta ${deltaNum > 0 ? "pos" : "neg"}">${deltaTxt} ${UI_IC.trophy}</b>` : ""}
                 <small>${tm}</small>
               </div>
             </div>
@@ -382,7 +366,7 @@
       : `<div class="hist-empty">${escHtml(emptyMsg)}</div>`;
 
     return `
-      <div class="set-section">
+      <div class="prof-hist-block">
         <div class="set-sec-lbl">${UI_IC.history} ОСТАННІ БОЇ</div>
         <div class="hist-list">${rows}</div>
       </div>
