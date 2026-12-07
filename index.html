@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/main.css?v=119">
   <link rel="stylesheet" href="css/arenas.css?v=110">
   <link rel="stylesheet" href="css/market.css?v=103">
-  <link rel="stylesheet" href="css/cyber-olympus.css?v=115">
+  <link rel="stylesheet" href="css/cyber-olympus.css?v=118">
 </head>
 <body>
 
@@ -109,142 +109,18 @@
 
 <div id="ov" class="bento-ov">
   <div id="ov-ambient-scene" aria-hidden="true">
-    <div class="co-ov-vignette"></div>
-    <div class="co-dot-grid"></div>
-    <div class="co-center-glow"></div>
-    <div class="co-corner-glow"></div>
+    <div class="co-lobby-img"></div>
+    <div class="co-lobby-sheen"></div>
+    <div class="co-lobby-motes">
+      <span class="co-mote" style="--x:11%;--dx:16px;--sz:3px;--dur:16s;--del:-2s;--col:#e8b84b"></span>
+      <span class="co-mote" style="--x:24%;--dx:-14px;--sz:2.5px;--dur:19s;--del:-8s;--col:#5eead4"></span>
+      <span class="co-mote" style="--x:42%;--dx:12px;--sz:3px;--dur:17s;--del:-5s;--col:#fde047"></span>
+      <span class="co-mote" style="--x:64%;--dx:-16px;--sz:2.5px;--dur:20s;--del:-11s;--col:#7dd3fc"></span>
+      <span class="co-mote" style="--x:79%;--dx:14px;--sz:3px;--dur:15s;--del:-4s;--col:#e8b84b"></span>
+      <span class="co-mote" style="--x:91%;--dx:-12px;--sz:2.5px;--dur:18s;--del:-13s;--col:#5eead4"></span>
+    </div>
+    <div class="co-lobby-vignette"></div>
   </div>
-  <svg class="lobby-bg-ornament" width="100%" height="100%" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="lboGoldFadeL" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#d4af37" stop-opacity="0.22"/>
-        <stop offset="55%" stop-color="#d4af37" stop-opacity="0.10"/>
-        <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="lboGoldFadeR" x1="100%" y1="0%" x2="0%" y2="0%">
-        <stop offset="0%" stop-color="#d4af37" stop-opacity="0.22"/>
-        <stop offset="55%" stop-color="#d4af37" stop-opacity="0.10"/>
-        <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="lboCyanFadeV" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.20"/>
-        <stop offset="28%" stop-color="#7dd3fc" stop-opacity="0.11"/>
-        <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.19"/>
-        <stop offset="72%" stop-color="#7dd3fc" stop-opacity="0.11"/>
-        <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.20"/>
-      </linearGradient>
-    </defs>
-
-    <!-- Центральна астролябія з градусною шкалою позаду карток -->
-    <svg class="lbo-astro-svg" x="0" y="0" width="100%" height="100%" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
-      <g class="lbo-astro-axes">
-        <line x1="40" y1="600" x2="1160" y2="600" stroke="#7dd3fc" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 14"/>
-        <line x1="600" y1="40" x2="600" y2="1160" stroke="#7dd3fc" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 14"/>
-        <line x1="180" y1="180" x2="1020" y2="1020" stroke="#d4af37" stroke-opacity="0.11" stroke-width="1.5" stroke-dasharray="4 16"/>
-        <line x1="1020" y1="180" x2="180" y2="1020" stroke="#d4af37" stroke-opacity="0.11" stroke-width="1.5" stroke-dasharray="4 16"/>
-      </g>
-      <g class="lbo-astro-outer">
-        <circle cx="600" cy="600" r="545" stroke="#d4af37" stroke-opacity="0.21" stroke-width="1.5"/>
-        <circle cx="600" cy="600" r="522" stroke="#d4af37" stroke-opacity="0.18" stroke-width="8" stroke-dasharray="1.5 44.04"/>
-        <circle cx="600" cy="600" r="492" stroke="#7dd3fc" stroke-opacity="0.15" stroke-width="1.5" stroke-dasharray="24 12 4 12"/>
-      </g>
-      <g class="lbo-astro-inner">
-        <circle cx="600" cy="600" r="432" stroke="#d4af37" stroke-opacity="0.19" stroke-width="1.5"/>
-        <circle cx="600" cy="600" r="398" stroke="#7dd3fc" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="8 16"/>
-        <polygon points="600,168 905,295 1032,600 905,905 600,1032 295,905 168,600 295,295" stroke="#d4af37" stroke-opacity="0.12" stroke-width="1.5"/>
-      </g>
-    </svg>
-
-    <!-- 4 кутові акценти грецького меандру (#d4af37, 1.5px) -->
-    <svg class="lbo-corner-anchor" x="16" y="16" overflow="visible">
-      <g class="lbo-corner-g">
-        <path d="M0 132V0H132" stroke="#d4af37" stroke-opacity="0.24" stroke-width="1.5"/>
-        <path d="M12 114V12H114" stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="1.5"/>
-        <path d="M20 20H44V34H30V26H38M44 20H68V34H54V26H62M68 20H92V34H78V26H86M92 20H112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-        <path d="M20 20V44H34V30H26V38M20 44V68H34V54H26V62M20 68V92H34V78H26V86M20 92V112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-        <circle cx="12" cy="12" r="5" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-        <path d="M5 12H19M12 5V19" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-      </g>
-    </svg>
-    <svg class="lbo-corner-anchor" x="100%" y="16" overflow="visible">
-      <g transform="translate(-16, 0) scale(-1, 1)">
-        <g class="lbo-corner-g">
-          <path d="M0 132V0H132" stroke="#d4af37" stroke-opacity="0.24" stroke-width="1.5"/>
-          <path d="M12 114V12H114" stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="1.5"/>
-          <path d="M20 20H44V34H30V26H38M44 20H68V34H54V26H62M68 20H92V34H78V26H86M92 20H112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <path d="M20 20V44H34V30H26V38M20 44V68H34V54H26V62M20 68V92H34V78H26V86M20 92V112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <circle cx="12" cy="12" r="5" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-          <path d="M5 12H19M12 5V19" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-        </g>
-      </g>
-    </svg>
-    <svg class="lbo-corner-anchor" x="16" y="100%" overflow="visible">
-      <g transform="translate(0, -16) scale(1, -1)">
-        <g class="lbo-corner-g">
-          <path d="M0 132V0H132" stroke="#d4af37" stroke-opacity="0.24" stroke-width="1.5"/>
-          <path d="M12 114V12H114" stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="1.5"/>
-          <path d="M20 20H44V34H30V26H38M44 20H68V34H54V26H62M68 20H92V34H78V26H86M92 20H112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <path d="M20 20V44H34V30H26V38M20 44V68H34V54H26V62M20 68V92H34V78H26V86M20 92V112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <circle cx="12" cy="12" r="5" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-          <path d="M5 12H19M12 5V19" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-        </g>
-      </g>
-    </svg>
-    <svg class="lbo-corner-anchor" x="100%" y="100%" overflow="visible">
-      <g transform="translate(-16, -16) scale(-1, -1)">
-        <g class="lbo-corner-g">
-          <path d="M0 132V0H132" stroke="#d4af37" stroke-opacity="0.24" stroke-width="1.5"/>
-          <path d="M12 114V12H114" stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="1.5"/>
-          <path d="M20 20H44V34H30V26H38M44 20H68V34H54V26H62M68 20H92V34H78V26H86M92 20H112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <path d="M20 20V44H34V30H26V38M20 44V68H34V54H26V62M20 68V92H34V78H26V86M20 92V112" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <circle cx="12" cy="12" r="5" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-          <path d="M5 12H19M12 5V19" stroke="#7dd3fc" stroke-opacity="0.20" stroke-width="1.5"/>
-        </g>
-      </g>
-    </svg>
-
-    <!-- Верхні та нижні горизонтальні лінії з плавним згасанням до центру -->
-    <line class="lbo-edge-arm" x1="148" y1="16" x2="34%" y2="16" stroke="url(#lboGoldFadeL)" stroke-width="1.5"/>
-    <svg class="lbo-edge-arm" x="100%" y="16" width="28%" height="4" overflow="visible">
-      <line x1="-148" y1="0" x2="-100%" y2="0" stroke="url(#lboGoldFadeR)" stroke-width="1.5"/>
-    </svg>
-    <svg class="lbo-edge-arm" x="0" y="100%" width="100%" height="4" overflow="visible">
-      <line x1="148" y1="-16" x2="34%" y2="-16" stroke="url(#lboGoldFadeL)" stroke-width="1.5"/>
-    </svg>
-    <svg class="lbo-edge-arm" x="100%" y="100%" width="28%" height="4" overflow="visible">
-      <line x1="-148" y1="-16" x2="-100%" y2="-16" stroke="url(#lboGoldFadeR)" stroke-width="1.5"/>
-    </svg>
-
-    <!-- Бічні вертикальні лінії з поділками, крапками та перехрестями (#7dd3fc, 0.15) -->
-    <svg class="lbo-rail lbo-rail-left" x="16" y="15%" width="44" height="70%" overflow="visible">
-      <line x1="0" y1="0" x2="0" y2="100%" stroke="url(#lboCyanFadeV)" stroke-width="1.5"/>
-      <line x1="10" y1="8%" x2="10" y2="92%" stroke="#7dd3fc" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="2 16"/>
-      <circle cx="10" cy="22%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-      <circle cx="10" cy="36%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-      <circle cx="10" cy="64%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-      <circle cx="10" cy="78%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-      <svg x="0" y="50%" overflow="visible">
-        <circle cx="0" cy="0" r="11" stroke="#7dd3fc" stroke-opacity="0.18" stroke-width="1.5"/>
-        <circle cx="0" cy="0" r="3" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-        <path d="M-16 0H16M0 -16V16" stroke="#7dd3fc" stroke-opacity="0.18" stroke-width="1.5"/>
-      </svg>
-    </svg>
-    <svg class="lbo-rail lbo-rail-right" x="100%" y="15%" width="44" height="70%" overflow="visible">
-      <g transform="translate(-16, 0)">
-        <line x1="0" y1="0" x2="0" y2="100%" stroke="url(#lboCyanFadeV)" stroke-width="1.5"/>
-        <line x1="-10" y1="8%" x2="-10" y2="92%" stroke="#7dd3fc" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="2 16"/>
-        <circle cx="-10" cy="22%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-        <circle cx="-10" cy="36%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-        <circle cx="-10" cy="64%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-        <circle cx="-10" cy="78%" r="2" fill="#7dd3fc" fill-opacity="0.18"/>
-        <svg x="0" y="50%" overflow="visible">
-          <circle cx="0" cy="0" r="11" stroke="#7dd3fc" stroke-opacity="0.18" stroke-width="1.5"/>
-          <circle cx="0" cy="0" r="3" stroke="#d4af37" stroke-opacity="0.22" stroke-width="1.5"/>
-          <path d="M-16 0H16M0 -16V16" stroke="#7dd3fc" stroke-opacity="0.18" stroke-width="1.5"/>
-        </svg>
-      </g>
-    </svg>
-  </svg>
   <div id="bento-root" class="bento-shell"></div>
 </div>
 <div id="moirai-modal-ov" aria-hidden="true"></div>
@@ -597,6 +473,6 @@
 <script src="js/net.js?v=109"></script>
 <script src="js/engine.js?v=119"></script>
 <script src="js/draft.js?v=96"></script>
-<script src="js/ui-fx.js?v=107" defer></script>
+<script src="js/ui-fx.js?v=109" defer></script>
 </body>
 </html>

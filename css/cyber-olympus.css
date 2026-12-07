@@ -109,74 +109,82 @@ body.perf-no-blur .ui-svg {
   animation-duration: 24s;
 }
 
-/* Велике геометричне коло астролябії / Олімпу в центрі та антична геометрія лобі */
-.co-ov-vignette {
+/* Фонова картинка лобі + легкі атмосферні ефекти без навантаження на FPS */
+.co-lobby-img {
+  position: absolute;
+  inset: 0;
+  background-color: #060913;
+  background-image: url("../assets/Gemini_Generated_Image_bhm9uxbhm9uxbhm9.jpg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.co-lobby-sheen {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 82% 78% at 50% 48%, transparent 40%, rgba(4, 6, 13, 0.36) 80%, rgba(2, 3, 8, 0.6) 100%);
+    radial-gradient(ellipse 46% 52% at 10% 30%, rgba(232, 184, 75, 0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 44% 50% at 88% 36%, rgba(94, 234, 212, 0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 42% 40% at 68% 12%, rgba(168, 85, 247, 0.08) 0%, transparent 72%);
+  opacity: 0.45;
+  animation: coLobbyBreath 10s ease-in-out infinite alternate;
+  will-change: opacity;
 }
-.co-dot-grid {
+.co-lobby-motes {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, rgba(212, 175, 55, 0.9) 1px, transparent 1px);
-  background-size: 28px 28px;
-  opacity: 0.08;
-  -webkit-mask-image: radial-gradient(ellipse 82% 78% at 50% 48%, #000 22%, rgba(0, 0, 0, 0.5) 62%, transparent 96%);
-  mask-image: radial-gradient(ellipse 82% 78% at 50% 48%, #000 22%, rgba(0, 0, 0, 0.5) 62%, transparent 96%);
-}
-.co-center-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 56% 48% at 50% 48%, rgba(212, 175, 55, 0.085) 0%, rgba(125, 211, 252, 0.04) 46%, transparent 76%);
-}
-.co-corner-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 28%),
-    radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 28%),
-    radial-gradient(circle at 0% 100%, rgba(212, 175, 55, 0.1) 0%, transparent 28%),
-    radial-gradient(circle at 100% 100%, rgba(212, 175, 55, 0.1) 0%, transparent 28%);
-}
-.lobby-bg-ornament {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
   overflow: hidden;
 }
-.lbo-astro-outer {
-  transform-origin: 600px 600px;
-  animation: coAstrolabeSpin 150s linear infinite;
-  will-change: transform;
+.co-mote {
+  position: absolute;
+  left: var(--x, 50%);
+  bottom: -10px;
+  width: var(--sz, 3px);
+  height: var(--sz, 3px);
+  border-radius: 50%;
+  background: var(--col, #e8b84b);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: coMoteFloat var(--dur, 17s) linear var(--del, 0s) infinite;
 }
-.lbo-astro-inner {
-  transform-origin: 600px 600px;
-  animation: coAstrolabeSpinRev 180s linear infinite;
-  will-change: transform;
+.co-lobby-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 76% 70% at 50% 48%, rgba(5, 8, 16, 0.16) 0%, rgba(4, 7, 14, 0.34) 68%, rgba(2, 4, 10, 0.52) 100%);
 }
-@media (max-width: 1120px) {
-  .lbo-edge-arm {
-    opacity: 0.72;
-  }
+@keyframes coLobbyBreath {
+  0% { opacity: 0.32; }
+  100% { opacity: 0.78; }
 }
-@media (max-width: 640px) {
-  .lobby-bg-ornament {
-    opacity: 0.85;
-  }
-  .lbo-corner-g {
-    transform: scale(0.74);
-  }
-  .lbo-edge-arm {
-    display: none;
-  }
-  .co-dot-grid {
-    background-size: 24px 24px;
-    opacity: 0.07;
+@keyframes coMoteFloat {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  16% { opacity: 0.55; }
+  78% { opacity: 0.38; }
+  100% { transform: translate3d(var(--dx, 14px), -104vh, 0); opacity: 0; }
+}
+body:not(.in-active-match):not(.in-active-draft) #hud-ambient-bg {
+  display: none !important;
+}
+body.modal-open #ov-ambient-scene .co-lobby-sheen,
+body.modal-open #ov-ambient-scene .co-mote {
+  animation-play-state: paused !important;
+}
+body.perf-vfx-reduced .co-mote:nth-child(even) {
+  display: none !important;
+}
+body.gfx-no-particles .co-lobby-motes {
+  display: none !important;
+}
+body.gfx-no-arena-anim .co-lobby-sheen,
+body.gfx-no-arena-anim .co-mote,
+body.gfx-no-glow .co-lobby-sheen {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .co-lobby-sheen,
+  .co-mote {
+    animation: none !important;
   }
 }
 
@@ -241,18 +249,19 @@ body.perf-vfx-reduced .co-nebula {
   opacity: 0.42;
   animation-duration: 36s;
 }
-body.perf-vfx-reduced .lobby-bg-ornament {
-  opacity: 0.78;
+body.perf-vfx-reduced .co-astrolabe-wrap {
+  opacity: 0.18;
 }
 
 body.gfx-no-particles .co-sparks,
 body.gfx-no-particles .co-nebula {
   display: none !important;
 }
-body.gfx-no-particles .lbo-astro-outer,
-body.gfx-no-particles .lbo-astro-inner,
-body.gfx-no-arena-anim .lbo-astro-outer,
-body.gfx-no-arena-anim .lbo-astro-inner,
+body.gfx-no-particles .co-astro-outer,
+body.gfx-no-particles .co-astro-inner,
+body.gfx-no-particles .co-astro-core,
+body.gfx-no-arena-anim .co-astro-outer,
+body.gfx-no-arena-anim .co-astro-inner,
 body.gfx-no-arena-anim .co-nebula {
   animation: none !important;
 }
@@ -281,9 +290,6 @@ body.gfx-no-blur .cf-act-banner {
   -webkit-backdrop-filter: none !important;
 }
 
-body.gfx-no-glow .co-corner-glow {
-  display: none;
-}
 body.gfx-no-glow .co-spark,
 body.gfx-no-glow .co-tab-glider,
 body.gfx-no-glow #ov .trophy-pill .tp-bar i::after,
@@ -299,8 +305,9 @@ body.gfx-no-glow .mkt-case-art::before {
 
 @media (prefers-reduced-motion: reduce) {
   .co-nebula,
-  .lbo-astro-outer,
-  .lbo-astro-inner,
+  .co-astro-outer,
+  .co-astro-inner,
+  .co-astro-core,
   .co-spark,
   .fac-art-medallion,
   .showcase-cta-btn::after {
@@ -358,13 +365,6 @@ body.gfx-no-glow .mkt-case-art::before {
   position: relative;
   z-index: 2;
   max-width: 1180px !important;
-  background: transparent !important;
-}
-#ov .artifact-fan-stage,
-#ov .artifact-fan-hand {
-  position: relative;
-  z-index: 2;
-  background: transparent !important;
 }
 
 /* 2.1 Цілісний округлий верхній HUD-бар */
