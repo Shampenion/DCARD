@@ -109,34 +109,75 @@ body.perf-no-blur .ui-svg {
   animation-duration: 24s;
 }
 
-/* Велике геометричне коло астролябії / Олімпу в центрі */
-.co-astrolabe-wrap {
+/* Велике геометричне коло астролябії / Олімпу в центрі та антична геометрія лобі */
+.co-ov-vignette {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(86vmin, 760px);
-  height: min(86vmin, 760px);
-  transform: translate3d(-50%, -50%, 0);
-  opacity: 0.28;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 82% 78% at 50% 48%, transparent 40%, rgba(4, 6, 13, 0.36) 80%, rgba(2, 3, 8, 0.6) 100%);
 }
-.co-astrolabe {
+.co-dot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(212, 175, 55, 0.9) 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.08;
+  -webkit-mask-image: radial-gradient(ellipse 82% 78% at 50% 48%, #000 22%, rgba(0, 0, 0, 0.5) 62%, transparent 96%);
+  mask-image: radial-gradient(ellipse 82% 78% at 50% 48%, #000 22%, rgba(0, 0, 0, 0.5) 62%, transparent 96%);
+}
+.co-center-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 56% 48% at 50% 48%, rgba(212, 175, 55, 0.085) 0%, rgba(125, 211, 252, 0.04) 46%, transparent 76%);
+}
+.co-corner-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 28%),
+    radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 28%),
+    radial-gradient(circle at 0% 100%, rgba(212, 175, 55, 0.1) 0%, transparent 28%),
+    radial-gradient(circle at 100% 100%, rgba(212, 175, 55, 0.1) 0%, transparent 28%);
+}
+.lobby-bg-ornament {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
 }
-.co-astro-outer {
-  transform-origin: 300px 300px;
-  animation: coAstrolabeSpin 120s linear infinite;
+.lbo-astro-outer {
+  transform-origin: 600px 600px;
+  animation: coAstrolabeSpin 150s linear infinite;
   will-change: transform;
 }
-.co-astro-inner {
-  transform-origin: 300px 300px;
+.lbo-astro-inner {
+  transform-origin: 600px 600px;
   animation: coAstrolabeSpinRev 180s linear infinite;
   will-change: transform;
 }
-.co-astro-core {
-  transform-origin: 300px 300px;
-  animation: coAstrolabePulse 8s ease-in-out infinite alternate;
+@media (max-width: 1120px) {
+  .lbo-edge-arm {
+    opacity: 0.72;
+  }
+}
+@media (max-width: 640px) {
+  .lobby-bg-ornament {
+    opacity: 0.85;
+  }
+  .lbo-corner-g {
+    transform: scale(0.74);
+  }
+  .lbo-edge-arm {
+    display: none;
+  }
+  .co-dot-grid {
+    background-size: 24px 24px;
+    opacity: 0.07;
+  }
 }
 
 /* Потік розпечених іскор / частинок світла знизу вгору */
@@ -200,19 +241,18 @@ body.perf-vfx-reduced .co-nebula {
   opacity: 0.42;
   animation-duration: 36s;
 }
-body.perf-vfx-reduced .co-astrolabe-wrap {
-  opacity: 0.18;
+body.perf-vfx-reduced .lobby-bg-ornament {
+  opacity: 0.78;
 }
 
 body.gfx-no-particles .co-sparks,
 body.gfx-no-particles .co-nebula {
   display: none !important;
 }
-body.gfx-no-particles .co-astro-outer,
-body.gfx-no-particles .co-astro-inner,
-body.gfx-no-particles .co-astro-core,
-body.gfx-no-arena-anim .co-astro-outer,
-body.gfx-no-arena-anim .co-astro-inner,
+body.gfx-no-particles .lbo-astro-outer,
+body.gfx-no-particles .lbo-astro-inner,
+body.gfx-no-arena-anim .lbo-astro-outer,
+body.gfx-no-arena-anim .lbo-astro-inner,
 body.gfx-no-arena-anim .co-nebula {
   animation: none !important;
 }
@@ -241,6 +281,9 @@ body.gfx-no-blur .cf-act-banner {
   -webkit-backdrop-filter: none !important;
 }
 
+body.gfx-no-glow .co-corner-glow {
+  display: none;
+}
 body.gfx-no-glow .co-spark,
 body.gfx-no-glow .co-tab-glider,
 body.gfx-no-glow #ov .trophy-pill .tp-bar i::after,
@@ -256,9 +299,8 @@ body.gfx-no-glow .mkt-case-art::before {
 
 @media (prefers-reduced-motion: reduce) {
   .co-nebula,
-  .co-astro-outer,
-  .co-astro-inner,
-  .co-astro-core,
+  .lbo-astro-outer,
+  .lbo-astro-inner,
   .co-spark,
   .fac-art-medallion,
   .showcase-cta-btn::after {
@@ -316,6 +358,13 @@ body.gfx-no-glow .mkt-case-art::before {
   position: relative;
   z-index: 2;
   max-width: 1180px !important;
+  background: transparent !important;
+}
+#ov .artifact-fan-stage,
+#ov .artifact-fan-hand {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
 }
 
 /* 2.1 Цілісний округлий верхній HUD-бар */
@@ -1125,11 +1174,21 @@ body.gfx-no-particles .showcase-cta-btn::after {
   box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-/* 3.4 Кодекс — плавний підйом та кольорова підсвітка рамки картки при наведенні */
+/* 3.4 Кодекс — єдина скляно-обсидіанова стилістика для карт, арен і правил */
+.cx-toolbar {
+  background: linear-gradient(180deg, rgba(12, 17, 29, 0.94) 0%, rgba(8, 12, 20, 0.92) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.cx-sub {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
 .cx-item {
   border-radius: 18px !important;
   background:
-    radial-gradient(ellipse 85% 48% at 50% 0%, color-mix(in srgb, var(--rc, #e8b84b) 16%, transparent), transparent 68%),
+    radial-gradient(ellipse 85% 48% at 50% 0%, color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #e8b84b))) 16%, transparent), transparent 68%),
     linear-gradient(180deg, rgba(21, 28, 46, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%) !important;
   border: 1.5px solid rgba(148, 163, 184, 0.22) !important;
   border-top: 1.5px solid rgba(255, 255, 255, 0.16) !important;
@@ -1140,11 +1199,536 @@ body.gfx-no-particles .showcase-cta-btn::after {
 }
 .cx-item:hover {
   transform: translateY(-5px) scale(1.012);
-  border-color: color-mix(in srgb, var(--rc, #fde047) 85%, #ffffff) !important;
+  border-color: color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #fde047))) 82%, #ffffff) !important;
   box-shadow:
     0 20px 38px rgba(0, 0, 0, 0.72),
-    0 0 24px color-mix(in srgb, var(--rc, #fde047) 38%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+    0 0 22px color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #fde047))) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+.cx-name {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.045em !important;
+}
+
+/* Master-Detail для Кодексу («Правила» та «Арени») */
+#cx-grid.cx-md-mode {
+  display: block !important;
+  overflow-x: hidden !important;
+  overflow-y: auto;
+  padding: 18px 20px calc(26px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.cx-md-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.cx-md-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 185px);
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.cx-md-nav-btn {
+  --ac: #e8b84b;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 25, 41, 0.88) 0%, rgba(10, 14, 24, 0.94) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #d6cbb3;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.18s ease;
+}
+.cx-md-nav-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ac);
+  opacity: 0;
+  transform: scaleY(0.5);
+  transition: opacity 0.2s ease, transform 0.2s var(--co-ease-out);
+}
+.cx-md-nav-btn:hover {
+  border-color: color-mix(in srgb, var(--ac) 52%, rgba(255, 255, 255, 0.2));
+  color: #fff8e6;
+  background: linear-gradient(180deg, rgba(24, 33, 54, 0.94) 0%, rgba(12, 17, 29, 0.96) 100%);
+}
+.cx-md-nav-btn.act {
+  background:
+    radial-gradient(ellipse 90% 110% at 0% 50%, color-mix(in srgb, var(--ac) 20%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(25, 34, 56, 0.96) 0%, rgba(12, 17, 30, 0.98) 100%);
+  border-color: color-mix(in srgb, var(--ac) 74%, #ffffff);
+  color: #fff9ea;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.48),
+    0 0 18px color-mix(in srgb, var(--ac) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.cx-md-nav-btn.act::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.cx-md-num {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--ac) 85%, #ffffff);
+  opacity: 0.85;
+  flex-shrink: 0;
+  min-width: 18px;
+}
+.cx-md-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, rgba(8, 12, 22, 0.9));
+  border: 1px solid color-mix(in srgb, var(--ac) 38%, rgba(255, 255, 255, 0.1));
+}
+.cx-md-ico .ui-svg {
+  width: 17px;
+  height: 17px;
+}
+.cx-md-nav-txt {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cx-md-nav-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.18;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-md-nav-sub {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-md-nav-sub .ui-svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+.cx-md-nav-btn.act .cx-md-nav-sub {
+  color: color-mix(in srgb, var(--ac) 72%, #e2e8f0);
+}
+
+/* Права панель деталей */
+.cx-md-detail {
+  --ac: #e8b84b;
+  border-radius: 20px;
+  padding: 22px 24px;
+  min-height: 360px;
+  background:
+    radial-gradient(ellipse 80% 42% at 22% 0%, color-mix(in srgb, var(--ac) 16%, transparent), transparent 68%),
+    linear-gradient(180deg, rgba(20, 27, 45, 0.95) 0%, rgba(10, 14, 24, 0.98) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--ac) 42%, rgba(148, 163, 184, 0.22));
+  border-top: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.cx-md-detail-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: cxDetailIn 190ms var(--co-ease-out) both;
+}
+@keyframes cxDetailIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.cx-md-hero {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.cx-md-hero-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 18%, #090d16);
+  border: 1.5px solid color-mix(in srgb, var(--ac) 65%, #ffffff);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--ac) 28%, transparent);
+}
+.cx-md-hero-ico .ui-svg {
+  width: 28px;
+  height: 28px;
+}
+.cx-md-hero-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cx-md-hero-kicker {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ac) 85%, #f8fafc);
+}
+.cx-md-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.6vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #fff8e6;
+}
+.cx-md-hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff7df;
+  background: color-mix(in srgb, var(--ac) 16%, rgba(10, 14, 24, 0.92));
+  border: 1px solid color-mix(in srgb, var(--ac) 45%, rgba(255, 255, 255, 0.14));
+}
+.cx-md-hero-tag .ui-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.cx-md-intro {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e4dac2;
+}
+.cx-md-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.cx-md-block {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cx-md-block.is-accent {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ac) 10%, rgba(18, 25, 42, 0.72)), rgba(10, 14, 24, 0.88));
+  border-color: color-mix(in srgb, var(--ac) 42%, rgba(255, 255, 255, 0.12));
+}
+.cx-md-block-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff4d2;
+}
+.cx-md-block-hdr .ui-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--ac);
+}
+.cx-md-block-body {
+  font-family: var(--font-ui);
+  font-size: 13.8px;
+  line-height: 1.6;
+  color: #dfd5bd;
+}
+.cx-md-block-body b {
+  color: #fff6de;
+}
+.cx-md-block-body .ui-svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+.cx-metric {
+  color: #fde68a;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+mark.cx-hl {
+  background: rgba(250, 204, 21, 0.28);
+  color: #fffbeb;
+  border-radius: 4px;
+  padding: 0 3px;
+  box-shadow: inset 0 0 0 1px rgba(253, 224, 71, 0.45);
+}
+
+/* Плашка вартості рідкостей у Бюджеті Сили */
+.cx-rarity-costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cx-rcost-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: color-mix(in srgb, var(--rc, #e8b84b) 14%, rgba(10, 14, 24, 0.94));
+  border: 1px solid color-mix(in srgb, var(--rc, #e8b84b) 52%, rgba(255, 255, 255, 0.14));
+}
+.cx-rcost-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rc, #e8b84b);
+  box-shadow: 0 0 8px var(--rc, #e8b84b);
+}
+
+/* Інтерактивні картки 5 реактивних спецкарт «Першого номера» */
+.cx-fp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.cx-fp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(9, 17, 32, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #e2e8f0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--co-ease-out);
+}
+.cx-fp-card:hover,
+.cx-fp-card.act {
+  border-color: rgba(125, 211, 252, 0.85);
+  background: rgba(14, 28, 52, 0.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.2);
+  transform: translateY(-2px);
+}
+.cx-fp-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cx-fp-card-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+}
+.cx-fp-card-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.cx-fp-card-name {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f0f9ff;
+  letter-spacing: 0.03em;
+}
+.cx-fp-card-tag {
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.cx-fp-card-desc {
+  font-family: var(--font-ui);
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: #d6dfeb;
+}
+
+@media (max-width: 768px) {
+  .cx-head-right {
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .cx-search-wrap {
+    flex: 1;
+    width: auto;
+  }
+  .cx-tab {
+    min-height: 40px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #cx-grid.cx-md-mode {
+    overflow-x: hidden !important;
+    padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .cx-md-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 12px;
+  }
+  .cx-md-nav {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: none;
+    box-sizing: border-box;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    gap: 8px;
+    padding: 2px 2px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cx-md-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .cx-md-nav-btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    gap: 8px;
+    scroll-snap-align: center;
+    white-space: nowrap;
+  }
+  .cx-md-nav-btn::before {
+    display: none;
+  }
+  .cx-md-ico {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+  .cx-md-ico .ui-svg {
+    width: 14px;
+    height: 14px;
+  }
+  .cx-md-nav-title {
+    font-size: 13.5px;
+    overflow: visible;
+  }
+  .cx-md-nav-sub {
+    display: none;
+  }
+  .cx-md-detail {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 16px 15px;
+    border-radius: 16px;
+    min-height: 300px;
+  }
+  .cx-md-hero {
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .cx-md-hero-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .cx-md-hero-ico .ui-svg {
+    width: 24px;
+    height: 24px;
+  }
+  .cx-md-block {
+    padding: 11px 12px;
+  }
+  .cx-md-block-body {
+    font-size: 13.5px;
+  }
+  .cx-fp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-md-detail-inner {
+    animation: none !important;
+  }
 }
 
 /* 3.5 Шлях Арен — скляно-обсидіанові округлі панелі */

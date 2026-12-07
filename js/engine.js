@@ -5748,136 +5748,458 @@ function bindMenuButtons() {
 let CX_CAT = "all";
 let CX_RARITY = "all";
 let CX_QUERY = "";
+let CX_SEL_ARENA = "classic";
+let CX_SEL_RULE = "goal";
+
+function cxEscHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function cxStripHtml(html) {
+  return String(html || "")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&rarr;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cxTransformTextNodes(html, fn) {
+  const str = String(html || "");
+  let out = "";
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === "<") {
+      if (str.slice(i, i + 4).toLowerCase() === "<svg") {
+        const endSvg = str.toLowerCase().indexOf("</svg>", i);
+        if (endSvg !== -1) {
+          out += str.slice(i, endSvg + 6);
+          i = endSvg + 6;
+          continue;
+        }
+      }
+      const endTag = str.indexOf(">", i);
+      if (endTag !== -1) {
+        out += str.slice(i, endTag + 1);
+        i = endTag + 1;
+        continue;
+      }
+    }
+    const nextTag = str.indexOf("<", i);
+    const textChunk = nextTag === -1 ? str.slice(i) : str.slice(i, nextTag);
+    out += fn(textChunk);
+    if (nextTag === -1) break;
+    i = nextTag;
+  }
+  return out;
+}
+
+function cxFormatMetrics(html) {
+  const re = /([+\-−]?\d+(?:[–-]\d+)?\s?(?:%|HP|бал(?:а|ів)?|кол(?:а|о)|хід|карт(?:и)?)|(?:≤|≥|>|<)\s?\d+\s?HP|∞)/g;
+  return cxTransformTextNodes(html, chunk => chunk.replace(re, '<span class="cx-metric">$1</span>'));
+}
+
+function cxHighlight(html, q) {
+  const query = (q || "").trim();
+  if (!query) return html;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(${escaped})`, "gi");
+  return cxTransformTextNodes(html, chunk => chunk.replace(re, '<mark class="cx-hl">$1</mark>'));
+}
+
+function cxRenderRichText(html, q = "") {
+  return cxHighlight(cxFormatMetrics(html), q);
+}
+
+function cxRenderArenaDetail(ar, q = "") {
+  const det = ARENA_CODEX_DETAILS[ar.id] || { vibe: "", mech: ar.rule, strat: "" };
+  const mechHtml = cxRenderRichText(det.mech || ar.rule || "", q);
+  const vibeHtml = cxRenderRichText(det.vibe || "", q);
+  const stratHtml = cxRenderRichText(det.strat || "", q);
+  return `
+    <div class="cx-md-detail-inner">
+      <div class="cx-md-hero">
+        <div class="cx-md-hero-ico">${ar.icon || ""}</div>
+        <div class="cx-md-hero-meta">
+          <div class="cx-md-hero-kicker">Бойова арена DCARD</div>
+          <h3 class="cx-md-hero-title">${cxHighlight(cxEscHtml(ar.name), q)}</h3>
+          <div class="cx-md-hero-tag">${cxHighlight(ar.shortRule || "", q)}</div>
+        </div>
+      </div>
+      <div class="cx-md-blocks">
+        <div class="cx-md-block">
+          <div class="cx-md-block-hdr">${UI_IC.gear} <span>Механіка та модифікатори</span></div>
+          <div class="cx-md-block-body">${mechHtml}</div>
+        </div>
+        ${det.vibe ? `
+        <div class="cx-md-block">
+          <div class="cx-md-block-hdr">${UI_IC.palette} <span>Атмосфера столу</span></div>
+          <div class="cx-md-block-body">${vibeHtml}</div>
+        </div>` : ""}
+        ${det.strat ? `
+        <div class="cx-md-block is-accent">
+          <div class="cx-md-block-hdr">${UI_IC.compass} <span>Тактична порада</span></div>
+          <div class="cx-md-block-body">${stratHtml}</div>
+        </div>` : ""}
+      </div>
+    </div>
+  `;
+}
 
 function renderCodexArenas(grid, q = "") {
   const list = ARENAS.filter(ar => {
     if (!q) return true;
     const det = ARENA_CODEX_DETAILS[ar.id] || {};
-    const hay = `${ar.name} ${ar.shortRule} ${ar.rule} ${det.mech || ""} ${det.strat || ""}`.toLowerCase();
+    const hay = cxStripHtml(`${ar.name} ${ar.shortRule} ${ar.rule} ${det.mech || ""} ${det.vibe || ""} ${det.strat || ""}`).toLowerCase();
     return hay.includes(q);
   });
   const cnt = $("cx-count");
   if (cnt) cnt.textContent = `Знайдено арен: ${list.length}`;
   if (!list.length) {
-    grid.innerHTML = `<div class="cx-empty">Нічого не знайдено за запитом «${q}»</div>`;
+    grid.innerHTML = `<div class="cx-empty">Нічого не знайдено за запитом «${cxEscHtml(q)}»</div>`;
     return;
   }
+
+  let selected = list.find(ar => ar.id === CX_SEL_ARENA);
+  if (!selected) {
+    selected = list[0];
+    CX_SEL_ARENA = selected.id;
+  }
+
+  const layout = document.createElement("div");
+  layout.className = "cx-md-layout cx-md-arenas";
+
+  const nav = document.createElement("nav");
+  nav.className = "cx-md-nav";
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", "Список арен");
+
   list.forEach(ar => {
-    const det = ARENA_CODEX_DETAILS[ar.id] || { vibe: "", mech: ar.rule, strat: "" };
-    const card = document.createElement("div");
-    card.className = "cx-arena-card";
-    card.style.setProperty("--ac", ar.col);
-    card.innerHTML = `
-      <div class="cx-ar-top">
-        <div class="cx-ar-ico">${ar.icon}</div>
-        <div>
-          <div class="cx-ar-name">${ar.name}</div>
-          <div class="cx-ar-short">${ar.shortRule}</div>
-        </div>
-      </div>
-      <div class="cx-ar-box">
-        <div class="cx-ar-row"><b>${UI_IC.gear} Механіка та модифікатори:</b> ${det.mech}</div>
-        <div class="cx-ar-row"><b>${UI_IC.palette} Атмосфера столу:</b> ${det.vibe}</div>
-        <div class="cx-ar-row" style="border-color:color-mix(in srgb, var(--ac) 35%, transparent)"><b>${UI_IC.compass} Тактична порада:</b> ${det.strat}</div>
-      </div>
+    const idx = ARENAS.findIndex(x => x.id === ar.id);
+    const num = String((idx >= 0 ? idx : 0) + 1).padStart(2, "0");
+    const isAct = ar.id === selected.id;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cx-md-nav-btn" + (isAct ? " act" : "");
+    btn.dataset.id = ar.id;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    btn.style.setProperty("--ac", ar.col);
+    btn.innerHTML = `
+      <span class="cx-md-num">${num}</span>
+      <span class="cx-md-ico">${ar.icon || ""}</span>
+      <span class="cx-md-nav-txt">
+        <span class="cx-md-nav-title">${cxHighlight(cxEscHtml(ar.name), q)}</span>
+        <span class="cx-md-nav-sub">${cxHighlight(ar.shortRule || "", q)}</span>
+      </span>
     `;
-    grid.appendChild(card);
+    nav.appendChild(btn);
   });
+
+  const detail = document.createElement("section");
+  detail.className = "cx-md-detail";
+  detail.setAttribute("role", "tabpanel");
+  detail.style.setProperty("--ac", selected.col);
+  detail.innerHTML = cxRenderArenaDetail(selected, q);
+
+  nav.addEventListener("click", ev => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest(".cx-md-nav-btn") : null;
+    if (!btn) return;
+    const targetArena = list.find(a => a.id === btn.dataset.id);
+    if (!targetArena) return;
+    CX_SEL_ARENA = targetArena.id;
+    nav.querySelectorAll(".cx-md-nav-btn").forEach(b => {
+      const active = b === btn;
+      b.classList.toggle("act", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    detail.style.setProperty("--ac", targetArena.col);
+    detail.innerHTML = cxRenderArenaDetail(targetArena, q);
+    if (window.innerWidth <= 768 && btn.scrollIntoView) {
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+    snd("throw");
+  });
+
+  layout.append(nav, detail);
+  grid.appendChild(layout);
 }
 
-function renderCodexRules(grid, q = "") {
-  const sections = [
+function getCodexRulesSections() {
+  return [
     {
+      id: "goal",
+      num: "01",
+      shortTitle: "Ціль та параметри",
       title: "1. Ціль гри та базові параметри",
-      items: [
-        "<b>Стартове здоров'я:</b> кожен гравець починає партію зі <b>100 HP</b> (максимум здоров'я також обмежений 100 HP).",
-        "<b>Умова перемоги:</b> звести HP усіх суперників за столом до <b>0</b> і залишитися останнім вижившим.",
-        "<b>Режими гри:</b> Дуель (2 гравці), Трикутник (3 гравці), Коло (4 гравці) та Турнір до 2 перемог (із фінальною дуеллю 1 на 1 при нічиїй за очками)."
+      badge: "База матчу · 100 HP",
+      icon: UI_IC.trophy,
+      accent: "#e8b84b",
+      blocks: [
+        { icon: UI_IC.heartGreen, label: "Стартове здоров'я", text: "Кожен гравець починає партію зі <b>100 HP</b> (максимум здоров'я також обмежений 100 HP)." },
+        { icon: UI_IC.swords, label: "Умова перемоги", text: "Звести HP усіх суперників за столом до <b>0</b> і залишитися останнім вижившим." },
+        { icon: UI_IC.crown, label: "Режими гри", text: "<b>Дуель</b> (2 гравці), <b>Трикутник</b> (3 гравці), <b>Коло</b> (4 гравці) та <b>Турнір</b> до 2 перемог (із фінальною дуеллю 1 на 1 при нічиїй за очками)." }
       ]
     },
     {
+      id: "budget",
+      num: "02",
+      shortTitle: "Склад руки і Бюджет",
       title: "2. Склад руки та Бюджет Сили",
-      items: [
-        "<b>Формула 10 карт:</b> кожна рука складається з <b>6 карт шкоди</b>, <b>3 карт здоров'я</b> та <b>1 унікальної спецкарти</b>.",
-        "<b>Бюджет сили (19–21 бал):</b> кожна рідкість коштує від 1 до 5 балів (Зелена = 1, Синя = 2, Фіолетова = 3, Червона = 4, Легендарна = 5). Сума 9 базових карт завжди балансується в межах 19–21 бала.",
-        "<b>Поповнення колоди:</b> коли у живого гравця закінчуються всі 10 карт (hand = 0), на початку його наступного ходу автоматично роздається нова десятка карт."
-      ]
-    },
-    {
-      title: "3. Кругові дуелі та пріоритет ходу",
-      items: [
-        "<b>Ланцюжок дуелей:</b> гра відбувається по колу. У своїй фазі ти атакуєш сусіда ліворуч (ходиш першим), а коли черга доходить до сусіда праворуч — він атакує тебе першим.",
-        "<b>Порядок розіграшу:</b> перший гравець викладає карту закритою (видно лише тип сорочки: червона — атака, зелена — здоров'я, золота — спец), другий відповідає своєю картою, після чого обидві відкриваються.",
-        "<b>Смертельний удар:</b> дія першого гравця застосовується першою. Якщо ти знизив HP захисника до 0 до його ходу — він вибуває і не встигає зіграти свою карту (крім перехоплення картами «Першого номера»)."
-      ]
-    },
-    {
-      title: `${UI_IC.firstPriority} 4. Перший номер (Реактивні спецкарти)`,
-      highlight: "fp",
-      items: [
-        "<b>Як працює пріоритет №1:</b> 5 особливих спецкарт порушують стандартний порядок ходу — вони спрацьовують <b>миттєво під час удару атакуючого</b>, навіть якщо захисник виклав їх у слот захисту (до розрахунку шкоди й до власного кроку захисника).",
-        `<b>1. Егіда (s):</b> миттєво перехоплює й блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (якщо ворог не атакував — на власному кроці дає +6 HP).`,
-        `<b>2. Щит Персея (m):</b> миттєво перехоплює вхідну атаку або отруту й дзеркально відбиває 100% шкоди назад у нападника.`,
-        `<b>3. Крижаний Щит (i):</b> його «Крижаний панцир» спрацьовує першим номером — поглинає 60% шкоди й відбиває її кригою в нападника; а блок спецкарт ворога на 1 хід накладається вже на власному кроці захисника.`,
-        `<b>4. Тінь Гермеса (Ξ):</b> «Примарний крок» спрацьовує миттєво на вхідний удар — 65% шанс повністю ухилитися й контратакувати на −20 HP, або при провалі (35%) відновити +15 HP після удару, якщо захисник вижив.`,
-        `<b>5. Нить Аріадни (Λ):</b> активується ще до початку кроків і миттєво ріже вхідну шкоду дуелі на −65%; повне очищення дебафів (+18 HP) та заміна найслабшої карти виконуються вже на власному кроці.`,
-        `<b>Обмеження та контргра:</b> заморозка або блок спецкарт вимикає реактивне спрацювання. Щити пробивають або знімають <b>Мйольнір</b>, <b>Длань Зевса</b>, ${UI_IC.suitSpade} <b>Піка Преферансу</b>, <b>Пробійник</b> (проти Егіди) та <b>Паща Цербера</b>.`
+      badge: "10 карт · 19–21 бал",
+      icon: UI_IC.card,
+      accent: "#e8b84b",
+      rarityCosts: [
+        { name: "Зелена", cost: 1, col: "#3e9b5f" },
+        { name: "Синя", cost: 2, col: "#3b82c4" },
+        { name: "Фіолетова", cost: 3, col: "#9461c9" },
+        { name: "Червона", cost: 4, col: "#c4453f" },
+        { name: "Легендарна", cost: 5, col: "#e0b02c" }
       ],
-      fpCards: ["s", "m", "i", "Ξ", "Λ"]
+      blocks: [
+        { icon: UI_IC.card, label: "Формула 10 карт", text: "Кожна рука складається з <b>6 карт шкоди</b>, <b>3 карт здоров'я</b> та <b>1 унікальної спецкарти</b>." },
+        { icon: UI_IC.scale, label: "Бюджет сили (19–21 бал)", text: "Кожна рідкість коштує від 1 до 5 балів (Зелена = 1, Синя = 2, Фіолетова = 3, Червона = 4, Легендарна = 5). Сума 9 базових карт завжди балансується в межах 19–21 бала." },
+        { icon: UI_IC.bolt, label: "Поповнення колоди", text: "Коли у живого гравця закінчуються всі 10 карт (hand = 0), на початку його наступного ходу автоматично роздається нова десятка карт." }
+      ]
     },
     {
+      id: "duels",
+      num: "03",
+      shortTitle: "Дуелі та хід",
+      title: "3. Кругові дуелі та пріоритет ходу",
+      badge: "Порядок розіграшу",
+      icon: UI_IC.swords,
+      accent: "#e8b84b",
+      blocks: [
+        { icon: UI_IC.compass, label: "Ланцюжок дуелей", text: "Гра відбувається по колу. У своїй фазі ти атакуєш сусіда ліворуч (ходиш першим), а коли черга доходить до сусіда праворуч — він атакує тебе першим." },
+        { icon: UI_IC.card, label: "Порядок розіграшу", text: "Перший гравець викладає карту закритою (видно лише тип сорочки: червона — атака, зелена — здоров'я, золота — спец), другий відповідає своєю картою, після чого обидві відкриваються." },
+        { icon: UI_IC.bolt, label: "Смертельний удар", text: "Дія першого гравця застосовується першою. Якщо ти знизив HP захисника до 0 до його ходу — він вибуває і не встигає зіграти свою карту (крім перехоплення картами «Першого номера»)." }
+      ]
+    },
+    {
+      id: "first-priority",
+      num: "04",
+      shortTitle: "Перший номер",
+      title: "4. Перший номер (Реактивні спецкарти)",
+      badge: "5 реактивних карт · Пріоритет №1",
+      icon: UI_IC.firstPriority,
+      accent: "#38bdf8",
+      blocks: [
+        { icon: UI_IC.firstPriority, label: "Як працює пріоритет №1", text: "5 особливих спецкарт порушують стандартний порядок ходу — вони спрацьовують <b>миттєво під час удару атакуючого</b>, навіть якщо захисник виклав їх у слот захисту (до розрахунку шкоди й до власного кроку захисника)." }
+      ],
+      fpEntries: [
+        { key: "s", tag: "Блок · 50% удар", text: "Миттєво перехоплює й блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (якщо ворог не атакував — на власному кроці дає +6 HP)." },
+        { key: "m", tag: "Дзеркало · 100%", text: "Миттєво перехоплює вхідну атаку або отруту й дзеркально відбиває 100% шкоди назад у нападника." },
+        { key: "i", tag: "Панцир · 60%", text: "Його «Крижаний панцир» спрацьовує першим номером — поглинає 60% шкоди й відбиває її кригою в нападника; а блок спецкарт ворога на 1 хід накладається вже на власному кроці захисника." },
+        { key: "Ξ", tag: "Ухилення · 65%", text: "«Примарний крок» спрацьовує миттєво на вхідний удар — 65% шанс повністю ухилитися й контратакувати на −20 HP, або при провалі (35%) відновити +15 HP після удару, якщо захисник вижив." },
+        { key: "Λ", tag: "Ослаблення · −65%", text: "Активується ще до початку кроків і миттєво ріже вхідну шкоду дуелі на −65%; повне очищення дебафів (+18 HP) та заміна найслабшої карти виконуються вже на власному кроці." }
+      ],
+      afterBlocks: [
+        { icon: UI_IC.suitSpade, label: "Обмеження та контргра", text: "Заморозка або блок спецкарт вимикає реактивне спрацювання. Щити пробивають або знімають <b>Мйольнір</b>, <b>Длань Зевса</b>, <b>Піка Преферансу</b>, <b>Пробійник</b> (проти Егіди) та <b>Паща Цербера</b>.", isAccent: true }
+      ]
+    },
+    {
+      id: "buffs",
+      num: "05",
+      shortTitle: "Бафи",
       title: "5. Позитивні ефекти (Бафи)",
-      items: [
-        `<b>${UI_IC.shield} Панцир Черепахи (25%):</b> поглинає 25% шкоди від наступної вхідної атаки.`,
-        `<b>${UI_IC.rose} Шипи (35%):</b> діють на 2 вхідні удари — повертають 35% отриманої шкоди назад нападнику.`,
-        `<b>${UI_IC.plus} Відновлення (HoT):</b> лікує наприкінці кожного кола (Мирт, Лотос, Дар Гігеї, Мед Богів, Ікор богів, Чаша Геби).`,
-        `<b>${UI_IC.heart} Блад (∞):</b> вічна регенерація +10 HP наприкінці кожного кола до кінця партії.`,
-        `<b>${UI_IC.fire}${UI_IC.shield} Імунітет до горіння (Кров Саламандри):</b> блокує накладання та шкоду статусу «Горіння» на 2 кола.`,
-        `<b>${UI_IC.forest} Коріння Життя (Дерево Життя):</b> пасивний порятунок 1 раз за партію — якщо HP падає до 0, герой виживає з 15 HP.`
+      badge: "Захист · Регенерація · Порятунок",
+      icon: UI_IC.heartGreen,
+      accent: "#34d399",
+      blocks: [
+        { icon: UI_IC.shield, label: "Панцир Черепахи (25%)", text: "Поглинає 25% шкоди від наступної вхідної атаки." },
+        { icon: UI_IC.rose, label: "Шипи (35%)", text: "Діють на 2 вхідні удари — повертають 35% отриманої шкоди назад нападнику." },
+        { icon: UI_IC.plus, label: "Відновлення (HoT)", text: "Лікує наприкінці кожного кола (Мирт, Лотос, Дар Гігеї, Мед Богів, Ікор богів, Чаша Геби)." },
+        { icon: UI_IC.heart, label: "Блад (∞)", text: "Вічна регенерація +10 HP наприкінці кожного кола до кінця партії." },
+        { icon: UI_IC.fire, label: "Імунітет до горіння (Кров Саламандри)", text: "Блокує накладання та шкоду статусу «Горіння» на 2 кола." },
+        { icon: UI_IC.forest, label: "Коріння Життя (Дерево Життя)", text: "Пасивний порятунок 1 раз за партію — якщо HP падає до 0, герой виживає з 15 HP.", isAccent: true }
       ]
     },
     {
+      id: "debuffs",
+      num: "06",
+      shortTitle: "Дебафи",
       title: "6. Негативні ефекти (Дебафи)",
-      items: [
-        `<b>${UI_IC.skull} Отрута (DoT) та ${UI_IC.fire} Горіння:</b> знімають HP наприкінці кожного кола. Кілька отрут складаються між собою.`,
-        `<b>${UI_IC.snow} Крижаний Щит:</b> накладає Крижаний панцир (отримуєш 40% вхідної шкоди, а 60% відбивається кригою у нападника) і заморожує спецкарту ворога на 1 хід.`,
-        `<b>${UI_IC.hourglass} Смола Аїда (Уповільнення):</b> у наступній дуелі уповільнений гравець втрачає пріоритет і ходить другим, навіть якщо мав атакувати.`,
-        `<b>${UI_IC.chain} Кайдани Фантома та ${UI_IC.brokenHeart} Прокляття Ереба:</b> Кайдани спалюють наступне зцілення гравця, а Прокляття Ереба обертає наступне лікування у пряму шкоду по ньому ж.`,
-        `<b>${UI_IC.stone} Око Медузи та ${UI_IC.snow}${UI_IC.swords} Крижана голка:</b> Медуза блокує 1 карту в руці на 2 кола, а Крижана голка зменшує наступну атаку на −5 HP.`,
-        `<b>${UI_IC.chalice} Жертовна нитка (Жертовний Кубок):</b> відкладена шкода −8 HP цілі наприкінці поточного кола.`
+      badge: "Контроль · Прокляття · DoT",
+      icon: UI_IC.skull,
+      accent: "#fb7185",
+      blocks: [
+        { icon: UI_IC.skull, label: "Отрута (DoT) та Горіння", text: "Знімають HP наприкінці кожного кола. Кілька отрут складаються між собою." },
+        { icon: UI_IC.snow, label: "Крижаний Щит", text: "Накладає Крижаний панцир (отримуєш 40% вхідної шкоди, а 60% відбивається кригою у нападника) і заморожує спецкарту ворога на 1 хід." },
+        { icon: UI_IC.hourglass, label: "Смола Аїда (Уповільнення)", text: "У наступній дуелі уповільнений гравець втрачає пріоритет і ходить другим, навіть якщо мав атакувати." },
+        { icon: UI_IC.chain, label: "Кайдани Фантома та Прокляття Ереба", text: "Кайдани спалюють наступне зцілення гравця, а Прокляття Ереба обертає наступне лікування у пряму шкоду по ньому ж." },
+        { icon: UI_IC.stone, label: "Око Медузи та Крижана голка", text: "Медуза блокує 1 карту в руці на 2 кола, а Крижана голка зменшує наступну атаку на −5 HP." },
+        { icon: UI_IC.chalice, label: "Жертовна нитка (Жертовний Кубок)", text: "Відкладена шкода −8 HP цілі наприкінці поточного кола." }
       ]
     },
     {
+      id: "shields",
+      num: "07",
+      shortTitle: "Щити та дзеркала",
       title: "7. Взаємодія щитів, дзеркал і очищення",
-      items: [
-        "<b>Егіда (s):</b> блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (або дає +6 HP, якщо ворог не атакував).",
-        "<b>Щит Персея (m):</b> повністю відбиває 100% шкоди або отрути назад в атакуючого.",
-        `<b>Пробиття та розсіювання:</b> ${UI_IC.suitSpade} Піка з Преферансу пробиває будь-який щит чи дзеркало, а Мйольнір (o) миттєво розсіює всі бафи цілі та знищує її захист.`,
-        "<b>Благословення Ра (n):</b> знімає <b>усі негативні ефекти</b> (включно з заморозкою та скам'янінням карт у руці), але не чіпає позитивні бафи."
+      badge: "Пріоритети захисту й зняття",
+      icon: UI_IC.shield,
+      accent: "#e8b84b",
+      blocks: [
+        { icon: UI_IC.shield, label: "Егіда (s)", text: "Блокує пряму атаку або отруту та б'є у відповідь на 50% базової сили (або дає +6 HP, якщо ворог не атакував)." },
+        { icon: UI_IC.mirror, label: "Щит Персея (m)", text: "Повністю відбиває 100% шкоди або отрути назад в атакуючого." },
+        { icon: UI_IC.suitSpade, label: "Пробиття та розсіювання", text: "Піка з Преферансу пробиває будь-який щит чи дзеркало, а Мйольнір (o) миттєво розсіює всі бафи цілі та знищує її захист." },
+        { icon: UI_IC.sun, label: "Благословення Ра (n)", text: "Знімає <b>усі негативні ефекти</b> (включно з заморозкою та скам'янінням карт у руці), але не чіпає позитивні бафи.", isAccent: true }
       ]
     }
   ];
+}
+
+function cxRenderRuleDetail(sec, q = "") {
+  const renderBlock = blk => `
+    <div class="cx-md-block${blk.isAccent ? " is-accent" : ""}">
+      <div class="cx-md-block-hdr">${blk.icon || ""} <span>${cxHighlight(cxEscHtml(blk.label), q)}</span></div>
+      <div class="cx-md-block-body">${cxRenderRichText(blk.text, q)}</div>
+    </div>
+  `;
+
+  const rarityHtml = Array.isArray(sec.rarityCosts)
+    ? `<div class="cx-rarity-costs">${sec.rarityCosts.map(rc => `
+        <span class="cx-rcost-pill" style="--rc:${rc.col}">
+          <span class="cx-rcost-dot"></span>
+          <span>${cxHighlight(cxEscHtml(rc.name), q)}</span>
+          <span class="cx-metric">= ${rc.cost}</span>
+        </span>
+      `).join("")}</div>`
+    : "";
+
+  const fpHtml = Array.isArray(sec.fpEntries)
+    ? `<div class="cx-fp-grid">${sec.fpEntries.map((fp, idx) => `
+        <button type="button" class="cx-fp-card${idx === 0 ? " act" : ""}" data-fp="${cxEscHtml(fp.key)}">
+          <div class="cx-fp-card-top">
+            <span class="cx-fp-card-ico">${SVG_IC[fp.key] || ""}</span>
+            <span class="cx-fp-card-name">${cxHighlight(cxEscHtml(`${NAMES[fp.key] || fp.key} (${fp.key})`), q)}</span>
+            <span class="cx-fp-card-tag">${cxHighlight(cxEscHtml(fp.tag), q)}</span>
+          </div>
+          <div class="cx-fp-card-desc">${cxRenderRichText(fp.text, q)}</div>
+        </button>
+      `).join("")}</div>`
+    : "";
+
+  const blocksHtml = (sec.blocks || []).map(renderBlock).join("");
+  const afterHtml = (sec.afterBlocks || []).map(renderBlock).join("");
+
+  return `
+    <div class="cx-md-detail-inner">
+      <div class="cx-md-hero">
+        <div class="cx-md-hero-ico">${sec.icon || ""}</div>
+        <div class="cx-md-hero-meta">
+          <div class="cx-md-hero-kicker">Правила DCARD · Розділ ${sec.num}</div>
+          <h3 class="cx-md-hero-title">${cxHighlight(cxEscHtml(sec.title), q)}</h3>
+          <div class="cx-md-hero-tag">${cxHighlight(cxEscHtml(sec.badge || ""), q)}</div>
+        </div>
+      </div>
+      ${rarityHtml}
+      <div class="cx-md-blocks">
+        ${blocksHtml}
+        ${fpHtml}
+        ${afterHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderCodexRules(grid, q = "") {
+  const sections = getCodexRulesSections();
   const filtered = q
-    ? sections.filter(s => (s.title + " " + s.items.join(" ")).toLowerCase().includes(q))
+    ? sections.filter(s => {
+        const parts = [
+          s.title,
+          s.shortTitle,
+          s.badge || "",
+          ...(s.blocks || []).map(b => `${b.label} ${b.text}`),
+          ...(s.afterBlocks || []).map(b => `${b.label} ${b.text}`),
+          ...(s.fpEntries || []).map(fp => `${NAMES[fp.key] || fp.key} ${fp.key} ${fp.tag} ${fp.text}`)
+        ];
+        return cxStripHtml(parts.join(" ")).toLowerCase().includes(q);
+      })
     : sections;
+
   const cnt = $("cx-count");
   if (cnt) cnt.textContent = `Розділів правил: ${filtered.length}`;
   if (!filtered.length) {
-    grid.innerHTML = `<div class="cx-empty">Нічого не знайдено за запитом «${q}»</div>`;
+    grid.innerHTML = `<div class="cx-empty">Нічого не знайдено за запитом «${cxEscHtml(q)}»</div>`;
     return;
   }
-  const wrap = document.createElement("div");
-  wrap.className = "cx-rules-wrap";
+
+  let selected = filtered.find(s => s.id === CX_SEL_RULE);
+  if (!selected) {
+    selected = filtered[0];
+    CX_SEL_RULE = selected.id;
+  }
+
+  const layout = document.createElement("div");
+  layout.className = "cx-md-layout cx-md-rules";
+
+  const nav = document.createElement("nav");
+  nav.className = "cx-md-nav";
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", "Розділи правил");
+
   filtered.forEach(sec => {
-    const el = document.createElement("div");
-    el.className = "cx-rule-card" + (sec.highlight === "fp" ? " cx-rule-fp" : "");
-    const chipsHtml = Array.isArray(sec.fpCards)
-      ? `<div class="cx-fp-chips">${sec.fpCards.map(t => `<span class="cx-fp-chip"><span class="cx-fp-ico">${SVG_IC[t] || ""}</span><span>${NAMES[t] || t}</span></span>`).join("")}</div>`
-      : "";
-    el.innerHTML = `<h3>${sec.title}</h3>${chipsHtml}<ul>${sec.items.map(li => `<li>${li}</li>`).join("")}</ul>`;
-    wrap.appendChild(el);
+    const isAct = sec.id === selected.id;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cx-md-nav-btn" + (isAct ? " act" : "");
+    btn.dataset.id = sec.id;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    btn.style.setProperty("--ac", sec.accent || "#e8b84b");
+    btn.innerHTML = `
+      <span class="cx-md-num">${sec.num}</span>
+      <span class="cx-md-ico">${sec.icon || ""}</span>
+      <span class="cx-md-nav-txt">
+        <span class="cx-md-nav-title">${cxHighlight(cxEscHtml(sec.shortTitle), q)}</span>
+        <span class="cx-md-nav-sub">${cxHighlight(cxEscHtml(sec.badge || ""), q)}</span>
+      </span>
+    `;
+    nav.appendChild(btn);
   });
-  grid.appendChild(wrap);
+
+  const detail = document.createElement("section");
+  detail.className = "cx-md-detail";
+  detail.setAttribute("role", "tabpanel");
+  detail.style.setProperty("--ac", selected.accent || "#e8b84b");
+  detail.innerHTML = cxRenderRuleDetail(selected, q);
+
+  nav.addEventListener("click", ev => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest(".cx-md-nav-btn") : null;
+    if (!btn) return;
+    const targetSec = filtered.find(s => s.id === btn.dataset.id);
+    if (!targetSec) return;
+    CX_SEL_RULE = targetSec.id;
+    nav.querySelectorAll(".cx-md-nav-btn").forEach(b => {
+      const active = b === btn;
+      b.classList.toggle("act", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    detail.style.setProperty("--ac", targetSec.accent || "#e8b84b");
+    detail.innerHTML = cxRenderRuleDetail(targetSec, q);
+    if (window.innerWidth <= 768 && btn.scrollIntoView) {
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+    snd("throw");
+  });
+
+  detail.addEventListener("click", ev => {
+    const fpBtn = ev.target && ev.target.closest ? ev.target.closest(".cx-fp-card") : null;
+    if (!fpBtn) return;
+    detail.querySelectorAll(".cx-fp-card").forEach(c => c.classList.toggle("act", c === fpBtn));
+    snd("throw");
+  });
+
+  layout.append(nav, detail);
+  grid.appendChild(layout);
 }
 
 function renderCodex(filter = CX_CAT) {
@@ -5887,8 +6209,12 @@ function renderCodex(filter = CX_CAT) {
   grid.innerHTML = "";
   const q = (CX_QUERY || "").trim().toLowerCase();
 
+  const isMd = filter === "arenas" || filter === "rules";
+  grid.classList.toggle("cx-md-mode", isMd);
+  if (isMd && $("cx-top-btn")) $("cx-top-btn").classList.remove("show");
+
   const rBar = $("cx-rarity-bar");
-  const isCardTab = !["arenas", "rules"].includes(filter);
+  const isCardTab = !isMd;
   if (rBar) rBar.style.display = isCardTab ? "flex" : "none";
 
   if (filter === "arenas") { renderCodexArenas(grid, q); return; }
@@ -5995,6 +6321,8 @@ function openCodex() {
   CX_CAT = "all";
   CX_RARITY = "all";
   CX_QUERY = "";
+  CX_SEL_ARENA = "classic";
+  CX_SEL_RULE = "goal";
   const inp = $("cx-search");
   if (inp) inp.value = "";
   const clr = $("cx-search-clear");
@@ -6038,6 +6366,8 @@ function openCodex() {
   if (inp) {
     inp.oninput = () => {
       CX_QUERY = inp.value || "";
+      CX_SEL_ARENA = "";
+      CX_SEL_RULE = "";
       if (clr) clr.style.display = CX_QUERY ? "flex" : "none";
       renderCodex(CX_CAT);
     };
@@ -6045,6 +6375,8 @@ function openCodex() {
   if (clr) {
     clr.onclick = () => {
       CX_QUERY = "";
+      CX_SEL_ARENA = "classic";
+      CX_SEL_RULE = "goal";
       if (inp) { inp.value = ""; inp.focus(); }
       clr.style.display = "none";
       renderCodex(CX_CAT);
@@ -6054,7 +6386,7 @@ function openCodex() {
   const topBtn = $("cx-top-btn");
   if (grid && topBtn) {
     grid.addEventListener("scroll", () => {
-      topBtn.classList.toggle("show", grid.scrollTop > 260);
+      topBtn.classList.toggle("show", !grid.classList.contains("cx-md-mode") && grid.scrollTop > 260);
     }, { passive: true });
     topBtn.onclick = () => {
       grid.scrollTo({ top: 0, behavior: "smooth" });
