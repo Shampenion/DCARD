@@ -66,6 +66,12 @@
       mergedStars2[k] = Math.max(Number(mergedStars2[k]) || 0, Number(cStars2[k]) || 0);
     });
 
+    const mergedStars3 = Object.assign({}, safeObj(localP.campaign3Stars));
+    const cStars3 = safeObj(cloudP.campaign3Stars);
+    Object.keys(cStars3).forEach((k) => {
+      mergedStars3[k] = Math.max(Number(mergedStars3[k]) || 0, Number(cStars3[k]) || 0);
+    });
+
     const sanitizeUsage = (obj) => {
       const clean = {};
       Object.entries(safeObj(obj)).forEach(([k, v]) => {
@@ -163,6 +169,11 @@
       campaign2Stars: mergedStars2,
       campaign2Rewards: uniqArr(localP.campaign2Rewards, cloudP.campaign2Rewards),
       campaign2ChestsClaimed: uniqArr(localP.campaign2ChestsClaimed, cloudP.campaign2ChestsClaimed),
+      campaign3MaxLvl: Math.max(Number(localP.campaign3MaxLvl) || 1, Number(cloudP.campaign3MaxLvl) || 1),
+      campaign3Cleared: uniqArr(localP.campaign3Cleared, cloudP.campaign3Cleared),
+      campaign3Stars: mergedStars3,
+      campaign3Rewards: uniqArr(localP.campaign3Rewards, cloudP.campaign3Rewards),
+      campaign3ChestsClaimed: uniqArr(localP.campaign3ChestsClaimed, cloudP.campaign3ChestsClaimed),
       trophies: Math.max(localTr, cloudTr),
       claimedRewards: uniqArr(localP.claimedRewards, cloudP.claimedRewards),
       history: mergedHist,

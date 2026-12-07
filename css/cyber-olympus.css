@@ -1057,29 +1057,35 @@ body.gfx-no-particles .showcase-cta-btn::after {
 .hist-row {
   position: relative;
   overflow: hidden;
-  border-radius: 14px !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.11) !important;
+  padding-left: 14px !important;
   transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, background 0.2s ease !important;
+}
+.hist-row.win,
+.hist-row.lose {
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 .hist-row::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  border-radius: 4px 0 0 4px;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 99px;
   background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
   transform-origin: center top;
   animation: coHistBarIn 0.45s var(--co-ease-out) both;
 }
 .hist-row.win::before {
   background: linear-gradient(180deg, #4ade80 0%, #10b981 55%, #059669 100%);
-  box-shadow: 0 0 12px rgba(52, 211, 153, 0.72);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
 }
 .hist-row.lose::before {
   background: linear-gradient(180deg, #fb7185 0%, #e11d48 60%, #9f1239 100%);
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.65);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
 }
 .hist-row:hover {
   transform: translateX(3px);

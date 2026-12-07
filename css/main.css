@@ -6341,21 +6341,27 @@ body.gfx-perf .fac-ring-orbit {
   will-change: transform;
   contain: layout style;
 }
-.cf-terrain-canvas {
+.cf-terrain-canvas,
+.cf-terrain-img {
   position: absolute;
   inset: 0;
-  width: 2000px;
-  height: 1250px;
+  width: 100%;
+  height: 100%;
   display: block;
   pointer-events: none;
+  user-select: none;
   z-index: 1;
+}
+.cf-terrain-img {
+  object-fit: cover;
+  image-rendering: auto;
 }
 .cf-routes-svg {
   position: absolute;
   inset: 0;
   display: block;
-  width: 2000px;
-  height: 1250px;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 2;
 }
@@ -6651,6 +6657,7 @@ body.gfx-perf .fac-ring-orbit {
   pointer-events: none;
 }
 .cf-nd-stars span.lit { color: #fde047; }
+.cf-nd-stars span:not(.lit) { opacity: 0.24; filter: grayscale(1) brightness(0.6); }
 
 @keyframes cfChestFloat {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
@@ -7083,6 +7090,7 @@ body.gfx-perf .fac-ring-orbit {
 .cf-dc-stat.sh { background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(125, 211, 252, 0.5); color: #bae6fd; }
 .cf-dc-stars { display: inline-flex; gap: 2px; font-size: 13px; color: rgba(148, 163, 184, 0.35); }
 .cf-dc-stars span.lit { color: #fde047; }
+.cf-dc-stars span:not(.lit) { opacity: 0.24; filter: grayscale(1) brightness(0.6); }
 
 .cf-dc-lore {
   margin: 0 0 12px; padding: 8px 11px; border-radius: 11px;
@@ -7526,6 +7534,52 @@ button.cf-ms-row.claimed {
   transition: none !important;
 }
 
+/* ============================================================================
+   ГЛАВА III «БОЛОТО ГІДРИ» — ЄДИНИЙ ОБСИДІАНОВО-ЗОЛОТИЙ СТИЛЬ ІЗ ГЛАВАМИ I–II
+   ============================================================================ */
+.cf-ow-root.is-chapter-3 {
+  background: radial-gradient(ellipse 68% 74% at 54% 50%, #11423f 0%, #0d3534 55%, #092a2a 100%);
+}
+.cf-ow-root.is-chapter-3 .cf-world {
+  background: transparent;
+}
+.cf-ow-root.is-chapter-3 .cf-terrain-img {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  mask-composite: intersect;
+}
+.cf-ow-root.is-chapter-3::after {
+  background: radial-gradient(ellipse 90% 86% at 54% 48%, transparent 62%, rgba(4, 14, 16, 0.52) 100%);
+}
+
+/* 3-колонковий перемикач глав I / II / III */
+.cf-ch-switcher.is-3cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.cf-ch-switcher.is-3cols .cf-ch-btn {
+  padding: 4px 4px;
+  font-size: 10.5px;
+  gap: 3px;
+}
+.cf-dc-arena-tag span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.cf-dc-arena-tag .ui-svg {
+  flex: none;
+}
+.cf-dc-arena-tag.is-swamp-tag {
+  background: rgba(212, 162, 74, 0.14);
+  border-color: rgba(212, 162, 74, 0.44);
+  color: #f3ead6;
+}
+.cf-dc-arena-tag.is-swamp-tag b {
+  color: #fde047;
+}
+
 @keyframes cfSheetUp {
   from { opacity: 0; transform: translate3d(-50%, 28px, 0); }
   to { opacity: 1; transform: translate3d(-50%, 0, 0); }
@@ -7537,8 +7591,9 @@ button.cf-ms-row.claimed {
 
 @media (max-width: 839px) {
   .cf-act-banner {
+    box-sizing: border-box;
     top: calc(8px + env(safe-area-inset-top, 0px));
-    left: 10px; right: 10px; width: auto; padding: 8px 12px;
+    left: 10px; right: 10px; width: auto; max-width: calc(100vw - 20px); padding: 8px 12px;
     border-radius: 15px; border: 1.5px solid rgba(212, 162, 74, 0.5);
     clip-path: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
   }
@@ -8040,8 +8095,11 @@ button.cf-ms-row.claimed {
 #global-settings-fab:active {
   transform: scale(0.94);
 }
-body.settings-open #global-settings-fab {
+body.settings-open #global-settings-fab,
+body.profile-open #global-settings-fab,
+body:has(#profile-ov.open, #glory-ov.open, #market-ov.open, #codex-ov.open, #leaderboard-ov.open, #net-ov.open, #postmatch-ov.open, #reward-reveal-ov.open, #moirai-modal-ov.open, #draft-ov.open, #pause-ov.open, #confirm-exit-ov.open) #global-settings-fab {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 @media (max-width: 767px) {
@@ -11432,16 +11490,29 @@ body.gfx-no-card-idle .sp-wheel-runes {
 /* ===== РЕДИЗАЙН ПРОФІЛЮ ДУЕЛЯНТА (ЧИСТА ІЄРАРХІЯ, МІНІМУМ ТЕКСТУ) ===== */
 .prof-modal {
   max-width: 560px;
+  max-height: calc(100dvh - 28px);
+  display: flex;
+  flex-direction: column;
 }
 .prof-head-clean {
+  flex: none;
   padding-top: 13px;
   padding-bottom: 13px;
 }
 .prof-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   gap: 11px;
+}
+.prof-modal-body > * {
+  flex-shrink: 0;
 }
 .prof-id-card {
   position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -11466,6 +11537,9 @@ body.gfx-no-card-idle .sp-wheel-runes {
 }
 .prof-id-left {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .pl.prof-id-shield {
   position: relative !important;
@@ -11474,6 +11548,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
   transform: none !important;
   width: 78px !important;
   height: 84px !important;
+  min-height: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
   display: flex !important;
@@ -11484,14 +11559,34 @@ body.gfx-no-card-idle .sp-wheel-runes {
   box-shadow: none !important;
 }
 .pl.prof-id-shield .pl-banner-shield {
-  inset: 0;
+  position: absolute !important;
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.78));
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.pl.prof-id-shield .pl-banner-shield::after {
+  display: none !important;
 }
 .prof-id-disc {
   position: relative;
   z-index: 2;
   width: 58px;
   height: 58px;
-  margin-top: -5px;
+  margin-top: -8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11499,6 +11594,7 @@ body.gfx-no-card-idle .sp-wheel-runes {
 .prof-id-disc .pl-av-wrap {
   width: 48px;
   height: 48px;
+  margin: 0;
   border-radius: 50%;
   overflow: hidden;
   border: 1.8px solid rgba(250, 204, 21, 0.55);
@@ -11512,7 +11608,8 @@ body.gfx-no-card-idle .sp-wheel-runes {
 }
 .prof-id-frame {
   position: absolute;
-  inset: -4px;
+  inset: -3px;
+  z-index: 6;
   pointer-events: none;
 }
 .prof-id-frame .av-frame-svg {
@@ -11858,7 +11955,20 @@ body.gfx-no-card-idle .sp-wheel-runes {
 }
 
 @media (max-width: 560px) {
+  #profile-ov {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .prof-modal {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .prof-modal-body {
+    padding: 13px 13px 16px;
+    gap: 10px;
+  }
   .prof-id-card { padding: 12px; gap: 12px; }
+  .pl.prof-id-shield { width: 70px !important; height: 76px !important; }
+  .prof-id-disc { width: 52px; height: 52px; margin-top: -7px; }
+  .prof-id-disc .pl-av-wrap { width: 44px; height: 44px; }
   .prof-nick-inp { font-size: 19px; }
   .prof-stats-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .prof-bar-row { flex-direction: column; align-items: stretch; }

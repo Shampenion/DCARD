@@ -102,6 +102,11 @@ let PROFILE = (() => {
         campaign2Stars: saved.campaign2Stars && typeof saved.campaign2Stars === "object" ? saved.campaign2Stars : {},
         campaign2Rewards: Array.isArray(saved.campaign2Rewards) ? saved.campaign2Rewards : [],
         campaign2ChestsClaimed: Array.isArray(saved.campaign2ChestsClaimed) ? saved.campaign2ChestsClaimed : [],
+        campaign3MaxLvl: Math.max(1, Math.min(10, Number(saved.campaign3MaxLvl) || 1)),
+        campaign3Cleared: Array.isArray(saved.campaign3Cleared) ? saved.campaign3Cleared : [],
+        campaign3Stars: saved.campaign3Stars && typeof saved.campaign3Stars === "object" ? saved.campaign3Stars : {},
+        campaign3Rewards: Array.isArray(saved.campaign3Rewards) ? saved.campaign3Rewards : [],
+        campaign3ChestsClaimed: Array.isArray(saved.campaign3ChestsClaimed) ? saved.campaign3ChestsClaimed : [],
         activeTitle: String(saved.activeTitle || ""),
         trophies: Math.max(0, Number(saved.trophies) || 0),
         claimedRewards: Array.isArray(saved.claimedRewards) ? saved.claimedRewards : [],
@@ -132,7 +137,7 @@ let PROFILE = (() => {
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], campaign3MaxLvl: 1, campaign3Cleared: [], campaign3Stars: {}, campaign3Rewards: [], campaign3ChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
 })();
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
@@ -144,6 +149,7 @@ function saveProfile() {
   PROFILE.avatarId = (AVATARS[cIdx] && AVATARS[cIdx].id) || "crown";
   PROFILE.bannerId = (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian";
   if ("campaignWeapons" in PROFILE) delete PROFILE.campaignWeapons;
+  if ("campaign3Deck" in PROFILE) delete PROFILE.campaign3Deck;
   PROFILE.updatedAt = Date.now();
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) {}
   if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.scheduleSave === "function") window.DCARD_CLOUD.scheduleSave();
@@ -261,6 +267,29 @@ function getGloryLockInfo(type, itemId) {
       const claimed2 = PROFILE.campaign2ChestsClaimed || [];
       const unlocked = claimed2.includes(ch2Chest.id) || (PROFILE.ownedCosmetics || []).includes(itemId);
       return { locked: !unlocked, source: "campaign2_chest", req: ch2Chest.req, chest: ch2Chest, badge: `Гл.II · ${ch2Chest.req}${UI_IC.star}` };
+    }
+  }
+  if (typeof CAMPAIGN_CHAPTER_3 !== "undefined") {
+    const camp3Node = CAMPAIGN_CHAPTER_3.find(n =>
+      (n.rewardType === type && n.rewardId === itemId) ||
+      (type === "title" && n.bonusTitleId === itemId) ||
+      (type === "cardBack" && n.bonusCardBackId === itemId)
+    );
+    if (camp3Node) {
+      const cleared3 = PROFILE.campaign3Cleared || [];
+      const unlocked = cleared3.includes(camp3Node.lvl) || (PROFILE.ownedCosmetics || []).includes(itemId);
+      return { locked: !unlocked, source: "campaign3", req: camp3Node.lvl, campNode: camp3Node, badge: `Гл.III · Рів.${camp3Node.lvl}` };
+    }
+  }
+  if (typeof CAMPAIGN_CHAPTERS_META !== "undefined" && CAMPAIGN_CHAPTERS_META[3]) {
+    const ch3Chest = (CAMPAIGN_CHAPTERS_META[3].chests || []).find(ch =>
+      (type === "title" && ch.titleId === itemId) ||
+      (type === "banner" && ch.bannerId === itemId)
+    );
+    if (ch3Chest) {
+      const claimed3 = PROFILE.campaign3ChestsClaimed || [];
+      const unlocked = claimed3.includes(ch3Chest.id) || (PROFILE.ownedCosmetics || []).includes(itemId);
+      return { locked: !unlocked, source: "campaign3_chest", req: ch3Chest.req, chest: ch3Chest, badge: `Гл.III · ${ch3Chest.req}${UI_IC.star}` };
     }
   }
   // 3. Перевірка косметики Ринку (кейси та вітрина дня)
@@ -1039,15 +1068,23 @@ function val0(c, ownerHp = 100) {
 // Перемішування унікальних спецкарт без повторів
 // БЮДЖЕТ СИЛИ: зелена 1 · синя 2 · фіолетова 3 · червона 4 · легендарна 5 балів (r + 1)
 const BUDGET_MIN = 19, BUDGET_MAX = 21; // сума 9 карт (6 шкоди + 3 здоров'я); спецкарта в бюджет не входить
-function buildNine() {
- const dmg = Array.from({ length: 6 }, () => ({ t: Math.random() < 0.78 ? "d" : "p", fixed: false }));
- const hl = Array.from({ length: 3 }, () => ({ t: Math.random() < 0.75 ? "h" : "g", fixed: false }));
+// Існуючі карти зі статусними ефектами (отруєння, кровотеча, підпал, заморозка/слабкість, оглушення/контроль, реген/очищення)
+// У Главі III «Болото Гідри» їхні ваги випадіння суттєво підвищуються при автоматичній роздачі
+const SWAMP_STATUS_DMG_IDS = new Set(["p", "P", "Ц", "Ю", "Ш", "y", "Q", "l", "A", "ι", "Й", "a", "q", "G", "E", "λ", "μ", "Л"]);
+const SWAMP_STATUS_HEAL_IDS = new Set(["g", "з", "T", "8", "χ", "ψ", "t", "B", "Δ", "Φ"]);
+const SWAMP_STATUS_SPEC_IDS = new Set(["z", "i", "f", "Θ", "e", "Λ", "s", "m"]);
+
+function buildNine(statusBoost = false) {
+ const dmg = Array.from({ length: 6 }, () => ({ t: Math.random() < (statusBoost ? 0.38 : 0.78) ? "d" : "p", fixed: false }));
+ const hl = Array.from({ length: 3 }, () => ({ t: Math.random() < (statusBoost ? 0.40 : 0.75) ? "h" : "g", fixed: false }));
  const fix = (arr, t, r) => { const c = arr.filter(x => !x.fixed); if (!c.length) return; const s = c[rnd(c.length)]; s.t = t; s.r = r; s.fixed = true; };
- // ЛЕГЕНДАРКА ПОЗА БЮДЖЕТОМ: з ймовірністю 35% одна зі слотів стає легендарною і не рахується в бюджет
+ // ЛЕГЕНДАРКА ПОЗА БЮДЖЕТОМ: з ймовірністю 15% одна зі слотів стає легендарною і не рахується в бюджет
  if (Math.random() < 0.15) {
  const slots = [...dmg, ...hl];
  const s = slots[rnd(slots.length)];
- const pool = dmg.includes(s) ? ["k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ"] : ["r", "n", "Ω", "ч", "ш", "щ"];
+ const pool = dmg.includes(s)
+  ? (statusBoost ? ["Χ", "Є", "Χ", "Є", "ξ", "ω", "v"] : ["k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ"])
+  : (statusBoost ? ["n", "ш", "n", "ш", "Ω", "r"] : ["r", "n", "Ω", "ч", "ш", "щ"]);
  s.t = pool[rnd(pool.length)]; s.r = 4; s.fixed = true; s.leg = true;
  }
  const dmgCands = [
@@ -1064,7 +1101,12 @@ function buildNine() {
   ["Щ", 3, 0.22], ["Я", 3, 0.22], ["Ї", 3, 0.22], ["Л", 3, 0.22]
  ];
  for (let i = dmgCands.length - 1; i > 0; i--) { const j = rnd(i + 1); const tmp = dmgCands[i]; dmgCands[i] = dmgCands[j]; dmgCands[j] = tmp; }
- dmgCands.forEach(([t, r, prob]) => { if (Math.random() < prob) fix(dmg, t, r); });
+ dmgCands.forEach(([t, r, prob]) => {
+  const effProb = statusBoost
+   ? (SWAMP_STATUS_DMG_IDS.has(t) ? Math.min(0.72, prob * 2.5) : prob * 0.35)
+   : prob;
+  if (Math.random() < effProb) fix(dmg, t, r);
+ });
  const healCands = [
   ["1", 0, 0.10], ["2", 0, 0.10], ["π", 0, 0.11], ["ρ", 0, 0.11], ["σ", 0, 0.11],
   ["б", 0, 0.15], ["г", 0, 0.15], ["д", 0, 0.15], ["ж", 0, 0.15], ["з", 0, 0.15],
@@ -1077,7 +1119,12 @@ function buildNine() {
   ["п", 3, 0.17], ["ф", 3, 0.17], ["ц", 3, 0.17]
  ];
  for (let i = healCands.length - 1; i > 0; i--) { const j = rnd(i + 1); const tmp = healCands[i]; healCands[i] = healCands[j]; healCands[j] = tmp; }
- healCands.forEach(([t, r, prob]) => { if (Math.random() < prob) fix(hl, t, r); });
+ healCands.forEach(([t, r, prob]) => {
+  const effProb = statusBoost
+   ? (SWAMP_STATUS_HEAL_IDS.has(t) ? Math.min(0.68, prob * 2.3) : prob * 0.40)
+   : prob;
+  if (Math.random() < effProb) fix(hl, t, r);
+ });
  const all = [...dmg, ...hl], free = all.filter(x => !x.fixed);
  const fixedPts = all.filter(x => x.fixed && !x.leg).reduce((a, x) => a + x.r + 1, 0);
  const target = BUDGET_MIN + rnd(BUDGET_MAX - BUDGET_MIN + 1), need = target - fixedPts;
@@ -1099,8 +1146,9 @@ function buildNine() {
 }
 function dealPool(playerIdx, arenaOverride = null) {
  const ar = arenaOverride || CUR_ARENA;
+ const isStatusBoost = !!(ar && ar.statusEffectWeightBoost) || !!(CAMPAIGN && CAMPAIGN.chapter === 3);
  let h = null;
- for (let k = 0; k < 400 && !h; k++) h = buildNine();
+ for (let k = 0; k < 400 && !h; k++) h = buildNine(isStatusBoost);
  if (!h) h = [["d", 0], ["d", 1], ["d", 2], ["p", 0], ["p", 2], ["p", 3], ["h", 0], ["h", 1], ["g", 2]].map(([t, r]) => ({ t, r })); // запасна рука (сума 20)
 
  // Арена «Пантеон Титанів»: +1 позабюджетна Легендарна атака та +1 позабюджетний Легендарний хіл (12 карт)
@@ -1115,11 +1163,23 @@ function dealPool(playerIdx, arenaOverride = null) {
   h.push({ t: pickHeal, r: 4, leg: true });
  }
 
- // Видаємо строго унікальну спецкарту кожному гравцеві
+ // Видаємо строго унікальну спецкарту кожному гравцеві (у Главі III підвищено шанс статусних спецкарт)
  if (!availableSpecs || !availableSpecs.length) {
  availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
  }
- const specType = availableSpecs.pop() || SPEC_POOL[rnd(SPEC_POOL.length)];
+ let specType;
+ if (isStatusBoost && availableSpecs.length > 1) {
+  const weights = availableSpecs.map(t => SWAMP_STATUS_SPEC_IDS.has(t) ? 3.5 : 1);
+  let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
+  let pickIdx = availableSpecs.length - 1;
+  for (let wi = 0; wi < weights.length; wi++) {
+   roll -= weights[wi];
+   if (roll <= 0) { pickIdx = wi; break; }
+  }
+  specType = availableSpecs.splice(pickIdx, 1)[0];
+ } else {
+  specType = availableSpecs.pop() || SPEC_POOL[rnd(SPEC_POOL.length)];
+ }
  const specR = (specType === "e" || specType === "c" || specType === "N" || specType === "Ψ" || specType === "Π") ? 4 : (specType === "Σ" || specType === "Θ" || specType === "Λ" || specType === "Ξ") ? 3 : rr(2);
  h.push({ t: specType, r: specR });
 
@@ -1551,7 +1611,122 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
 }
 
 
+function pickWeightedUnique(weightedPool, count) {
+  const pool = weightedPool.map(item => ({ t: item.t, r: item.r, w: Math.max(0.1, Number(item.w) || 1) }));
+  const picked = [];
+  for (let k = 0; k < count && pool.length > 0; k++) {
+    const totalW = pool.reduce((sum, it) => sum + it.w, 0);
+    let roll = Math.random() * totalW;
+    let idx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) {
+      roll -= pool[i].w;
+      if (roll <= 0) { idx = i; break; }
+    }
+    const chosen = pool.splice(idx, 1)[0];
+    picked.push({ t: chosen.t, r: chosen.r });
+  }
+  return picked;
+}
+
+function getChapter3WeightedPools(lvl) {
+  const effectiveLvl = lvl === 11 ? 3 : lvl === 12 ? 8 : lvl;
+  const dmgPool = effectiveLvl <= 3
+    ? [
+        { t: "p", r: 0, w: 4.4 }, { t: "p", r: 1, w: 4.0 }, { t: "P", r: 0, w: 4.4 },
+        { t: "Ц", r: 0, w: 4.0 }, { t: "y", r: 1, w: 4.0 }, { t: "Ю", r: 0, w: 3.4 },
+        { t: "Q", r: 1, w: 3.6 }, { t: "Ш", r: 0, w: 3.0 },
+        { t: "d", r: 1, w: 1.8 }, { t: "R", r: 1, w: 1.8 }, { t: "U", r: 1, w: 1.8 }, { t: "D", r: 1, w: 1.8 }
+      ]
+    : effectiveLvl <= 7
+    ? [
+        { t: "p", r: 1, w: 4.0 }, { t: "p", r: 2, w: 4.4 }, { t: "P", r: 0, w: 3.8 },
+        { t: "Ц", r: 0, w: 3.6 }, { t: "y", r: 1, w: 3.8 }, { t: "Q", r: 1, w: 3.4 },
+        { t: "l", r: 2, w: 3.8 }, { t: "A", r: 2, w: 3.8 }, { t: "ι", r: 2, w: 4.0 },
+        { t: "Й", r: 2, w: 4.0 }, { t: "a", r: 3, w: 3.2 },
+        { t: "d", r: 2, w: 1.8 }, { t: "Z", r: 2, w: 1.8 }, { t: "Y", r: 2, w: 1.8 }, { t: "j", r: 2, w: 1.8 }
+      ]
+    : [
+        { t: "p", r: 2, w: 4.0 }, { t: "p", r: 3, w: 4.2 }, { t: "a", r: 3, w: 4.2 },
+        { t: "G", r: 3, w: 4.0 }, { t: "q", r: 3, w: 4.0 }, { t: "E", r: 3, w: 3.8 },
+        { t: "μ", r: 3, w: 4.0 }, { t: "λ", r: 3, w: 3.8 }, { t: "Л", r: 3, w: 3.8 },
+        { t: "Й", r: 2, w: 4.0 }, { t: "ι", r: 2, w: 3.4 }, { t: "A", r: 2, w: 3.4 },
+        { t: "d", r: 3, w: 1.8 }, { t: "L", r: 3, w: 1.8 }, { t: "Z", r: 2, w: 1.8 }, { t: "Ї", r: 3, w: 1.8 }
+      ];
+  const healPool = effectiveLvl <= 3
+    ? [
+        { t: "g", r: 0, w: 4.0 }, { t: "g", r: 1, w: 3.8 }, { t: "з", r: 0, w: 3.8 },
+        { t: "T", r: 1, w: 3.4 }, { t: "F", r: 1, w: 3.0 },
+        { t: "h", r: 1, w: 1.8 }, { t: "4", r: 1, w: 1.8 }, { t: "5", r: 1, w: 1.8 }
+      ]
+    : effectiveLvl <= 7
+    ? [
+        { t: "g", r: 1, w: 3.8 }, { t: "g", r: 2, w: 4.0 }, { t: "8", r: 2, w: 4.2 },
+        { t: "χ", r: 2, w: 3.8 }, { t: "ψ", r: 2, w: 4.0 }, { t: "з", r: 0, w: 3.4 }, { t: "T", r: 1, w: 3.0 },
+        { t: "h", r: 2, w: 1.8 }, { t: "H", r: 1, w: 1.8 }, { t: "л", r: 2, w: 1.8 }
+      ]
+    : [
+        { t: "g", r: 2, w: 4.0 }, { t: "g", r: 3, w: 4.0 }, { t: "8", r: 2, w: 4.0 },
+        { t: "B", r: 3, w: 4.0 }, { t: "Φ", r: 3, w: 3.8 }, { t: "t", r: 3, w: 3.6 },
+        { t: "ψ", r: 2, w: 3.4 }, { t: "n", r: 4, w: 2.2 }, { t: "ш", r: 4, w: 2.2 },
+        { t: "h", r: 2, w: 1.8 }, { t: "h", r: 3, w: 1.8 }, { t: "п", r: 3, w: 1.8 }
+      ];
+  const specPool = effectiveLvl <= 4
+    ? [
+        { t: "z", r: 2, w: 4.4 }, { t: "i", r: 2, w: 4.4 },
+        { t: "s", r: 2, w: 2.0 }, { t: "m", r: 2, w: 2.0 }
+      ]
+    : effectiveLvl <= 8
+    ? [
+        { t: "z", r: 2, w: 4.2 }, { t: "i", r: 2, w: 4.2 }, { t: "f", r: 3, w: 4.4 },
+        { t: "Θ", r: 3, w: 4.2 }, { t: "Λ", r: 3, w: 3.8 },
+        { t: "s", r: 2, w: 1.5 }, { t: "m", r: 2, w: 1.5 }
+      ]
+    : [
+        { t: "f", r: 3, w: 4.4 }, { t: "z", r: 3, w: 4.4 }, { t: "i", r: 3, w: 4.2 },
+        { t: "Θ", r: 3, w: 4.4 }, { t: "Λ", r: 3, w: 3.8 }, { t: "e", r: 4, w: 3.4 },
+        { t: "s", r: 3, w: 1.5 }, { t: "m", r: 3, w: 1.5 }
+      ];
+  return { dmgPool, healPool, specPool };
+}
+
+function buildCampaignChapter3EnemyDeck(campNode) {
+  if (!campNode) return dealPool(1, CUR_ARENA);
+  const { dmgPool, healPool, specPool } = getChapter3WeightedPools(campNode.lvl);
+  const sigDeck = Array.isArray(campNode.deck) ? campNode.deck : [];
+  const mergeWeighted = (basePool, sigCards, sigWeight) => {
+    const map = new Map();
+    basePool.forEach(c => map.set(`${c.t}:${c.r}`, { t: c.t, r: c.r, w: c.w }));
+    sigCards.forEach(c => {
+      const k = `${c.t}:${c.r}`;
+      const existing = map.get(k);
+      if (existing) existing.w += sigWeight;
+      else map.set(k, { t: c.t, r: c.r, w: sigWeight });
+    });
+    return Array.from(map.values());
+  };
+  const sigDmg = sigDeck.filter(c => !HEAL_CARDS.includes(c.t) && !isSp(c.t));
+  const sigHeal = sigDeck.filter(c => HEAL_CARDS.includes(c.t));
+  const sigSpec = sigDeck.filter(c => isSp(c.t));
+  const chosen = [
+    ...pickWeightedUnique(mergeWeighted(dmgPool, sigDmg, 5.5), 6),
+    ...pickWeightedUnique(mergeWeighted(healPool, sigHeal, 5.0), 3),
+    ...pickWeightedUnique(mergeWeighted(specPool, sigSpec, 6.0), 1)
+  ];
+  const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+  return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
+}
+
 function buildCampaignPlayerDeck(lvl, chapter = 1) {
+  if (chapter === 3) {
+    const { dmgPool, healPool, specPool } = getChapter3WeightedPools(lvl);
+    const chosen = [
+      ...pickWeightedUnique(dmgPool, 6),
+      ...pickWeightedUnique(healPool, 3),
+      ...pickWeightedUnique(specPool, 1)
+    ];
+    const ord = { d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+    return chosen.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
+  }
   const effectiveLvl = lvl === 11 ? 3 : lvl === 12 ? 6 : lvl;
   let dmgPool, healPool, specPool;
   if (chapter === 2) {
@@ -1603,7 +1778,7 @@ function buildCampaignPlayerDeck(lvl, chapter = 1) {
 }
 
 function getActiveCampaignChapter() {
-  return window._cfActiveChapter === 2 ? 2 : 1;
+  return window._cfActiveChapter === 3 ? 3 : window._cfActiveChapter === 2 ? 2 : 1;
 }
 
 function getCampaignMeta(ch = getActiveCampaignChapter()) {
@@ -1626,10 +1801,24 @@ function getCampaignMeta(ch = getActiveCampaignChapter()) {
 }
 
 function getCampaignNodes(ch = getActiveCampaignChapter()) {
+  if (ch === 3 && typeof CAMPAIGN_CHAPTER_3 !== "undefined") return CAMPAIGN_CHAPTER_3;
   return (ch === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined") ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
 }
 
 function getCampaignState(ch = getActiveCampaignChapter()) {
+  if (ch === 3) {
+    if (!Array.isArray(PROFILE.campaign3Cleared)) PROFILE.campaign3Cleared = [];
+    if (!PROFILE.campaign3Stars || typeof PROFILE.campaign3Stars !== "object") PROFILE.campaign3Stars = {};
+    if (!Array.isArray(PROFILE.campaign3Rewards)) PROFILE.campaign3Rewards = [];
+    if (!Array.isArray(PROFILE.campaign3ChestsClaimed)) PROFILE.campaign3ChestsClaimed = [];
+    return {
+      maxLvl: Math.max(1, Math.min(10, Number(PROFILE.campaign3MaxLvl) || 1)),
+      cleared: PROFILE.campaign3Cleared,
+      stars: PROFILE.campaign3Stars,
+      rewards: PROFILE.campaign3Rewards,
+      chestsClaimed: PROFILE.campaign3ChestsClaimed
+    };
+  }
   if (ch === 2) {
     if (!Array.isArray(PROFILE.campaign2Cleared)) PROFILE.campaign2Cleared = [];
     if (!PROFILE.campaign2Stars || typeof PROFILE.campaign2Stars !== "object") PROFILE.campaign2Stars = {};
@@ -1660,6 +1849,10 @@ function isChapter1BossCleared() {
   return Array.isArray(PROFILE.campaignCleared) && PROFILE.campaignCleared.includes(10);
 }
 
+function isChapter2BossCleared() {
+  return Array.isArray(PROFILE.campaign2Cleared) && PROFILE.campaign2Cleared.includes(10);
+}
+
 function isCampaignNodeUnlocked(node, ch = getActiveCampaignChapter()) {
   const st = getCampaignState(ch);
   if (node.isSide) {
@@ -1669,7 +1862,7 @@ function isCampaignNodeUnlocked(node, ch = getActiveCampaignChapter()) {
 }
 
 function switchCampaignChapter(targetCh) {
-  const nextCh = targetCh === 2 ? 2 : 1;
+  const nextCh = targetCh === 3 ? 3 : targetCh === 2 ? 2 : 1;
   if (getActiveCampaignChapter() === nextCh) return;
   window._cfActiveChapter = nextCh;
   window._cfZoomedLvl = null;
@@ -1691,7 +1884,7 @@ function claimCampaignChest(chestId, ch = getActiveCampaignChapter()) {
   if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
   if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
-  if (chest.rewardKind === "ch2_bundle") {
+  if (chest.rewardKind === "ch2_bundle" || chest.rewardKind === "ch3_bundle") {
     const grantedParts = [];
     if (chest.frameId) {
       if (!PROFILE.ownedCosmetics.includes(chest.frameId)) PROFILE.ownedCosmetics.push(chest.frameId);
@@ -1722,6 +1915,9 @@ function claimCampaignChest(chestId, ch = getActiveCampaignChapter()) {
     saveProfile();
     snd("win");
     renderCampaignMap(false);
+    if (chest.caseRarity && window.DCARD_MARKET) {
+      window.DCARD_MARKET.openDirectCase(chest.caseRarity);
+    }
     if (window.DCARD_MARKET && typeof window.DCARD_MARKET.showToastNotification === "function") {
       window.DCARD_MARKET.showToastNotification(`${chest.title}: ${grantedParts.join(" + ")}`);
     }
@@ -1748,7 +1944,7 @@ function stopCampaignCam() {
 function openCampaignMap(focusLvl = null, focusChapter = null) {
   const ov = $("campaign-ov");
   if (!ov) return;
-  if (focusChapter === 1 || focusChapter === 2) {
+  if (focusChapter === 1 || focusChapter === 2 || focusChapter === 3) {
     window._cfActiveChapter = focusChapter;
   } else if (!window._cfActiveChapter) {
     window._cfActiveChapter = 1;
@@ -1892,6 +2088,14 @@ function moveHeroTokenToNode(node) {
   token.classList.add("is-gliding");
 }
 
+function launchCampaignBattleDirect(ch, lvl) {
+  CAMPAIGN = { chapter: ch, lvl };
+  TOUR = null;
+  isPaused = false;
+  closeCampaignMap();
+  start(2);
+}
+
 function updateCampaignNodeSelectionUI() {
   const ch = getActiveCampaignChapter();
   const meta = getCampaignMeta(ch);
@@ -1954,9 +2158,9 @@ function updateCampaignNodeSelectionUI() {
   const badgeText = curNode.isSide
     ? `${UI_IC.diamond} ТАЄМНЕ ВИПРОБУВАННЯ`
     : curNode.lvl === 10
-    ? `${UI_IC.crown} БОС ГЛАВИ ${meta.roman}`
+    ? `${UI_IC.crown} ФІНАЛ ГЛАВИ ${meta.roman}`
     : curNode.isBoss
-    ? `${UI_IC.shield} МІНІБОС ${ch === 2 ? "КУЗНІ ЛЬОДУ" : "ПЕРЕПРАВИ"}`
+    ? `${UI_IC.shield} ${ch === 3 ? "МІНІБОС ЛІГВА ГІДРИ" : ch === 2 ? "МІНІБОС КУЗНІ ЛЬОДУ" : "МІНІБОС ПЕРЕПРАВИ"}`
     : `РІВЕНЬ ${curNode.lvl} · ГЛАВА ${meta.roman}`;
 
   const lockHint = curNode.isSide
@@ -1964,11 +2168,13 @@ function updateCampaignNodeSelectionUI() {
     : `${UI_IC.lock} Пройди рівень ${Math.max(1, curNode.lvl - 1)}`;
 
   const arenaNoteHtml = ch === 2
-    ? `<div class="cf-dc-arena-tag">${UI_IC.snow} Арена: <b>Вічні мерзлоти</b> (лікування −25% · крижаний вітер)</div>`
+    ? `<div class="cf-dc-arena-tag">${UI_IC.snow}<span>Арена: <b>Вічні мерзлоти</b> (лікування −25% · крижаний вітер)</span></div>`
+    : ch === 3
+    ? `<div class="cf-dc-arena-tag is-swamp-tag">${UI_IC.flask}<span>Арена: <b>Болото Гідри</b> (частіше карти ефектів · ефекти +1 коло)</span></div>`
     : "";
 
   const passiveHtml = curNode.bossPassive
-    ? `<div class="cf-dc-passive"><b>${UI_IC.wind} ПАСИВ БОСА · ${curNode.bossPassive.name.toUpperCase()}</b><span>${curNode.bossPassive.desc}</span></div>`
+    ? `<div class="cf-dc-passive"><b>${ch === 3 ? UI_IC.skull : UI_IC.wind} ПАСИВ БОСА · ${curNode.bossPassive.name.toUpperCase()}</b><span>${curNode.bossPassive.desc}</span></div>`
     : "";
 
   cardSlot.innerHTML = `
@@ -2028,11 +2234,7 @@ function updateCampaignNodeSelectionUI() {
     fightBtn.onclick = (ev) => {
       ev.stopPropagation();
       if (!curUnlocked) return;
-      CAMPAIGN = { chapter: ch, lvl: curNode.lvl };
-      TOUR = null;
-      isPaused = false;
-      closeCampaignMap();
-      start(2);
+      launchCampaignBattleDirect(ch, curNode.lvl);
     };
   }
 }
@@ -2058,7 +2260,7 @@ function updateCampaignChestsUI() {
       ${chests.map(chItem => {
         const ready = totalStars >= chItem.req;
         const claimed = st.chestsClaimed.includes(chItem.id);
-        const ico = ch === 2
+        const ico = (ch === 2 || ch === 3)
           ? (UI_IC[chItem.icon] || UI_IC.chest)
           : (window.DCARD_MARKET ? window.DCARD_MARKET.chestSvg(chItem.rarity, claimed) : UI_IC.chest);
         return `
@@ -2660,6 +2862,14 @@ function buildHyperboreaTerrainSvg() {
 }
 
 // Програмне запікання (Raster Caching) статичного ландшафту глави в прихований Canvas / OffscreenCanvas
+function getCampaignMapDims(ch = getActiveCampaignChapter()) {
+  const meta = getCampaignMeta(ch);
+  return {
+    w: (meta && meta.mapWidth) ? meta.mapWidth : 2000,
+    h: (meta && meta.mapHeight) ? meta.mapHeight : 1250
+  };
+}
+
 function bakeCampaignTerrain(ch, isLowPower = false) {
   const scale = isLowPower ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
   const cacheKey = `${ch}_${scale.toFixed(2)}`;
@@ -2670,10 +2880,11 @@ function bakeCampaignTerrain(ch, isLowPower = false) {
     return _campaignTerrainPending.get(cacheKey);
   }
 
+  const dims = getCampaignMapDims(ch);
+  const meta = getCampaignMeta(ch);
   const p = new Promise((resolve, reject) => {
-    const svgStr = ch === 2 ? buildHyperboreaTerrainSvg() : buildCrownfallTerrainSvg();
-    const cw = Math.round(2000 * scale);
-    const chH = Math.round(1250 * scale);
+    const cw = Math.round(dims.w * scale);
+    const chH = Math.round(dims.h * scale);
     const img = new Image();
     img.decoding = "async";
     img.onload = () => {
@@ -2706,7 +2917,12 @@ function bakeCampaignTerrain(ch, isLowPower = false) {
       _campaignTerrainPending.delete(cacheKey);
       reject(err);
     };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+    if (ch === 3 && meta && meta.bgImage) {
+      img.src = meta.bgImage + "?v=118";
+    } else {
+      const svgStr = ch === 2 ? buildHyperboreaTerrainSvg() : buildCrownfallTerrainSvg();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+    }
   });
 
   _campaignTerrainPending.set(cacheKey, p);
@@ -2716,15 +2932,16 @@ function bakeCampaignTerrain(ch, isLowPower = false) {
 function mountBakedCampaignTerrain(ch, canvasEl, isLowPower = false) {
   if (!canvasEl) return;
   const seq = ++_campaignBakeSeq;
+  const dims = getCampaignMapDims(ch);
   const scale = isLowPower ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
-  const cw = Math.round(2000 * scale);
-  const chH = Math.round(1250 * scale);
+  const cw = Math.round(dims.w * scale);
+  const chH = Math.round(dims.h * scale);
   canvasEl.width = cw;
   canvasEl.height = chH;
   const ctx = canvasEl.getContext("2d", { alpha: false });
   if (ctx) {
-    // Миттєва базова заливка моря до завершення першого запікання (~15мс)
-    ctx.fillStyle = ch === 2 ? "#051329" : "#092735";
+    // Миттєва базова заливка води до завершення першого запікання (~15мс)
+    ctx.fillStyle = ch === 3 ? "#163c3b" : ch === 2 ? "#051329" : "#092735";
     ctx.fillRect(0, 0, cw, chH);
   }
   const cacheKey = `${ch}_${scale.toFixed(2)}`;
@@ -2744,6 +2961,95 @@ function mountBakedCampaignTerrain(ch, canvasEl, isLowPower = false) {
   }).catch((err) => {
     console.warn("[DCARD] Terrain raster bake fallback:", err);
   });
+}
+
+// ===== ГЛАВА III «БОЛОТО ГІДРИ»: СТАНДАРТНІ ОБСИДІАНОВІ ТА ФІОЛЕТОВІ ШЛЯХИ (10 АРЕН + 2 ГІЛКИ) =====
+const SWAMP_CURVE_PATHS = {
+  "1-2":  { d: "M 355 795 C 465 620, 495 430, 445 255", runes: [[448, 560], [462, 415]] },
+  "2-11": { d: "M 445 255 C 295 315, 200 415, 135 535", runes: [[272, 368]] },
+  "2-3":  { d: "M 445 255 C 555 315, 615 385, 660 455", runes: [[568, 348]] },
+  "3-4":  { d: "M 660 455 C 725 525, 785 590, 845 650", runes: [[752, 554]] },
+  "4-5":  { d: "M 845 650 C 905 745, 955 815, 1035 855", runes: [[934, 768]] },
+  "5-6":  { d: "M 1035 855 C 1140 925, 1235 925, 1320 895", runes: [[1182, 906]] },
+  "6-7":  { d: "M 1320 895 C 1425 865, 1495 820, 1555 765", runes: [[1448, 838]] },
+  "7-8":  { d: "M 1555 765 C 1475 690, 1390 630, 1305 585", runes: [[1430, 668]] },
+  "8-12": { d: "M 1305 585 C 1175 510, 1110 380, 1065 260", runes: [[1158, 430]] },
+  "8-9":  { d: "M 1305 585 C 1380 485, 1435 405, 1525 355", runes: [[1415, 452]] },
+  "9-10": { d: "M 1525 355 C 1585 295, 1620 245, 1655 190", runes: [[1596, 272]] }
+};
+
+function buildSwampRoutesSvg(cleared, liteMode = false) {
+  const nodes = getCampaignNodes(3);
+  const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+  let railsLocked = "";
+  let railsActive = "";
+  let railsSide = "";
+  let rivetsSvg = "";
+
+  nodes.forEach(src => {
+    (src.next || []).forEach(dstId => {
+      const dst = nodeById[dstId];
+      if (!dst) return;
+      const key = `${src.id}-${dst.id}`;
+      const curve = SWAMP_CURVE_PATHS[key];
+      const d = curve
+        ? curve.d
+        : `M ${src.x} ${src.y} C ${(src.x + dst.x) / 2} ${src.y}, ${(src.x + dst.x) / 2} ${dst.y}, ${dst.x} ${dst.y}`;
+      const runes = curve && Array.isArray(curve.runes) ? curve.runes : [];
+      const isSide = !!dst.isSide;
+      const isOpen = cleared.includes(src.lvl) && isCampaignNodeUnlocked(dst, 3);
+
+      railsLocked += `
+        <path d="${d}" fill="none" stroke="#060c14" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+        <path d="${d}" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${d}" fill="none" stroke="#334155" stroke-width="5.5" stroke-dasharray="10 8" stroke-linecap="round"/>
+      `;
+
+      if (isSide) {
+        railsSide += `
+          <path d="${d}" fill="none" stroke="${isOpen ? "#581c87" : "#2e1065"}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="${isOpen ? "0.95" : "0.72"}"/>
+          <path d="${d}" fill="none" stroke="${isOpen ? "#c084fc" : "#6b21a8"}" stroke-width="${isOpen ? "5.5" : "3.5"}" stroke-linecap="round" stroke-linejoin="round"/>
+          ${(isOpen && !liteMode) ? `<path class="cf-rail-flow-side" d="${d}" fill="none" stroke="#f5d0fe" stroke-width="2.5" stroke-dasharray="14 22" stroke-linecap="round"/>` : ""}
+        `;
+      } else if (isOpen) {
+        railsActive += `
+          <path d="${d}" fill="none" stroke="#451a03" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${d}" fill="none" stroke="url(#cfSwampGoldRailGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${d}" fill="none" stroke="#fef9c3" stroke-width="3" stroke-linecap="round" opacity="0.82"/>
+          ${!liteMode ? `<path class="cf-rail-flow-gold" d="${d}" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-dasharray="16 28" stroke-linecap="round"/>` : ""}
+        `;
+      }
+
+      runes.forEach(([rx, ry]) => {
+        const strokeCol = isSide ? (isOpen ? "#e879f9" : "#7e22ce") : (isOpen ? "#fef08a" : "#64748b");
+        const fillCol = isSide ? "#3b0764" : (isOpen ? "#b45309" : "#1e293b");
+        rivetsSvg += `
+          <g transform="translate(${rx},${ry})">
+            <circle r="6.5" fill="#070d16" opacity="0.82"/>
+            <circle r="5" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.6"/>
+          </g>
+        `;
+      });
+    });
+  });
+
+  return `
+    <svg class="cf-routes-svg" viewBox="0 0 2000 1116" width="2000" height="1116" aria-hidden="true">
+      <defs>
+        <linearGradient id="cfSwampGoldRailGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#d97706"/>
+          <stop offset="50%" stop-color="#facc15"/>
+          <stop offset="100%" stop-color="#eab308"/>
+        </linearGradient>
+      </defs>
+      <g class="cf-rails-layer">
+        ${railsLocked}
+        ${railsSide}
+        ${railsActive}
+        ${rivetsSvg}
+      </g>
+    </svg>
+  `;
 }
 
 // Легкий інтерактивний шар маршрутів поверх запеченого фону (тільки лінії шляхів та руни)
@@ -2893,7 +3199,15 @@ function buildHyperboreaRoutesSvg(cleared, liteMode = false) {
 }
 
 function buildChapterRegionLabelsHtml(ch) {
-  const labels = ch === 2
+  const labels = ch === 3
+    ? [
+        { x: 380,  y: 995,  text: "ПРИЧАЛ МОРОКУ",       cls: "is-gold" },
+        { x: 430,  y: 120,  text: "ЗАРОСЛІ РУЇНИ",       cls: "is-gold" },
+        { x: 145,  y: 415,  text: "ВІВТАР МІАЗМІВ",      cls: "is-side" },
+        { x: 1065, y: 86,   text: "ВОДОСПАД ІХОРУ",      cls: "is-side" },
+        { x: 1525, y: 78,   text: "ХРАМ ГІДРОПОЛІСА",    cls: "is-boss-gold" }
+      ]
+    : ch === 2
     ? [
         { x: 362,  y: 168,  text: "КРИЖАНИЙ РОЗЛОМ",       cls: "is-frost" },
         { x: 415,  y: 996,  text: "ПЕЧЕРА ХІОНИ",          cls: "is-side" },
@@ -2937,22 +3251,25 @@ function renderCampaignMap(isChapterSwitch = false) {
   const meta = getCampaignMeta(ch);
   const nodes = getCampaignNodes(ch);
   const st = getCampaignState(ch);
+  const dims = getCampaignMapDims(ch);
 
   const isLowPower = (typeof SETTINGS !== "undefined" && (!SETTINGS.mapAnim || SETTINGS.preset === "low" || SETTINGS.gfx === "perf")) || window.matchMedia?.("(max-width: 767px)").matches;
   ov.classList.toggle("cf-lite-mode", !!isLowPower);
   ov.classList.toggle("cf-chapter-2", ch === 2);
+  ov.classList.toggle("cf-chapter-3", ch === 3);
 
-  const maxLvl = st.maxLvl || 1;
   const cleared = st.cleared || [];
   const starsMap = st.stars || {};
   const rewardsEarned = st.rewards || [];
   const chestsClaimed = st.chestsClaimed || [];
   const totalStars = Object.values(starsMap).reduce((s, v) => s + (Number(v) || 0), 0);
   const maxStars = nodes.length * 3;
+  const mainTotal = 10;
   const mainClearedCount = nodes.filter(n => !n.isSide && cleared.includes(n.lvl)).length;
-  const mainPct = Math.round((mainClearedCount / 10) * 100);
+  const mainPct = Math.round((mainClearedCount / mainTotal) * 100);
   const starPct = Math.round((totalStars / maxStars) * 100);
   const ch1Done = isChapter1BossCleared();
+  const ch2Done = isChapter2BossCleared();
 
   const heroNode = getHeroHomeNode(ch);
   const heroAvSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
@@ -3020,8 +3337,8 @@ function renderCampaignMap(isChapterSwitch = false) {
 
   const moteCount = isLowPower ? 6 : 16;
   const motesHtml = Array.from({ length: moteCount }, (_, idx) => {
-    const mx = 140 + ((idx * 251) % 1720);
-    const my = 110 + ((idx * 173) % 1030);
+    const mx = 140 + ((idx * 251) % (dims.w - 280));
+    const my = 90 + ((idx * 173) % (dims.h - 180));
     const msz = 4 + (idx % 2) * 2.5;
     const dur = (6 + (idx % 3) * 1.8).toFixed(1);
     const del = (-(idx * 0.8) % 7).toFixed(2);
@@ -3030,12 +3347,17 @@ function renderCampaignMap(isChapterSwitch = false) {
     return `<span class="cf-mote ${ch === 2 ? "is-frost-mote" : ""}" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
   }).join("");
 
-  const routesSvg = ch === 2
+  const terrainLayerHtml = (ch === 3 && meta && meta.bgImage)
+    ? `<img class="cf-terrain-img" src="${meta.bgImage}?v=118" width="${dims.w}" height="${dims.h}" alt="" decoding="sync" fetchpriority="high" draggable="false">`
+    : `<canvas class="cf-terrain-canvas" id="cf-terrain-canvas" width="${dims.w}" height="${dims.h}" style="width:${dims.w}px;height:${dims.h}px;" aria-hidden="true"></canvas>`;
+
+  const routesLayerHtml = ch === 3
+    ? buildSwampRoutesSvg(cleared, !!isLowPower)
+    : ch === 2
     ? buildHyperboreaRoutesSvg(cleared, !!isLowPower)
     : buildCrownfallRoutesSvg(cleared, !!isLowPower);
   const regionLabelsHtml = buildChapterRegionLabelsHtml(ch);
 
-  const chevronRightSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const anyChestReady = (meta.chests || []).some(c => totalStars >= c.req && !chestsClaimed.includes(c.id));
 
   const sidebarChestsHtml = (meta.chests || []).map(c => {
@@ -3052,21 +3374,36 @@ function renderCampaignMap(isChapterSwitch = false) {
     `;
   }).join("");
 
+  const livePillText = ch === 3
+    ? (ch2Done ? "АКТИВНА" : "ГЛАВА III")
+    : ch === 2
+    ? (ch1Done ? "АКТИВНА" : "ТЕСТ · II")
+    : "АКТИВНА";
+
+  const hintBarText = ch === 3
+    ? "Токсичні випари (частіше випадають карти ефектів) · Клікни на вузол · Коліщатко / 2 пальці — зум"
+    : ch === 2
+    ? "Вічні мерзлоти (−25% хілу) · Клікни на вузол · Коліщатко / 2 пальці — зум"
+    : "Клікни на вузол · Коліщатко / 2 пальці — зум · Перетягуй архіпелаг";
+
   ov.innerHTML = `
-    <div class="cf-ow-root ${ch === 2 ? "is-chapter-2" : ""} ${isChapterSwitch ? "is-chapter-enter" : ""}">
+    <div class="cf-ow-root ${ch === 2 ? "is-chapter-2" : ""} ${ch === 3 ? "is-chapter-3" : ""} ${isChapterSwitch ? "is-chapter-enter" : ""}">
       <aside class="cf-act-banner ${ch === 2 ? "is-frost-banner" : ""}">
         <div class="cf-ab-top-row">
           <button type="button" class="cf-ab-back" id="btn-cf-close">${UI_IC.back} МЕНЮ</button>
-          <span class="cf-ab-live-pill ${ch === 2 ? "is-frost-pill" : ""}">${ch === 2 ? (ch1Done ? "АКТИВНА" : "ТЕСТ · II") : "АКТИВНА"}</span>
+          <span class="cf-ab-live-pill ${ch === 2 ? "is-frost-pill" : ""}">${livePillText}</span>
           <button type="button" class="cf-ab-mob-chest ${anyChestReady ? "has-ready" : ""}" id="btn-cf-chests-mob" title="Скрині ${meta.title}">${UI_IC.chest}</button>
         </div>
 
-        <div class="cf-ch-switcher" role="tablist" aria-label="Перемикач глав кампанії">
+        <div class="cf-ch-switcher is-3cols" role="tablist" aria-label="Перемикач глав кампанії">
           <button type="button" class="cf-ch-btn ${ch === 1 ? "is-active" : ""}" id="btn-cf-ch1" role="tab" aria-selected="${ch === 1 ? "true" : "false"}">
-            ${UI_IC.back}<span>Глава I</span>
+            <span>Гл. I</span>
           </button>
-          <button type="button" class="cf-ch-btn ${ch === 2 ? "is-active is-frost" : ""} ${!ch1Done ? "is-preview-lock" : ""}" id="btn-cf-ch2" role="tab" aria-selected="${ch === 2 ? "true" : "false"}" title="${ch1Done ? "Глава II: Піки Гіпербореї" : "Бос Глави I ще не пройдений (відкрито для тестування)"}">
-            ${!ch1Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Глава II</span>${chevronRightSvg}
+          <button type="button" class="cf-ch-btn ${ch === 2 ? "is-active is-frost" : ""} ${!ch1Done ? "is-preview-lock" : ""}" id="btn-cf-ch2" role="tab" aria-selected="${ch === 2 ? "true" : "false"}" title="Глава II: Піки Гіпербореї">
+            ${!ch1Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Гл. II</span>
+          </button>
+          <button type="button" class="cf-ch-btn ${ch === 3 ? "is-active" : ""} ${!ch2Done ? "is-preview-lock" : ""}" id="btn-cf-ch3" role="tab" aria-selected="${ch === 3 ? "true" : "false"}" title="Глава III: Болото Гідри">
+            ${!ch2Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Гл. III</span>
           </button>
         </div>
 
@@ -3077,7 +3414,7 @@ function renderCampaignMap(isChapterSwitch = false) {
 
         <div class="cf-ab-progress">
           <div class="cf-ab-prog-item">
-            <div class="cf-ab-prog-lbl"><span>${ch === 2 ? UI_IC.snow : UI_IC.pillar} Арени</span><b>${mainClearedCount}/10</b></div>
+            <div class="cf-ab-prog-lbl"><span>${ch === 2 ? UI_IC.snow : UI_IC.pillar} Арени</span><b>${mainClearedCount}/${mainTotal}</b></div>
             <div class="cf-ab-bar"><i style="width:${mainPct}%"></i></div>
           </div>
           <div class="cf-ab-prog-item">
@@ -3101,9 +3438,9 @@ function renderCampaignMap(isChapterSwitch = false) {
       </div>
 
       <div class="cf-viewport" id="cf-viewport">
-        <div class="cf-world" id="cf-world" style="width:2000px; height:1250px;">
-          <canvas class="cf-terrain-canvas" id="cf-terrain-canvas" width="2000" height="1250" aria-hidden="true"></canvas>
-          ${routesSvg}
+        <div class="cf-world" id="cf-world" style="width:${dims.w}px; height:${dims.h}px;">
+          ${terrainLayerHtml}
+          ${routesLayerHtml}
           ${regionLabelsHtml}
           ${!isLowPower ? `<div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>` : ""}
 
@@ -3132,11 +3469,13 @@ function renderCampaignMap(isChapterSwitch = false) {
         <div class="cf-tr-list">${trophiesHtml}</div>
       </div>
 
-      <div class="cf-hint-bar" id="cf-hint-bar">${ch === 2 ? "Вічні мерзлоти (−25% хілу) · Клікни на вузол · Коліщатко / 2 пальці — зум" : "Клікни на вузол · Коліщатко / 2 пальці — зум · Перетягуй архіпелаг"}</div>
+      <div class="cf-hint-bar" id="cf-hint-bar">${hintBarText}</div>
     </div>
   `;
 
-  mountBakedCampaignTerrain(ch, $("cf-terrain-canvas"), !!isLowPower);
+  if (ch !== 3) {
+    mountBakedCampaignTerrain(ch, $("cf-terrain-canvas"), !!isLowPower);
+  }
   initCampaignCameraAndEvents();
   if (window._cfZoomedLvl) {
     selectCampaignNode(window._cfZoomedLvl, false);
@@ -3159,6 +3498,13 @@ function initCampaignCameraAndEvents() {
     ch2Btn.onclick = (ev) => {
       ev.stopPropagation();
       switchCampaignChapter(2);
+    };
+  }
+  const ch3Btn = $("btn-cf-ch3");
+  if (ch3Btn) {
+    ch3Btn.onclick = (ev) => {
+      ev.stopPropagation();
+      switchCampaignChapter(3);
     };
   }
 
@@ -3192,10 +3538,12 @@ function initCampaignCameraAndEvents() {
   const world = $("cf-world");
   if (!vp || !world) return;
 
-  const MAP_W = 2000, MAP_H = 1250;
+  const activeCh = getActiveCampaignChapter();
+  const dims = getCampaignMapDims(activeCh);
+  const MAP_W = dims.w, MAP_H = dims.h;
   const vw = () => vp.clientWidth || window.innerWidth;
   const vh = () => vp.clientHeight || window.innerHeight;
-  const minScale = () => Math.max(0.42, Math.min(vw() / MAP_W, vh() / MAP_H) * 0.92);
+  const minScale = () => Math.max(0.42, Math.min(vw() / MAP_W, vh() / MAP_H) * 0.90);
   const overviewScale = () => Math.max(minScale(), Math.min(0.95, Math.max(vw() / MAP_W, vh() / MAP_H) * 0.86));
   const MAX_SCALE = 2.05;
 
@@ -3206,11 +3554,11 @@ function initCampaignCameraAndEvents() {
     const isDesktop = w >= 840;
     const padLeft = isDesktop ? 310 : Math.min(110, w * 0.18);
     const padRight = isDesktop ? 400 : Math.min(110, w * 0.18);
-    const padTop = isDesktop ? 90 : 120;
-    const padBottom = isDesktop ? 140 : 190;
+    const padTop = isDesktop ? 76 : 120;
+    const padBottom = isDesktop ? 140 : 210;
     let cx, cy;
-    if (scaledW <= w - (isDesktop ? 260 : 0)) {
-      cx = isDesktop ? 250 + (w - 250 - scaledW) / 2 : (w - scaledW) / 2;
+    if (scaledW <= w - (isDesktop ? 270 : 0)) {
+      cx = isDesktop ? 266 + (w - 266 - scaledW) / 2 : (w - scaledW) / 2;
     } else {
       cx = Math.max(w - scaledW - padRight, Math.min(padLeft, tx));
     }
@@ -3226,7 +3574,8 @@ function initCampaignCameraAndEvents() {
   const initSc = overviewScale();
   const isDeskInit = vw() >= 840;
   const initAnchorX = isDeskInit ? (vw() + 240) * 0.5 : vw() * 0.5;
-  const initPos = clampTarget(initAnchorX - focusNode.x * initSc, vh() * 0.52 - focusNode.y * initSc, initSc);
+  const initAnchorY = vh() * 0.52;
+  const initPos = clampTarget(initAnchorX - focusNode.x * initSc, initAnchorY - focusNode.y * initSc, initSc);
 
   const ovEl = $("campaign-ov");
   let isInteracting = false;
@@ -3368,7 +3717,8 @@ function initCampaignCameraAndEvents() {
     if (now - lastNodeActivateAt < 220) return;
     lastNodeActivateAt = now;
     const r = nodeBtn.getBoundingClientRect();
-    campaignSparkBurst(r.left + r.width / 2, r.top + r.height / 2, ["#fde047", "#34d399", "#ffffff", "#fbbf24"]);
+    const burstCols = ["#fde047", "#34d399", "#ffffff", "#fbbf24"];
+    campaignSparkBurst(r.left + r.width / 2, r.top + r.height / 2, burstCols);
     const lvl = parseInt(nodeBtn.getAttribute("data-cfnode"), 10) || 1;
     if (window._cfZoomedLvl === lvl) {
       selectCampaignNode(null, true);
@@ -3593,6 +3943,7 @@ function openProfileModal() {
   renderProfileModal();
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
+  document.body.classList.add("profile-open");
   snd("swap");
 }
 
@@ -3601,6 +3952,7 @@ function closeProfileModal() {
   if (!ov) return;
   ov.classList.remove("open");
   ov.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("profile-open");
   snd("throw");
   if ($("ov") && $("ov").style.display !== "none") {
     renderBentoHub("");
@@ -3973,6 +4325,14 @@ function renderProfileModal() {
       hint.innerHTML = `${UI_IC.lock} Цей предмет відкривається у <b>«Ринку»</b> (кейси або «Вітрина дня»). <button type="button" class="prof-mkt-shortcut" id="hint-go-mkt">Відкрити Ринок</button>`;
       const goMkt = $("hint-go-mkt");
       if (goMkt) goMkt.onclick = () => { closeProfileModal(); if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases"); };
+    } else if (src === "campaign3_chest") {
+      hint.innerHTML = `${UI_IC.flask} Збери <b>${req} ${UI_IC.star}</b> у Главі III <b>«Болото Гідри»</b> та відкрий скриню нагород у сайдбарі карти.`;
+    } else if (src === "campaign3") {
+      const cn3 = typeof CAMPAIGN_CHAPTER_3 !== "undefined" ? CAMPAIGN_CHAPTER_3.find(n => n.lvl === req) : null;
+      const lvlDesc3 = cn3
+        ? (cn3.isSide ? `таємне випробування <b>«${cn3.title}»</b>` : `рівень <b>${cn3.lvl} («${cn3.title}»)</b>`)
+        : `рівень <b>${req}</b>`;
+      hint.innerHTML = `${UI_IC.flask} Пройди ${lvlDesc3} у Главі III <b>«Болото Гідри»</b> («Шлях Арен»), щоб відкрити цю нагороду.`;
     } else if (src === "campaign2_chest") {
       hint.innerHTML = `${UI_IC.snow} Збери <b>${req} ${UI_IC.star}</b> у Главі II <b>«Піки Гіпербореї»</b> та відкрий скриню нагород у сайдбарі карти.`;
     } else if (src === "campaign2") {
@@ -4974,7 +5334,7 @@ function renderBentoHub(resultTitle = "") {
               ${sapphireBgParticles}
 
               <div class="fac-content">
-                <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВИ I–II</div>
+                <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВИ I–III</div>
 
                 <div class="fac-art-medallion sapphire-emblem">
                   <div class="fac-ring-orbit"></div>
@@ -4984,13 +5344,14 @@ function renderBentoHub(resultTitle = "") {
                 <div class="fac-title-block">
                   <div class="fac-title">ШЛЯХ АРЕН</div>
                   <div class="fac-divider sapphire-div"></div>
-                  <div class="fac-desc">Мармуровий Поліс &amp; Піки Гіпербореї · 24 вузли, боси й крижані трофеї</div>
+                  <div class="fac-desc">Поліс, Гіперборея &amp; Болото Гідри · 36 вузлів, боси й статусні битви</div>
                 </div>
 
                 <div class="fac-bottom-controls">
                   <div class="sapphire-perks-strip">
-                    <span>${UI_IC.pillar} Глава I: ${(PROFILE.campaignCleared || []).filter(x => x <= 10).length}/10</span>
-                    <span>${UI_IC.snow} Глава II: ${(PROFILE.campaign2Cleared || []).filter(x => x <= 10).length}/10</span>
+                    <span>${UI_IC.pillar} I: ${(PROFILE.campaignCleared || []).filter(x => x <= 10).length}/10</span>
+                    <span>${UI_IC.snow} II: ${(PROFILE.campaign2Cleared || []).filter(x => x <= 10).length}/10</span>
+                    <span>${UI_IC.flask} III: ${(PROFILE.campaign3Cleared || []).filter(x => x <= 10).length}/10</span>
                   </div>
                   <button type="button" class="showcase-cta-btn sapphire-cta" id="btn-campaign-open">${UI_IC.map} ВІДКРИТИ КАРТУ</button>
                 </div>
@@ -5836,7 +6197,11 @@ function start(k, onlineCfg = null, draftCfg = null) {
  ptr = rnd(n);
 
  const campNodesArr = CAMPAIGN
-   ? (CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1)
+   ? (CAMPAIGN.chapter === 3 && typeof CAMPAIGN_CHAPTER_3 !== "undefined"
+       ? CAMPAIGN_CHAPTER_3
+       : CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined"
+       ? CAMPAIGN_CHAPTER_2
+       : CAMPAIGN_CHAPTER_1)
    : null;
  const campNode = (CAMPAIGN && campNodesArr)
    ? (campNodesArr.find(x => x.lvl === CAMPAIGN.lvl) || campNodesArr[0])
@@ -5886,7 +6251,17 @@ function start(k, onlineCfg = null, draftCfg = null) {
    CAMPAIGN = null;
    chosenArena = ARENAS.find(a => a.id === draftCfg.arenaId) || ARENAS[0];
  } else if (campNode) {
-   if (CAMPAIGN && CAMPAIGN.chapter === 2) {
+   if (CAMPAIGN && CAMPAIGN.chapter === 3) {
+     const swBase = ARENAS.find(a => a.id === "swamp") || ARENAS[3] || ARENAS[0];
+     chosenArena = Object.assign({}, swBase, {
+       durBonus: 1,
+       statusEffectWeightBoost: true,
+       shortRule: `${UI_IC.skull} Токсичні випари: частіше карти ефектів · Ефекти +1 коло`,
+       rule: campNode.bossPassive
+         ? `Токсичні випари (частіше випадають карти ефектів) · Ефекти +1 коло · ${campNode.bossPassive.desc}`
+         : "Токсичні випари: частіше випадають карти ефектів · Усі періодичні ефекти діють на +1 коло довше · Старт +10 HP регенерації"
+     });
+   } else if (CAMPAIGN && CAMPAIGN.chapter === 2) {
      const pfBase = ARENAS.find(a => a.id === "permafrost") || ARENAS[1] || ARENAS[0];
      chosenArena = Object.assign({}, pfBase, {
        healMult: 0.75,
@@ -5998,7 +6373,9 @@ function start(k, onlineCfg = null, draftCfg = null) {
  if (draftCfg && Array.isArray(draftCfg.decks) && Array.isArray(draftCfg.decks[i])) {
    startHand = JSON.parse(JSON.stringify(draftCfg.decks[i]));
  } else if (campNode && tidx === 1) {
-   startHand = JSON.parse(JSON.stringify(campNode.deck));
+   startHand = (CAMPAIGN && CAMPAIGN.chapter === 3)
+     ? buildCampaignChapter3EnemyDeck(campNode)
+     : JSON.parse(JSON.stringify(campNode.deck));
  } else if (campNode && tidx === 0) {
    startHand = buildCampaignPlayerDeck(campNode.lvl, CAMPAIGN ? CAMPAIGN.chapter : 1);
  } else if (mirrorMasterStart) {
@@ -7277,6 +7654,31 @@ function bot(p, seen) {
    }
    return ix[rnd(ix.length)];
  }
+  // Глава III «Болото Гідри» — тактичний ШІ статусних ефектів: накладає Отруту/Підпал/Слабкість та детонує Кров'ю Горгони
+  if (CAMPAIGN && CAMPAIGN.chapter === 3 && p !== 0) {
+    const c3Foe = P[0];
+    const c3Dot = ix.filter(i => "pPμЦafGЄ".includes(h[i].t));
+    const c3Debuff = ix.filter(i => "y8ιlEЮqzAЛΘ".includes(h[i].t));
+    const c3Def = ix.filter(i => "smiΛΞ".includes(h[i].t));
+    const c3Hl = ix.filter(i => HEAL_CARDS.includes(h[i].t));
+    const foeHasDot = c3Foe && (c3Foe.fx || []).some(f => f.t === "p" || f.t === "bld" || f.t === "b");
+    if (foeHasDot) {
+      const detIdx = ix.find(i => h[i].t === "Й");
+      if (detIdx !== undefined && Math.random() < 0.8) return detIdx;
+    }
+    if (c3Def.length && (seen === "d" || seen === "x") && Math.random() < 0.65) {
+      return c3Def[rnd(c3Def.length)];
+    }
+    if (c3Dot.length && Math.random() < 0.72) {
+      return c3Dot[rnd(c3Dot.length)];
+    }
+    if (c3Debuff.length && Math.random() < 0.58) {
+      return c3Debuff[rnd(c3Debuff.length)];
+    }
+    if (c3Hl.length && P[p].hp <= Math.round((P[p].maxHp || 80) * 0.58) && Math.random() < 0.68) {
+      return c3Hl[rnd(c3Hl.length)];
+    }
+  }
   // Глава II «Піки Гіпербореї» — тактичний ШІ складності 4/10: комбінує Крижаний щит / захисні спецкарти з DoT, дебафами та вичікує добивання
   if (CAMPAIGN && CAMPAIGN.chapter === 2 && p !== 0) {
     const c2Foe = P[0];
@@ -8823,8 +9225,12 @@ async function fight(a, d, pl) {
  if (mainIceRes.abort) return;
  dmg = mainIceRes.taken;
  const orbCol = c.t === "e" ? sc : c.t === "o" ? "#38bdf8" : c.t === "a" ? "#f97316" : c.t === "u" ? "#ef4444" : c.t === "f" ? "#fb923c" : c.t === "z" ? "#facc15" : c.t === "x" ? "#f43f5e" : "#6fe0cf";
- const strike = () => { const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act; if (STAT[sIdxD]) { STAT[sIdxD].dmg += dmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, dmg); }
- if ((P[act].tourIdx ?? act) === 0 && dmg > PROFILE.bestHit) { PROFILE.bestHit = dmg; saveProfile(); } P[def].hp -= dmg; hit(def, dmg); };
+ const strike = () => {
+  const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
+  if (STAT[sIdxD]) { STAT[sIdxD].dmg += dmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, dmg); }
+  if ((P[act].tourIdx ?? act) === 0 && dmg > PROFILE.bestHit) { PROFILE.bestHit = dmg; saveProfile(); }
+  P[def].hp -= dmg; hit(def, dmg);
+ };
  if (c.t === "o") await mjolFx(act, def, strike);
  else if (c.t === "e" && suit === "spade") await spikeFx(act, def, strike);
  else if (c.t === "v") {
@@ -8861,7 +9267,15 @@ async function fight(a, d, pl) {
  else if (c.t === "A") await pitchTarFx(act, def, strike);
  else if (c.t === "C") await chaosBladeFx(act, def, dmg, strike);
  else if (c.t === "S") await sisyphusFx(act, def, strike);
- else if (c.t === "Y") await twinBladeFx(act, def, dmg);
+ else if (c.t === "Y") {
+  if (isDirectDmgImmuneStrike) {
+   pop(def, "ІМУНІТЕТ (ТІЛЬКИ ЕФЕКТИ!)", "#a3e635");
+   burst(def, "#84cc16");
+   snd("shield");
+  } else {
+   await twinBladeFx(act, def, dmg);
+  }
+ }
  else if (c.t === "P") await scorpionFx(act, def, strike);
  else if (c.t === "W") await furyWhipFx(act, def, !!P[act].tookPrevDmg, strike);
  else if (c.t === "G") await heliosChariotFx(act, def, strike);
@@ -10641,6 +11055,50 @@ async function run(myGame) {
    if (alive().length <= 1) return end();
    await sl(380);
   }
+  // Пасиви босів Глави III «Болото Гідри» (Рівень 7: Лернейська Гідра, Рівень 10: Архонт Гідрополіса)
+  if (CAMPAIGN && CAMPAIGN.chapter === 3 && (CAMPAIGN.lvl === 7 || CAMPAIGN.lvl === 10) && P[1] && P[1].alive && P[0] && P[0].alive) {
+   if (CAMPAIGN.lvl === 7) {
+    $("banner").innerHTML = `<span class="pill def" style="border-color:#d4a24a;box-shadow:0 0 18px rgba(212,162,74,0.45)">${UI_IC.skull} ГІДРА АКТИВУЄ «КИСЛОТНУ РЕГЕНЕРАЦІЮ»!</span>`;
+    const pDur = 2 + durBonus();
+    P[0].fx.push({ t: "p", v: 6, left: pDur });
+    pop(0, `ОТРУТА ГІДРИ −6×${pDur}`, "#4ade80");
+    burst(0, "#4ade80");
+    snd("poison");
+    if (P[1].noHeal > 0) {
+     P[1].noHeal = 0; P[1].nhAge = 0;
+     pop(1, "РЕГЕН СПАЛЕНО!", "#5eead4");
+     pushLog("Кайдани Фантома спалюють регенерацію Лернейської Гідри!");
+    } else if (P[1].revHeal > 0) {
+     P[1].revHeal = 0;
+     await reverseHealImpact(1, 8);
+     pushLog("Прокляття Ереба обертає регенерацію Гідри на −8 HP!");
+    } else {
+     const hGain = P[1].disorient > 0 ? 4 : 8;
+     if (P[1].disorient > 0) { P[1].disorient = 0; P[1].dsAge = 0; }
+     P[1].hp = Math.min(P[1].maxHp || 96, P[1].hp + hGain);
+     pop(1, `+${hGain} HP ГІДРИ`, "#4ade80");
+     burst(1, "#4ade80");
+     pushLog(`Лернейська Гідра накладає Отруту −6×${pDur} та відновлює +${hGain} HP!`);
+    }
+    upd();
+    if (myGame !== gameId) return;
+    if (alive().length <= 1) return end();
+    await sl(420);
+   } else if (CAMPAIGN.lvl === 10) {
+    $("banner").innerHTML = `<span class="pill def" style="border-color:#fde047;box-shadow:0 0 18px rgba(250,204,21,0.45)">${UI_IC.skull} АРХОНТ ВИКЛИКАЄ «ОТРУЙНИЙ МІАЗМ»!</span>`;
+    const pDur = 2 + durBonus();
+    P[0].fx.push({ t: "p", v: 7, left: pDur });
+    P[0].atkDebuff = (P[0].atkDebuff || 0) + 4;
+    pop(0, `МІАЗМ: ОТРУТА −7×${pDur} · −4`, "#4ade80");
+    burst(0, "#4ade80");
+    snd("poison");
+    pushLog(`Архонт Гідрополіса накриває арену «Отруйним міазмом»: Отрута −7×${pDur} та −4 до атаки ${P[0].name}!`);
+    upd();
+    if (myGame !== gameId) return;
+    if (alive().length <= 1) return end();
+    await sl(420);
+   }
+  }
  }
  continue;
  }
@@ -10662,9 +11120,15 @@ async function run(myGame) {
    }
    p.hand = JSON.parse(JSON.stringify(CUR_ARENA._mirrorDecks[p.refillCount]));
   } else if (CAMPAIGN && (P[idx].tourIdx ?? idx) === 1) {
-   const cArr = CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
+   const cArr = CAMPAIGN.chapter === 3 && typeof CAMPAIGN_CHAPTER_3 !== "undefined"
+     ? CAMPAIGN_CHAPTER_3
+     : CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined"
+     ? CAMPAIGN_CHAPTER_2
+     : CAMPAIGN_CHAPTER_1;
    const cNode = cArr.find(x => x.lvl === CAMPAIGN.lvl);
-   p.hand = cNode ? JSON.parse(JSON.stringify(cNode.deck)) : dealPool(idx, CUR_ARENA);
+   p.hand = cNode
+     ? (CAMPAIGN.chapter === 3 ? buildCampaignChapter3EnemyDeck(cNode) : JSON.parse(JSON.stringify(cNode.deck)))
+     : dealPool(idx, CUR_ARENA);
   } else if (CAMPAIGN && (P[idx].tourIdx ?? idx) === 0) {
    p.hand = buildCampaignPlayerDeck(CAMPAIGN.lvl, CAMPAIGN.chapter || 1);
   } else {
@@ -10859,9 +11323,13 @@ function end() {
    w = 1;
    if (iAmInMatch && !alreadySettledEarly) { PROFILE.games++; PROFILE.wins++; PROFILE.streak++; }
    let wonCampaignLvl = null;
-   if (CAMPAIGN && (CAMPAIGN.chapter === 1 || CAMPAIGN.chapter === 2)) {
+   if (CAMPAIGN && (CAMPAIGN.chapter === 1 || CAMPAIGN.chapter === 2 || CAMPAIGN.chapter === 3)) {
      const cCh = CAMPAIGN.chapter;
-     const cArr = cCh === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1;
+     const cArr = cCh === 3 && typeof CAMPAIGN_CHAPTER_3 !== "undefined"
+       ? CAMPAIGN_CHAPTER_3
+       : cCh === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined"
+       ? CAMPAIGN_CHAPTER_2
+       : CAMPAIGN_CHAPTER_1;
      const cNode = cArr.find(x => x.lvl === CAMPAIGN.lvl);
      if (cNode) {
        wonCampaignLvl = cNode.lvl;
@@ -10897,8 +11365,21 @@ function end() {
              PROFILE.ownedCosmetics.push(cNode.bonusBannerId);
            }
          }
+         if (cNode.bonusTitleId) {
+           if (!Array.isArray(PROFILE.ownedCosmetics)) PROFILE.ownedCosmetics = [];
+           if (!PROFILE.ownedCosmetics.includes(cNode.bonusTitleId)) {
+             PROFILE.ownedCosmetics.push(cNode.bonusTitleId);
+           }
+         }
          if (cNode.bonusTitleId || cNode.bonusBannerId || cNode.bonusCardBackId) {
-           newlyUnlockedCampaignReward = cCh === 2
+           newlyUnlockedCampaignReward = cCh === 3
+             ? {
+                 type: "boss_bundle",
+                 badge: "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ III",
+                 label: "Титул «Володар Боліт» + Скриня Гідрополіса",
+                 sub: "Легендарну нагороду Гідрополіса додано до твого Профілю!"
+               }
+             : cCh === 2
              ? {
                  type: "boss_bundle",
                  badge: "УНІКАЛЬНИЙ ТРОФЕЙ ГЛАВИ II",
@@ -10931,7 +11412,9 @@ function end() {
          }
        }
        if (!cNode.isSide) {
-         if (cCh === 2) {
+         if (cCh === 3) {
+           PROFILE.campaign3MaxLvl = Math.min(10, Math.max(PROFILE.campaign3MaxLvl || 1, cNode.lvl + 1));
+         } else if (cCh === 2) {
            PROFILE.campaign2MaxLvl = Math.min(10, Math.max(PROFILE.campaign2MaxLvl || 1, cNode.lvl + 1));
          } else {
            PROFILE.campaignMaxLvl = Math.min(10, Math.max(PROFILE.campaignMaxLvl || 1, cNode.lvl + 1));
@@ -11014,7 +11497,11 @@ function end() {
  }
 
  const _campNodeRef = CAMPAIGN
-   ? (CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined" ? CAMPAIGN_CHAPTER_2 : CAMPAIGN_CHAPTER_1).find(x => x.lvl === CAMPAIGN.lvl)
+   ? (CAMPAIGN.chapter === 3 && typeof CAMPAIGN_CHAPTER_3 !== "undefined"
+       ? CAMPAIGN_CHAPTER_3
+       : CAMPAIGN.chapter === 2 && typeof CAMPAIGN_CHAPTER_2 !== "undefined"
+       ? CAMPAIGN_CHAPTER_2
+       : CAMPAIGN_CHAPTER_1).find(x => x.lvl === CAMPAIGN.lvl)
    : null;
  const _postModeKey = CAMPAIGN
    ? "campaign"
@@ -11040,7 +11527,7 @@ function end() {
          draw: !a.length,
          mode: _postModeKey,
          isCampaignBoss: !!(_campNodeRef && _campNodeRef.isBoss),
-         isChapterClear: !!(_campNodeRef && _campNodeRef.lvl === 10),
+         isChapterClear: !!(_campNodeRef && (_campNodeRef.isFinal || _campNodeRef.lvl === 10)),
          bonusTokens: campBonusTokens
        })
      : []);
