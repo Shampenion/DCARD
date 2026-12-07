@@ -81,7 +81,7 @@ async function altarAwakeningIntro(myGame) {
  }
  });
 
- snd("throw");
+ snd("cardShuffle", { count: 5 });
  P.forEach((p, idx) => {
  if (idx === 0) return;
  const D = seatC(idx);
@@ -104,7 +104,7 @@ async function altarAwakeningIntro(myGame) {
  const cardAnims = handCards.map((c, idx) => new Promise(res => {
  setTimeout(() => {
  if (myGame !== gameId) { res(); return; }
- if (idx % 3 === 0) snd("throw");
+ if (idx % 3 === 0) snd("cardMove");
  const r = c.getBoundingClientRect();
  const cardCx = r.left + r.width / 2;
  const cardCy = r.top + r.height / 2;
@@ -2817,7 +2817,7 @@ function hit(y, v) {
  burst(y, "#ff5555");
  shake($("table"));
  if (typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : (CUR_ARENA ? CUR_ARENA.col : "#e2b86b"), v >= 25);
- snd("hit", v);
+ snd("damage", { intensity: v, isSelf: y === 0 });
  if ($("fl").animate) $("fl").animate([{ opacity: y === 0 ? .85 : .3 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
  if ($("stage").animate) $("stage").animate([{ transform: "scale(1)" }, { transform: `scale(${1 + Math.min(v, 50) / 500}) rotate(${(Math.random() - .5) * 1.4}deg)` }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
  if (v >= 22 && typeof window.triggerBotCombatEmote === "function") {
@@ -2889,7 +2889,7 @@ function impact(w, col, sp) {
  }
  $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
  if (typeof tablePulseFx === "function") tablePulseFx(col, sp);
- snd(sp ? "thunder" : "thud");
+ snd("cardSlam", { heavy: !!sp });
 }
 
 function strikeArrow(x, y, col) {
@@ -2923,6 +2923,7 @@ function strikeArrow(x, y, col) {
 
 async function reveal(p, c) {
  if (!T[p] || !T[p].e) return;
+ snd("cardFlip");
  const o = T[p].e;
  if (o.animate) await o.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 160 }).finished;
  const e = cardEl(c, p);

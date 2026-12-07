@@ -7892,10 +7892,10 @@ function renderHand() {
   if (i && grp(c.t) !== grp(handArr[i - 1].t)) e.classList.add("gap");
   e.style.zIndex = String(i + 1);
   if (isFrozen && isSp(c.t)) { e.classList.add("frz"); e.insertAdjacentHTML("beforeend", `<u class="frzov">${UI_IC.snow}</u>`); }
-  e.onpointerenter = () => { if (!isMobile()) previewCard(c); };
+  e.onpointerenter = () => { if (!isMobile()) { previewCard(c); snd("cardHover"); } };
   let lp = 0, tm = 0, sx = 0, sy = 0;
   e.oncontextmenu = ev => ev.preventDefault();
-  e.onpointerdown = ev => { lp = 0; sx = ev.clientX; sy = ev.clientY; tm = setTimeout(() => { lp = 1; showTip(c, e); }, 420); };
+  e.onpointerdown = ev => { lp = 0; sx = ev.clientX; sy = ev.clientY; if (res && !isMobile()) snd("cardPickup"); tm = setTimeout(() => { lp = 1; showTip(c, e); }, 420); };
   e.onpointermove = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) { clearTimeout(tm); hideTip(); } };
   e.onpointerup = e.onpointercancel = e.onpointerleave = () => { clearTimeout(tm); hideTip(); if (!isMobile()) clearGhosts(); };
   e.onclick = ev => {
@@ -7918,7 +7918,7 @@ function renderHand() {
      _pickedCardIdx = i;
      e.classList.add("picked-card");
      previewCard(c);
-     snd("throw");
+     snd("cardPickup");
      return;
     }
    }
@@ -11437,9 +11437,11 @@ async function run(myGame) {
  lastA = a;
  const d = tgt(a);
 
+ let refilledAny = false;
  for (let idx = 0; idx < P.length; idx++) {
  const p = P[idx];
  if (p.alive && p.hand.length === 0) {
+  refilledAny = true;
   p.refillCount = (p.refillCount || 0) + 1;
   if (window.NET && NET.active && window.DCARD_NET) {
    const rKey = `r${p.refillCount}_s${p.netSeat ?? idx}`;
@@ -11470,6 +11472,7 @@ async function run(myGame) {
   pop(idx, `+${p.hand.length} КАРТ`, "#e0b86a");
  }
  }
+ if (refilledAny) snd("cardShuffle", { count: 5 });
 
  const tarActive = P[a].slow > 0;
  CU = { a, d, tar: tarActive };
@@ -11477,6 +11480,7 @@ async function run(myGame) {
  $("table").querySelectorAll(".tc").forEach(x => x.remove());
  T = {};
  const aIsMe = (P[a].tourIdx ?? a) === 0, dIsMe = (P[d].tourIdx ?? d) === 0;
+ snd("turnChange", { isMyTurn: aIsMe || dIsMe });
  if (tarActive) {
  pop(a, "СМОЛА: ЗАХИСТ!", "#c084fc");
  snd("poison");
