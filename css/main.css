@@ -15601,7 +15601,50 @@ body.gfx-perf .card .forge-tag {
 
 /* Аури на плашках гравців */
 .pl.has-stone-skin .pl-banner-shield {
-  filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.85)) drop-shadow(0 0 16px rgba(148, 163, 184, 0.5));
+  filter: drop-shadow(0 0 10px rgba(255, 90, 54, 0.85)) drop-shadow(0 0 16px rgba(255, 148, 77, 0.45));
+}
+@keyframes golemCrackPulse {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+.pl.pl-medallion .stone-skin-aura {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  bottom: 0;
+  width: 92px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(255, 90, 54, 0.65));
+}
+.pl.pl-medallion .stone-skin-aura svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.pl.pl-medallion .stone-skin-aura .ss-cracks {
+  animation: golemCrackPulse 2.1s ease-in-out infinite;
+}
+@media (max-width: 767px) {
+  .pl.pl-medallion .stone-skin-aura {
+    width: 80px;
+    top: 14px;
+    bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl.pl-medallion .stone-skin-aura .ss-cracks {
+    animation: none !important;
+  }
+}
+body.gfx-perf .pl.pl-medallion .stone-skin-aura .ss-cracks {
+  animation: none !important;
+}
+body.gfx-perf .pl.pl-medallion .stone-skin-aura {
+  filter: none;
 }
 .pl.has-dragon-blood .pl-banner-shield {
   filter: drop-shadow(0 0 11px rgba(244, 63, 94, 0.88)) drop-shadow(0 0 18px rgba(251, 191, 36, 0.42));
@@ -16520,4 +16563,581 @@ body,
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums !important;
   font-feature-settings: "tnum" 1;
+}
+
+/* ============================================================================
+   DCARD V62 — ДИНАМІЧНІ HP-КАПСУЛИ РАМОК, СКУЛЬПТУРНІ ЩИТИ ТА АНІМОВАНІ СОРОЧКИ
+   (GPU-only: transform / opacity / stroke-dashoffset; WCAG AA+ contrast)
+   ============================================================================ */
+
+/* --- 1. Динамічна капсула HP · Карт (.pl-hp-pill) під тему рамки аватара --- */
+.pl.pl-medallion .pl-hp-pill {
+  position: relative;
+  z-index: 7;
+  margin-top: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 92px;
+}
+
+.pl-hp-decor {
+  position: absolute;
+  inset: -3px -7px;
+  pointer-events: none;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pl-hp-decor-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.pl-hp-pill small,
+.pl.pl-medallion .pl-hp-pill small {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 7.5px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--frame-hp-bg, linear-gradient(180deg, rgba(16, 22, 36, 0.94), rgba(5, 8, 15, 0.96)));
+  border: 1.25px solid var(--frame-hp-border, rgba(212, 162, 74, 0.56));
+  color: var(--frame-hp-accent, #fffbeb);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  max-width: 90px;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.94);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.86),
+    0 0 10px var(--frame-hp-glow, rgba(0, 0, 0, 0.35)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.pl-hp-pill small .ui-svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  color: var(--frame-hp-icon, currentColor);
+  vertical-align: -1px;
+}
+
+/* Внутрішній GPU-блік для анімованих HP-капсул */
+.pl-hp-pill[class*="hp-fx-"] small::after {
+  content: "";
+  position: absolute;
+  inset: -2px -30%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* 6 силуетів HP-капсули */
+.pl-hp-pill.hp-shape-pill small {
+  border-radius: 99px;
+}
+.pl-hp-pill.hp-shape-chamfer small {
+  border-radius: 3px;
+  padding: 2px 9px;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+}
+.pl-hp-pill.hp-shape-crystal small {
+  border-radius: 4px;
+  padding: 2px 9px;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 34%, 100% 66%, calc(100% - 7px) 100%, 7px 100%, 0 66%, 0 34%);
+}
+.pl-hp-pill.hp-shape-crest small {
+  border-radius: 7px 7px 11px 11px;
+  padding: 2px 8px;
+}
+.pl-hp-pill.hp-shape-flame small {
+  border-radius: 10px 10px 6px 6px;
+  padding: 2px 8px;
+}
+.pl-hp-pill.hp-shape-rune small {
+  border-radius: 5px;
+  padding: 2px 8px;
+}
+
+/* 9 тематичних GPU-ефектів HP-капсули (лише transform / opacity / stroke-dashoffset) */
+@keyframes dcHpSheen {
+  0% { transform: translate3d(-120%, 0, 0) skewX(-22deg); opacity: 0; }
+  18% { opacity: 0.42; }
+  45% { transform: translate3d(130%, 0, 0) skewX(-22deg); opacity: 0; }
+  100% { transform: translate3d(130%, 0, 0) skewX(-22deg); opacity: 0; }
+}
+@keyframes dcHpScan {
+  0% { transform: translate3d(-110%, 0, 0); opacity: 0; }
+  15% { opacity: 0.65; }
+  50% { transform: translate3d(115%, 0, 0); opacity: 0.2; }
+  100% { transform: translate3d(115%, 0, 0); opacity: 0; }
+}
+@keyframes dcHpPulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+@keyframes dcHpAurora {
+  0%, 100% { transform: translate3d(-16%, 0, 0); opacity: 0.24; }
+  50% { transform: translate3d(16%, 0, 0); opacity: 0.48; }
+}
+@keyframes dcHpFlame {
+  0%, 100% { transform: translate3d(0, 1px, 0) scaleY(0.96); opacity: 0.28; }
+  50% { transform: translate3d(0, -1.5px, 0) scaleY(1.05); opacity: 0.52; }
+}
+
+.pl-hp-pill.hp-fx-flame small::after {
+  background: radial-gradient(ellipse at 50% 90%, rgba(251, 146, 60, 0.55), transparent 72%);
+  animation: dcHpFlame 2.2s ease-in-out infinite;
+}
+.pl-hp-pill.hp-fx-flame .pl-hp-decor-svg {
+  animation: dcHpPulse 2.4s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-frost small::after {
+  background: linear-gradient(105deg, transparent 30%, rgba(224, 242, 254, 0.68) 50%, transparent 70%);
+  animation: dcHpSheen 3.6s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-aurora small::after {
+  background: linear-gradient(95deg, rgba(45, 212, 191, 0.4), rgba(192, 132, 252, 0.45), rgba(56, 189, 248, 0.35));
+  animation: dcHpAurora 4.2s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-cosmic small::after {
+  background: linear-gradient(110deg, transparent 35%, rgba(192, 132, 252, 0.52) 50%, transparent 65%);
+  animation: dcHpSheen 4.4s ease-in-out infinite;
+}
+.pl-hp-pill.hp-fx-cosmic .pl-hp-decor-svg {
+  animation: dcHpPulse 3.2s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-cyber small::after {
+  background: linear-gradient(90deg, transparent 42%, rgba(56, 189, 248, 0.85) 50%, transparent 58%);
+  animation: dcHpScan 2.6s linear infinite;
+}
+
+.pl-hp-pill.hp-fx-imperial small::after {
+  background: linear-gradient(112deg, transparent 32%, rgba(254, 240, 138, 0.68) 50%, transparent 68%);
+  animation: dcHpSheen 3.8s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-emerald .pl-hp-decor-svg {
+  animation: dcHpPulse 2.8s ease-in-out infinite;
+}
+.pl-hp-pill.hp-fx-emerald small::after {
+  background: linear-gradient(100deg, transparent 35%, rgba(52, 211, 153, 0.45) 50%, transparent 65%);
+  animation: dcHpSheen 4.5s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-crimson small::after {
+  background: radial-gradient(ellipse at 50% 80%, rgba(244, 63, 94, 0.48), transparent 70%);
+  animation: dcHpFlame 2.6s ease-in-out infinite;
+}
+
+.pl-hp-pill.hp-fx-carbon small::after {
+  background: linear-gradient(115deg, transparent 38%, rgba(226, 232, 240, 0.42) 50%, transparent 62%);
+  animation: dcHpSheen 4.8s ease-in-out infinite;
+}
+
+/* --- 2. Анімовані бойові щити (.sh-fx-* та SVG-елементи .sh-anim-*) --- */
+.pl-banner-shield .shield-relief-layer,
+.mkt-prev-shield .shield-relief-layer,
+.bn-mini-shield .shield-relief-layer {
+  pointer-events: none;
+}
+
+@keyframes dcShEmberRise {
+  0% { transform: translate3d(0, 5px, 0) scale(0.85); opacity: 0; }
+  30% { opacity: 0.92; }
+  80% { opacity: 0.65; }
+  100% { transform: translate3d(0, -9px, 0) scale(1.08); opacity: 0; }
+}
+@keyframes dcShShimmer {
+  0%, 100% { opacity: 0.35; transform: scale(0.98); }
+  50% { opacity: 0.96; transform: scale(1.03); }
+}
+@keyframes dcShWave {
+  0%, 100% { transform: translate3d(-2.5px, 0, 0); opacity: 0.48; }
+  50% { transform: translate3d(2.5px, -1.5px, 0); opacity: 0.88; }
+}
+@keyframes dcShOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes dcShScan {
+  0% { transform: translate3d(0, -14px, 0); opacity: 0; }
+  20% { opacity: 0.82; }
+  80% { opacity: 0.65; }
+  100% { transform: translate3d(0, 18px, 0); opacity: 0; }
+}
+@keyframes dcShDash {
+  0% { stroke-dashoffset: 0; opacity: 0.55; }
+  50% { opacity: 0.95; }
+  100% { stroke-dashoffset: -36; opacity: 0.55; }
+}
+@keyframes dcShRunePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+.sh-anim-ember,
+.sh-anim-shimmer,
+.sh-anim-wave,
+.sh-anim-orbit,
+.sh-anim-scan,
+.sh-anim-laurel,
+.sh-anim-rune {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.sh-fx-flame .sh-anim-ember,
+.shield-frame-svg .sh-anim-ember {
+  animation: dcShEmberRise 2.4s ease-out infinite;
+}
+.sh-fx-flame .sh-anim-ember:nth-child(2n),
+.shield-frame-svg .sh-anim-ember:nth-child(2n) {
+  animation-delay: -1.1s;
+  animation-duration: 2.9s;
+}
+
+.sh-fx-frost .sh-anim-shimmer,
+.shield-frame-svg .sh-anim-shimmer {
+  animation: dcShShimmer 2.8s ease-in-out infinite;
+}
+
+.sh-fx-aurora .sh-anim-wave,
+.shield-frame-svg .sh-anim-wave {
+  animation: dcShWave 3.6s ease-in-out infinite;
+}
+
+.sh-fx-cosmic .sh-anim-orbit,
+.shield-frame-svg .sh-anim-orbit {
+  animation: dcShOrbit 14s linear infinite;
+}
+
+.sh-fx-cyber .sh-anim-scan,
+.shield-frame-svg .sh-anim-scan {
+  animation: dcShScan 2.5s linear infinite;
+}
+
+.sh-fx-imperial .sh-anim-laurel,
+.shield-frame-svg .sh-anim-laurel {
+  animation: dcShDash 4.2s linear infinite;
+}
+
+.sh-fx-emerald .sh-anim-rune,
+.sh-fx-crimson .sh-anim-rune,
+.sh-fx-carbon .sh-anim-rune,
+.shield-frame-svg .sh-anim-rune {
+  animation: dcShRunePulse 2.8s ease-in-out infinite;
+}
+
+/* --- 3. Анімовані топові сорочки карт (.cb-svg.cb-anim-* та .cb-fx-*) --- */
+.cb-svg .cb-fx-spin,
+.cb-svg .cb-fx-pulse,
+.cb-svg .cb-fx-dash,
+.cb-svg .cb-fx-ember,
+.cb-svg .cb-fx-shimmer {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes dcCbSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes dcCbSpinRev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes dcCbPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes dcCbDash {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -48; }
+}
+@keyframes dcCbEmber {
+  0% { transform: translate3d(0, 6px, 0) scale(0.8); opacity: 0; }
+  35% { opacity: 0.92; }
+  100% { transform: translate3d(0, -10px, 0) scale(1.05); opacity: 0; }
+}
+@keyframes dcCbShimmer {
+  0%, 100% { opacity: 0.3; transform: translate3d(-4px, 0, 0); }
+  50% { opacity: 0.92; transform: translate3d(4px, 0, 0); }
+}
+
+.cb-svg[class*="cb-anim-"] .cb-fx-spin {
+  animation: dcCbSpin 16s linear infinite;
+}
+.cb-svg.cb-anim-singularity .cb-fx-spin {
+  animation: dcCbSpinRev 11s linear infinite;
+}
+.cb-svg.cb-anim-infinity .cb-fx-spin,
+.cb-svg.cb-anim-pantheon .cb-fx-spin {
+  animation: dcCbSpin 12s linear infinite;
+}
+.cb-svg[class*="cb-anim-"] .cb-fx-pulse {
+  animation: dcCbPulse 2.8s ease-in-out infinite;
+}
+.cb-svg.cb-anim-inferno .cb-fx-pulse {
+  animation-duration: 2.1s;
+}
+.cb-svg[class*="cb-anim-"] .cb-fx-dash {
+  animation: dcCbDash 5.5s linear infinite;
+}
+.cb-svg.cb-anim-cyber .cb-fx-dash {
+  animation-duration: 3.2s;
+}
+.cb-svg[class*="cb-anim-"] .cb-fx-ember {
+  animation: dcCbEmber 2.4s ease-out infinite;
+}
+.cb-svg[class*="cb-anim-"] .cb-fx-ember:nth-child(2n) {
+  animation-delay: -1.1s;
+}
+.cb-svg[class*="cb-anim-"] .cb-fx-shimmer {
+  animation: dcCbShimmer 3.2s ease-in-out infinite;
+}
+
+/* --- 4. Профіль дуелянта: живий HP-прев'ю на щиті та гардеробні сітки --- */
+.pl.prof-id-shield {
+  overflow: visible !important;
+}
+.pl.prof-id-shield .pl-hp-pill.prof-id-hp-pill {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  margin-top: 0;
+  z-index: 8;
+  max-width: 84px;
+}
+.pl.prof-id-shield .pl-hp-pill.prof-id-hp-pill small {
+  font-size: 8px;
+  padding: 1.5px 6px;
+  max-width: 82px;
+}
+.pl.prof-id-shield .pl-hp-pill.prof-id-hp-pill .pl-hp-decor {
+  inset: -2px -5px;
+}
+
+/* Міні-щити у списку вибору щитів */
+.bn-mini-shield {
+  width: 28px;
+  height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bn-mini-shield svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Акуратні 2-колонкові щити та 3-колонкові сорочки у Гардеробі профілю */
+#profile-ov .bn-picker-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#profile-ov .bn-pick-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+#profile-ov .bn-pick-btn .bn-lbl {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+#profile-ov .cb-picker-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#profile-ov .cb-pick-btn {
+  min-width: 0;
+  overflow: hidden;
+}
+#profile-ov .cb-lbl,
+#profile-ov .cb-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- 5. Мобільна адаптивність (360px - 430px та <= 767px) --- */
+@media (max-width: 767px) {
+  .pl.pl-medallion .pl-hp-pill {
+    margin-top: -6px;
+    max-width: 80px;
+  }
+  .pl.pl-medallion .pl-hp-pill small {
+    font-size: 8.5px;
+    padding: 1.5px 5.5px;
+    max-width: 78px;
+  }
+  .pl.pl-medallion .pl-hp-decor {
+    inset: -2px -5px;
+  }
+  #profile-ov .bn-pick-btn .bn-lbl {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .pl.prof-id-shield .pl-hp-pill.prof-id-hp-pill {
+    bottom: -7px;
+    max-width: 74px;
+  }
+  .pl.prof-id-shield .pl-hp-pill.prof-id-hp-pill small {
+    font-size: 7.5px;
+    padding: 1px 5px;
+    max-width: 72px;
+  }
+  #profile-ov .cb-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #profile-ov .cb-pick-btn {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 7px 5px;
+    gap: 5px;
+  }
+  #profile-ov .cb-meta {
+    align-items: center;
+    width: 100%;
+  }
+  #profile-ov .cb-lbl {
+    font-size: 10px;
+    max-width: 100%;
+  }
+  #profile-ov .cb-sub {
+    font-size: 9px;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .pl.pl-medallion .pl-hp-pill {
+    margin-top: -5px;
+    max-width: 76px;
+  }
+  .pl.pl-medallion .pl-hp-pill small {
+    font-size: 8px;
+    padding: 1.5px 5px;
+    max-width: 74px;
+    gap: 2px;
+  }
+  .pl.pl-medallion .pl-hp-pill small .ui-svg {
+    width: 8.5px;
+    height: 8.5px;
+  }
+  .pl.pl-medallion .pl-nick {
+    margin-top: 2px;
+    max-width: 72px;
+  }
+}
+
+/* --- 6. Захист FPS та prefers-reduced-motion --- */
+body.gfx-perf .pl-hp-pill[class*="hp-fx-"] small::after,
+body.gfx-perf .pl-hp-pill .pl-hp-decor-svg,
+body.gfx-perf .sh-anim-ember,
+body.gfx-perf .sh-anim-shimmer,
+body.gfx-perf .sh-anim-wave,
+body.gfx-perf .sh-anim-orbit,
+body.gfx-perf .sh-anim-scan,
+body.gfx-perf .sh-anim-laurel,
+body.gfx-perf .sh-anim-rune,
+body.gfx-perf .cb-svg .cb-fx-spin,
+body.gfx-perf .cb-svg .cb-fx-pulse,
+body.gfx-perf .cb-svg .cb-fx-dash,
+body.gfx-perf .cb-svg .cb-fx-ember,
+body.gfx-perf .cb-svg .cb-fx-shimmer,
+body.gfx-no-card-idle .pl-hp-pill[class*="hp-fx-"] small::after,
+body.gfx-no-card-idle .pl-hp-pill .pl-hp-decor-svg,
+body.gfx-no-card-idle .sh-anim-ember,
+body.gfx-no-card-idle .sh-anim-shimmer,
+body.gfx-no-card-idle .sh-anim-wave,
+body.gfx-no-card-idle .sh-anim-orbit,
+body.gfx-no-card-idle .sh-anim-scan,
+body.gfx-no-card-idle .sh-anim-laurel,
+body.gfx-no-card-idle .sh-anim-rune,
+body.gfx-no-card-idle .cb-svg .cb-fx-spin,
+body.gfx-no-card-idle .cb-svg .cb-fx-pulse,
+body.gfx-no-card-idle .cb-svg .cb-fx-dash,
+body.gfx-no-card-idle .cb-svg .cb-fx-ember,
+body.gfx-no-card-idle .cb-svg .cb-fx-shimmer,
+body.gfx-no-glow .pl-hp-pill[class*="hp-fx-"] small::after,
+body.gfx-no-glow .pl-hp-pill .pl-hp-decor-svg,
+body.gfx-no-glow .sh-anim-ember,
+body.gfx-no-glow .sh-anim-shimmer,
+body.gfx-no-glow .sh-anim-wave,
+body.gfx-no-glow .sh-anim-orbit,
+body.gfx-no-glow .sh-anim-scan,
+body.gfx-no-glow .sh-anim-laurel,
+body.gfx-no-glow .sh-anim-rune,
+body.gfx-no-glow .cb-svg .cb-fx-spin,
+body.gfx-no-glow .cb-svg .cb-fx-pulse,
+body.gfx-no-glow .cb-svg .cb-fx-dash,
+body.gfx-no-glow .cb-svg .cb-fx-ember,
+body.gfx-no-glow .cb-svg .cb-fx-shimmer,
+body.perf-no-blur .pl-hp-pill[class*="hp-fx-"] small::after,
+body.perf-no-blur .pl-hp-pill .pl-hp-decor-svg,
+body.perf-no-blur .sh-anim-ember,
+body.perf-no-blur .sh-anim-shimmer,
+body.perf-no-blur .sh-anim-wave,
+body.perf-no-blur .sh-anim-orbit,
+body.perf-no-blur .sh-anim-scan,
+body.perf-no-blur .sh-anim-laurel,
+body.perf-no-blur .sh-anim-rune,
+body.perf-no-blur .cb-svg .cb-fx-spin,
+body.perf-no-blur .cb-svg .cb-fx-pulse,
+body.perf-no-blur .cb-svg .cb-fx-dash,
+body.perf-no-blur .cb-svg .cb-fx-ember,
+body.perf-no-blur .cb-svg .cb-fx-shimmer {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-hp-pill[class*="hp-fx-"] small::after,
+  .pl-hp-pill .pl-hp-decor-svg,
+  .sh-anim-ember,
+  .sh-anim-shimmer,
+  .sh-anim-wave,
+  .sh-anim-orbit,
+  .sh-anim-scan,
+  .sh-anim-laurel,
+  .sh-anim-rune,
+  .cb-svg .cb-fx-spin,
+  .cb-svg .cb-fx-pulse,
+  .cb-svg .cb-fx-dash,
+  .cb-svg .cb-fx-ember,
+  .cb-svg .cb-fx-shimmer {
+    animation: none !important;
+  }
 }

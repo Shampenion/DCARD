@@ -1504,64 +1504,119 @@ function tgt(i) {
  return j;
 }
 
+function resolveShieldMeta(bnObj) {
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.getBattleShieldMeta === "function") {
+    return window.DCARD_MARKET.getBattleShieldMeta(bnObj);
+  }
+  const bId = (typeof bnObj === "string" ? bnObj : (bnObj && bnObj.id)) || "obsidian";
+  return {
+    id: bId,
+    themeKey: "default",
+    shape: "heater",
+    fxClass: "",
+    rarity: (bnObj && bnObj.rarity) || "common",
+    colors: (bnObj && bnObj.shieldColors) || null
+  };
+}
+
+function resolveShieldStyleAttr(bnObj, shMeta) {
+  const sc = (shMeta && shMeta.colors) || (bnObj && bnObj.shieldColors) || null;
+  if (!sc) return "";
+  return `--sh-fill:${sc.fill};--sh-stroke:${sc.stroke};--sh-inner:${sc.inner};--sh-glow:${sc.glow};--sh-disc1:${sc.disc1};--sh-disc2:${sc.disc2}`;
+}
+
+function resolveShieldSvgHtml(bnObj, ctxUid) {
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.renderBattleShieldSvg === "function") {
+    return window.DCARD_MARKET.renderBattleShieldSvg(bnObj, ctxUid);
+  }
+  const bId = (typeof bnObj === "string" ? bnObj : (bnObj && bnObj.id)) || "obsidian";
+  return `<svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none" aria-hidden="true">${
+    bId === "glacial_bastion" ? `
+      <defs>
+        <linearGradient id="shGlac_${ctxUid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+          <stop offset="46%" stop-color="#38bdf8" stop-opacity="0.46"/>
+          <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.86"/>
+        </linearGradient>
+      </defs>
+      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shGlac_${ctxUid})"/>
+      <g class="shield-ice-facets" fill="none" stroke="#e0f2fe" stroke-opacity="0.5" stroke-width="0.95">
+        <polygon points="46,6 84,18 68,54 46,88 24,54 8,18" fill="rgba(224,242,254,0.12)"/>
+        <path d="M46 6V88M8 18L46 42L84 18M24 54L46 42L68 54"/>
+      </g>
+      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+    ` : bId === "aegis_permafrost" ? `
+      <defs>
+        <linearGradient id="shAegP_${ctxUid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
+          <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.72"/>
+          <stop offset="78%" stop-color="#0c4a6e" stop-opacity="0.94"/>
+          <stop offset="100%" stop-color="#451a03" stop-opacity="0.96"/>
+        </linearGradient>
+      </defs>
+      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shAegP_${ctxUid})"/>
+      <g class="shield-ice-facets" fill="none">
+        <polygon points="46,7 82,20 70,56 46,89 22,56 10,20" fill="rgba(186,230,253,0.16)" stroke="#fde047" stroke-opacity="0.7" stroke-width="1"/>
+        <path d="M46 7V89M10 20L46 44L82 20M22 56L46 44L70 56" stroke="#e0f2fe" stroke-opacity="0.58" stroke-width="0.9"/>
+        <polygon points="46,16 54,28 46,38 38,28" fill="#fef08a" fill-opacity="0.32" stroke="#fffbeb" stroke-width="0.8"/>
+      </g>
+      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+    ` : `
+      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
+      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
+    `}</svg>`;
+}
+
+function resolveFrameHpTheme(frameId, ctxUid) {
+  const fId = frameId || "none";
+  if (window.DCARD_MARKET && typeof window.DCARD_MARKET.getFrameHpTheme === "function") {
+    return window.DCARD_MARKET.getFrameHpTheme(fId, ctxUid);
+  }
+  return {
+    frameId: fId,
+    themeKey: "default",
+    shapeClass: "hp-shape-pill",
+    animClass: "",
+    cssVars: {},
+    styleAttr: "",
+    decorSvg: ""
+  };
+}
+
 function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx = 0, frameId = null, hpText = `100 ${UI_IC.heart} · 10 ${UI_IC.card}`, relicsHtml = "", iciclesHtml = "", isMenuPreview = false, readOnly = false }) {
   const bnObj = PL_BANNERS[bannerIdx] || PL_BANNERS[0];
   const bId = (bnObj && bnObj.id) || "obsidian";
-  const sc = bnObj && bnObj.shieldColors ? bnObj.shieldColors : null;
-  const shStyle = sc
-    ? ` style="--sh-fill:${sc.fill};--sh-stroke:${sc.stroke};--sh-inner:${sc.inner};--sh-glow:${sc.glow};--sh-disc1:${sc.disc1};--sh-disc2:${sc.disc2}"`
-    : "";
+  const shMeta = resolveShieldMeta(bnObj);
+  const shStyleCss = resolveShieldStyleAttr(bnObj, shMeta);
+  const shStyle = shStyleCss ? ` style="${shStyleCss}"` : "";
+  const shShapeCls = shMeta && shMeta.shape ? ` sh-shape-${shMeta.shape}` : "";
+  const shFxCls = shMeta && shMeta.fxClass ? ` ${shMeta.fxClass}` : "";
   const rawAvSvg = AV_SVG[crestIdx] || AV_SVG[0];
   const avSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
   const safeIcicles = (iciclesHtml && window.uniquifySvgIds) ? window.uniquifySvgIds(iciclesHtml) : iciclesHtml;
   const activeFrameId = frameId !== null ? frameId : (isMenuPreview ? (PROFILE.avatarFrame || "none") : "none");
-  const frameSvgHtml = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
+  const rawFrameSvg = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
     ? window.DCARD_MARKET.getAvatarFrameById(activeFrameId).renderSvg()
     : "";
+  const frameSvgHtml = (rawFrameSvg && window.uniquifySvgIds) ? window.uniquifySvgIds(rawFrameSvg) : rawFrameSvg;
   const uid = id || "prev";
+  const seq = ++_plaqueMaskSeq;
+  const ctxUid = id === "p0"
+    ? `player_${seq}`
+    : (id && /^p\d+$/.test(id) ? `enemy-${id.slice(1)}_${seq}` : `${isMenuPreview ? "preview" : "pl"}_${seq}`);
   // 10 сегментів по 10 HP на дузі 270° (r=36, довжина дуги 169.65px: 10 сегментів × (13.465px заповнення + 3.5px проміжок))
   const arcLen = 169.65;
-  const segMaskId = `hp-seg-mask-${uid}-${++_plaqueMaskSeq}`;
+  const segMaskId = `hp-seg-mask-${uid}-${seq}`;
+  const shieldSvgHtml = resolveShieldSvgHtml(bnObj, ctxUid);
+  const hpT = resolveFrameHpTheme(activeFrameId, ctxUid);
+  const hpPillCls = `pl-hp-pill hp-bar--frame-${hpT.frameId || "none"}${hpT.shapeClass ? " " + hpT.shapeClass : ""}${hpT.animClass ? " " + hpT.animClass : ""}`;
+  const hpPillStyle = hpT.styleAttr ? ` style="${hpT.styleAttr}"` : "";
+  const hpDecorHtml = hpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${hpT.decorSvg}</span>` : "";
   return `
-    <div class="pl pl-medallion banner-${bId}${sc ? " has-custom-shield" : ""}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
+    <div class="pl pl-medallion banner-${bId}${shStyleCss ? " has-custom-shield" : ""}${shShapeCls}${shFxCls}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
       <!-- Античний геральдичний Щит-Штандарт (полотно скіна позаду медальйона, HP і нікнейму) -->
       <div class="pl-banner-shield" aria-hidden="true">
-        <svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none">
-          ${bId === "glacial_bastion" ? `
-            <defs>
-              <linearGradient id="shGlac_${segMaskId}" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
-                <stop offset="46%" stop-color="#38bdf8" stop-opacity="0.46"/>
-                <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.86"/>
-              </linearGradient>
-            </defs>
-            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shGlac_${segMaskId})"/>
-            <g class="shield-ice-facets" fill="none" stroke="#e0f2fe" stroke-opacity="0.5" stroke-width="0.95">
-              <polygon points="46,6 84,18 68,54 46,88 24,54 8,18" fill="rgba(224,242,254,0.12)"/>
-              <path d="M46 6V88M8 18L46 42L84 18M24 54L46 42L68 54"/>
-            </g>
-            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-          ` : bId === "aegis_permafrost" ? `
-            <defs>
-              <linearGradient id="shAegP_${segMaskId}" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
-                <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.72"/>
-                <stop offset="78%" stop-color="#0c4a6e" stop-opacity="0.94"/>
-                <stop offset="100%" stop-color="#451a03" stop-opacity="0.96"/>
-              </linearGradient>
-            </defs>
-            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shAegP_${segMaskId})"/>
-            <g class="shield-ice-facets" fill="none">
-              <polygon points="46,7 82,20 70,56 46,89 22,56 10,20" fill="rgba(186,230,253,0.16)" stroke="#fde047" stroke-opacity="0.7" stroke-width="1"/>
-              <path d="M46 7V89M10 20L46 44L82 20M22 56L46 44L70 56" stroke="#e0f2fe" stroke-opacity="0.58" stroke-width="0.9"/>
-              <polygon points="46,16 54,28 46,38 38,28" fill="#fef08a" fill-opacity="0.32" stroke="#fffbeb" stroke-width="0.8"/>
-            </g>
-            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-          ` : `
-            <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
-            <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-          `}
-        </svg>
+        ${shieldSvgHtml}
       </div>
       <div class="ice-sh"></div>
       <div class="thorn-vine-sh"></div>
@@ -1588,7 +1643,8 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       </div>
 
       <!-- Компактна капсула HP · Карт на полотні щита -->
-      <div class="pl-hp-pill">
+      <div class="${hpPillCls}"${hpPillStyle}>
+        ${hpDecorHtml}
         <small>${hpText}</small>
         <div class="barw" style="display:none"><div class="bar"><i></i><u class="gh"></u><u class="gf"></u></div><em class="gt"></em></div>
       </div>
@@ -4040,12 +4096,16 @@ function renderProfileModal() {
     const tip = lockTipFor(lock, fr.name);
     const isCampLock = lock.source === "campaign" || lock.source === "campaign2" || lock.source === "campaign2_chest";
     const badgeTxt = isCampLock ? lock.badge : "Ринок";
+    const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
+    const safeBtnAv = window.uniquifySvgIds ? window.uniquifySvgIds(rawAv) : rawAv;
+    const rawFrSvg = fr.renderSvg();
+    const safeFrSvg = (rawFrSvg && window.uniquifySvgIds) ? window.uniquifySvgIds(rawFrSvg) : rawFrSvg;
     return `
       <button type="button" class="fr-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
               data-aframe="${fr.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
         <div class="mkt-prev mkt-prev-frame sz-sm">
-          <div class="mkt-pf-inner">${AV_SVG[PROFILE.crest || 0] || AV_SVG[0]}</div>
-          ${fr.renderSvg()}
+          <div class="mkt-pf-inner">${safeBtnAv}</div>
+          ${safeFrSvg}
         </div>
         <span class="pb-pick-lbl">${fr.name}</span>
         ${lock.locked ? `<span class="cos-lock-tag ${isCampLock ? "is-camp-lock" : "cos-mkt-lock"}">${UI_IC.lock} ${badgeTxt}</span>` : ""}
@@ -4057,10 +4117,14 @@ function renderProfileModal() {
     if (!passFilter(lock.locked, bn.rarity || "common")) return "";
     const tip = lockTipFor(lock, bn.name);
     const clsSrc = lock.locked ? (lock.source === "campaign" ? " is-camp-lock" : lock.source === "market" ? " cos-mkt-lock" : "") : "";
+    const shMeta = resolveShieldMeta(bn);
+    const shStyleCss = resolveShieldStyleAttr(bn, shMeta);
+    const shCls = `bn-mini-shield banner-${bn.id}${shStyleCss ? " has-custom-shield" : ""}${shMeta.shape ? " sh-shape-" + shMeta.shape : ""}${shMeta.fxClass ? " " + shMeta.fxClass : ""}`;
+    const miniShieldSvg = resolveShieldSvgHtml(bn, `bnPick_${idx}_${++_plaqueMaskSeq}`);
     return `
       <button type="button" class="bn-pick-btn banner-${bn.id} ${(PROFILE.banner || 0) === idx ? "act" : ""} ${lock.locked ? "is-locked" + clsSrc : ""}"
               data-banner="${idx}" data-locked="${lockDataAttr(lock)}" title="${tip}">
-        <span class="bn-swatch" style="background:${bn.preview}"></span>
+        <span class="${shCls}"${shStyleCss ? ` style="${shStyleCss}"` : ""} aria-hidden="true">${miniShieldSvg}</span>
         <span class="bn-lbl">${bn.name}</span>
         ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${lock.badge}</span>` : ""}
       </button>`;
@@ -4105,10 +4169,18 @@ function renderProfileModal() {
 
   const curBnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
   const curBnId = (curBnObj && curBnObj.id) || "obsidian";
-  const curSc = curBnObj && curBnObj.shieldColors ? curBnObj.shieldColors : null;
-  const curShStyle = curSc
-    ? `--sh-fill:${curSc.fill};--sh-stroke:${curSc.stroke};--sh-inner:${curSc.inner};--sh-glow:${curSc.glow};--sh-disc1:${curSc.disc1};--sh-disc2:${curSc.disc2}`
-    : "";
+  const curShMeta = resolveShieldMeta(curBnObj);
+  const curShStyle = resolveShieldStyleAttr(curBnObj, curShMeta);
+  const curShShapeCls = curShMeta && curShMeta.shape ? ` sh-shape-${curShMeta.shape}` : "";
+  const curShFxCls = curShMeta && curShMeta.fxClass ? ` ${curShMeta.fxClass}` : "";
+  const curProfSeq = ++_plaqueMaskSeq;
+  const curShSvg = resolveShieldSvgHtml(curBnObj, `prof_${curProfSeq}`);
+  const profHpT = resolveFrameHpTheme(PROFILE.avatarFrame || "none", `prof_${curProfSeq}`);
+  const profHpCls = `pl-hp-pill prof-id-hp-pill hp-bar--frame-${profHpT.frameId || "none"}${profHpT.shapeClass ? " " + profHpT.shapeClass : ""}${profHpT.animClass ? " " + profHpT.animClass : ""}`;
+  const profHpStyle = profHpT.styleAttr ? ` style="${profHpT.styleAttr}"` : "";
+  const profHpDecor = profHpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${profHpT.decorSvg}</span>` : "";
+  const rawActiveFrSvg = (activeFr && activeFr.id !== "none") ? activeFr.renderSvg() : "";
+  const safeActiveFrSvg = (rawActiveFrSvg && window.uniquifySvgIds) ? window.uniquifySvgIds(rawActiveFrSvg) : rawActiveFrSvg;
   const rawAvSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
   const safeAvSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
   const nickVal = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
@@ -4200,16 +4272,17 @@ function renderProfileModal() {
              style="--pb-bg:${activePb ? activePb.bg : ""};--pb-border:${activePb ? activePb.border : ""}">
           <div class="prof-id-scrim" aria-hidden="true"></div>
           <div class="prof-id-left">
-            <div class="pl prof-id-shield banner-${curBnId}${curSc ? " has-custom-shield" : ""}" id="prof-id-shield" data-banner-id="${curBnId}" style="${curShStyle}">
-              <div class="pl-banner-shield" aria-hidden="true">
-                <svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none">
-                  <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
-                  <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-                </svg>
+            <div class="pl prof-id-shield banner-${curBnId}${curShStyle ? " has-custom-shield" : ""}${curShShapeCls}${curShFxCls}" id="prof-id-shield" data-banner-id="${curBnId}" style="${curShStyle}">
+              <div class="pl-banner-shield" id="prof-id-shield-svg" aria-hidden="true">
+                ${curShSvg}
               </div>
               <div class="prof-id-disc" id="prof-id-disc">
                 <div class="pl-av-wrap" id="prof-medallion" title="Натисни, щоб змінити аватар">${safeAvSvg}</div>
-                <span class="prof-id-frame" id="prof-id-frame">${activeFr && activeFr.id !== "none" ? activeFr.renderSvg() : ""}</span>
+                <span class="prof-id-frame" id="prof-id-frame">${safeActiveFrSvg}</span>
+              </div>
+              <div class="${profHpCls}" id="prof-id-hp-pill"${profHpStyle}>
+                ${profHpDecor}
+                <small>100 ${UI_IC.heart} · 10 ${UI_IC.card}</small>
               </div>
             </div>
           </div>
@@ -4375,8 +4448,12 @@ function renderProfileModal() {
     if (shEl) {
       const bnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
       const bId = (bnObj && bnObj.id) || "obsidian";
-      const sc = bnObj && bnObj.shieldColors ? bnObj.shieldColors : null;
-      shEl.className = `pl prof-id-shield banner-${bId}${sc ? " has-custom-shield" : ""}`;
+      const shMeta = resolveShieldMeta(bnObj);
+      const sc = (shMeta && shMeta.colors) || (bnObj && bnObj.shieldColors) || null;
+      const shShapeCls = shMeta && shMeta.shape ? ` sh-shape-${shMeta.shape}` : "";
+      const shFxCls = shMeta && shMeta.fxClass ? ` ${shMeta.fxClass}` : "";
+      const liveSeq = ++_plaqueMaskSeq;
+      shEl.className = `pl prof-id-shield banner-${bId}${sc ? " has-custom-shield" : ""}${shShapeCls}${shFxCls}`;
       shEl.setAttribute("data-banner-id", bId);
       if (sc) {
         shEl.style.setProperty("--sh-fill", sc.fill);
@@ -4388,6 +4465,10 @@ function renderProfileModal() {
       } else {
         ["--sh-fill", "--sh-stroke", "--sh-inner", "--sh-glow", "--sh-disc1", "--sh-disc2"].forEach(k => shEl.style.removeProperty(k));
       }
+      const shSvgWrap = $("prof-id-shield-svg");
+      if (shSvgWrap) {
+        shSvgWrap.innerHTML = resolveShieldSvgHtml(bnObj, `prof_${liveSeq}`);
+      }
       const avWrap = $("prof-medallion");
       if (avWrap) {
         const rawAv = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
@@ -4396,7 +4477,15 @@ function renderProfileModal() {
       const frWrap = $("prof-id-frame");
       if (frWrap) {
         const fr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
-        frWrap.innerHTML = (fr && fr.id !== "none") ? fr.renderSvg() : "";
+        const rawFr = (fr && fr.id !== "none") ? fr.renderSvg() : "";
+        frWrap.innerHTML = (rawFr && window.uniquifySvgIds) ? window.uniquifySvgIds(rawFr) : rawFr;
+      }
+      const hpPillEl = $("prof-id-hp-pill");
+      if (hpPillEl) {
+        const hpT = resolveFrameHpTheme(PROFILE.avatarFrame || "none", `prof_${liveSeq}`);
+        hpPillEl.className = `pl-hp-pill prof-id-hp-pill hp-bar--frame-${hpT.frameId || "none"}${hpT.shapeClass ? " " + hpT.shapeClass : ""}${hpT.animClass ? " " + hpT.animClass : ""}`;
+        hpPillEl.style.cssText = hpT.styleAttr || "";
+        hpPillEl.innerHTML = `${hpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${hpT.decorSvg}</span>` : ""}<small>100 ${UI_IC.heart} · 10 ${UI_IC.card}</small>`;
       }
     }
     const idCard = $("prof-id-card");
@@ -6633,6 +6722,7 @@ function start(k, onlineCfg = null, draftCfg = null) {
      const bnById = (op && typeof op.bannerId === "string") ? PL_BANNERS.findIndex(b => b.id === op.bannerId) : -1;
      const bIdx = bnById >= 0 ? bnById : Math.max(0, Math.min(PL_BANNERS.length - 1, Number(op.bannerIdx) || 0));
      const bnObj = PL_BANNERS[bIdx] || PL_BANNERS[0];
+     const netShMeta = resolveShieldMeta(bnObj);
      const gIdx = (typeof op.globalTourIdx === "number") ? op.globalTourIdx : cSeat;
      const staminaCount = (TOUR && Array.isArray(TOUR.relics?.[gIdx])) ? TOUR.relics[gIdx].filter(id => id === "amulet_stamina").length : 0;
      const hasBloodAltar = !!(TOUR && TOUR.relics?.[gIdx]?.includes("blood_altar"));
@@ -6650,7 +6740,9 @@ function start(k, onlineCfg = null, draftCfg = null) {
        crestIdx: cIdx,
        bannerIdx: bIdx,
        bannerId: (bnObj && bnObj.id) || "obsidian",
-       hasCustomShield: !!(bnObj && bnObj.shieldColors),
+       hasCustomShield: !!((netShMeta && netShMeta.colors) || (bnObj && bnObj.shieldColors)),
+       shieldShape: (netShMeta && netShMeta.shape) || "",
+       shieldFx: (netShMeta && netShMeta.fxClass) || "",
        avatarFrame: op.avatarFrame || "none",
        cardBack: getPlayerCardBackId(),
        ownerCardBack: (typeof op.cardBack === "string" && op.cardBack) ? op.cardBack : "classic",
@@ -6736,14 +6828,23 @@ function start(k, onlineCfg = null, draftCfg = null) {
  const botCrestIdx = isMe ? (PROFILE.crest || 0) : isCampBoss ? campNode.crestIdx : ((tidx + rnd(AV_SVG.length)) % AV_SVG.length);
  const botBannerIdx = isMe ? (PROFILE.banner || 0) : isCampBoss ? campNode.bannerIdx : ((tidx + rnd(PL_BANNERS.length)) % PL_BANNERS.length);
  const localBnObj = PL_BANNERS[botBannerIdx] || PL_BANNERS[0];
+ const localShMeta = resolveShieldMeta(localBnObj);
+ const mktFrames = (window.DCARD_MARKET && Array.isArray(window.DCARD_MARKET.AVATAR_FRAMES)) ? window.DCARD_MARKET.AVATAR_FRAMES : [];
+ const resolvedFrameId = isMe
+   ? (PROFILE.avatarFrame || "none")
+   : isCampBoss
+     ? (campNode.avatarFrame || "none")
+     : (mktFrames.length > 1 ? mktFrames[1 + ((tidx * 7 + botBannerIdx) % (mktFrames.length - 1))].id : "none");
  P.push({
  name: isCampBoss ? campNode.boss : (allNames[tidx] || (i ? botNames[i - 1] : myNick)),
  tourIdx: tidx,
  crestIdx: botCrestIdx,
  bannerIdx: botBannerIdx,
  bannerId: (localBnObj && localBnObj.id) || "obsidian",
- hasCustomShield: !!(localBnObj && localBnObj.shieldColors),
- avatarFrame: isMe ? (PROFILE.avatarFrame || "none") : "none",
+ hasCustomShield: !!((localShMeta && localShMeta.colors) || (localBnObj && localBnObj.shieldColors)),
+ shieldShape: (localShMeta && localShMeta.shape) || "",
+ shieldFx: (localShMeta && localShMeta.fxClass) || "",
+ avatarFrame: resolvedFrameId,
  cardBack: getPlayerCardBackId(),
  hp: initHpVal,
  maxHp: maxHpVal,
@@ -6950,19 +7051,31 @@ function backSvg(k, styleId = null) {
     mkt_olympus_sun:   ["#fef08a", "#854d0e", "#1c0b01", "#facc15"],
     blizzard_heart:    ["#7dd3fc", "#0c223b", "#030712", "#38bdf8"]
   };
-  const dynStyle = (window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackStyle === "function")
-    ? window.DCARD_MARKET.getCardBackStyle(st)
+  const dynMeta = (window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackMeta === "function")
+    ? window.DCARD_MARKET.getCardBackMeta(st)
     : null;
-  const pal = themePal[st] || (dynStyle ? dynStyle.pal : null);
+  const dynStyle = dynMeta || ((window.DCARD_MARKET && typeof window.DCARD_MARKET.getCardBackStyle === "function")
+    ? window.DCARD_MARKET.getCardBackStyle(st)
+    : null);
+  const pal = themePal[st] || (dynStyle && dynStyle.pal ? dynStyle.pal : null);
   const c = origC;
   const borderCol = pal ? pal[0] : origC;
   const m = pal ? pal[1] : origM;
   const b = pal ? pal[2] : origB;
+  const ac = pal ? (pal[3] || pal[0]) : origC;
   const id = `bk_${k}_${st}`;
   const q = f => ["", "translate(100 0) scale(-1 1)", "translate(0 140) scale(1 -1)", "translate(100 140) scale(-1 -1)"].map(t => `<g transform="${t}">${f}</g>`).join("");
-  let corner = "", frame = "", emb = "", customDeco = "";
+  let corner = "", frame = "", emb = "", customDeco = "", emblemRing = "", animClass = (dynMeta && dynMeta.animClass) || "";
 
-  if (dynStyle && dynStyle.motif) {
+  const mktArt = (window.DCARD_MARKET && typeof window.DCARD_MARKET.renderCardBackArt === "function")
+    ? window.DCARD_MARKET.renderCardBackArt(st, k, id, [borderCol, m, b, ac])
+    : null;
+
+  if (mktArt) {
+    customDeco = mktArt.customDeco || "";
+    emblemRing = mktArt.emblemRing || "";
+    if (mktArt.animClass) animClass = mktArt.animClass;
+  } else if (dynStyle && dynStyle.motif) {
     const mc = pal[0], ac = pal[3] || pal[0];
     switch (dynStyle.motif) {
       case "cyber":
@@ -7042,7 +7155,7 @@ function backSvg(k, styleId = null) {
   frame = r + `<circle cx="50" cy="70" r="33" fill="none" stroke="${borderCol}" stroke-dasharray="3 3" stroke-width="1"/>`;
   emb = `<polygon points="50,40 77,88 23,88" fill="url(#${id}s)" stroke="#fff" stroke-width=".7"/><polygon points="50,100 23,52 77,52" fill="url(#${id}s)" fill-opacity=".85" stroke="#fff" stroke-width=".7"/><polygon points="50,58 62,78 38,78" fill="${b}" fill-opacity=".6"/><circle cx="50" cy="70" r="3" fill="#fff"/>`;
   }
-  return `<svg viewBox="0 0 100 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><defs>
+  return `<svg class="cb-svg${animClass ? " " + animClass : ""}" viewBox="0 0 100 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><defs>
 <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m}"/><stop offset="1" stop-color="${b}"/></linearGradient>
 <linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${borderCol}"/><stop offset="1" stop-color="${m}"/></linearGradient>
 <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${m}"/></linearGradient>
@@ -7050,7 +7163,7 @@ function backSvg(k, styleId = null) {
 <pattern id="${id}p" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H8M0 0V8" stroke="${borderCol}" stroke-opacity=".14" stroke-width=".6"/></pattern></defs>
 <rect width="100" height="140" fill="url(#${id}g)"/><rect width="100" height="140" fill="url(#${id}p)"/>
 <rect x="2.5" y="2.5" width="95" height="135" rx="6" fill="none" stroke="${borderCol}" stroke-width="1.6"/><rect x="5" y="5" width="90" height="130" rx="4" fill="none" stroke="${borderCol}" stroke-opacity=".42" stroke-width=".6"/>
-${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${corner}${emb}
+${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${emblemRing}${corner}${emb}
 <g fill="#fff"><circle cx="30" cy="30" r=".9"/><circle cx="72" cy="40" r=".7"/><circle cx="26" cy="108" r=".8"/><circle cx="76" cy="104" r="1"/></g></svg>`;
  };
  return window.SVG_CACHE ? window.SVG_CACHE.getBack(k, st, build) : build();
@@ -7114,10 +7227,11 @@ function upd() {
   const h = Math.max(0, p.hp);
   const isEffAtt = CU.tar ? (i === CU.d) : (i === CU.a);
   const isEffDef = CU.tar ? (i === CU.a) : (i === CU.d);
-  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.hasCustomShield ? " has-custom-shield" : "") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
+  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.hasCustomShield ? " has-custom-shield" : "") + (p.shieldShape ? " sh-shape-" + p.shieldShape : "") + (p.shieldFx ? " " + p.shieldFx : "") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
   if (e._cls !== nextCls) { e._cls = nextCls; e.className = nextCls; }
   syncThornAura(i, p, e);
   syncShellAura(i, p, e);
+  if (typeof syncStoneSkinAura === "function") syncStoneSkinAura(i, p, e);
   const rt = refs.rt;
   if (rt) {
     const rtSig = !p.alive ? "0" : isEffAtt ? (CU.tar ? "AT" : "A") : isEffDef ? (CU.tar && i === CU.a ? "DT" : "D") : "0";
@@ -8432,6 +8546,7 @@ async function fight(a, d, pl) {
   pop(defIdx, `КАМ'ЯНА ШКІРА −${reduced}`, "#f97316");
   snd("shield");
   triggerSnowShieldFx(defIdx);
+  if (typeof stoneSkinHitFx === "function") stoneSkinHitFx(defIdx);
   return Math.max(0, incomingDmg - reduced);
  };
 

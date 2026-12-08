@@ -1758,11 +1758,12 @@
 }
 
 .av-frame-svg.fr-anim-pulse {
-  animation: frPulseGlow 2.2s ease-in-out infinite alternate;
+  animation: frPulseGpu 2.4s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
-@keyframes frPulseGlow {
-  0% { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.25)); }
-  100% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
+@keyframes frPulseGpu {
+  0% { transform: scale(0.985); opacity: 0.88; }
+  100% { transform: scale(1.025); opacity: 1; }
 }
 
 /* Прев'ю щита бою у Ринку та Ревілі */
@@ -2543,4 +2544,252 @@
 @media (max-width: 440px) {
   .pm-card.pm-compact-card { padding: 18px 14px 16px; }
   .pm-sub-actions { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   DCARD V62 — ПРЕВ'Ю HP-КАПСУЛ РАМОК, СКУЛЬПТУРНІ ЩИТИ ТА GPU-АНІМАЦІЇ РАМОК
+   ========================================================================== */
+
+/* 1. Прев'ю рамки аватара + міні-капсула HP у Ринку та Гардеробі */
+.mkt-prev-frame {
+  position: relative;
+  overflow: visible;
+}
+.mkt-pf-hp-preview {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6.5px;
+  border-radius: 99px;
+  background: var(--frame-hp-bg, linear-gradient(180deg, rgba(16, 22, 36, 0.94), rgba(5, 8, 15, 0.96)));
+  border: 1.15px solid var(--frame-hp-border, rgba(212, 162, 74, 0.56));
+  color: var(--frame-hp-accent, #fffbeb);
+  font: 800 8px/1.1 var(--font-ui, Inter, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  pointer-events: none;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.94);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.82),
+    0 0 8px var(--frame-hp-glow, rgba(0, 0, 0, 0.35)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.mkt-prev-frame.sz-sm .mkt-pf-hp-preview {
+  display: none;
+}
+.mkt-prev-frame.sz-lg .mkt-pf-hp-preview {
+  bottom: -9px;
+  font-size: 9px;
+  padding: 2px 7.5px;
+}
+.mkt-prev-frame.sz-xl .mkt-pf-hp-preview {
+  bottom: -10px;
+  font-size: 10px;
+  padding: 2.5px 9px;
+}
+
+/* 6 силуетів для .mkt-pf-hp-preview */
+.mkt-pf-hp-preview.hp-shape-pill { border-radius: 99px; }
+.mkt-pf-hp-preview.hp-shape-chamfer {
+  border-radius: 3px;
+  padding: 2px 8px;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%);
+}
+.mkt-pf-hp-preview.hp-shape-crystal {
+  border-radius: 4px;
+  padding: 2px 8px;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 34%, 100% 66%, calc(100% - 6px) 100%, 6px 100%, 0 66%, 0 34%);
+}
+.mkt-pf-hp-preview.hp-shape-crest { border-radius: 6px 6px 10px 10px; }
+.mkt-pf-hp-preview.hp-shape-flame { border-radius: 9px 9px 5px 5px; }
+.mkt-pf-hp-preview.hp-shape-rune { border-radius: 4px; }
+
+/* GPU-блік на міні-капсулі в Ринку */
+.mkt-pf-hp-preview[class*="hp-fx-"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px -30%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.mkt-pf-hp-preview.hp-fx-flame::after {
+  background: radial-gradient(ellipse at 50% 90%, rgba(251, 146, 60, 0.52), transparent 72%);
+  animation: dcHpFlame 2.2s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-frost::after {
+  background: linear-gradient(105deg, transparent 30%, rgba(224, 242, 254, 0.65) 50%, transparent 70%);
+  animation: dcHpSheen 3.6s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-aurora::after {
+  background: linear-gradient(95deg, rgba(45, 212, 191, 0.38), rgba(192, 132, 252, 0.42), rgba(56, 189, 248, 0.34));
+  animation: dcHpAurora 4.2s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-cosmic::after {
+  background: linear-gradient(110deg, transparent 35%, rgba(192, 132, 252, 0.5) 50%, transparent 65%);
+  animation: dcHpSheen 4.4s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-cyber::after {
+  background: linear-gradient(90deg, transparent 42%, rgba(56, 189, 248, 0.82) 50%, transparent 58%);
+  animation: dcHpScan 2.6s linear infinite;
+}
+.mkt-pf-hp-preview.hp-fx-imperial::after {
+  background: linear-gradient(112deg, transparent 32%, rgba(254, 240, 138, 0.65) 50%, transparent 68%);
+  animation: dcHpSheen 3.8s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-emerald::after {
+  background: linear-gradient(100deg, transparent 35%, rgba(52, 211, 153, 0.44) 50%, transparent 65%);
+  animation: dcHpSheen 4.5s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-crimson::after {
+  background: radial-gradient(ellipse at 50% 80%, rgba(244, 63, 94, 0.46), transparent 70%);
+  animation: dcHpFlame 2.6s ease-in-out infinite;
+}
+.mkt-pf-hp-preview.hp-fx-carbon::after {
+  background: linear-gradient(115deg, transparent 38%, rgba(226, 232, 240, 0.4) 50%, transparent 62%);
+  animation: dcHpSheen 4.8s ease-in-out infinite;
+}
+
+/* 2. Скульптурні щити у прев'ю Ринку та Ревілі */
+.mkt-prev-shield .shield-frame-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* 3. GPU-only тематичні анімації рамок аватара (.av-frame-svg.fr-anim-*) */
+@keyframes frCyberPulse {
+  0%, 100% { opacity: 0.86; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.022); }
+}
+@keyframes frFlameBreathe {
+  0%, 100% { opacity: 0.88; transform: translate3d(0, 0.5px, 0) scale(0.99); }
+  50% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1.028); }
+}
+@keyframes frCosmicSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes frAuroraSway {
+  0%, 100% { opacity: 0.86; transform: rotate(-2deg) scale(0.995); }
+  50% { opacity: 1; transform: rotate(2deg) scale(1.022); }
+}
+@keyframes frEmeraldDash {
+  0% { stroke-dashoffset: 0; opacity: 0.78; }
+  50% { opacity: 1; }
+  100% { stroke-dashoffset: -44; opacity: 0.78; }
+}
+
+.av-frame-svg.fr-anim-cyber {
+  animation: frCyberPulse 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.av-frame-svg.fr-anim-flame {
+  animation: frFlameBreathe 2.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.av-frame-svg.fr-anim-cosmic {
+  animation: frPulseGpu 3.2s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.av-frame-svg.fr-anim-cosmic .fr-orbit-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frCosmicSpin 14s linear infinite;
+}
+.av-frame-svg.fr-anim-aurora {
+  animation: frAuroraSway 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.av-frame-svg.fr-anim-emerald {
+  animation: frPulseGpu 2.8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.av-frame-svg.fr-anim-emerald .fr-rune-ring {
+  animation: frEmeraldDash 5s linear infinite;
+}
+.av-frame-svg.fr-anim-frost {
+  animation: frPulseGpu 3s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* 4. 3-колонкова сітка рамок у Профілі дуелянта без перекриття з .mkt-pf-hp-preview */
+#profile-ov .fr-picker-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#profile-ov .fr-pick-btn {
+  min-width: 0;
+  padding: 10px 6px 9px;
+  gap: 10px;
+}
+#profile-ov .fr-pick-btn .mkt-prev-frame {
+  margin-bottom: 4px;
+}
+#profile-ov .fr-pick-btn .pb-pick-lbl {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  #profile-ov .fr-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #profile-ov .fr-pick-btn {
+    padding: 8px 4px 8px;
+    gap: 8px;
+  }
+  #profile-ov .fr-pick-btn .mkt-prev-frame {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 4px;
+  }
+  #profile-ov .fr-pick-btn .mkt-pf-hp-preview {
+    font-size: 7.5px;
+    padding: 1.5px 5px;
+    bottom: -7px;
+  }
+  #profile-ov .fr-pick-btn .pb-pick-lbl {
+    font-size: 10px;
+  }
+}
+
+/* 5. Захист FPS та prefers-reduced-motion */
+body.gfx-perf .av-frame-svg,
+body.gfx-perf .av-frame-svg .fr-orbit-ring,
+body.gfx-perf .av-frame-svg .fr-rune-ring,
+body.gfx-perf .mkt-pf-hp-preview::after,
+body.gfx-no-card-idle .av-frame-svg,
+body.gfx-no-card-idle .av-frame-svg .fr-orbit-ring,
+body.gfx-no-card-idle .av-frame-svg .fr-rune-ring,
+body.gfx-no-card-idle .mkt-pf-hp-preview::after,
+body.gfx-no-glow .av-frame-svg,
+body.gfx-no-glow .av-frame-svg .fr-orbit-ring,
+body.gfx-no-glow .av-frame-svg .fr-rune-ring,
+body.gfx-no-glow .mkt-pf-hp-preview::after,
+body.perf-no-blur .av-frame-svg,
+body.perf-no-blur .av-frame-svg .fr-orbit-ring,
+body.perf-no-blur .av-frame-svg .fr-rune-ring,
+body.perf-no-blur .mkt-pf-hp-preview::after {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-frame-svg,
+  .av-frame-svg .fr-orbit-ring,
+  .av-frame-svg .fr-rune-ring,
+  .mkt-pf-hp-preview::after {
+    animation: none !important;
+  }
 }

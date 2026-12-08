@@ -2072,6 +2072,165 @@ function syncShellAura(i, p, e) {
  }
 }
 
+function stoneSkinAuraSvg(uid) {
+ const shieldPath = "M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z";
+ const innerPath = "M 12,4 H 80 A 7,7 0 0 1 88,11 V 71.2 L 46,92.5 L 4,71.2 V 11 A 7,7 0 0 1 12,4 Z";
+ const safeId = String(uid).replace(/[^a-zA-Z0-9_-]/g, "");
+ const gBase = `golem-stone-grad-${safeId}`;
+ const gFacet = `golem-stone-facet-${safeId}`;
+ const gDark = `golem-stone-dark-${safeId}`;
+ const gLava = `golem-lava-grad-${safeId}`;
+ const gRim = `golem-stone-rim-${safeId}`;
+ const fGlow = `golem-lava-glow-${safeId}`;
+ const cClip = `golem-stone-clip-${safeId}`;
+ return `<svg viewBox="0 0 92 98" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible">
+ <defs>
+  <clipPath id="${cClip}"><path d="${shieldPath}"/></clipPath>
+  <linearGradient id="${gBase}" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0%" stop-color="#3a3634"/>
+   <stop offset="52%" stop-color="#262423"/>
+   <stop offset="100%" stop-color="#181615"/>
+  </linearGradient>
+  <linearGradient id="${gFacet}" x1="0" y1="0" x2="0.8" y2="1">
+   <stop offset="0%" stop-color="#4e4946"/>
+   <stop offset="60%" stop-color="#3a3634"/>
+   <stop offset="100%" stop-color="#262423"/>
+  </linearGradient>
+  <linearGradient id="${gDark}" x1="0" y1="1" x2="1" y2="0">
+   <stop offset="0%" stop-color="#181615"/>
+   <stop offset="55%" stop-color="#262423"/>
+   <stop offset="100%" stop-color="#3a3634"/>
+  </linearGradient>
+  <linearGradient id="${gLava}" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0%" stop-color="#ff944d"/>
+   <stop offset="50%" stop-color="#ff5a36"/>
+   <stop offset="100%" stop-color="#e03e1a"/>
+  </linearGradient>
+  <linearGradient id="${gRim}" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0%" stop-color="#ff944d"/>
+   <stop offset="50%" stop-color="#ff5a36"/>
+   <stop offset="100%" stop-color="#c2410c"/>
+  </linearGradient>
+  <filter id="${fGlow}" x="-22%" y="-22%" width="144%" height="144%">
+   <feGaussianBlur stdDeviation="1.5" result="blur"/>
+   <feMerge>
+    <feMergeNode in="blur"/>
+    <feMergeNode in="SourceGraphic"/>
+   </feMerge>
+  </filter>
+ </defs>
+ <g clip-path="url(#${cClip})">
+  <path d="${shieldPath}" fill="url(#${gBase})" opacity="0.96"/>
+  <polygon points="1,1 36,1 28,22 14,32 1,26" fill="url(#${gFacet})" stroke="#181615" stroke-width="1"/>
+  <polygon points="91,1 56,1 64,22 78,32 91,26" fill="url(#${gFacet})" stroke="#181615" stroke-width="1"/>
+  <polygon points="1,26 14,32 18,58 7,71 1,73" fill="url(#${gDark})" stroke="#181615" stroke-width="1"/>
+  <polygon points="91,26 78,32 74,58 85,71 91,73" fill="url(#${gDark})" stroke="#181615" stroke-width="1"/>
+  <polygon points="7,71 26,64 46,74 46,96 1,73" fill="url(#${gFacet})" stroke="#181615" stroke-width="1"/>
+  <polygon points="85,71 66,64 46,74 46,96 91,73" fill="url(#${gDark})" stroke="#181615" stroke-width="1"/>
+  <polygon points="28,22 64,22 74,58 46,74 18,58" fill="url(#${gBase})" opacity="0.88"/>
+  <polyline points="3,10 14,32 7,71" fill="none" stroke="#4e4946" stroke-width="1.2" opacity="0.85"/>
+  <polyline points="89,10 78,32 85,71" fill="none" stroke="#4e4946" stroke-width="1.2" opacity="0.72"/>
+  <polyline points="12,75 46,93 80,75" fill="none" stroke="#4e4946" stroke-width="1.3" opacity="0.8"/>
+  <g class="ss-cracks" filter="url(#${fGlow})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M 46,3 L 43,18 L 49,30 L 44,52 L 48,73 L 46,94" stroke="url(#${gLava})" stroke-width="2.1"/>
+   <path d="M 4,14 L 16,28 L 12,46 L 22,60 L 10,72" stroke="url(#${gLava})" stroke-width="1.75"/>
+   <path d="M 88,14 L 76,28 L 80,46 L 70,60 L 82,72" stroke="url(#${gLava})" stroke-width="1.75"/>
+   <path d="M 22,60 L 35,70 L 46,74 L 58,70 L 70,60" stroke="#ff5a36" stroke-width="1.5"/>
+   <path d="M 18,80 L 32,82 L 46,91 M 74,80 L 60,82 L 46,91" stroke="#ff944d" stroke-width="1.55"/>
+   <path d="M 46,74 L 46,93 M 16,28 L 12,46 M 76,28 L 80,46" stroke="#ffd8a8" stroke-width="0.75" opacity="0.9"/>
+  </g>
+ </g>
+ <path d="${shieldPath}" fill="none" stroke="url(#${gRim})" stroke-width="2.3" stroke-linejoin="round"/>
+ <path d="${innerPath}" fill="none" stroke="#4e4946" stroke-width="1" stroke-linejoin="round" opacity="0.75"/>
+</svg>`;
+}
+
+function stoneSkinCrumbleFx(i) {
+ const C = seatC(i);
+ const colors = ["#262423", "#3a3634", "#4e4946", "#ff5a36", "#ff944d"];
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if (reduce || document.body.classList.contains("gfx-perf")) return;
+ for (let k = 0; k < 8; k++) {
+  const shard = document.createElement("div");
+  const sz = 5 + (k % 4) * 2;
+  const ox = (k - 3.5) * 11 + (Math.random() - 0.5) * 10;
+  const oy = (Math.random() - 0.3) * 24;
+  const col = k < 5 ? colors[k % 3] : colors[3 + (k % 2)];
+  shard.style.cssText = `position:fixed;left:${C.x + ox}px;top:${C.y + oy}px;width:${sz}px;height:${sz}px;background:${col};clip-path:polygon(15% 0%,100% 25%,80% 100%,0% 75%);z-index:76;pointer-events:none;border:1px solid rgba(255,90,54,0.45);`;
+  document.body.appendChild(shard);
+  const dx = ox * 0.45 + (Math.random() - 0.5) * 18;
+  const dy = 26 + Math.random() * 26;
+  const rot = (Math.random() - 0.5) * 140;
+  if (shard.animate) {
+   shard.animate([
+    { transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 0.95 },
+    { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(0.55)`, opacity: 0 }
+   ], { duration: 300, easing: "ease-in" }).onfinish = () => shard.remove();
+  } else {
+   shard.remove();
+  }
+ }
+}
+
+function syncStoneSkinAura(i, p, e) {
+ const on = !!(p && p.alive && p.stoneSkinRounds > 0);
+ let st = e.querySelector(".stone-skin-aura:not([data-off])");
+ if (on && !st) {
+  st = document.createElement("div");
+  st.className = "stone-skin-aura";
+  const roleKey = i === 0 ? "player" : `enemy-${i}`;
+  st.innerHTML = stoneSkinAuraSvg(roleKey);
+  e.appendChild(st);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && st.animate) {
+   st.animate([
+    { opacity: 0, transform: "translateX(-50%) scale(1.25)", filter: "brightness(1.65) drop-shadow(0 0 14px #ff5a36)" },
+    { opacity: 1, transform: "translateX(-50%) scale(0.97)", filter: "brightness(1.15) drop-shadow(0 0 8px #ff5a36)", offset: 0.65 },
+    { opacity: 1, transform: "translateX(-50%) scale(1)", filter: "brightness(1) drop-shadow(0 0 6px rgba(255,90,54,0.65))" }
+   ], { duration: 400, easing: "cubic-bezier(0.22, 1.28, 0.36, 1)" });
+  }
+  const shieldEl = e.querySelector(".pl-banner-shield");
+  if (!reduce && shieldEl && shieldEl.animate) {
+   shieldEl.animate([
+    { transform: "translateX(-50%) translate(0, 0)" },
+    { transform: "translateX(-50%) translate(-3px, 1px)", offset: 0.25 },
+    { transform: "translateX(-50%) translate(3px, -1px)", offset: 0.5 },
+    { transform: "translateX(-50%) translate(-2px, 1px)", offset: 0.75 },
+    { transform: "translateX(-50%) translate(0, 0)" }
+   ], { duration: 280, easing: "ease-out" });
+  }
+  const C = seatC(i);
+  sparkBurst(C.x, C.y, ["#ff5a36", "#ff944d", "#ffd8a8", "#4e4946"], 16, 82);
+ } else if (!on && st) {
+  st.dataset.off = "1";
+  stoneSkinCrumbleFx(i);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && st.animate) {
+   st.animate([
+    { opacity: 1, transform: "translateX(-50%) translateY(0) scale(1)", filter: "brightness(1.35)" },
+    { opacity: 0, transform: "translateX(-50%) translateY(12px) scale(0.92)", filter: "brightness(0.6)" }
+   ], { duration: 300, easing: "ease-in" }).onfinish = () => st.remove();
+  } else {
+   st.remove();
+  }
+ }
+}
+
+function stoneSkinHitFx(defIdx) {
+ const e = $("p" + defIdx);
+ if (!e) return;
+ const st = e.querySelector(".stone-skin-aura:not([data-off])");
+ const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if (st && !reduce && st.animate) {
+  st.animate([
+   { transform: "translateX(-50%) scale(1.07)", filter: "brightness(1.95) drop-shadow(0 0 16px #ff5a36)" },
+   { transform: "translateX(-50%) scale(1)", filter: "brightness(1) drop-shadow(0 0 6px rgba(255,90,54,0.65))" }
+  ], { duration: 320, easing: "ease-out" });
+ }
+ const C = seatC(defIdx);
+ sparkBurst(C.x, C.y, ["#ff5a36", "#ff944d", "#ffd8a8"], 10, 65);
+}
+
 function clearGhosts() {
  document.querySelectorAll(".pl .gh, .pl .gt").forEach(x => { x.style.display = "none"; });
  document.querySelectorAll(".pl .hp-ghost-arc").forEach(a => { a.style.opacity = "0"; });
