@@ -272,6 +272,7 @@ body.perf-no-blur .prof-modal,
 body.perf-no-blur .lb-modal,
 body.perf-no-blur .net-modal,
 body.perf-no-blur .glory-modal,
+body.perf-no-blur #codex-ov,
 body.perf-no-blur .guard-modal-card,
 body.perf-no-blur .pm-card,
 body.perf-no-blur .cf-duel-card,
@@ -282,6 +283,7 @@ body.gfx-no-blur .prof-modal,
 body.gfx-no-blur .lb-modal,
 body.gfx-no-blur .net-modal,
 body.gfx-no-blur .glory-modal,
+body.gfx-no-blur #codex-ov,
 body.gfx-no-blur .guard-modal-card,
 body.gfx-no-blur .pm-card,
 body.gfx-no-blur .cf-duel-card,
@@ -315,12 +317,8 @@ body.gfx-no-glow .mkt-case-art::before {
   }
 }
 
-/* Багатошарові округлі скляно-обсидіанові поверхні (Glass & Obsidian Depth) */
-.set-modal,
-.prof-modal,
-.lb-modal,
+/* Багатошарові округлі скляно-обсидіанові поверхні (службові й бойові модалки) */
 .net-modal,
-.glory-modal,
 .guard-modal-card,
 .pm-card,
 .mkt-contents-box,
@@ -337,12 +335,10 @@ body.gfx-no-glow .mkt-case-art::before {
     0 8px 26px rgba(15, 23, 42, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.72) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-.set-head,
-.cx-head,
 .mkt-topbar,
 .mkt-cb-head {
   background:
@@ -852,7 +848,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
    МОДУЛЬ 3. ОНОВЛЕННЯ ІНШИХ ЕКРАНІВ (БЕЗ ЛАМАННЯ ЗРУЧНОЇ СТРУКТУРИ)
    ========================================================================== */
 
-/* 3.1 Налаштування та Браузер серверів — плавні анімовані pill-switches */
+/* 3.1 Налаштування та Браузер серверів — плавні GPU-only pill-switches */
 .set-switch {
   position: relative;
   display: inline-flex !important;
@@ -868,10 +864,10 @@ body.gfx-no-particles .showcase-cta-btn::after {
   width: 54px !important;
   height: 30px !important;
   border-radius: 999px !important;
-  background: linear-gradient(180deg, rgba(10, 14, 24, 0.96) 0%, rgba(22, 30, 48, 0.92) 100%) !important;
-  border: 1.5px solid rgba(148, 163, 184, 0.32) !important;
-  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.82) !important;
-  transition: background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72) !important;
+  transition: none !important;
 }
 .set-switch i::before {
   content: none !important;
@@ -885,24 +881,24 @@ body.gfx-no-particles .showcase-cta-btn::after {
   height: 21px !important;
   border-radius: 50% !important;
   background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.65) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 1px 0 #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.62) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.58), inset 0 1px 0 #ffffff !important;
   transform: translate3d(0, 0, 0) !important;
-  transition: transform 0.34s var(--co-ease-spring), background 0.24s ease, box-shadow 0.24s ease !important;
+  transition: transform 0.28s var(--co-ease-spring) !important;
 }
 .set-switch input:checked + i {
   background: linear-gradient(90deg, #0d9488 0%, #2dd4bf 100%) !important;
-  border-color: #99f6e4 !important;
+  border-color: rgba(153, 246, 228, 0.85) !important;
   box-shadow:
-    inset 0 1px 4px rgba(0, 0, 0, 0.35),
-    0 0 16px rgba(45, 212, 191, 0.52) !important;
+    inset 0 1px 4px rgba(0, 0, 0, 0.3),
+    0 0 14px rgba(45, 212, 191, 0.45) !important;
 }
 .set-switch input:checked + i::after {
   transform: translate3d(24px, 0, 0) !important;
   background: linear-gradient(180deg, #ffffff 0%, #ccfbf1 100%) !important;
   box-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.45),
-    0 0 12px rgba(255, 255, 255, 0.85) !important;
+    0 2px 8px rgba(0, 0, 0, 0.42),
+    0 0 10px rgba(255, 255, 255, 0.8) !important;
 }
 .set-switch:active i::after {
   transform: scale(0.92);
@@ -911,17 +907,19 @@ body.gfx-no-particles .showcase-cta-btn::after {
   transform: translate3d(24px, 0, 0) scale(0.92) !important;
 }
 
-/* Підсвічування рядка налаштувань при наведенні */
+/* Легкі скляні рядки параметрів налаштувань (без backdrop-filter) */
 .set-row {
   border-radius: 14px !important;
-  padding: 10px 12px !important;
-  background: rgba(11, 16, 28, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+  padding: 11px 13px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  contain: layout style;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
 .set-row:hover {
-  background: rgba(24, 34, 56, 0.72) !important;
-  border-color: rgba(232, 184, 75, 0.34) !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+  border-color: rgba(235, 185, 70, 0.34) !important;
 }
 
 /* Ковзаючий активний індикатор під вкладками (Налаштування, Сервери, Ринок, Профіль, Кодекс) */
@@ -940,7 +938,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
   width: 1px;
   border-radius: 999px;
   background: linear-gradient(90deg, #2dd4bf 0%, #fde047 55%, #f59e0b 100%);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.72), 0 0 20px rgba(45, 212, 191, 0.45);
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.65), 0 0 18px rgba(45, 212, 191, 0.4);
   transform-origin: left center;
   pointer-events: none;
   z-index: 6;
@@ -955,7 +953,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
 .cx-tab {
   position: relative;
   border-radius: 12px !important;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 
 /* 3.2 Ринок (Скарбниця) — промінь світла рідкості зверху, аура та погойдування скринь */
@@ -1087,34 +1085,29 @@ body.gfx-no-particles .showcase-cta-btn::after {
   transform: translateY(2px) scale(0.98) !important;
 }
 
-/* 3.3 Профіль дуелянта — градієнтна аура рангу, анімована смужка історії боїв, кнопка кастомізації */
+/* 3.3 Профіль дуелянта — напівпрозорі елементи, аура рангу, анімована смужка історії боїв */
 .prof-league-mini,
 .prof-rank-pill {
-  border-radius: 16px !important;
-  background:
-    radial-gradient(ellipse 90% 100% at 20% 0%, rgba(250, 204, 21, 0.2), transparent 68%),
-    radial-gradient(ellipse 80% 100% at 90% 100%, rgba(45, 212, 191, 0.16), transparent 68%),
-    linear-gradient(180deg, rgba(24, 32, 52, 0.92) 0%, rgba(12, 17, 29, 0.96) 100%) !important;
-  border: 1px solid rgba(250, 204, 21, 0.42) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.45),
-    0 0 22px rgba(250, 204, 21, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  border-radius: 999px !important;
+  background: rgba(12, 15, 22, 0.72) !important;
+  border: 1px solid rgba(235, 185, 70, 0.45) !important;
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 
 .hist-row {
   position: relative;
   overflow: hidden;
   border-radius: 12px !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.11) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
   padding-left: 14px !important;
-  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, background 0.2s ease !important;
+  contain: content;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
 .hist-row.win,
 .hist-row.lose {
-  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.07) !important;
 }
 .hist-row::before {
   content: "";
@@ -1126,18 +1119,20 @@ body.gfx-no-particles .showcase-cta-btn::after {
   border-radius: 99px;
   background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
   transform-origin: center top;
-  animation: coHistBarIn 0.45s var(--co-ease-out) both;
+  animation: coHistBarIn 0.35s var(--co-ease-out) both;
 }
 .hist-row.win::before {
-  background: linear-gradient(180deg, #4ade80 0%, #10b981 55%, #059669 100%);
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+  background: linear-gradient(180deg, #4ade80 0%, #2dd4bf 55%, #0d9488 100%);
+  box-shadow: 0 0 8px rgba(45, 212, 191, 0.55);
 }
 .hist-row.lose::before {
   background: linear-gradient(180deg, #fb7185 0%, #e11d48 60%, #9f1239 100%);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.45);
 }
 .hist-row:hover {
-  transform: translateX(3px);
+  transform: translate3d(3px, 0, 0);
+  background: rgba(255, 255, 255, 0.055) !important;
+  border-color: rgba(235, 185, 70, 0.28) !important;
 }
 @keyframes coHistBarIn {
   from { transform: scaleY(0); opacity: 0; }
@@ -1148,36 +1143,31 @@ body.gfx-no-particles .showcase-cta-btn::after {
   position: relative;
   overflow: hidden;
   border-radius: 14px !important;
-  border-top: 1.5px solid rgba(254, 240, 138, 0.62) !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.55) !important;
   box-shadow:
-    0 4px 0 rgba(88, 42, 6, 0.78),
-    0 10px 24px rgba(245, 158, 11, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
-  transition: transform 0.16s var(--co-ease-out), filter 0.2s ease, box-shadow 0.2s ease !important;
+    0 0 14px rgba(235, 185, 70, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 .prof-customize-btn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.08);
-  box-shadow:
-    0 6px 0 rgba(88, 42, 6, 0.78),
-    0 14px 30px rgba(250, 204, 21, 0.46),
-    inset 0 1px 0 rgba(255, 255, 255, 0.58) !important;
+  transform: translate3d(0, -2px, 0);
 }
 .prof-customize-btn:active {
-  transform: translateY(2px) scale(0.98) !important;
+  transform: translate3d(0, 1px, 0) scale(0.98) !important;
 }
 .prof-wardrobe-done {
   border-radius: 12px !important;
-  background: linear-gradient(180deg, #0f766e 0%, #0a4240 100%) !important;
-  border: 1px solid #5eead4 !important;
-  color: #f0fdfa !important;
-  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: rgba(45, 212, 191, 0.14) !important;
+  border: 1px solid rgba(45, 212, 191, 0.62) !important;
+  color: #ccfbf1 !important;
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.2) !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 
-/* 3.4 Кодекс — єдина скляно-обсидіанова стилістика для карт, арен і правил */
+/* 3.4 Кодекс — легкі напівпрозорі картки рідкості та Master-Detail без backdrop-filter усередині */
 .cx-toolbar {
-  background: linear-gradient(180deg, rgba(12, 17, 29, 0.94) 0%, rgba(8, 12, 20, 0.92) 100%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
 }
 .cx-sub {
   font-family: var(--font-ui);
@@ -1186,24 +1176,20 @@ body.gfx-no-particles .showcase-cta-btn::after {
   margin-top: 2px;
 }
 .cx-item {
-  border-radius: 18px !important;
-  background:
-    radial-gradient(ellipse 85% 48% at 50% 0%, color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #e8b84b))) 16%, transparent), transparent 68%),
-    linear-gradient(180deg, rgba(21, 28, 46, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%) !important;
-  border: 1.5px solid rgba(148, 163, 184, 0.22) !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-  transition: transform 0.24s var(--co-ease-out), border-color 0.24s ease, box-shadow 0.24s ease !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #ebb946))) 46%, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  contain: content;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
 .cx-item:hover {
-  transform: translateY(-5px) scale(1.012);
+  transform: translate3d(0, -3px, 0);
+  background: rgba(255, 255, 255, 0.055) !important;
   border-color: color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #fde047))) 82%, #ffffff) !important;
   box-shadow:
-    0 20px 38px rgba(0, 0, 0, 0.72),
-    0 0 22px color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #fde047))) 32%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    0 10px 26px rgba(0, 0, 0, 0.48),
+    0 0 16px color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #fde047))) 24%, transparent) !important;
 }
 .cx-name {
   font-family: var(--font-display) !important;
@@ -1232,13 +1218,13 @@ body.gfx-no-particles .showcase-cta-btn::after {
   gap: 8px;
   position: sticky;
   top: 0;
-  max-height: calc(100dvh - 185px);
+  max-height: calc(100dvh - 210px);
   overflow-y: auto;
   padding-right: 4px;
   scrollbar-width: thin;
 }
 .cx-md-nav-btn {
-  --ac: #e8b84b;
+  --ac: #ebb946;
   position: relative;
   display: flex;
   align-items: center;
@@ -1247,13 +1233,14 @@ body.gfx-no-particles .showcase-cta-btn::after {
   min-height: 52px;
   padding: 10px 13px;
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(18, 25, 41, 0.88) 0%, rgba(10, 14, 24, 0.94) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   color: #d6cbb3;
   text-align: left;
   cursor: pointer;
   overflow: hidden;
-  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.18s ease;
+  contain: layout style;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 .cx-md-nav-btn::before {
   content: "";
@@ -1266,23 +1253,18 @@ body.gfx-no-particles .showcase-cta-btn::after {
   background: var(--ac);
   opacity: 0;
   transform: scaleY(0.5);
-  transition: opacity 0.2s ease, transform 0.2s var(--co-ease-out);
+  transition: opacity 0.18s ease, transform 0.18s var(--co-ease-out);
 }
 .cx-md-nav-btn:hover {
-  border-color: color-mix(in srgb, var(--ac) 52%, rgba(255, 255, 255, 0.2));
+  border-color: color-mix(in srgb, var(--ac) 52%, rgba(255, 255, 255, 0.16));
   color: #fff8e6;
-  background: linear-gradient(180deg, rgba(24, 33, 54, 0.94) 0%, rgba(12, 17, 29, 0.96) 100%);
+  background: rgba(255, 255, 255, 0.055);
 }
 .cx-md-nav-btn.act {
-  background:
-    radial-gradient(ellipse 90% 110% at 0% 50%, color-mix(in srgb, var(--ac) 20%, transparent), transparent 72%),
-    linear-gradient(180deg, rgba(25, 34, 56, 0.96) 0%, rgba(12, 17, 30, 0.98) 100%);
-  border-color: color-mix(in srgb, var(--ac) 74%, #ffffff);
+  background: color-mix(in srgb, var(--ac) 14%, rgba(255, 255, 255, 0.03));
+  border-color: color-mix(in srgb, var(--ac) 68%, rgba(235, 185, 70, 0.4));
   color: #fff9ea;
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.48),
-    0 0 18px color-mix(in srgb, var(--ac) 20%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ac) 18%, transparent);
 }
 .cx-md-nav-btn.act::before {
   opacity: 1;
@@ -1351,20 +1333,15 @@ body.gfx-no-particles .showcase-cta-btn::after {
   color: color-mix(in srgb, var(--ac) 72%, #e2e8f0);
 }
 
-/* Права панель деталей */
+/* Права панель деталей (напівпрозора без backdrop-filter) */
 .cx-md-detail {
-  --ac: #e8b84b;
-  border-radius: 20px;
+  --ac: #ebb946;
+  border-radius: 18px;
   padding: 22px 24px;
   min-height: 360px;
-  background:
-    radial-gradient(ellipse 80% 42% at 22% 0%, color-mix(in srgb, var(--ac) 16%, transparent), transparent 68%),
-    linear-gradient(180deg, rgba(20, 27, 45, 0.95) 0%, rgba(10, 14, 24, 0.98) 100%);
-  border: 1.5px solid color-mix(in srgb, var(--ac) 42%, rgba(148, 163, 184, 0.22));
-  border-top: 1.5px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid color-mix(in srgb, var(--ac) 36%, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--ac) 6%, transparent);
 }
 .cx-md-detail-inner {
   display: flex;
@@ -1557,19 +1534,20 @@ mark.cx-hl {
   gap: 7px;
   padding: 12px 13px;
   border-radius: 14px;
-  background: rgba(9, 17, 32, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(56, 189, 248, 0.26);
   color: #e2e8f0;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--co-ease-out);
+  contain: content;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
 .cx-fp-card:hover,
 .cx-fp-card.act {
-  border-color: rgba(125, 211, 252, 0.85);
-  background: rgba(14, 28, 52, 0.96);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.2);
-  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, 0.72);
+  background: rgba(56, 189, 248, 0.1);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+  transform: translate3d(0, -2px, 0);
 }
 .cx-fp-card-top {
   display: flex;
@@ -1799,26 +1777,28 @@ mark.cx-hl {
   opacity: 1;
 }
 
-/* Плавна поява для повноекранних / динамічних оверлеїв */
+/* Плавна поява для повноекранних / динамічних оверлеїв (GPU-only: transform & opacity) */
 #market-ov.open,
-#codex-ov.open,
 #campaign-ov.open,
 #postmatch-ov.open,
-#reward-reveal-ov.open {
+#reward-reveal-ov.open,
+.lb-inspect-ov.open {
   animation: coOverlayFadeIn 220ms var(--co-ease-out) both;
 }
 #market-ov.open .mkt-shell,
-#codex-ov.open .cx-body,
+#codex-ov.open,
 #postmatch-ov.open .pm-card,
-#reward-reveal-ov.open .rr-modal {
+#reward-reveal-ov.open .rr-modal,
+.lb-inspect-ov.open .prof-modal {
   animation: coModalScaleIn 220ms var(--co-ease-out) both;
+  will-change: transform, opacity;
 }
 @keyframes coOverlayFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @keyframes coModalScaleIn {
-  from { opacity: 0; transform: scale(0.95) translate3d(0, 8px, 0); }
+  from { opacity: 0; transform: scale(0.96) translate3d(0, 8px, 0); }
   to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
 }
 
@@ -1835,6 +1815,11 @@ body.gfx-no-cine #net-ov .net-modal,
 body.gfx-no-cine #leaderboard-ov .lb-modal,
 body.gfx-no-cine .guard-modal-ov .guard-modal-card {
   transition: none !important;
+}
+body.gfx-no-cine #codex-ov.open,
+body.gfx-no-cine .lb-inspect-ov.open,
+body.gfx-no-cine .lb-inspect-ov.open .prof-modal {
+  animation: none !important;
 }
 
 /* Симетричне розміщення плаваючих кнопок Емоцій та Налаштувань у бою на ПК без перекриття карт */
@@ -1927,5 +1912,882 @@ select,
   }
   .fan-artifact-card::after {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   МОДУЛЬ 5. УНІФІКОВАНИЙ GLASSMORPHISM & GOLDEN NEON ДЛЯ 5 МОДАЛОК МЕНЮ
+   Налаштування (#settings-ov), Зала слави (#leaderboard-ov),
+   Профіль дуелянта (#profile-ov + .lb-inspect-ov), Кодекс (#codex-ov),
+   Дорога до Олімпу (#glory-ov).
+   Performance-First: backdrop-filter ТІЛЬКИ на головному контейнері модалки,
+   анімації виключно transform / opacity, повна прив'язка до perf-no-blur /
+   gfx-no-blur / gfx-no-glow та prefers-reduced-motion.
+   ========================================================================== */
+
+/* 5.1 Затемнення оверлеїв без подвійного blur (щоб blur(10px) працював ТІЛЬКИ на самій модалці) */
+#settings-ov,
+#leaderboard-ov,
+#profile-ov,
+#glory-ov,
+.lb-inspect-ov {
+  background: rgba(4, 6, 11, 0.72) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 5.2 Головний контейнер 5 модалок — єдиний Glassmorphism & Golden Neon стандарт */
+#settings-ov .set-modal,
+#leaderboard-ov .lb-modal,
+#profile-ov .prof-modal,
+.lb-inspect-ov .prof-modal,
+#glory-ov .glory-modal,
+#codex-ov {
+  border-radius: 22px !important;
+  background: linear-gradient(165deg, rgba(16, 18, 24, 0.86) 0%, rgba(10, 12, 16, 0.92) 100%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(235, 185, 70, 0.35) !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.75),
+    inset 0 0 24px rgba(235, 185, 70, 0.08) !important;
+}
+
+#settings-ov .set-modal,
+#leaderboard-ov .lb-modal,
+#profile-ov .prof-modal,
+.lb-inspect-ov .prof-modal,
+#glory-ov .glory-modal {
+  position: relative !important;
+}
+
+/* Прибираємо застарілу filter:blur-анімацію tourHeroIn із main.css на .set-modal */
+#settings-ov .set-modal,
+#leaderboard-ov .lb-modal,
+#profile-ov .prof-modal {
+  animation: none !important;
+}
+
+/* Кодекс на ПК як обрамлена скляна модалка; на мобільних — на весь екран */
+@media (min-width: 768px) {
+  #codex-ov {
+    inset: 12px !important;
+    border-radius: 22px !important;
+    box-shadow:
+      0 12px 40px rgba(0, 0, 0, 0.75),
+      inset 0 0 24px rgba(235, 185, 70, 0.08),
+      0 0 0 24px rgba(4, 6, 11, 0.72) !important;
+  }
+}
+
+/* Тонкі декоративні dark-fantasy кутові акценти на головному вікні (без <filter>, pointer-events: none) */
+#settings-ov .set-modal::before,
+#leaderboard-ov .lb-modal::before,
+#profile-ov .prof-modal::before,
+.lb-inspect-ov .prof-modal::before,
+#glory-ov .glory-modal::before,
+#codex-ov::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  background-repeat: no-repeat;
+  background-size: 26px 26px;
+  background-position:
+    top 7px left 7px,
+    top 7px right 7px,
+    bottom 7px left 7px,
+    bottom 7px right 7px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M1.5 19V7.5L7.5 1.5H19' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 13V8.2L8.2 5H13' stroke='%23fde047' stroke-opacity='0.34' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='3.2,1.6 4.8,3.2 3.2,4.8 1.6,3.2' fill='%23fde047' fill-opacity='0.82'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M24.5 19V7.5L18.5 1.5H7' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 13V8.2L17.8 5H13' stroke='%23fde047' stroke-opacity='0.34' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='22.8,1.6 24.4,3.2 22.8,4.8 21.2,3.2' fill='%23fde047' fill-opacity='0.82'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M1.5 7V18.5L7.5 24.5H19' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 13V17.8L8.2 21H13' stroke='%23fde047' stroke-opacity='0.34' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='3.2,21.2 4.8,22.8 3.2,24.4 1.6,22.8' fill='%23fde047' fill-opacity='0.82'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M24.5 7V18.5L18.5 24.5H7' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 13V17.8L17.8 21H13' stroke='%23fde047' stroke-opacity='0.34' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='22.8,21.2 24.4,22.8 22.8,24.4 21.2,22.8' fill='%23fde047' fill-opacity='0.82'/%3E%3C/svg%3E");
+}
+
+/* Тонкий верхній золотий неоновий блік по центру верхньої межі модалки */
+#settings-ov .set-modal::after,
+#leaderboard-ov .lb-modal::after,
+#profile-ov .prof-modal::after,
+.lb-inspect-ov .prof-modal::after,
+#glory-ov .glory-modal::after,
+#codex-ov::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(90deg, transparent 0%, rgba(235, 185, 70, 0.72) 50%, transparent 100%);
+}
+
+/* Гарантуємо відсутність backdrop-filter на будь-яких внутрішніх елементах 5 модалок */
+#settings-ov .set-modal *,
+#leaderboard-ov .lb-modal *,
+#profile-ov .prof-modal *,
+.lb-inspect-ov .prof-modal *,
+#glory-ov .glory-modal *,
+#codex-ov * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 5.3 Єдина шапка, іконки-бейджі та кнопки закриття у 5 модалках */
+#settings-ov .set-head,
+#leaderboard-ov .set-head,
+#profile-ov .set-head,
+.lb-inspect-ov .set-head,
+#glory-ov .glory-head,
+#codex-ov .cx-head {
+  background: linear-gradient(180deg, rgba(235, 185, 70, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%) !important;
+  border-bottom: 1px solid rgba(235, 185, 70, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+#settings-ov .set-ico-box,
+#leaderboard-ov .set-ico-box,
+#profile-ov .set-ico-box,
+.lb-inspect-ov .set-ico-box {
+  background: rgba(235, 185, 70, 0.12) !important;
+  border: 1px solid rgba(235, 185, 70, 0.48) !important;
+  color: #fde047 !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+
+#settings-ov .set-close-x,
+#leaderboard-ov .set-close-x,
+#profile-ov #prof-close,
+.lb-inspect-ov .set-close-x,
+#glory-ov .set-close-x,
+#codex-ov .set-close-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+  box-shadow: none !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#settings-ov .set-close-x:hover,
+#leaderboard-ov .set-close-x:hover,
+#profile-ov #prof-close:hover,
+.lb-inspect-ov .set-close-x:hover,
+#glory-ov .set-close-x:hover,
+#codex-ov .set-close-x:hover {
+  background: rgba(225, 29, 72, 0.28) !important;
+  border-color: rgba(251, 113, 133, 0.65) !important;
+  color: #fff1f2 !important;
+  transform: scale(1.06);
+}
+#settings-ov .set-close-x:active,
+#leaderboard-ov .set-close-x:active,
+#profile-ov #prof-close:active,
+.lb-inspect-ov .set-close-x:active,
+#glory-ov .set-close-x:active,
+#codex-ov .set-close-x:active {
+  transform: scale(0.95);
+}
+
+/* 5.4 ВКЛАДКА 1: НАЛАШТУВАННЯ (#settings-ov / .set-modal) */
+#settings-ov .set-tabs {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+#settings-ov .set-tab {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px solid transparent !important;
+  color: #b8a682 !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#settings-ov .set-tab:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #fff8e6 !important;
+}
+#settings-ov .set-tab.act {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+
+#settings-ov .set-preset-pill {
+  background: rgba(235, 185, 70, 0.14) !important;
+  border: 1px solid rgba(235, 185, 70, 0.5) !important;
+  color: #fef08a !important;
+}
+
+#settings-ov .set-seg-group {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+}
+#settings-ov .set-seg-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #cbd5e1 !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#settings-ov .set-seg-btn:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+#settings-ov .set-seg-btn.act {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.1) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#settings-ov .set-seg-btn.act b {
+  color: #fef08a !important;
+}
+#settings-ov .set-seg-btn.act span {
+  color: #fde68a !important;
+}
+
+#settings-ov .set-preset-btn {
+  border-radius: 13px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  contain: content;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#settings-ov .set-preset-btn:hover {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border-color: rgba(235, 185, 70, 0.42) !important;
+  transform: translate3d(0, -1px, 0);
+}
+#settings-ov .set-preset-btn.act {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#settings-ov .set-preset-btn.act b {
+  color: #fef08a !important;
+}
+
+#settings-ov .set-slider {
+  accent-color: #2dd4bf;
+}
+#settings-ov .set-toggle-btn,
+#settings-ov .set-danger-btn {
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#settings-ov .set-toggle-btn:hover,
+#settings-ov .set-danger-btn:hover {
+  transform: translate3d(0, -1px, 0);
+}
+#settings-ov .set-toggle-btn.act {
+  background: rgba(45, 212, 191, 0.15) !important;
+  border-color: rgba(45, 212, 191, 0.62) !important;
+  color: #99f6e4 !important;
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.2) !important;
+}
+#settings-ov .set-danger-btn {
+  background: rgba(225, 29, 72, 0.16) !important;
+  border-color: rgba(244, 63, 94, 0.48) !important;
+  color: #fecdd3 !important;
+}
+
+/* 5.5 ВКЛАДКА 2: ЗАЛА СЛАВИ (#leaderboard-ov / .lb-modal) */
+#leaderboard-ov .lb-body {
+  gap: 10px;
+}
+#leaderboard-ov .lb-loading,
+#leaderboard-ov .lb-empty {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px dashed rgba(235, 185, 70, 0.28) !important;
+  border-radius: 14px !important;
+}
+#leaderboard-ov .lb-row {
+  border-radius: 14px !important;
+  background: var(--lb-bg, rgba(255, 255, 255, 0.03)) !important;
+  border: 1px solid var(--lb-border, rgba(255, 255, 255, 0.07)) !important;
+  box-shadow: none !important;
+  contain: layout style;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
+}
+#leaderboard-ov .lb-bg-scrim {
+  background: linear-gradient(90deg, rgba(10, 12, 16, 0.78) 0%, rgba(12, 15, 22, 0.6) 52%, rgba(10, 12, 16, 0.82) 100%) !important;
+}
+#leaderboard-ov .lb-row.is-clickable:hover {
+  transform: translate3d(0, -2px, 0) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#leaderboard-ov .lb-row.top1 {
+  border-color: rgba(235, 185, 70, 0.78) !important;
+  box-shadow: 0 0 16px rgba(235, 185, 70, 0.22) !important;
+}
+#leaderboard-ov .lb-row.top1 .lb-rank {
+  color: #fde047 !important;
+}
+#leaderboard-ov .lb-row.top2 {
+  border-color: rgba(203, 213, 225, 0.58) !important;
+  box-shadow: 0 0 12px rgba(148, 163, 184, 0.16) !important;
+}
+#leaderboard-ov .lb-row.top2 .lb-rank {
+  color: #e2e8f0 !important;
+}
+#leaderboard-ov .lb-row.top3 {
+  border-color: rgba(217, 119, 6, 0.65) !important;
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.18) !important;
+}
+#leaderboard-ov .lb-row.top3 .lb-rank {
+  color: #fbbf24 !important;
+}
+#leaderboard-ov .lb-row.is-me {
+  border-color: rgba(45, 212, 191, 0.72) !important;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.2), inset 0 0 0 1px rgba(45, 212, 191, 0.32) !important;
+}
+#leaderboard-ov .lb-you {
+  background: rgba(45, 212, 191, 0.2) !important;
+  border: 1px solid rgba(45, 212, 191, 0.5) !important;
+  color: #99f6e4 !important;
+}
+#leaderboard-ov .lb-league-tag,
+#leaderboard-ov .lb-title-badge {
+  background: rgba(10, 12, 18, 0.74) !important;
+}
+
+/* 5.6 ВКЛАДКА 3: ПРОФІЛЬ ДУЕЛЯНТА (#profile-ov / .prof-modal та .lb-inspect-ov) */
+#profile-ov .prof-id-card,
+.lb-inspect-ov .prof-hero-row {
+  border-radius: 16px !important;
+  border: 1px solid var(--pb-border, rgba(235, 185, 70, 0.42)) !important;
+  box-shadow: 0 0 16px rgba(235, 185, 70, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+.lb-inspect-ov .prof-hero-row {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+#profile-ov .prof-id-scrim {
+  background: linear-gradient(90deg, rgba(10, 12, 16, 0.56) 0%, rgba(10, 12, 16, 0.78) 54%, rgba(10, 12, 16, 0.68) 100%) !important;
+}
+#profile-ov .prof-id-disc .pl-av-wrap {
+  transition: transform 0.16s var(--co-ease-out) !important;
+}
+#profile-ov .prof-id-badges .prof-league-mini:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: var(--lg-col, rgba(235, 185, 70, 0.75)) !important;
+}
+
+#profile-ov .prof-bar-row,
+#profile-ov .cloud-slim-bar,
+#profile-ov .prof-wardrobe-drawer,
+.lb-inspect-ov .hist-empty,
+#profile-ov .hist-empty {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 14px !important;
+}
+#profile-ov .prof-wardrobe-drawer {
+  padding: 12px !important;
+}
+#profile-ov .cloud-slim-bar.is-linked {
+  border-color: rgba(45, 212, 191, 0.48) !important;
+}
+#profile-ov .cloud-ico-btn,
+#profile-ov .cloud-google-slim {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#profile-ov .cloud-ico-btn:hover,
+#profile-ov .cloud-google-slim:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(235, 185, 70, 0.62) !important;
+  background: rgba(235, 185, 70, 0.14) !important;
+}
+
+#profile-ov .prof-tok-chip {
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid color-mix(in srgb, var(--rc, #ebb946) 44%, rgba(255, 255, 255, 0.1)) !important;
+}
+#profile-ov .prof-act-btn {
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#profile-ov .prof-act-btn:hover {
+  transform: translate3d(0, -1px, 0);
+}
+#profile-ov .prof-act-btn.is-customize {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.1) 100%) !important;
+  border: 1px solid rgba(235, 185, 70, 0.65) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#profile-ov .prof-act-btn.is-customize.is-open {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.34) 0%, rgba(180, 115, 24, 0.42) 100%) !important;
+  border-color: #fde047 !important;
+  color: #fffbeb !important;
+}
+#profile-ov .prof-act-btn.is-market {
+  background: rgba(45, 212, 191, 0.14) !important;
+  border: 1px solid rgba(45, 212, 191, 0.58) !important;
+  color: #99f6e4 !important;
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.16) !important;
+}
+
+#profile-ov .prof-stat-tile,
+.lb-inspect-ov .dock-stat {
+  border-radius: 13px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  contain: content;
+}
+#profile-ov .prof-stat-tile.is-fav,
+.lb-inspect-ov .dock-stat.fav-stat {
+  border-color: color-mix(in srgb, var(--fav-c, #ebb946) 58%, rgba(255, 255, 255, 0.1)) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--fav-c, #ebb946) 16%, transparent) !important;
+}
+
+/* Вкладки гардероба, фільтри та відкриті/заблоковані предмети у Профілі */
+#profile-ov .pw-tab {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  color: #b8a682 !important;
+}
+#profile-ov .pw-tab.act {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#profile-ov .pw-flt {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  transition: transform 0.14s var(--co-ease-out), opacity 0.14s ease !important;
+}
+#profile-ov .pw-flt.act {
+  background: color-mix(in srgb, var(--fc, #ebb946) 18%, rgba(255, 255, 255, 0.03)) !important;
+  border-color: color-mix(in srgb, var(--fc, #ebb946) 72%, rgba(255, 255, 255, 0.12)) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--fc, #ebb946) 22%, transparent) !important;
+}
+
+#profile-ov .pb-pick-btn,
+#profile-ov .av-pick-btn,
+#profile-ov .fr-pick-btn,
+#profile-ov .bn-pick-btn,
+#profile-ov .cb-pick-btn,
+#profile-ov .ttl-pick-btn {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#profile-ov .pb-pick-btn:hover,
+#profile-ov .av-pick-btn:hover,
+#profile-ov .fr-pick-btn:hover,
+#profile-ov .bn-pick-btn:hover,
+#profile-ov .cb-pick-btn:hover,
+#profile-ov .ttl-pick-btn:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(235, 185, 70, 0.45) !important;
+}
+#profile-ov .pb-pick-btn.act,
+#profile-ov .av-pick-btn.act,
+#profile-ov .fr-pick-btn.act,
+#profile-ov .bn-pick-btn.act,
+#profile-ov .cb-pick-btn.act,
+#profile-ov .ttl-pick-btn.act {
+  background: rgba(235, 185, 70, 0.14) !important;
+  border-color: rgba(235, 185, 70, 0.72) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.22) !important;
+}
+#profile-ov .pb-pick-btn.is-locked,
+#profile-ov .av-pick-btn.is-locked,
+#profile-ov .fr-pick-btn.is-locked,
+#profile-ov .bn-pick-btn.is-locked,
+#profile-ov .cb-pick-btn.is-locked,
+#profile-ov .ttl-pick-btn.is-locked {
+  background: rgba(255, 255, 255, 0.018) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+  box-shadow: none !important;
+  opacity: 0.58;
+}
+
+/* 5.7 ВКЛАДКА 4: КОДЕКС (#codex-ov) */
+#codex-ov .cx-search-inp {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(235, 185, 70, 0.28) !important;
+  transition: none !important;
+}
+#codex-ov .cx-search-inp:focus {
+  border-color: rgba(235, 185, 70, 0.72) !important;
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.18) !important;
+}
+#codex-ov .cx-tab {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  color: #cbbda2 !important;
+  transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
+}
+#codex-ov .cx-tab:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(235, 185, 70, 0.42) !important;
+  color: #fff8e6 !important;
+}
+#codex-ov .cx-tab.act {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.65) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+}
+#codex-ov .cx-rpill {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid color-mix(in srgb, var(--rc, #94a3b8) 42%, rgba(255, 255, 255, 0.08)) !important;
+  transition: transform 0.14s var(--co-ease-out), opacity 0.14s ease !important;
+}
+#codex-ov .cx-rpill.act {
+  background: color-mix(in srgb, var(--rc, #ebb946) 22%, rgba(255, 255, 255, 0.03)) !important;
+  border-color: var(--rc, rgba(235, 185, 70, 0.72)) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rc, #ebb946) 28%, transparent) !important;
+}
+#codex-ov .cx-sec-hdr {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rc, #ebb946) 14%, rgba(255, 255, 255, 0.02)), rgba(255, 255, 255, 0.02)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-left: 3px solid var(--rc, #ebb946) !important;
+}
+#codex-ov .cx-stat-pill,
+#codex-ov .cx-tac,
+#codex-ov .cx-fp-note {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+#codex-ov .cx-stat-pill.hi {
+  background: rgba(235, 185, 70, 0.12) !important;
+  border-color: rgba(235, 185, 70, 0.42) !important;
+  color: #fef08a !important;
+}
+#codex-ov .cx-stat-pill.fp {
+  background: rgba(45, 212, 191, 0.12) !important;
+  border-color: rgba(45, 212, 191, 0.48) !important;
+  color: #99f6e4 !important;
+}
+#codex-ov .cx-top-btn {
+  background: rgba(16, 18, 24, 0.88) !important;
+  border: 1px solid rgba(235, 185, 70, 0.55) !important;
+  color: #fde047 !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.22) !important;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
+}
+
+/* 5.8 ВКЛАДКА 5: ДОРОГА ДО ОЛІМПУ (#glory-ov / .glory-modal) */
+#glory-ov .glb-crest {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1.5px solid var(--lg-col, rgba(235, 185, 70, 0.65)) !important;
+  box-shadow: 0 0 18px var(--lg-glow, rgba(235, 185, 70, 0.28)) !important;
+}
+#glory-ov .glb-counter {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(235, 185, 70, 0.35) !important;
+  box-shadow: none !important;
+}
+#glory-ov .glory-leagues-bar {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+#glory-ov .gl-league-chip {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  opacity: 0.58;
+}
+#glory-ov .gl-league-chip.done {
+  opacity: 0.86;
+  border-color: rgba(235, 185, 70, 0.36) !important;
+}
+#glory-ov .gl-league-chip.cur {
+  opacity: 1;
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.08) 100%) !important;
+  border-color: var(--lg-col, rgba(235, 185, 70, 0.72)) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.2) !important;
+}
+
+#glory-ov .glory-track-line {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+#glory-ov .glory-track-fill {
+  background: linear-gradient(90deg, #14b8a6 0%, #2dd4bf 32%, #ebb946 72%, #fde047 100%) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.52), 0 0 8px rgba(45, 212, 191, 0.42) !important;
+  transition: none !important;
+}
+
+#glory-ov .gn-milestone-tag {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #94a3b8 !important;
+}
+#glory-ov .glory-node.reached .gn-milestone-tag {
+  background: rgba(235, 185, 70, 0.14) !important;
+  border-color: rgba(235, 185, 70, 0.58) !important;
+  color: #fef08a !important;
+}
+#glory-ov .gn-dot {
+  background: #101218 !important;
+  border: 2px solid rgba(255, 255, 255, 0.2) !important;
+}
+#glory-ov .glory-node.reached .gn-dot {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.65) !important;
+}
+
+#glory-ov .gn-card {
+  background: rgba(255, 255, 255, 0.028) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  contain: layout style;
+  transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
+}
+#glory-ov .glory-node:not(.reached):not(.is-next) .gn-card {
+  opacity: 0.74;
+}
+#glory-ov .glory-node.is-next .gn-card {
+  background: rgba(45, 212, 191, 0.05) !important;
+  border-color: rgba(45, 212, 191, 0.45) !important;
+  opacity: 0.96;
+}
+#glory-ov .glory-node.claimed .gn-card {
+  background: rgba(235, 185, 70, 0.07) !important;
+  border-color: rgba(235, 185, 70, 0.48) !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.14) !important;
+  opacity: 1;
+}
+#glory-ov .glory-node.can-claim .gn-card {
+  background: linear-gradient(160deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.08) 100%) !important;
+  border-color: rgba(235, 185, 70, 0.78) !important;
+  box-shadow: 0 0 18px rgba(235, 185, 70, 0.26), inset 0 0 16px rgba(235, 185, 70, 0.1) !important;
+  transform: translate3d(0, -3px, 0);
+  opacity: 1;
+}
+#glory-ov .gn-btn {
+  transition: transform 0.15s var(--co-ease-out), opacity 0.15s ease !important;
+}
+#glory-ov .gn-btn:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  filter: none;
+}
+#glory-ov .gn-btn.claim {
+  background: linear-gradient(135deg, #fde047 0%, #ebb946 58%, #d97706 100%) !important;
+  color: #160d02 !important;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.42) !important;
+}
+#glory-ov .gn-btn.equip {
+  background: rgba(235, 185, 70, 0.14) !important;
+  border: 1px solid rgba(235, 185, 70, 0.62) !important;
+  color: #fef08a !important;
+}
+#glory-ov .gn-btn.equipped {
+  background: rgba(45, 212, 191, 0.14) !important;
+  border: 1px solid rgba(45, 212, 191, 0.5) !important;
+  color: #99f6e4 !important;
+}
+#glory-ov .gn-lock-pill {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  color: #94a3b8 !important;
+}
+
+/* 5.9 ПРИВ'ЯЗКА ДО НАЛАШТУВАНЬ ГРАФІКИ (Low / Blur & Glow OFF) ТА REDUCED MOTION */
+body.perf-no-blur #settings-ov .set-modal,
+body.perf-no-blur #leaderboard-ov .lb-modal,
+body.perf-no-blur #profile-ov .prof-modal,
+body.perf-no-blur .lb-inspect-ov .prof-modal,
+body.perf-no-blur #glory-ov .glory-modal,
+body.perf-no-blur #codex-ov,
+body.gfx-no-blur #settings-ov .set-modal,
+body.gfx-no-blur #leaderboard-ov .lb-modal,
+body.gfx-no-blur #profile-ov .prof-modal,
+body.gfx-no-blur .lb-inspect-ov .prof-modal,
+body.gfx-no-blur #glory-ov .glory-modal,
+body.gfx-no-blur #codex-ov,
+body.gfx-no-glow #settings-ov .set-modal,
+body.gfx-no-glow #leaderboard-ov .lb-modal,
+body.gfx-no-glow #profile-ov .prof-modal,
+body.gfx-no-glow .lb-inspect-ov .prof-modal,
+body.gfx-no-glow #glory-ov .glory-modal,
+body.gfx-no-glow #codex-ov {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: linear-gradient(165deg, rgba(14, 16, 22, 0.96) 0%, rgba(10, 12, 16, 0.98) 100%) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72) !important;
+}
+
+body.perf-no-blur #settings-ov .set-modal::before,
+body.perf-no-blur #settings-ov .set-modal::after,
+body.perf-no-blur #leaderboard-ov .lb-modal::before,
+body.perf-no-blur #leaderboard-ov .lb-modal::after,
+body.perf-no-blur #profile-ov .prof-modal::before,
+body.perf-no-blur #profile-ov .prof-modal::after,
+body.perf-no-blur .lb-inspect-ov .prof-modal::before,
+body.perf-no-blur .lb-inspect-ov .prof-modal::after,
+body.perf-no-blur #glory-ov .glory-modal::before,
+body.perf-no-blur #glory-ov .glory-modal::after,
+body.perf-no-blur #codex-ov::before,
+body.perf-no-blur #codex-ov::after,
+body.gfx-no-blur #settings-ov .set-modal::before,
+body.gfx-no-blur #settings-ov .set-modal::after,
+body.gfx-no-blur #leaderboard-ov .lb-modal::before,
+body.gfx-no-blur #leaderboard-ov .lb-modal::after,
+body.gfx-no-blur #profile-ov .prof-modal::before,
+body.gfx-no-blur #profile-ov .prof-modal::after,
+body.gfx-no-blur .lb-inspect-ov .prof-modal::before,
+body.gfx-no-blur .lb-inspect-ov .prof-modal::after,
+body.gfx-no-blur #glory-ov .glory-modal::before,
+body.gfx-no-blur #glory-ov .glory-modal::after,
+body.gfx-no-blur #codex-ov::before,
+body.gfx-no-blur #codex-ov::after,
+body.gfx-no-glow #settings-ov .set-modal::before,
+body.gfx-no-glow #settings-ov .set-modal::after,
+body.gfx-no-glow #leaderboard-ov .lb-modal::before,
+body.gfx-no-glow #leaderboard-ov .lb-modal::after,
+body.gfx-no-glow #profile-ov .prof-modal::before,
+body.gfx-no-glow #profile-ov .prof-modal::after,
+body.gfx-no-glow .lb-inspect-ov .prof-modal::before,
+body.gfx-no-glow .lb-inspect-ov .prof-modal::after,
+body.gfx-no-glow #glory-ov .glory-modal::before,
+body.gfx-no-glow #glory-ov .glory-modal::after,
+body.gfx-no-glow #codex-ov::before,
+body.gfx-no-glow #codex-ov::after {
+  display: none !important;
+}
+
+body.perf-no-blur #settings-ov .set-modal *,
+body.perf-no-blur #leaderboard-ov .lb-modal *,
+body.perf-no-blur #profile-ov .prof-modal *,
+body.perf-no-blur .lb-inspect-ov .prof-modal *,
+body.perf-no-blur #glory-ov .glory-modal *,
+body.perf-no-blur #codex-ov *,
+body.gfx-no-glow #settings-ov .set-modal *,
+body.gfx-no-glow #leaderboard-ov .lb-modal *,
+body.gfx-no-glow #profile-ov .prof-modal *,
+body.gfx-no-glow .lb-inspect-ov .prof-modal *,
+body.gfx-no-glow #glory-ov .glory-modal *,
+body.gfx-no-glow #codex-ov * {
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #settings-ov,
+  #profile-ov,
+  #glory-ov,
+  #leaderboard-ov,
+  #codex-ov,
+  .lb-inspect-ov,
+  #settings-ov .set-modal,
+  #profile-ov .prof-modal,
+  #glory-ov .glory-modal,
+  #leaderboard-ov .lb-modal,
+  .lb-inspect-ov .prof-modal,
+  .set-switch i::after,
+  .co-tab-glider,
+  .hist-row::before,
+  .prof-wardrobe-drawer,
+  .cx-item,
+  .lb-row,
+  .gn-card {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* 5.10 МОБІЛЬНА АДАПТИВНІСТЬ ДЛЯ 5 МОДАЛОК (360px–430px та <= 767px) */
+@media (max-width: 767px) {
+  #codex-ov {
+    inset: 0 !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+  #codex-ov::before {
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  #glory-ov .glory-modal {
+    width: 100%;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  #glory-ov .glory-node {
+    width: 148px;
+  }
+  #glory-ov .glory-track-line {
+    left: 74px;
+    right: 74px;
+  }
+}
+
+@media (max-width: 520px) {
+  #settings-ov,
+  #leaderboard-ov,
+  #glory-ov,
+  .lb-inspect-ov {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #settings-ov .set-modal,
+  #leaderboard-ov .lb-modal {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 18px !important;
+  }
+  #settings-ov .set-tabs {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  #settings-ov .set-tab {
+    padding: 8px 4px;
+    font-size: 11px;
+    min-width: 0;
+  }
+  #settings-ov .set-tab .ui-svg {
+    width: 13px;
+    height: 13px;
+  }
+  #settings-ov .set-body {
+    padding: 12px 12px 16px;
+  }
+  #settings-ov .set-slider {
+    width: 118px;
+  }
+  #codex-ov .cx-grid:not(.cx-md-mode) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 12px 12px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  #glory-ov .glory-head {
+    padding: 13px 14px 11px;
+  }
+  #glory-ov .glb-crest {
+    width: 48px;
+    height: 48px;
+  }
+  #glory-ov .glb-crest .league-svg {
+    width: 34px;
+    height: 34px;
+  }
+  #glory-ov .glb-title {
+    font-size: 19px;
+  }
+  #glory-ov .glb-counter {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  #glory-ov .glbc-num {
+    font-size: 18px;
+  }
+  #leaderboard-ov .lb-row {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  #leaderboard-ov .lb-rank {
+    min-width: 30px;
+    font-size: 12px;
   }
 }

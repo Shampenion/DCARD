@@ -9715,12 +9715,35 @@ async function fight(a, d, pl) {
  else if (c.t === "C") await chaosBladeFx(act, def, dmg, strike);
  else if (c.t === "S") await sisyphusFx(act, def, strike);
  else if (c.t === "Y") {
-  if (isDirectDmgImmuneStrike) {
-   pop(def, "ІМУНІТЕТ (ТІЛЬКИ ЕФЕКТИ!)", "#a3e635");
-   burst(def, "#84cc16");
-   snd("shield");
-  } else {
-   await twinBladeFx(act, def, dmg);
+  const h1 = Math.ceil(dmg / 2), h2 = dmg - h1;
+  const hits = [h1, h2].filter(hv => hv > 0);
+  const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
+  let totalDealt = 0;
+  for (let hi = 0; hi < hits.length; hi++) {
+   if (myGame !== gameId || !P[act] || !P[def]) return;
+   if (hi > 0 && (P[def].hp <= 0 || !P[def].alive)) break;
+   const hv = hits[hi];
+   strikeArrow(act, def, "#e2e8f0");
+   await orb(act, def, "#e2e8f0");
+   if (myGame !== gameId || !P[act] || !P[def]) return;
+   P[def].hp -= hv;
+   totalDealt += hv;
+   hit(def, hv);
+   if (hi === 0 && hits.length > 1 && P[def].hp <= 0) {
+    resolveDeathOrSave(def, ev);
+   }
+   upd();
+   await sl(140);
+   if (myGame !== gameId) return;
+  }
+  dmg = totalDealt;
+  if (STAT[sIdxD] && totalDealt > 0) {
+   STAT[sIdxD].dmg += totalDealt;
+   STAT[sIdxD].big = Math.max(STAT[sIdxD].big, totalDealt);
+  }
+  if ((P[act].tourIdx ?? act) === 0 && totalDealt > PROFILE.bestHit) {
+   PROFILE.bestHit = totalDealt;
+   saveProfile();
   }
  }
  else if (c.t === "P") await scorpionFx(act, def, strike);
@@ -11686,8 +11709,11 @@ async function run(myGame) {
  }
  await sl(380);
  document.body.classList.add("cine");
- await fight(a, d, pl);
- document.body.classList.remove("cine");
+ try {
+  await fight(a, d, pl);
+ } finally {
+  document.body.classList.remove("cine");
+ }
  if (myGame !== gameId) return;
 
  P.forEach((p, idx) => {

@@ -2403,36 +2403,293 @@ function previewCard(c) {
  }
 }
 
-function showStTip(el) {
- let t = $("tip");
- if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.appendChild(t); }
- const r = el.getBoundingClientRect();
- if (el.dataset.k === "__more") {
-  const keys = (el.dataset.more || "").split(",").filter(Boolean);
-  const items = keys.map(k => {
-   const info = statusInfo(+el.dataset.p, k);
-   if (!info) return "";
-   return `<div class="st-more-row"><b style="color:${ST_COL[k] || "#fde047"}">${info.t}</b><span>${info.d}</span></div>`;
-  }).filter(Boolean).join("");
-  if (!items) return;
-  t.innerHTML = `<div class="st-more-tip"><div class="st-more-hdr">ЩЕ ЕФЕКТИ (${keys.length})</div>${items}</div>`;
-  t.style.display = "block";
-  t.style.left = Math.max(135, Math.min(innerWidth - 135, r.left + r.width / 2)) + "px";
-  t.style.bottom = (innerHeight - r.top + 12) + "px";
-  return;
- }
- const info = statusInfo(+el.dataset.p, el.dataset.k); if (!info) return;
- t.innerHTML = `<b style="color:${ST_COL[el.dataset.k]}">${info.t}</b><br>${info.d}`;
- t.style.display = "block";
- t.style.left = Math.max(115, Math.min(innerWidth - 115, r.left + r.width / 2)) + "px";
- t.style.bottom = (innerHeight - r.top + 12) + "px";
-}
 (function () {
- const sx = $("seats"); let tt = 0;
- const hit_ = e => e.target && e.target.closest ? e.target.closest(".st") : null;
- sx.addEventListener("pointerover", e => { const c = hit_(e); if (c && e.pointerType === "mouse") showStTip(c); });
- sx.addEventListener("pointerout", e => { const c = hit_(e); if (c && e.pointerType === "mouse") hideTip(); });
- sx.addEventListener("click", e => { const c = hit_(e); if (!c) return; showStTip(c); clearTimeout(tt); tt = setTimeout(hideTip, 3800); });
+ "use strict";
+
+ const ST_STAR_SVG = `<svg class="ui-svg st-tip-cat-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2L9.8 6.2L14.8 8L9.8 9.8L8 14.8L6.2 9.8L1.2 8L6.2 6.2Z" fill="currentColor"/></svg>`;
+ const DEFENSIVE_KEYS = new Set(["sh", "ia", "hs", "ss", "th", "bi", "lr"]);
+ const POSITIVE_KEYS = new Set(["rg", "bl", "dh", "fm", "ey", "fg", "vk", "db", "fb"]);
+ const NEGATIVE_KEYS = new Set(["fz", "sfz", "pz", "bn", "bld", "wk", "ib", "hb", "sl", "rh", "stn", "ds", "sc", "tl", "br", "lab"]);
+ const CAT_META = {
+  positive: { label: "Позитивний ефект", fallback: "#34d399" },
+  defensive: { label: "Захисний ефект", fallback: "#38bdf8" },
+  negative: { label: "Негативний ефект", fallback: "#f43f5e" },
+  special: { label: "Особливий ефект", fallback: "#fbbf24" }
+ };
+ const RELIC_TIER_COL = {
+  bronze: "#f59e0b",
+  silver: "#e2e8f0",
+  gold: "#fde047"
+ };
+ const NUM_TOKEN_RE = /(?:[+−\-]?\d+(?:[.,]\d+)?(?:\s*(?:%|HP|кіл|кола|коло|раундів|раунди|раунд|ходів|ходи|хід|шкоди|броні|щита|раз(?:и|ів)?))?|×\d+(?:[.,]\d+)?|∞)/g;
+
+ let _svgIdSeq = 0;
+ let activeEl = null;
+ let touchTimer = 0;
+ let isTouchOpen = false;
+
+ function escTip(s) {
+  return String(s == null ? "" : s)
+   .replace(/&/g, "&amp;")
+   .replace(/</g, "&lt;")
+   .replace(/>/g, "&gt;")
+   .replace(/"/g, "&quot;")
+   .replace(/'/g, "&#39;");
+ }
+
+ function uniqSvgIds(svg) {
+  if (!svg || typeof svg !== "string" || svg.indexOf("id=") === -1) return svg || "";
+  const ids = new Set();
+  svg.replace(/\bid="([^"]+)"/g, (_, id) => { ids.add(id); return _; });
+  if (!ids.size) return svg;
+  const suffix = "_stt" + (++_svgIdSeq);
+  let out = svg;
+  ids.forEach(oldId => {
+   const nextId = oldId + suffix;
+   const safe = oldId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+   out = out
+    .replace(new RegExp(`\\bid="${safe}"`, "g"), `id="${nextId}"`)
+    .replace(new RegExp(`url\\(#${safe}\\)`, "g"), `url(#${nextId})`)
+    .replace(new RegExp(`(xlink:)?href="#${safe}"`, "g"), `$1href="#${nextId}"`);
+  });
+  return out;
+ }
+
+ function getCategoryKey(k) {
+  if (DEFENSIVE_KEYS.has(k)) return "defensive";
+  if (POSITIVE_KEYS.has(k)) return "positive";
+  if (NEGATIVE_KEYS.has(k)) return "negative";
+  if (typeof EFFECT_DEFS !== "undefined" && EFFECT_DEFS[k]) {
+   return EFFECT_DEFS[k].kind === "negative" ? "negative" : "positive";
+  }
+  return "special";
+ }
+
+ function getEffectColor(el, k, catKey) {
+  if (el && typeof getComputedStyle === "function") {
+   const cssCol = getComputedStyle(el).getPropertyValue("--sc").trim();
+   if (cssCol && cssCol !== "#fff" && cssCol !== "#ffffff") return cssCol;
+  }
+  if (k && typeof ST_COL !== "undefined" && ST_COL[k]) return ST_COL[k];
+  return (CAT_META[catKey] && CAT_META[catKey].fallback) || "#fbbf24";
+ }
+
+ function parseTitleAndIcons(rawTitle, fallbackEl) {
+  const str = String(rawTitle || "");
+  const icons = [];
+  const textOnly = str.replace(/<svg[\s\S]*?<\/svg>/gi, m => {
+   icons.push(uniqSvgIds(m));
+   return "";
+  }).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  let iconsHtml = icons.join("");
+  if (!iconsHtml && fallbackEl) {
+   const em = fallbackEl.querySelector("em");
+   if (em && em.innerHTML.indexOf("<svg") !== -1) iconsHtml = uniqSvgIds(em.innerHTML);
+  }
+  if (!iconsHtml) iconsHtml = ST_STAR_SVG;
+  return { iconsHtml, title: textOnly || "Ефект" };
+ }
+
+ function cleanDesc(rawDesc) {
+  let txt = String(rawDesc || "").trim();
+  txt = txt.replace(/^Позитивний ефект:\s*/i, "");
+  if (txt.length > 0) txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+  return txt;
+ }
+
+ function highlightDesc(rawDesc) {
+  const safe = escTip(cleanDesc(rawDesc));
+  NUM_TOKEN_RE.lastIndex = 0;
+  return safe.replace(NUM_TOKEN_RE, m => `<span class="st-tip-num">${m}</span>`);
+ }
+
+ function ensureStTip() {
+  let t = $("st-tip");
+  if (!t) {
+   t = document.createElement("div");
+   t.id = "st-tip";
+   t.setAttribute("role", "tooltip");
+   t.setAttribute("aria-hidden", "true");
+   document.body.appendChild(t);
+  }
+  return t;
+ }
+
+ function positionAndReveal(t, el) {
+  const r = el.getBoundingClientRect();
+  if (!r || (r.width === 0 && r.height === 0)) return;
+  t.classList.remove("is-open", "is-below");
+  t.style.visibility = "hidden";
+  t.style.display = "block";
+  const tw = t.offsetWidth || 244;
+  const th = t.offsetHeight || 104;
+  const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+  const pad = vw <= 460 ? 8 : 12;
+  const gap = 13;
+  const badgeCx = r.left + r.width / 2;
+  let left = badgeCx - tw / 2;
+  left = Math.max(pad, Math.min(vw - tw - pad, left));
+  const arrowX = Math.max(18, Math.min(tw - 18, badgeCx - left));
+  let top = r.top - th - gap;
+  let isBelow = false;
+  if (top < 10 || (top < 48 && r.bottom + gap + th <= vh - pad)) {
+   isBelow = true;
+   top = r.bottom + gap;
+  }
+  if (top + th > vh - pad) {
+   top = Math.max(pad, vh - th - pad);
+  }
+  t.style.left = Math.round(left) + "px";
+  t.style.top = Math.round(top) + "px";
+  t.style.setProperty("--st-arrow-x", Math.round(arrowX) + "px");
+  t.classList.toggle("is-below", isBelow);
+  t.style.visibility = "";
+  t.setAttribute("aria-hidden", "false");
+  void t.offsetWidth;
+  t.classList.add("is-open");
+ }
+
+ function buildCornersHtml() {
+  return `<div class="st-tip-corners" aria-hidden="true"><span class="st-tip-c tl"></span><span class="st-tip-c tr"></span><span class="st-tip-c bl"></span><span class="st-tip-c br"></span></div>`;
+ }
+
+ function setActiveBadge(el) {
+  if (activeEl && activeEl !== el) activeEl.classList.remove("is-tip-open");
+  activeEl = el || null;
+  if (activeEl) activeEl.classList.add("is-tip-open");
+ }
+
+ function hideStTip() {
+  clearTimeout(touchTimer);
+  isTouchOpen = false;
+  if (activeEl) {
+   activeEl.classList.remove("is-tip-open");
+   activeEl = null;
+  }
+  const t = $("st-tip");
+  if (t) {
+   t.classList.remove("is-open", "is-below", "is-more");
+   t.style.display = "none";
+   t.setAttribute("aria-hidden", "true");
+  }
+ }
+
+ function showStTip(el) {
+  if (!el || !el.isConnected) return;
+  const cardTip = $("tip");
+  if (cardTip) cardTip.style.display = "none";
+
+  const t = ensureStTip();
+
+  // Підтримка реліквій (Дарів Вівтаря) на сидінні
+  if (el.classList.contains("relic-badge")) {
+   const rid = el.dataset.rid;
+   const relic = (typeof RELIC_BY_ID !== "undefined" && rid) ? RELIC_BY_ID[rid] : null;
+   if (el.hasAttribute("title")) {
+    el.setAttribute("data-relic-title", el.getAttribute("title") || "");
+    el.removeAttribute("title");
+   }
+   const tier = (relic && relic.tier) || (el.classList.contains("tier-gold") ? "gold" : el.classList.contains("tier-silver") ? "silver" : "bronze");
+   const col = RELIC_TIER_COL[tier] || "#fbbf24";
+   const iconHtml = relic && relic.icon ? uniqSvgIds(relic.icon) : uniqSvgIds(el.innerHTML || ST_STAR_SVG);
+   const title = relic ? relic.name : (el.getAttribute("data-relic-title") || "Дар Вівтаря").split(":")[0];
+   const catLabel = relic && relic.tierName ? `Особливий ефект · ${relic.tierName}` : "Особливий ефект";
+   const desc = relic ? relic.desc : ((el.getAttribute("data-relic-title") || "").split(":").slice(1).join(":") || "Пасивний ефект реліквії.");
+   t.classList.remove("is-more");
+   t.dataset.cat = "special";
+   t.style.setProperty("--st-c", col);
+   t.innerHTML = `${buildCornersHtml()}<div class="st-tip-body"><div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${iconHtml}</span><span class="st-tip-title">${escTip(title)}</span></div><div class="st-tip-cat">${ST_STAR_SVG}<span>${escTip(catLabel)}</span></div><div class="st-tip-desc">${highlightDesc(desc)}</div></div><span class="st-tip-tail" aria-hidden="true"></span>`;
+   setActiveBadge(el);
+   positionAndReveal(t, el);
+   return;
+  }
+
+  // Переповнення статусів (+N)
+  if (el.dataset.k === "__more") {
+   const keys = (el.dataset.more || "").split(",").filter(Boolean);
+   const items = keys.map(k => {
+    const info = typeof statusInfo === "function" ? statusInfo(+el.dataset.p, k) : null;
+    if (!info) return "";
+    const catKey = getCategoryKey(k);
+    const col = getEffectColor(null, k, catKey);
+    const parsed = parseTitleAndIcons(info.t, null);
+    return `<div class="st-more-row" style="--row-c:${col}"><div class="st-more-row-hdr"><span class="st-more-row-ic" aria-hidden="true">${parsed.iconsHtml}</span><b>${escTip(parsed.title)}</b></div><div class="st-more-row-desc">${highlightDesc(info.d)}</div></div>`;
+   }).filter(Boolean).join("");
+   if (!items) return;
+   t.classList.add("is-more");
+   t.dataset.cat = "special";
+   t.style.setProperty("--st-c", "#fbbf24");
+   t.innerHTML = `${buildCornersHtml()}<div class="st-tip-body"><div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${ST_STAR_SVG}</span><span class="st-tip-title">Ще ефекти (${keys.length})</span></div><div class="st-tip-cat">${ST_STAR_SVG}<span>Особливий ефект</span></div><div class="st-more-list">${items}</div></div><span class="st-tip-tail" aria-hidden="true"></span>`;
+   setActiveBadge(el);
+   positionAndReveal(t, el);
+   return;
+  }
+
+  const k = el.dataset.k;
+  const info = typeof statusInfo === "function" ? statusInfo(+el.dataset.p, k) : null;
+  if (!info) return;
+  const catKey = getCategoryKey(k);
+  const col = getEffectColor(el, k, catKey);
+  const catLabel = CAT_META[catKey].label;
+  const parsed = parseTitleAndIcons(info.t, el);
+
+  t.classList.remove("is-more");
+  t.dataset.cat = catKey;
+  t.style.setProperty("--st-c", col);
+  t.innerHTML = `${buildCornersHtml()}<div class="st-tip-body"><div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${parsed.iconsHtml}</span><span class="st-tip-title">${escTip(parsed.title)}</span></div><div class="st-tip-cat">${ST_STAR_SVG}<span>${escTip(catLabel)}</span></div><div class="st-tip-desc">${highlightDesc(info.d)}</div></div><span class="st-tip-tail" aria-hidden="true"></span>`;
+  setActiveBadge(el);
+  positionAndReveal(t, el);
+ }
+
+ window.showStTip = showStTip;
+ window.hideStTip = hideStTip;
+
+ const sx = $("seats");
+ const hit_ = e => e.target && e.target.closest ? e.target.closest(".st, .relic-badge") : null;
+ if (sx) {
+  sx.addEventListener("pointerover", e => {
+   if (e.pointerType !== "mouse") return;
+   const c = hit_(e);
+   if (c && c !== activeEl) {
+    isTouchOpen = false;
+    showStTip(c);
+   }
+  });
+  sx.addEventListener("pointerout", e => {
+   if (e.pointerType !== "mouse") return;
+   const c = hit_(e);
+   if (!c) return;
+   if (e.relatedTarget && c.contains(e.relatedTarget)) return;
+   const next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(".st, .relic-badge") : null;
+   if (!next) hideStTip();
+  });
+  sx.addEventListener("click", e => {
+   const c = hit_(e);
+   if (!c) return;
+   e.stopPropagation();
+   if (activeEl === c && isTouchOpen) {
+    hideStTip();
+    return;
+   }
+   isTouchOpen = true;
+   showStTip(c);
+   clearTimeout(touchTimer);
+   touchTimer = setTimeout(hideStTip, 4500);
+  });
+  if (typeof MutationObserver !== "undefined") {
+   const stObs = new MutationObserver(() => {
+    if (activeEl && !activeEl.isConnected) hideStTip();
+   });
+   stObs.observe(sx, { childList: true, subtree: true });
+  }
+ }
+ document.addEventListener("pointerdown", e => {
+  if (!activeEl) return;
+  if (e.target && e.target.closest && e.target.closest(".st, .relic-badge, #st-tip")) return;
+  hideStTip();
+ }, { passive: true });
+ window.addEventListener("resize", hideStTip, { passive: true });
 })();
 
 function trail(e, col) {
@@ -2554,6 +2811,7 @@ async function iceFx(a, d) {
 }
 
 function showTip(c, e) {
+ if (typeof hideStTip === "function") hideStTip();
  let t = $("tip");
  if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.appendChild(t); }
  const r = e.getBoundingClientRect(), v = val(c, P[0] ? P[0].hp : 100);
@@ -2570,7 +2828,11 @@ function showTip(c, e) {
  t.style.left = Math.max(124, Math.min(innerWidth - 124, r.left + r.width / 2)) + "px";
  t.style.bottom = (innerHeight - r.top + 14) + "px";
 }
-function hideTip() { const t = $("tip"); if (t) t.style.display = "none"; }
+function hideTip() {
+ const t = $("tip");
+ if (t) t.style.display = "none";
+ if (typeof hideStTip === "function") hideStTip();
+}
 
 function shake(e) {
  if (typeof SETTINGS !== 'undefined' && !SETTINGS.shake) return;
@@ -3437,9 +3699,34 @@ function ashFx(i, name) {
 }
 
 async function twinBladeFx(act, def, dmg) {
- const h1 = Math.ceil(dmg / 2), h2 = dmg - h1, sIdx = P[act].tourIdx ?? act;
- if (STAT[sIdx]) { STAT[sIdx].dmg += dmg; STAT[sIdx].big = Math.max(STAT[sIdx].big, dmg); }
- for (const hv of [h1, h2]) { strikeArrow(act, def, "#e2e8f0"); await orb(act, def, "#e2e8f0"); P[def].hp -= hv; hit(def, hv); await sl(140); }
+ const myGame = typeof gameId !== "undefined" ? gameId : 0;
+ if (!P[act] || !P[def] || !P[def].alive || !(dmg > 0)) return 0;
+ const h1 = Math.ceil(dmg / 2), h2 = dmg - h1;
+ const hits = [h1, h2].filter(v => v > 0);
+ let totalDealt = 0;
+ for (const hv of hits) {
+  if ((typeof gameId !== "undefined" && myGame !== gameId) || !P[act] || !P[def] || !P[def].alive) break;
+  strikeArrow(act, def, "#e2e8f0");
+  await orb(act, def, "#e2e8f0");
+  if ((typeof gameId !== "undefined" && myGame !== gameId) || !P[act] || !P[def] || !P[def].alive) break;
+  P[def].hp -= hv;
+  totalDealt += hv;
+  hit(def, hv);
+  if (typeof upd === "function") upd();
+  await sl(140);
+ }
+ if (totalDealt > 0 && P[act]) {
+  const sIdx = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
+  if (typeof STAT !== "undefined" && STAT[sIdx]) {
+   STAT[sIdx].dmg += totalDealt;
+   STAT[sIdx].big = Math.max(STAT[sIdx].big, totalDealt);
+  }
+  if (act === 0 && typeof PROFILE !== "undefined" && totalDealt > (PROFILE.bestHit || 0)) {
+   PROFILE.bestHit = totalDealt;
+   if (typeof saveProfile === "function") saveProfile();
+  }
+ }
+ return totalDealt;
 }
 async function sisyphusFx(act, def, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
