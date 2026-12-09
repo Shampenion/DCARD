@@ -1027,6 +1027,7 @@
   let _dbReturnToSetup = false;
   let _dbFeedbackTimer = null;
   let _dbCollapseCleanup = null;
+  let _dbResizeObserver = null;
   let _dbSwapTarget = null;
   let _dbPopoverState = null;
   let _dbInfoOpen = false;
@@ -1071,46 +1072,81 @@
     return indices;
   }
 
-  function renderArtifactCardInner(entry, opts) {
+  function buildOriginalCardFallbackHtml(entry) {
     const cat = entry.cat || getCardCategory(entry);
-    const catIcon = getCatIconSvg(cat, 11);
-    const valHtml = entry.labelHtml || "";
-    let topRightHtml = "";
+    const tCls = cat === "heal" ? "h" : (cat === "dmg" ? "d" : String(entry.t));
+    const col = entry.sp ? "#f59e0b" : (entry.color || "#3fb950");
+    const rTag = entry.sp
+      ? '<span class="spec-badge" title="Унікальна спецкарта"><span>СПЕЦ</span></span>'
+      : '<span class="r-tag" style="--rc:' + col + '">' + esc(entry.rarityName) + '</span>';
+    const fxCls = cat === "spec" ? "fx-spec" : (cat === "heal" ? "fx-heal" : "fx-dmg");
+    const fxPill = '<span class="fx-pill ' + fxCls + '">' + getCatIconSvg(cat, 10) + '</span>';
+    return (
+      '<div class="card r' + entry.r + ' t' + esc(tCls) + (entry.sp ? " spec" : "") + '" style="--c:' + col + '">' +
+        rTag +
+        '<span class="ic">' + getCardIconHtml(entry) + '</span>' +
+        '<div class="v-wrap"><span class="v">' + (entry.labelHtml || "") + '</span>' + fxPill + '</div>' +
+        '<small>' + esc(entry.name) + '</small>' +
+      '</div>'
+    );
+  }
 
-    if (opts && opts.mode === "deck") {
-      topRightHtml =
-        '<span class="db-deck-type-badge is-' + cat + '" aria-hidden="true">' +
-          getCatIconSvg(cat, 12) +
-        '</span>';
-    } else {
+  function renderOriginalDeckCard(entry, opts) {
+    const b = getBridge();
+    let battleCardHtml = "";
+    if (b && typeof b.renderBattleCardHtml === "function") {
+      try {
+        battleCardHtml = b.renderBattleCardHtml({ t: entry.t, r: entry.r, sp: !!entry.sp });
+      } catch (_) {
+        battleCardHtml = "";
+      }
+    }
+    if (!battleCardHtml) {
+      battleCardHtml = buildOriginalCardFallbackHtml(entry);
+    }
+
+    const costBadgeHtml =
+      '<span class="db-cost-pill" style="--rc:' + entry.color + '" title="Вартість у бюджеті: ' + entry.cost + ' балів">' +
+        '<b>' + entry.cost + '</b>' +
+        '<small>б.</small>' +
+      '</span>';
+
+    let copyBadgeHtml = "";
+    if (opts && opts.mode === "catalog") {
       const curCopies = (opts && typeof opts.curCopies === "number") ? opts.curCopies : 0;
       const isMaxed = curCopies >= entry.maxCopies;
-      topRightHtml =
+      copyBadgeHtml =
         '<span class="db-copy-pill' + (isMaxed ? " is-maxed" : (curCopies > 0 ? " is-partial" : "")) + '">' +
-          (isMaxed ? checkIconSvg(10) : "") +
           '<span>' + curCopies + '/' + entry.maxCopies + '</span>' +
         '</span>';
     }
 
     return (
-      '<div class="db-card-frame">' +
-        '<div class="db-card-top">' +
-          '<span class="db-cost-gem" title="Вартість: ' + entry.cost + '"><span class="db-cost-num">' + entry.cost + '</span></span>' +
-          topRightHtml +
-        '</div>' +
-        '<div class="db-card-art">' +
-          '<span class="db-card-art-glow" aria-hidden="true"></span>' +
-          '<span class="db-card-svg">' + getCardIconHtml(entry) + '</span>' +
-        '</div>' +
-        '<div class="db-card-plate">' +
-          '<div class="db-card-name">' + esc(entry.name) + '</div>' +
-          '<div class="db-card-stat">' +
-            '<span class="db-card-stat-ic is-' + cat + '">' + catIcon + '</span>' +
-            '<span class="db-card-val">' + (valHtml || esc(entry.rarityName)) + '</span>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
+      '<span class="db-card-stage" aria-hidden="true">' +
+        battleCardHtml +
+      '</span>' +
+      costBadgeHtml +
+      copyBadgeHtml
     );
+  }
+
+  function syncDbCardScales() {
+    const tray = document.getElementById("db-tray");
+    if (tray) {
+      const sampleSlot = tray.querySelector(".db-tray-slot");
+      if (sampleSlot) {
+        const w = sampleSlot.clientWidth || sampleSlot.offsetWidth;
+        if (w > 10) tray.style.setProperty("--db-tray-scale", (w / 78).toFixed(4));
+      }
+    }
+    const grid = document.getElementById("db-catalog");
+    if (grid) {
+      const sampleTile = grid.querySelector(".db-card-tile");
+      if (sampleTile) {
+        const w = sampleTile.clientWidth || sampleTile.offsetWidth;
+        if (w > 10) grid.style.setProperty("--db-cat-scale", (w / 78).toFixed(4));
+      }
+    }
   }
 
   function updateCollapsedMiniHud(sum) {
@@ -1385,8 +1421,8 @@
         '</div>' +
         '<div class="db-info-body">' +
           '<div class="db-info-card-wrap">' +
-            '<div class="db-artifact-card db-info-card r' + entry.r + (entry.sp ? " is-spec" : "") + '" style="--rc:' + entry.color + '">' +
-              renderArtifactCardInner(entry, { mode: "deck" }) +
+            '<div class="db-card-host db-info-card r' + entry.r + (entry.sp ? " is-spec" : "") + '" style="--rc:' + entry.color + '">' +
+              renderOriginalDeckCard(entry, { mode: "info" }) +
             '</div>' +
           '</div>' +
           '<div class="db-info-details">' +
@@ -1525,12 +1561,12 @@
           if (shouldFlash) flashedOnce = true;
 
           parts.push(
-            '<button type="button" class="db-tray-slot db-artifact-card ' + grp.cls + ' is-filled r' + entry.r +
+            '<button type="button" class="db-tray-slot db-card-host ' + grp.cls + ' is-filled r' + entry.r +
             (entry.sp ? " is-spec" : "") +
             (shouldFlash ? " is-swap-flash" : "") + '"' +
             ' data-deck-idx="' + pair.idx + '" data-key="' + esc(entry.key) + '"' +
             ' style="--rc:' + entry.color + '" aria-label="' + esc(entry.name) + '">' +
-              renderArtifactCardInner(entry, { mode: "deck" }) +
+              renderOriginalDeckCard(entry, { mode: "deck" }) +
             '</button>'
           );
         }
@@ -1538,6 +1574,7 @@
     }
     tray.innerHTML = parts.join("");
     updateSwapUi();
+    window.requestAnimationFrame(syncDbCardScales);
   }
 
   function updateCatalogStatesInPlace() {
@@ -1565,7 +1602,7 @@
       if (cpEl) {
         cpEl.classList.toggle("is-maxed", isMaxed);
         cpEl.classList.toggle("is-partial", curCopies > 0 && !isMaxed);
-        cpEl.innerHTML = (isMaxed ? checkIconSvg(10) : "") + "<span>" + curCopies + "/" + entry.maxCopies + "</span>";
+        cpEl.innerHTML = "<span>" + curCopies + "/" + entry.maxCopies + "</span>";
       }
     }
     updateSwapUi();
@@ -1602,19 +1639,20 @@
       const isSwapSource = !!(_dbSwapTarget && _dbSwapTarget.key === it.key);
 
       html.push(
-        '<button type="button" class="db-card-tile db-artifact-card r' + it.r +
+        '<button type="button" class="db-card-tile db-card-host r' + it.r +
         (it.sp ? " is-spec" : "") +
         (curCopies > 0 ? " is-in-deck" : "") +
         (isMaxed ? " is-maxed" : "") +
         (isSwapSource ? " is-swap-source" : "") + '"' +
         ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '" data-key="' + esc(it.key) + '"' +
         ' style="--rc:' + it.color + '" aria-label="' + esc(it.name) + '">' +
-          renderArtifactCardInner(it, { mode: "catalog", curCopies: curCopies }) +
+          renderOriginalDeckCard(it, { mode: "catalog", curCopies: curCopies }) +
         '</button>'
       );
     }
 
     grid.innerHTML = html.join("");
+    window.requestAnimationFrame(syncDbCardScales);
   }
 
   function bindDbCollapsibleHeader(scrollEl, headEl) {
@@ -1659,6 +1697,10 @@
     if (_dbCollapseCleanup) {
       try { _dbCollapseCleanup(); } catch (_) {}
       _dbCollapseCleanup = null;
+    }
+    if (_dbResizeObserver) {
+      try { _dbResizeObserver.disconnect(); } catch (_) {}
+      _dbResizeObserver = null;
     }
 
     const rarBtns = ['<button type="button" class="db-rar-pill is-active" data-rar="all">Усі</button>'];
@@ -1764,6 +1806,17 @@
     const modalEl = ov.querySelector(".db-modal");
     const headEl = document.getElementById("db-head");
     _dbCollapseCleanup = bindDbCollapsibleHeader(modalEl, headEl);
+
+    if (_dbResizeObserver) {
+      try { _dbResizeObserver.disconnect(); } catch (_) {}
+      _dbResizeObserver = null;
+    }
+    if (modalEl && typeof window.ResizeObserver === "function") {
+      _dbResizeObserver = new window.ResizeObserver(function () {
+        syncDbCardScales();
+      });
+      _dbResizeObserver.observe(modalEl);
+    }
 
     const closeBtn = document.getElementById("db-close");
     if (closeBtn) closeBtn.addEventListener("click", closeDeckBuilder);
@@ -2012,6 +2065,10 @@
     if (_dbCollapseCleanup) {
       try { _dbCollapseCleanup(); } catch (_) {}
       _dbCollapseCleanup = null;
+    }
+    if (_dbResizeObserver) {
+      try { _dbResizeObserver.disconnect(); } catch (_) {}
+      _dbResizeObserver = null;
     }
     ov.classList.remove("open", "show");
     ov.setAttribute("aria-hidden", "true");

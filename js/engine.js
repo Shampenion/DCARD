@@ -13450,6 +13450,33 @@ window.triggerBotCombatEmote = function (targetIdx, dmgVal) {
 })();
 
 // ===== МІСТ ІНТЕГРАЦІЇ З МОДУЛЕМ РЕЙТИНГУ (DCARD/js/ranked.js) =====
+function renderOriginalBattleCardHtml(card) {
+  if (!card || !card.t) return "";
+  const savedArena = CUR_ARENA;
+  CUR_ARENA = null;
+  try {
+    const c = {
+      t: String(card.t),
+      r: Math.max(0, Math.min(4, Math.floor(Number(card.r) || 0)))
+    };
+    const sp = isSp(c.t);
+    const col = sp ? "#f59e0b" : (R[c.r] ? R[c.r].c : "#3fb950");
+    const tCls = "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t)
+      ? "d"
+      : HEAL_CARDS.includes(c.t)
+        ? "h"
+        : (BASE[c.t] || c.t);
+    const cls = "card r" + c.r + " t" + tCls +
+      ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") +
+      (c.t === "0" ? " midas-card" : "") +
+      (sp ? " spec" : "") +
+      (c.t === "i" ? " ice" : "");
+    return `<div class="${cls}" style="--c:${col}">${buildCardInnerHtml(c, 100, false, sp)}</div>`;
+  } finally {
+    CUR_ARENA = savedArena;
+  }
+}
+
 window.DCARD_RANKED_BRIDGE = {
   DMG_CARDS_ALL: Array.from(new Set(["p", ...Array.from(DMG_CARDS_ALL)])).filter(ch => !isSp(ch)),
   HEAL_CARDS: Array.from(new Set(Array.from(HEAL_CARDS))).filter(ch => !isSp(ch)),
@@ -13464,5 +13491,6 @@ window.DCARD_RANKED_BRIDGE = {
   snd,
   esc: cxEscHtml,
   startRankedMatch,
-  getCardVariants
+  getCardVariants,
+  renderBattleCardHtml: renderOriginalBattleCardHtml
 };
