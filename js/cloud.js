@@ -32,6 +32,96 @@
       .replace(/"/g, "&quot;");
   }
 
+  let _cloudSvgSeq = 0;
+  function cloudUid(prefix) {
+    return `${prefix}_${++_cloudSvgSeq}`;
+  }
+
+  function uniqSvgIdsLocal(svgHtml) {
+    if (!svgHtml || typeof svgHtml !== "string") return "";
+    if (typeof window.uniquifySvgIds === "function") return window.uniquifySvgIds(svgHtml);
+    if (svgHtml.indexOf("id=") === -1) return svgHtml;
+    const ids = new Set();
+    svgHtml.replace(/\bid="([^"]+)"/g, (_, id) => { ids.add(id); return _; });
+    if (!ids.size) return svgHtml;
+    const tag = "_cl" + (++_cloudSvgSeq);
+    let out = svgHtml;
+    ids.forEach((oldId) => {
+      const nextId = oldId + tag;
+      const safe = oldId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out
+        .replace(new RegExp(`\\bid="${safe}"`, "g"), `id="${nextId}"`)
+        .replace(new RegExp(`url\\(#${safe}\\)`, "g"), `url(#${nextId})`)
+        .replace(new RegExp(`(xlink:)?href="#${safe}"`, "g"), `$1href="#${nextId}"`);
+    });
+    return out;
+  }
+
+  function normalizeElo(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return 1000;
+    return Math.max(100, Math.round(num));
+  }
+
+  function sanitizeRankedDeck(rawDeck) {
+    const arr = safeArr(rawDeck);
+    if (arr.length !== 10) return null;
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const c = arr[i];
+      if (!c || typeof c !== "object" || typeof c.t !== "string" || !c.t) return null;
+      out.push({
+        t: c.t,
+        r: Math.max(0, Math.min(4, Math.floor(Number(c.r) || 0))),
+        sp: !!c.sp
+      });
+    }
+    return out;
+  }
+
+  function eloShieldIconSvg() {
+    const g1 = cloudUid("eloShBg");
+    const g2 = cloudUid("eloShRm");
+    return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#172554"/></linearGradient><linearGradient id="${g2}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><path d="M12 2.4L4.5 5.6v5.8c0 5.1 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.1 7.5-10.2V5.6L12 2.4z" fill="url(#${g1})" stroke="url(#${g2})" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7.2l1.2 2.7 2.9.3-2.2 1.9.7 2.9-2.6-1.5-2.6 1.5.7-2.9-2.2-1.9 2.9-.3z" fill="#fef08a" stroke="#ffffff" stroke-width="0.45" stroke-linejoin="round"/></svg>`;
+  }
+
+  function fallbackEloLeague(elo) {
+    const v = normalizeElo(elo);
+    const meta = v >= 1800
+      ? { id: "olympian", name: "Олімпійський Безсмертний", color: "#c084fc", c1: "#f5d0fe", c2: "#7e22ce", glow: "rgba(192, 132, 252, 0.45)" }
+      : v >= 1600
+      ? { id: "titan", name: "Платиновий Титан", color: "#e2e8f0", c1: "#ffffff", c2: "#64748b", glow: "rgba(226, 232, 240, 0.42)" }
+      : v >= 1400
+      ? { id: "oracle", name: "Сапфіровий Оракул", color: "#60a5fa", c1: "#bfdbfe", c2: "#1d4ed8", glow: "rgba(96, 165, 250, 0.45)" }
+      : v >= 1200
+      ? { id: "archon", name: "Золотий Архонт", color: "#facc15", c1: "#fef08a", c2: "#a16207", glow: "rgba(250, 204, 21, 0.42)" }
+      : v >= 1000
+      ? { id: "strategist", name: "Срібний Стратег", color: "#cbd5e1", c1: "#f1f5f9", c2: "#475569", glow: "rgba(203, 213, 225, 0.36)" }
+      : { id: "hoplite", name: "Бронзовий Гопліт", color: "#d98a4e", c1: "#fed7aa", c2: "#7c2d12", glow: "rgba(217, 138, 78, 0.38)" };
+    const gid = cloudUid("eloFb");
+    const svg = `<svg class="ui-svg elo-lg-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${meta.c1}"/><stop offset="100%" stop-color="${meta.c2}"/></linearGradient></defs><path d="M12 2.4L4.8 5.5v5.6c0 4.9 3.1 8.4 7.2 10 4.1-1.6 7.2-5.1 7.2-10V5.5L12 2.4z" fill="url(#${gid})" stroke="${meta.c1}" stroke-width="1.3" stroke-linejoin="round"/><polygon points="12,7 13.7,10.6 17.4,11.1 14.7,13.6 15.4,17.2 12,15.4 8.6,17.2 9.3,13.6 6.6,11.1 10.3,10.6" fill="#0b1020" fill-opacity="0.52" stroke="${meta.c1}" stroke-width="0.7"/></svg>`;
+    return { id: meta.id, name: meta.name, color: meta.color, glow: meta.glow, svg };
+  }
+
+  function resolveEloLeague(elo) {
+    const v = normalizeElo(elo);
+    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.getEloLeague === "function") {
+      try {
+        const lg = window.DCARD_RANKED.getEloLeague(v);
+        if (lg && lg.name) {
+          return {
+            id: lg.id || "ranked",
+            name: lg.name,
+            color: lg.color || "#60a5fa",
+            glow: lg.glow || "rgba(96, 165, 250, 0.4)",
+            svg: lg.svg ? uniqSvgIdsLocal(lg.svg) : fallbackEloLeague(v).svg
+          };
+        }
+      } catch (_) {}
+    }
+    return fallbackEloLeague(v);
+  }
+
   function resolveAvatarIdx(p) {
     if (typeof AVATARS !== "undefined" && p && p.avatarId) {
       const idx = AVATARS.findIndex(a => a.id === p.avatarId);
@@ -141,6 +231,58 @@
     const mergedAvObj = (typeof AVATARS !== "undefined" && AVATARS[mergedCrest]) ? AVATARS[mergedCrest] : null;
     const mergedBnObj = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[mergedBanner]) ? PL_BANNERS[mergedBanner] : null;
 
+    const localRG = Math.max(0, Math.floor(Number(localP.rankedGames) || 0));
+    const cloudRG = Math.max(0, Math.floor(Number(cloudP.rankedGames) || 0));
+    const localElo = normalizeElo(localP.elo);
+    const cloudElo = normalizeElo(cloudP.elo);
+    let mergedElo;
+    if (cloudRG > localRG) {
+      mergedElo = cloudElo;
+    } else if (localRG > cloudRG) {
+      mergedElo = localElo;
+    } else if (cloudElo !== 1000 && localElo === 1000) {
+      mergedElo = cloudElo;
+    } else if (localElo !== 1000 && cloudElo === 1000) {
+      mergedElo = localElo;
+    } else {
+      mergedElo = Math.max(localElo, cloudElo);
+    }
+    mergedElo = Math.max(100, mergedElo);
+    const mergedEloPeak = Math.max(
+      1000,
+      Number(localP.eloPeak) || localElo,
+      Number(cloudP.eloPeak) || cloudElo,
+      mergedElo
+    );
+    const mergedRankedWins = Math.max(
+      0,
+      Math.floor(Number(localP.rankedWins) || 0),
+      Math.floor(Number(cloudP.rankedWins) || 0)
+    );
+    const mergedRankedGames = Math.max(localRG, cloudRG, mergedRankedWins);
+
+    const localDeck = sanitizeRankedDeck(localP.rankedDeck);
+    const cloudDeck = sanitizeRankedDeck(cloudP.rankedDeck);
+    const localDeckTs = Math.max(0, Number(localP.rankedDeckUpdatedAt) || 0);
+    const cloudDeckTs = Math.max(0, Number(cloudP.rankedDeckUpdatedAt) || 0);
+    let mergedRankedDeck = null;
+    let mergedRankedDeckTs = 0;
+    if (localDeck && cloudDeck) {
+      if (cloudDeckTs > localDeckTs) {
+        mergedRankedDeck = cloudDeck;
+        mergedRankedDeckTs = cloudDeckTs;
+      } else {
+        mergedRankedDeck = localDeck;
+        mergedRankedDeckTs = localDeckTs;
+      }
+    } else if (cloudDeck) {
+      mergedRankedDeck = cloudDeck;
+      mergedRankedDeckTs = cloudDeckTs || Date.now();
+    } else if (localDeck) {
+      mergedRankedDeck = localDeck;
+      mergedRankedDeckTs = localDeckTs || Date.now();
+    }
+
     return {
       name: preferCloudMeta ? String(cloudP.name || localP.name || "ТИ").slice(0, 14) : String(localP.name || "ТИ").slice(0, 14),
       crest: mergedCrest,
@@ -176,6 +318,12 @@
       campaign3ChestsClaimed: uniqArr(localP.campaign3ChestsClaimed, cloudP.campaign3ChestsClaimed),
       trophies: Math.max(localTr, cloudTr),
       claimedRewards: uniqArr(localP.claimedRewards, cloudP.claimedRewards),
+      elo: mergedElo,
+      eloPeak: mergedEloPeak,
+      rankedWins: mergedRankedWins,
+      rankedGames: mergedRankedGames,
+      rankedDeck: mergedRankedDeck,
+      rankedDeckUpdatedAt: mergedRankedDeckTs,
       history: mergedHist,
       updatedAt: Math.max(Number(localP.updatedAt) || 0, Number(cloudP.updatedAt) || 0, Date.now())
     };
@@ -192,6 +340,7 @@
     const titleMeta = (window.DCARD_MARKET && PROFILE.activeTitle) ? window.DCARD_MARKET.getTitleMeta(PROFILE.activeTitle) : null;
     const favCard = typeof getFavoriteCard === "function" ? getFavoriteCard() : { t: "d", r: 3 };
     const recentHistory = Array.isArray(PROFILE.history) ? PROFILE.history.slice(0, 8) : [];
+    const curElo = normalizeElo(PROFILE.elo);
 
     return {
       name: (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт",
@@ -203,6 +352,10 @@
       avatarFrame: PROFILE.avatarFrame || "none",
       cardBack: PROFILE.cardBack || "classic",
       trophies: Math.max(0, Number(PROFILE.trophies) || 0),
+      elo: curElo,
+      eloPeak: Math.max(1000, Number(PROFILE.eloPeak) || curElo, curElo),
+      rankedWins: Math.max(0, Number(PROFILE.rankedWins) || 0),
+      rankedGames: Math.max(0, Number(PROFILE.rankedGames) || 0),
       wins: Math.max(0, Number(PROFILE.wins) || 0),
       games: Math.max(0, Number(PROFILE.games) || 0),
       streak: Math.max(0, Number(PROFILE.streak) || 0),
@@ -403,8 +556,8 @@
     };
   }
 
-  // ===== ПЕРЕГЛЯД ПРОФІЛЮ ІНШОГО ГРАВЦЯ (ТІЛЬКИ ДЛЯ ЧИТАННЯ З ЗАЛИ СЛАВИ) =====
-  function openPlayerInspectModal(p, rankNum = null) {
+  // ===== ПЕРЕГЛЯД ПРОФІЛЮ ІНШОГО ГРАВЦЯ (ТІЛЬКИ ДЛЯ ЧИТАННЯ З ЗАЛИ СЛАВИ / ЛАДДЕРА ELO) =====
+  function openPlayerInspectModal(p, rankNum = null, source = "hof") {
     if (!p) return;
     if (typeof snd === "function") snd("swap");
     let modal = $("lb-inspect-ov");
@@ -421,6 +574,8 @@
     const pb = mkt ? mkt.getProfileBannerById(p.profileBanner || "default") : null;
     const fr = mkt ? mkt.getAvatarFrameById(p.avatarFrame || "none") : null;
     const lg = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(p.trophies || 0) : null;
+    const eloVal = normalizeElo(p.elo);
+    const eloLg = resolveEloLeague(eloVal);
     const titleName = p.title || "Шукач Слави";
     const titleCol = p.titleColor || (mkt ? mkt.getTitleColor(titleName) : "") || "#fde047";
     const wins = Math.max(0, Number(p.wins) || 0);
@@ -428,6 +583,9 @@
     const winRate = games > 0 ? Math.round((wins / games) * 100) : 0;
     const streak = Math.max(0, Number(p.streak) || 0);
     const bestHit = Math.max(0, Number(p.bestHit) || 0);
+    const inspectSub = source === "elo"
+      ? "Перегляд картки гравця з Рейтингу (ELO)"
+      : "Перегляд картки гравця із Зали Слави";
 
     const rawFav = (p.favCard && p.favCard.t) ? p.favCard : { t: "d", r: 3 };
     const fav = (typeof NAMES !== "undefined" && NAMES[rawFav.t]) ? rawFav : { t: "d", r: 3 };
@@ -459,7 +617,7 @@
             <span class="set-ico-box">${UI_IC.shield}</span>
             <div>
               <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА${rankNum ? ` · #${rankNum}` : ""}</div>
-              <div class="set-sub">Перегляд картки гравця із Зали Слави</div>
+              <div class="set-sub">${inspectSub}</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="lb-insp-close" title="Закрити">${UI_IC.close}</button>
@@ -473,6 +631,7 @@
             <div class="prof-hero-meta">
               <div class="prof-badges-line">
                 <div class="prof-rank-pill" style="color:${titleCol};border-color:${titleCol}">${UI_IC.diamond} ${escHtml(titleName)}</div>
+                <div class="prof-league-mini prof-elo-mini is-readonly" style="--lg-col:${eloLg.color}"><span class="elo-lg-ic">${eloLg.svg}</span><span>${eloVal} ELO · ${escHtml(eloLg.name)}</span></div>
                 ${lg ? `<div class="prof-league-mini is-readonly" style="--lg-col:${lg.color}">${lg.icon()}<span>${p.trophies || 0} ${UI_IC.trophy} · ${lg.name}</span></div>` : ""}
               </div>
 
@@ -658,6 +817,222 @@
     }
   }
 
+  // ===== РЕЙТИНГ ГРАВЦІВ (ELO ЛАДДЕР — ТОП-50 ІЗ ЛІГАМИ ТА ПЕРЕГЛЯДОМ ПРОФІЛІВ) =====
+  function renderEloLadderRows(body, list, myUid, offlineNote = "") {
+    const mkt = window.DCARD_MARKET || null;
+    const noteHtml = offlineNote
+      ? `<div class="elo-lb-offline-note">${UI_IC.cloud} <span>${escHtml(offlineNote)}</span></div>`
+      : "";
+
+    if (!list.length) {
+      body.innerHTML = `${noteHtml}<div class="lb-empty">Рейтинг ELO ще порожній — зіграй перший рейтинговий бій!</div>`;
+      return;
+    }
+
+    body.innerHTML = `
+      ${noteHtml}
+      <div class="lb-list elo-lb-list">
+        ${list.map((p, idx) => {
+          const rank = idx + 1;
+          const isMe = !!(p._isSelf || (myUid && p.uid === myUid));
+          const crestIdx = resolveAvatarIdx(p);
+          const rawAv = (typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : "";
+          const av = rawAv ? uniqSvgIdsLocal(rawAv) : "";
+          const eloVal = normalizeElo(p.elo);
+          const eloLg = resolveEloLeague(eloVal);
+          const eloLgPillSvg = uniqSvgIdsLocal(eloLg.svg);
+          const eloLgScoreSvg = uniqSvgIdsLocal(eloLg.svg);
+          const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
+
+          const pb = mkt ? mkt.getProfileBannerById(p.profileBanner || "default") : null;
+          const bnObj = (typeof PL_BANNERS !== "undefined") ? PL_BANNERS[resolveBannerIdx(p)] : null;
+          const rowBg = (pb && pb.id !== "default")
+            ? pb.bg
+            : (bnObj && bnObj.preview)
+              ? bnObj.preview
+              : (pb ? pb.bg : "");
+          const rowBorder = (pb && pb.id !== "default") ? pb.border : "";
+          const rowFx = (pb && pb.id !== "default") ? (pb.fxClass || "") : "";
+          const fr = (mkt && p.avatarFrame && p.avatarFrame !== "none") ? mkt.getAvatarFrameById(p.avatarFrame) : null;
+          const frHtml = fr ? uniqSvgIdsLocal(fr.renderSvg()) : "";
+
+          const titleName = p.title || "Шукач Слави";
+          const titleCol = p.titleColor || (mkt ? mkt.getTitleColor(titleName) : "") || "#cbd5e1";
+          const rWins = Math.max(0, Number(p.rankedWins) || 0);
+          const rGames = Math.max(rWins, Number(p.rankedGames) || 0);
+          const subStatTxt = rGames > 0
+            ? `${UI_IC.swords} ${rWins}/${rGames} рейтинг.`
+            : `${UI_IC.swords} ${Math.max(0, Number(p.wins) || 0)} перемог`;
+
+          return `
+            <button type="button" class="lb-row elo-lb-row is-clickable ${rankCls} ${isMe ? "is-me" : ""} ${rowFx}"
+                    data-elo-idx="${idx}"
+                    style="${rowBg ? `--lb-bg:${rowBg};` : ""}${rowBorder ? `--lb-border:${rowBorder};` : ""}">
+              <span class="lb-bg-scrim" aria-hidden="true"></span>
+              <div class="lb-rank">${rank <= 3 ? UI_IC.crown : ""}<span>#${rank}</span></div>
+              <div class="lb-av-wrap">
+                <div class="lb-av">${av}</div>
+                ${frHtml}
+              </div>
+              <div class="lb-info">
+                <div class="lb-name-line">
+                  <b>${escHtml(p.name || "Дуелянт")}${isMe ? ' <em class="lb-you">ТИ</em>' : ""}</b>
+                  <span class="lb-league-tag elo-league-pill" style="--lg-c:${eloLg.color}"><span class="elo-lg-ic">${eloLgPillSvg}</span>${escHtml(eloLg.name)}</span>
+                </div>
+                <div class="lb-sub-line">
+                  <span class="lb-title-badge" style="--ttl-c:${titleCol}">${UI_IC.diamond} ${escHtml(titleName)}</span>
+                  <span class="lb-wins-txt">${subStatTxt}</span>
+                </div>
+              </div>
+              <div class="lb-tr elo-lb-score" style="--lg-c:${eloLg.color}">
+                <div class="elo-score-main">
+                  <span class="elo-score-ic">${eloLgScoreSvg}</span>
+                  <b>${eloVal} <small>ELO</small></b>
+                </div>
+                <div class="elo-score-lg">${escHtml(eloLg.name)}</div>
+              </div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    body.querySelectorAll("[data-elo-idx]").forEach((rowBtn) => {
+      rowBtn.onclick = () => {
+        const i = parseInt(rowBtn.getAttribute("data-elo-idx"), 10);
+        if (!Number.isNaN(i) && list[i]) {
+          openPlayerInspectModal(list[i], i + 1, "elo");
+        }
+      };
+    });
+  }
+
+  async function fetchEloLeaderboardRaw() {
+    const ref = DCARD_FB.db.ref("leaderboard");
+    try {
+      const snap = await ref.orderByChild("elo").limitToLast(50).once("value");
+      return snap.val() || {};
+    } catch (eloIdxErr) {
+      console.warn("[DCARD_CLOUD] ELO index fallback (reading full leaderboard):", eloIdxErr);
+      try {
+        const snapAll = await ref.once("value");
+        return snapAll.val() || {};
+      } catch (allErr) {
+        console.warn("[DCARD_CLOUD] Full leaderboard fallback (trophies index):", allErr);
+        const snapTr = await ref.orderByChild("trophies").limitToLast(100).once("value");
+        return snapTr.val() || {};
+      }
+    }
+  }
+
+  async function openEloLadderModal() {
+    let ov = $("elo-ladder-ov");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "elo-ladder-ov";
+      ov.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ov);
+    }
+    if (typeof snd === "function") snd("throw");
+    ov.setAttribute("aria-hidden", "false");
+    ov.classList.add("show", "open");
+    ov.innerHTML = `
+      <div class="set-modal lb-modal elo-lb-modal">
+        <div class="set-head elo-lb-head">
+          <div class="set-title-wrap">
+            <span class="set-ico-box elo-lb-ico">${eloShieldIconSvg()}</span>
+            <div>
+              <div class="set-title">РЕЙТИНГ ГРАВЦІВ (ELO)</div>
+              <div class="set-sub">Стартовий рейтинг: 1000 ELO · Натисни на гравця для перегляду профілю</div>
+            </div>
+          </div>
+          <button type="button" class="set-close-x" id="elo-lb-close" title="Закрити (Esc)">${UI_IC.close}</button>
+        </div>
+        <div class="set-body lb-body elo-lb-body" id="elo-lb-body">
+          <div class="lb-loading">${UI_IC.sparkle} Завантаження рейтингу ELO...</div>
+        </div>
+      </div>
+    `;
+    ov.onclick = (ev) => { if (ev.target === ov) closeEloLadderModal(); };
+    if ($("elo-lb-close")) $("elo-lb-close").onclick = closeEloLadderModal;
+
+    await (window.DCARD_FB ? DCARD_FB.whenReady() : Promise.resolve());
+    const body = $("elo-lb-body");
+    if (!body) return;
+
+    const buildSelfFallback = () => {
+      const selfEntry = buildLeaderboardEntry();
+      return selfEntry ? [Object.assign({ uid: (window.DCARD_FB && DCARD_FB.uid) || "local", _isSelf: true }, selfEntry)] : [];
+    };
+
+    if (!window.DCARD_FB || !DCARD_FB.ok || !DCARD_FB.db) {
+      renderEloLadderRows(body, buildSelfFallback(), "local", "Офлайн-режим: показано твій локальний рейтинг ELO.");
+      return;
+    }
+
+    try {
+      await pushToCloudNow();
+    } catch (_) {}
+
+    try {
+      const raw = await fetchEloLeaderboardRaw();
+      const myUid = DCARD_FB.uid;
+      const list = Object.keys(raw).map((uid) => {
+        const entry = raw[uid] || {};
+        return Object.assign({ uid }, entry, { elo: normalizeElo(entry.elo) });
+      });
+
+      if (myUid && !list.some((x) => x.uid === myUid)) {
+        const selfEntry = buildLeaderboardEntry();
+        if (selfEntry) list.push(Object.assign({ uid: myUid, _isSelf: true }, selfEntry));
+      }
+
+      list.sort((a, b) =>
+        (normalizeElo(b.elo) - normalizeElo(a.elo)) ||
+        ((Number(b.rankedWins) || 0) - (Number(a.rankedWins) || 0)) ||
+        ((Number(b.wins) || 0) - (Number(a.wins) || 0))
+      );
+
+      renderEloLadderRows(body, list.slice(0, 50), myUid, "");
+    } catch (err) {
+      console.warn("[DCARD_CLOUD] ELO Ladder load error:", err);
+      renderEloLadderRows(
+        body,
+        buildSelfFallback(),
+        (window.DCARD_FB && DCARD_FB.uid) || "local",
+        "Сервер рейтингу тимчасово недоступний — показано локальний профіль."
+      );
+    }
+  }
+
+  function closeEloLadderModal() {
+    const ov = $("elo-ladder-ov");
+    if (!ov) return;
+    ov.classList.remove("show", "open");
+    ov.setAttribute("aria-hidden", "true");
+    const insp = $("lb-inspect-ov");
+    if (insp) {
+      insp.classList.remove("open");
+      insp.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    const insp = $("lb-inspect-ov");
+    if (insp && insp.classList.contains("open")) {
+      insp.classList.remove("open");
+      insp.setAttribute("aria-hidden", "true");
+      if (typeof snd === "function") snd("throw");
+      return;
+    }
+    const eloOv = $("elo-ladder-ov");
+    if (eloOv && (eloOv.classList.contains("show") || eloOv.classList.contains("open"))) {
+      closeEloLadderModal();
+      if (typeof snd === "function") snd("throw");
+    }
+  });
+
   window.addEventListener("dcard:auth", () => {
     pullFromCloud();
   });
@@ -674,6 +1049,8 @@
     bindProfileCloudEvents,
     openLeaderboardModal,
     closeLeaderboardModal,
+    openEloLadderModal,
+    closeEloLadderModal,
     openPlayerInspectModal
   };
 })();

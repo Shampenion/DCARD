@@ -133,11 +133,31 @@ let PROFILE = (() => {
           : { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 },
         ownedCosmetics: Array.isArray(saved.ownedCosmetics) ? saved.ownedCosmetics : [],
         history: Array.isArray(saved.history) ? saved.history.slice(0, 15) : [],
+        elo: (saved.elo !== undefined && saved.elo !== null && Number.isFinite(Number(saved.elo)))
+          ? Math.max(100, Math.round(Number(saved.elo)))
+          : 1000,
+        eloPeak: Math.max(
+          (saved.elo !== undefined && saved.elo !== null && Number.isFinite(Number(saved.elo)))
+            ? Math.max(100, Math.round(Number(saved.elo)))
+            : 1000,
+          (saved.eloPeak !== undefined && saved.eloPeak !== null && Number.isFinite(Number(saved.eloPeak)))
+            ? Math.max(100, Math.round(Number(saved.eloPeak)))
+            : 1000
+        ),
+        rankedWins: Math.max(0, Math.floor(Number(saved.rankedWins) || 0)),
+        rankedGames: Math.max(0, Math.floor(Number(saved.rankedGames) || 0)),
+        rankedDeck: Array.isArray(saved.rankedDeck)
+          ? saved.rankedDeck
+              .slice(0, 10)
+              .filter(c => c && typeof c === "object" && typeof c.t === "string" && c.t && typeof NAMES !== "undefined" && NAMES[c.t])
+              .map(c => ({ t: c.t, r: Math.max(0, Math.min(4, Math.floor(Number(c.r) || 0))), sp: !!(c.sp || (typeof isSp === "function" && isSp(c.t))) }))
+          : null,
+        rankedDeckUpdatedAt: Math.max(0, Number(saved.rankedDeckUpdatedAt) || 0),
         updatedAt: Number(saved.updatedAt) || 0
       };
     }
   } catch (e) {}
-  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], campaign3MaxLvl: 1, campaign3Cleared: [], campaign3Stars: {}, campaign3Rewards: [], campaign3ChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], updatedAt: 0 };
+  return { name: "ТИ", crest: 0, banner: 0, profileBanner: "default", avatarFrame: "none", tokens: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, caseInventory: { common: 0, rare: 0, epic: 0, mythic: 0, legendary: 0 }, ownedCosmetics: [], wins: 0, games: 0, streak: 0, bestHit: 0, cardUsage: {}, campaignMaxLvl: 1, campaignCleared: [], campaignStars: {}, campaignRewards: [], campaignChestsClaimed: [], campaign2MaxLvl: 1, campaign2Cleared: [], campaign2Stars: {}, campaign2Rewards: [], campaign2ChestsClaimed: [], campaign3MaxLvl: 1, campaign3Cleared: [], campaign3Stars: {}, campaign3Rewards: [], campaign3ChestsClaimed: [], activeTitle: "", trophies: 0, claimedRewards: [], cardBack: "classic", history: [], elo: 1000, eloPeak: 1000, rankedWins: 0, rankedGames: 0, rankedDeck: null, rankedDeckUpdatedAt: 0, updatedAt: 0 };
 })();
 if (window.DCARD_MARKET) window.DCARD_MARKET.ensureProfileEconomy(PROFILE);
 
@@ -148,6 +168,11 @@ function saveProfile() {
   PROFILE.banner = bIdx;
   PROFILE.avatarId = (AVATARS[cIdx] && AVATARS[cIdx].id) || "crown";
   PROFILE.bannerId = (PL_BANNERS[bIdx] && PL_BANNERS[bIdx].id) || "obsidian";
+  PROFILE.elo = Math.max(100, Math.round(Number.isFinite(Number(PROFILE.elo)) ? Number(PROFILE.elo) : 1000));
+  PROFILE.eloPeak = Math.max(PROFILE.elo, Math.round(Number.isFinite(Number(PROFILE.eloPeak)) ? Number(PROFILE.eloPeak) : 1000));
+  PROFILE.rankedWins = Math.max(0, Math.floor(Number(PROFILE.rankedWins) || 0));
+  PROFILE.rankedGames = Math.max(0, Math.floor(Number(PROFILE.rankedGames) || 0));
+  PROFILE.rankedDeckUpdatedAt = Math.max(0, Number(PROFILE.rankedDeckUpdatedAt) || 0);
   if ("campaignWeapons" in PROFILE) delete PROFILE.campaignWeapons;
   if ("campaign3Deck" in PROFILE) delete PROFILE.campaign3Deck;
   PROFILE.updatedAt = Date.now();
@@ -413,6 +438,224 @@ function buildTrophyDeltaHtml(res) {
       <span class="mtd-val">${sign}${res.delta} ${UI_IC.trophy}</span>
       ${extra}
     </div>`;
+}
+
+// ===== РЕЙТИНГОВИЙ РЕЖИМ (ELO, КОЛОДА 25 БАЛІВ, ЦИКЛИ ВИСНАЖЕННЯ) =====
+let RANKED_MODE = false;
+let RANKED_OPP_ELO = 1000;
+let _rkSvgSeq = 0;
+
+function rkNextSvgId(prefix) {
+  _rkSvgSeq = (_rkSvgSeq + 1) % 1000000;
+  return `${prefix}_${_rkSvgSeq}`;
+}
+
+function buildRkShieldSvg(size = 20) {
+  const g1 = rkNextSvgId("rkShBg");
+  const g2 = rkNextSvgId("rkShRim");
+  return `<svg class="ui-svg" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="55%" stop-color="#4f6fd8"/><stop offset="100%" stop-color="#1e2a5a"/></linearGradient><linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d4a24a"/></linearGradient></defs><path d="M12 2.2L4.2 5.4v5.9c0 5 3.3 8.9 7.8 10.7 4.5-1.8 7.8-5.7 7.8-10.7V5.4L12 2.2z" fill="url(#${g1})" stroke="url(#${g2})" stroke-width="1.5" stroke-linejoin="round"/><polygon points="12,6.6 13.5,10.2 17.3,10.6 14.4,13.1 15.3,16.8 12,14.8 8.7,16.8 9.6,13.1 6.7,10.6 10.5,10.2" fill="#f8fafc" fill-opacity="0.92"/></svg>`;
+}
+
+function buildRkLadderIconSvg() {
+  const g1 = rkNextSvgId("rkLadG");
+  return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0e7ff"/><stop offset="55%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#d4a24a"/></linearGradient></defs><path d="M12 2.5L5.2 5.4v5.5c0 4.5 2.9 8.1 6.8 9.8 3.9-1.7 6.8-5.3 6.8-9.8V5.4L12 2.5z" fill="currentColor" fill-opacity="0.16" stroke="url(#${g1})" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.6 18.8C4.8 16.5 3.6 12.6 4.4 8.5M16.4 18.8c2.8-2.3 4-6.2 3.2-10.3" fill="none" stroke="url(#${g1})" stroke-width="1.35" stroke-linecap="round"/><polygon points="12,6.8 13.3,9.9 16.6,10.3 14.1,12.5 14.8,15.7 12,14 9.2,15.7 9.9,12.5 7.4,10.3 10.7,9.9" fill="url(#${g1})"/></svg>`;
+}
+
+function buildRkDeckArtSvg() {
+  const gCard = rkNextSvgId("rkDkC");
+  const gGold = rkNextSvgId("rkDkG");
+  const gScr = rkNextSvgId("rkDkS");
+  return `<svg class="ui-svg rk-deck-svg" viewBox="0 0 84 64" aria-hidden="true"><defs><linearGradient id="${gCard}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b5399"/><stop offset="100%" stop-color="#111834"/></linearGradient><linearGradient id="${gGold}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#d4a24a"/><stop offset="100%" stop-color="#8b5e1a"/></linearGradient><linearGradient id="${gScr}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3ead6"/><stop offset="100%" stop-color="#c4ad80"/></linearGradient></defs><g transform="rotate(-14 30 34)"><rect x="14" y="10" width="24" height="34" rx="4" fill="url(#${gCard})" stroke="url(#${gGold})" stroke-width="1.4"/><polygon points="26,20 30,27 26,34 22,27" fill="#93c5fd" fill-opacity="0.72"/></g><g transform="rotate(11 44 34)"><rect x="34" y="10" width="24" height="34" rx="4" fill="url(#${gCard})" stroke="url(#${gGold})" stroke-width="1.4"/><circle cx="46" cy="27" r="5" fill="none" stroke="#fde047" stroke-width="1.4"/><circle cx="46" cy="27" r="2" fill="#fde047"/></g><g><rect x="24" y="6" width="26" height="36" rx="4.5" fill="url(#${gCard})" stroke="url(#${gGold})" stroke-width="1.7"/><path d="M37 14l4.5 9.5L37 33l-4.5-9.5z" fill="#e0e7ff" fill-opacity="0.9"/><path d="M37 17.5l2.2 6-2.2 6-2.2-6z" fill="#60a5fa"/></g><g transform="translate(46 28)"><rect x="4" y="8" width="26" height="19" rx="3" fill="url(#${gScr})" stroke="#78350f" stroke-width="1.2"/><rect x="1" y="6" width="5" height="23" rx="2.5" fill="url(#${gGold})" stroke="#78350f" stroke-width="1"/><rect x="28" y="6" width="5" height="23" rx="2.5" fill="url(#${gGold})" stroke="#78350f" stroke-width="1"/><line x1="9.5" y1="14" x2="24.5" y2="14" stroke="#6b4512" stroke-width="1.5" stroke-linecap="round"/><line x1="9.5" y1="18.5" x2="22" y2="18.5" stroke="#6b4512" stroke-width="1.4" stroke-linecap="round"/><line x1="9.5" y1="23" x2="18" y2="23" stroke="#6b4512" stroke-width="1.3" stroke-linecap="round"/></g></svg>`;
+}
+
+function buildEloDeltaHtml(eloRes) {
+  if (!eloRes) return "";
+  const pos = eloRes.delta > 0;
+  const zero = eloRes.delta === 0;
+  const cls = pos ? "pos" : zero ? "neu" : "neg";
+  const sign = pos ? "+" : "";
+  const lg = (window.DCARD_RANKED && typeof window.DCARD_RANKED.getEloLeague === "function")
+    ? window.DCARD_RANKED.getEloLeague(eloRes.after)
+    : null;
+  const ic = (window.DCARD_RANKED && typeof window.DCARD_RANKED.eloIconSvg === "function")
+    ? window.DCARD_RANKED.eloIconSvg(18)
+    : buildRkShieldSvg(18);
+  const note = lg ? `${cxEscHtml(lg.name)} · ${eloRes.after} ELO` : `${eloRes.after} ELO`;
+  return `
+    <div class="mtd-badge mtd-elo ${cls}">
+      <span class="mtd-ico">${ic}</span>
+      <span class="mtd-val">${sign}${eloRes.delta} ELO</span>
+      <span class="mtd-note">${note}</span>
+    </div>`;
+}
+
+function settleRankedElo(won, isDraw = false) {
+  const before = Math.max(100, Math.round(Number.isFinite(Number(PROFILE.elo)) ? Number(PROFILE.elo) : 1000));
+  let delta = 0;
+  if (!isDraw) {
+    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.calcEloDelta === "function") {
+      delta = Math.round(Number(window.DCARD_RANKED.calcEloDelta(before, RANKED_OPP_ELO || 1000, !!won)) || 0);
+    } else {
+      delta = won ? 25 : -20;
+    }
+  }
+  const after = Math.max(100, before + delta);
+  const actualDelta = after - before;
+  PROFILE.elo = after;
+  PROFILE.eloPeak = Math.max(PROFILE.eloPeak || 1000, after);
+  PROFILE.rankedGames = (PROFILE.rankedGames || 0) + 1;
+  if (won) PROFILE.rankedWins = (PROFILE.rankedWins || 0) + 1;
+  saveProfile();
+  if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.syncProfileToCloud === "function") {
+    window.DCARD_CLOUD.syncProfileToCloud();
+  }
+  return { before, after, delta: actualDelta, rawDelta: delta };
+}
+
+function getCardVariants() {
+  const seen = new Set();
+  const out = [];
+  if (typeof CODEX_ENTRIES !== "undefined" && Array.isArray(CODEX_ENTRIES)) {
+    CODEX_ENTRIES.forEach(entry => {
+      if (!entry || !entry.t || typeof NAMES === "undefined" || !NAMES[entry.t]) return;
+      const sp = entry.cat === "spec" || isSp(entry.t);
+      const cat = sp ? "spec" : ((entry.cat === "heal" || HEAL_CARDS.includes(entry.t)) ? "heal" : "dmg");
+      const r = Math.max(0, Math.min(4, Number(entry.r) || 0));
+      const key = `${entry.t}:${r}:${sp ? 1 : 0}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ t: entry.t, r, sp, cat });
+    });
+  }
+  if (Array.isArray(SPEC_POOL)) {
+    SPEC_POOL.forEach(t => {
+      if (!NAMES[t]) return;
+      const already = out.some(v => v.t === t && v.sp);
+      if (!already) {
+        const r = (t === "e" || t === "c" || t === "N" || t === "Ψ" || t === "Π") ? 4 : (t === "Σ" || t === "Θ" || t === "Λ" || t === "Ξ") ? 3 : 2;
+        out.push({ t, r, sp: true, cat: "spec" });
+      }
+    });
+  }
+  return out;
+}
+
+function sortRankedHand(cards) {
+  const list = (cards || []).map(c => ({
+    t: c.t,
+    r: Math.max(0, Math.min(4, Number(c.r) || 0)),
+    sp: !!(c.sp || isSp(c.t))
+  }));
+  const catOrder = (c) => (c.sp || isSp(c.t)) ? 2 : (HEAL_CARDS.includes(c.t) ? 1 : 0);
+  list.sort((a, b) => catOrder(a) - catOrder(b) || a.r - b.r);
+  return list;
+}
+
+function buildRankedTempHand(player) {
+  if (!player || !Array.isArray(player.hand) || !player.hand.length) return [];
+  const variants = getCardVariants();
+  return player.hand.map(orig => {
+    const r = Math.max(0, Math.min(4, Number(orig.r) || 0));
+    const origIsSp = !!(orig.sp || isSp(orig.t));
+    if (origIsSp) {
+      if (player.rankedSpecUsed) {
+        const dmgPool = variants.filter(v => !v.sp && v.cat === "dmg" && v.r === r);
+        const pick = dmgPool.length ? dmgPool[rnd(dmgPool.length)] : { t: "d", r };
+        return { t: pick.t, r, sp: false };
+      }
+      const spPool = SPEC_POOL.filter(t => t !== orig.t && t !== "Π" && t !== "w");
+      const pickT = spPool.length ? spPool[rnd(spPool.length)] : orig.t;
+      return { t: pickT, r, sp: true };
+    }
+    const cat = HEAL_CARDS.includes(orig.t) ? "heal" : "dmg";
+    let pool = variants.filter(v => !v.sp && v.cat === cat && v.r === r && v.t !== orig.t);
+    if (!pool.length) pool = variants.filter(v => !v.sp && v.cat === cat && v.r === r);
+    const pick = pool.length ? pool[rnd(pool.length)] : { t: cat === "heal" ? "h" : "d", r };
+    return { t: pick.t, r, sp: false };
+  });
+}
+
+function applyRankedTempHandSwap(targetIdx) {
+  const tp = P[targetIdx];
+  if (!tp || !tp.alive || !Array.isArray(tp.hand) || !tp.hand.length) return [];
+  if (!Array.isArray(tp.rankedTempRestore)) {
+    tp.rankedTempRestore = tp.hand.map(x => Object.assign({}, x));
+  }
+  const nextHand = buildRankedTempHand(tp);
+  tp.hand = nextHand;
+  if ((tp.tourIdx ?? targetIdx) === 0) renderHand();
+  return nextHand;
+}
+
+function restoreRankedTempHandAfterPlay(playerIdx, playedIdx, playedCard) {
+  const tp = P[playerIdx];
+  if (!RANKED_MODE || !tp || !Array.isArray(tp.rankedTempRestore)) return;
+  const saved = tp.rankedTempRestore.map(x => Object.assign({}, x));
+  tp.rankedTempRestore = null;
+  if (saved.length > 0) {
+    let rmIdx = -1;
+    if (playedCard && (playedCard.sp || isSp(playedCard.t))) {
+      rmIdx = saved.findIndex(x => x.sp || isSp(x.t));
+    }
+    if (rmIdx < 0 && playedIdx >= 0 && playedIdx < saved.length && !(saved[playedIdx].sp || isSp(saved[playedIdx].t))) {
+      rmIdx = playedIdx;
+    }
+    if (rmIdx < 0) {
+      rmIdx = saved.findIndex(x => !(x.sp || isSp(x.t)));
+    }
+    if (rmIdx < 0) rmIdx = Math.max(0, Math.min(saved.length - 1, playedIdx));
+    saved.splice(rmIdx, 1);
+  }
+  tp.hand = saved;
+  pushLog(`${tp.name}: справжня рейтингова колода повертається в руку.`);
+}
+
+function startRankedMatch(numPlayers = 2) {
+  const k = [2, 3, 4].includes(Number(numPlayers)) ? Number(numPlayers) : 2;
+  const rk = window.DCARD_RANKED || null;
+  let myDeck = null;
+  if (rk && typeof rk.getDeckCards === "function") {
+    myDeck = rk.getDeckCards();
+    if (typeof rk.validateDeck === "function") {
+      const check = rk.validateDeck(myDeck);
+      if (!check || !check.valid) {
+        myDeck = typeof rk.autoBuildDeck === "function" ? rk.autoBuildDeck() : null;
+      }
+    }
+  }
+  if (!Array.isArray(myDeck) || myDeck.length !== 10) {
+    myDeck = [
+      { t: "d", r: 0, sp: false }, { t: "d", r: 1, sp: false }, { t: "d", r: 2, sp: false },
+      { t: "p", r: 0, sp: false }, { t: "p", r: 1, sp: false }, { t: "d", r: 3, sp: false },
+      { t: "h", r: 0, sp: false }, { t: "h", r: 1, sp: false }, { t: "g", r: 2, sp: false },
+      { t: "s", r: 2, sp: true }
+    ];
+  }
+  const orderedPlayerDeck = sortRankedHand(myDeck);
+  const myElo = Math.max(100, Math.round(Number(PROFILE.elo) || 1000));
+  const botElos = [];
+  const botDecks = [];
+  for (let bi = 1; bi < k; bi++) {
+    const bElo = Math.max(100, Math.round(myElo + (rnd(161) - 80)));
+    botElos.push(bElo);
+    let bDeck = (rk && typeof rk.generateBotDeck === "function") ? rk.generateBotDeck(bElo) : null;
+    if (!Array.isArray(bDeck) || bDeck.length !== 10) {
+      bDeck = orderedPlayerDeck.map(c => Object.assign({}, c));
+    }
+    botDecks.push(sortRankedHand(bDeck));
+  }
+  const oppAvgElo = botElos.length
+    ? Math.round(botElos.reduce((acc, v) => acc + v, 0) / botElos.length)
+    : myElo;
+
+  isPaused = false;
+  TOUR = null;
+  CAMPAIGN = null;
+  start(k, null, null, {
+    decks: [orderedPlayerDeck, ...botDecks],
+    oppAvgElo,
+    botElos
+  });
 }
 
 // ===== ПОВНІ НАЛАШТУВАННЯ ГРАФІКИ ТА ПРОДУКТИВНОСТІ (localStorage) =====
@@ -5229,9 +5472,25 @@ function renderBentoHub(resultTitle = "") {
   const hubHasCustomBanner = !!(hubBanner && hubBanner.id !== "default");
   const hubFrameSvg = mktHub ? mktHub.getAvatarFrameById(PROFILE.avatarFrame || "none").renderSvg() : "";
   const hubTitleCol = mktHub ? mktHub.getTitleColor(PROFILE.activeTitle) : "";
+  const rkHub = window.DCARD_RANKED || null;
+  const curElo = Math.max(100, Math.round(Number(PROFILE.elo) || 1000));
+  const curEloLeague = (rkHub && typeof rkHub.getEloLeague === "function") ? rkHub.getEloLeague(curElo) : null;
+  const rkLeagueSvgHtml = curEloLeague && curEloLeague.svg ? curEloLeague.svg : buildRkShieldSvg(44);
+  const rkLeagueName = curEloLeague ? curEloLeague.name : (curElo < 1000 ? "Бронзовий Гопліт" : "Срібний Стратег");
+  const rkEloIcoSm = (rkHub && typeof rkHub.eloIconSvg === "function") ? rkHub.eloIconSvg(16) : buildRkShieldSvg(16);
+  const rkDeckSummary = (rkHub && typeof rkHub.getDeckCards === "function" && typeof rkHub.getDeckSummary === "function")
+    ? rkHub.getDeckSummary(rkHub.getDeckCards())
+    : null;
+  const rkDeckStatusText = rkDeckSummary
+    ? `${rkDeckSummary.total}/10 карт · ${rkDeckSummary.points}/25 балів`
+    : (Array.isArray(PROFILE.rankedDeck) && PROFILE.rankedDeck.length === 10
+      ? `10/10 карт · Готова до бою`
+      : `10/10 карт · Стартова колода`);
+  const rkLadderIconHtml = buildRkLadderIconSvg();
+  const rkDeckArtHtml = buildRkDeckArtSvg();
 
   root.innerHTML = `
-    <!-- ВЕРХНЯ МОБІЛЬНА ІГРОВА ПАНЕЛЬ: КНОПКА ПРОФІЛЮ ЗЛІВА + ЛОГО + КОМПАКТНІ ІКОНКИ СПРАВА -->
+    <!-- ВЕРХНЯ ІГРОВА ПАНЕЛЬ: ПРОФІЛЬ + ДОРОГА ОЛІМПУ + ЛОГО + ІНСТРУМЕНТИ -->
     <div class="fan-top-bar">
       <div class="hub-game-bar">
         <div class="hub-left-cluster">
@@ -5243,8 +5502,8 @@ function renderBentoHub(resultTitle = "") {
               ${hubFrameSvg}
             </span>
             <span class="hpp-info">
-              <b class="hpp-nick">${pNick}</b>
-              <small class="hpp-sub" ${hubTitleCol ? `style="color:${hubTitleCol} !important"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${rankTitle}</small>
+              <b class="hpp-nick">${cxEscHtml(pNick)}</b>
+              <small class="hpp-sub" ${hubTitleCol ? `style="color:${hubTitleCol} !important"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${cxEscHtml(rankTitle)}</small>
             </span>
           </button>
 
@@ -5268,8 +5527,11 @@ function renderBentoHub(resultTitle = "") {
         </div>
 
         <div class="hub-top-tools">
-          <button type="button" class="hub-ico-btn lb-ico-btn" id="card-leaderboard" title="Зала Слави · Топ-50 гравців" aria-label="Рейтинг">
+          <button type="button" class="hub-ico-btn lb-ico-btn" id="card-leaderboard" title="Зала Слави · Топ-50 гравців" aria-label="Зала Слави">
             ${UI_IC.trophy}<span class="hib-lbl">Топ</span>
+          </button>
+          <button type="button" class="hub-ico-btn elo-ladder-btn" id="btn-elo-ladder" title="Рейтинг гравців (ELO)" aria-label="Ладдер ELO">
+            ${rkLadderIconHtml}<span class="hib-lbl">Ладдер</span>
           </button>
           <button type="button" class="hub-ico-btn codex-ico-btn" id="card-codex" title="Кодекс Артефактів (${CODEX_ENTRIES.length} записів)" aria-label="Кодекс">
             ${UI_IC.book}<span class="hib-lbl">Кодекс</span>
@@ -5289,23 +5551,89 @@ function renderBentoHub(resultTitle = "") {
       ` : ""}
     </div>
 
-    <!-- ЦЕНТРАЛЬНИЙ ЯРУС: 2 РЯДИ РЕЖИМІВ (ПК — 4 КОЛОНКИ; МОБІЛЬНІ — 2 ГОРИЗОНТАЛЬНІ СВАЙП-РЯДИ) -->
-    <div class="artifact-fan-stage">
+    <!-- ЦЕНТРАЛЬНИЙ ЯРУС: 3 СЕКЦІЇ (РЕЙТИНГ · АРКАДИ · ІНШЕ) -->
+    <div class="artifact-fan-stage menu-3sec-stage">
       <div class="fan-altar-glow" aria-hidden="true"></div>
 
-      <div class="artifact-fan-hand">
-        <!-- ВЕРХНІЙ РЯД: ШВИДКА ДУЕЛЬ, ТУРНІР, ВИБІР МОЙР, ШЛЯХ АРЕН -->
-        <section class="mode-row-block mode-row-top" aria-label="Основні режими">
-          <div class="mode-row-head">
-            <span class="mode-row-title">${UI_IC.swords} РЕЖИМИ ГРИ</span>
-            <div class="mode-row-meta">
-              <span class="mode-swipe-hint">свайп ↔</span>
-              <div class="mode-row-dots" data-dots-for="mode-row-top" aria-label="Навігація по верхньому ряду"></div>
+      <div class="artifact-fan-hand menu-3sec-stack">
+        <!-- СЕКЦІЯ 1: РЕЙТИНГ (2 ПРЕМІАЛЬНІ КАРТКИ 50/50) -->
+        <section class="menu-sec sec-ranked" aria-label="Рейтинг">
+          <div class="menu-sec-head">
+            <span class="msh-line" aria-hidden="true"></span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-title">РЕЙТИНГ</span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-line" aria-hidden="true"></span>
+          </div>
+
+          <div class="rk-grid-2">
+            <!-- КАРТКА 1: РЕЙТИНГ (САПФІРОВО-ПЛАТИНОВА) -->
+            <div class="fan-artifact-card mode-card mc-ranked-play" id="card-ranked-play" role="button" tabindex="0" data-rot="0" data-dot-col="#60a5fa">
+              <div class="fac-inner-frame"></div>
+              <div class="fac-corner-rune tl">${rkEloIcoSm}</div>
+              <div class="fac-corner-rune tr">ELO</div>
+              <div class="sc-sheen"></div>
+
+              <div class="fac-content rk-card-content">
+                <div class="sc-badge rk-play-badge">${rkEloIcoSm} РЕЙТИНГОВИЙ СЕЗОН</div>
+
+                <div class="rk-hero-row">
+                  <div class="rk-league-emblem" id="rk-menu-league" style="--lg-c:${curEloLeague ? curEloLeague.color : "#94a3b8"}">${rkLeagueSvgHtml}<span>${cxEscHtml(rkLeagueName)}</span></div>
+                  <div class="rk-hero-text">
+                    <div class="fac-title rk-title">РЕЙТИНГ</div>
+                    <div class="fac-divider rk-div"></div>
+                    <div class="fac-desc rk-desc">Змагальний бій зібраною колодою за очки ELO та престиж ліги</div>
+                  </div>
+                </div>
+
+                <div class="fac-bottom-controls rk-bottom-row">
+                  <div class="rk-elo-pill" id="rk-menu-elo">${rkEloIcoSm}<span>${curElo} ELO</span></div>
+                  <button type="button" class="showcase-cta-btn rk-play-cta" id="btn-ranked-play">${rkEloIcoSm} У РЕЙТИНГ</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- КАРТКА 2: КОЛОДА (КОНСТРУКТОР 25 БАЛІВ) -->
+            <div class="fan-artifact-card mode-card mc-ranked-deck" id="card-ranked-deck" role="button" tabindex="0" data-rot="0" data-dot-col="#93c5fd">
+              <div class="fac-inner-frame"></div>
+              <div class="fac-corner-rune tl">${UI_IC.scroll}</div>
+              <div class="fac-corner-rune tr">25</div>
+              <div class="sc-sheen"></div>
+
+              <div class="fac-content rk-card-content">
+                <div class="sc-badge rk-deck-badge">${UI_IC.scroll} КОНСТРУКТОР КОЛОДИ</div>
+
+                <div class="rk-hero-row">
+                  <div class="rk-deck-art">${rkDeckArtHtml}</div>
+                  <div class="rk-hero-text">
+                    <div class="fac-title rk-title">КОЛОДА</div>
+                    <div class="fac-divider rk-div"></div>
+                    <div class="fac-desc rk-desc">Збери 10 карт (6 шкоди · 3 хілу · 1 спец) у ліміт 25 балів енергії</div>
+                  </div>
+                </div>
+
+                <div class="fac-bottom-controls rk-bottom-row">
+                  <div class="rk-deck-pill" id="rk-menu-deck-status">${cxEscHtml(rkDeckStatusText)}</div>
+                  <button type="button" class="showcase-cta-btn rk-deck-cta" id="btn-ranked-deck">${UI_IC.scroll} РЕДАГУВАТИ</button>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="artifact-fan-row" id="mode-row-top" data-row="top">
+        </section>
+
+        <!-- СЕКЦІЯ 2: АРКАДИ (4 КАРТКИ В 1 РЯД НА ПК / 2×2 НА МОБІЛЬНИХ) -->
+        <section class="menu-sec sec-arcades" aria-label="Аркади">
+          <div class="menu-sec-head">
+            <span class="msh-line" aria-hidden="true"></span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-title">АРКАДИ</span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-line" aria-hidden="true"></span>
+          </div>
+
+          <div class="arcade-grid-4">
             <!-- 1. ШВИДКА ДУЕЛЬ (РУБІНОВО-ЧЕРВОНА) -->
-            <div class="fan-artifact-card ruby-artifact fan-p1" id="showcase-duel" data-rot="0" data-dot-col="#f43f5e">
+            <div class="fan-artifact-card mode-card ruby-artifact fan-p1" id="showcase-duel" data-rot="0" data-dot-col="#f43f5e">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.swords}</div>
               <div class="fac-corner-rune tr">I</div>
@@ -5343,7 +5671,7 @@ function renderBentoHub(resultTitle = "") {
             </div>
 
             <!-- 2. ТУРНІР (ЗОЛОТИСТО-БУРШТИНОВА, 3 АБО 4 ГРАВЦІ) -->
-            <div class="fan-artifact-card gold-artifact fan-p2" id="card-tour" role="button" tabindex="0" data-rot="0" data-dot-col="#f59e0b">
+            <div class="fan-artifact-card mode-card gold-artifact fan-p2" id="card-tour" role="button" tabindex="0" data-rot="0" data-dot-col="#f59e0b">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.crown}</div>
               <div class="fac-corner-rune tr">II</div>
@@ -5379,7 +5707,7 @@ function renderBentoHub(resultTitle = "") {
             </div>
 
             <!-- 3. ВИБІР МОЙР (ФІОЛЕТОВО-АМЕТИСТОВА, ОФЛАЙН 1×1 / 3 ГРАВЦІ) -->
-            <div class="fan-artifact-card moirai-artifact fan-p3" id="card-moirai" role="button" tabindex="0" data-rot="0" data-dot-col="#a855f7">
+            <div class="fan-artifact-card mode-card moirai-artifact fan-p3" id="card-moirai" role="button" tabindex="0" data-rot="0" data-dot-col="#a855f7">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.thread}</div>
               <div class="fac-corner-rune tr">III</div>
@@ -5414,8 +5742,8 @@ function renderBentoHub(resultTitle = "") {
               </div>
             </div>
 
-            <!-- 4. ШЛЯХ АРЕН (ГЛИБОКИЙ САПФІРОВО-БІРЮЗОВИЙ, ВЕРХНІЙ РЯД) -->
-            <div class="fan-artifact-card sapphire-artifact fan-p4" id="card-campaign" role="button" tabindex="0" data-rot="0" data-dot-col="#38bdf8">
+            <!-- 4. ШЛЯХ АРЕН (ГЛИБОКИЙ САПФІРОВО-БІРЮЗОВИЙ) -->
+            <div class="fan-artifact-card mode-card sapphire-artifact fan-p4" id="card-campaign" role="button" tabindex="0" data-rot="0" data-dot-col="#38bdf8">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.pillar}</div>
               <div class="fac-corner-rune tr">IV</div>
@@ -5449,18 +5777,19 @@ function renderBentoHub(resultTitle = "") {
           </div>
         </section>
 
-        <!-- НИЖНІЙ РЯД: ОНЛАЙН ТА РИНОК (СКАРБНИЦЯ) -->
-        <section class="mode-row-block mode-row-bottom" aria-label="Онлайн та Ринок">
-          <div class="mode-row-head">
-            <span class="mode-row-title">${UI_IC.globe} ОНЛАЙН ТА РИНОК</span>
-            <div class="mode-row-meta">
-              <span class="mode-swipe-hint">свайп ↔</span>
-              <div class="mode-row-dots" data-dots-for="mode-row-bottom" aria-label="Навігація по нижньому ряду"></div>
-            </div>
+        <!-- СЕКЦІЯ 3: ІНШЕ (ОНЛАЙН ТА РИНОК) -->
+        <section class="menu-sec sec-other" aria-label="Інше">
+          <div class="menu-sec-head">
+            <span class="msh-line" aria-hidden="true"></span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-title">ІНШЕ</span>
+            <span class="msh-diamond" aria-hidden="true"></span>
+            <span class="msh-line" aria-hidden="true"></span>
           </div>
-          <div class="artifact-fan-row" id="mode-row-bottom" data-row="bottom">
-            <!-- 5. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА, НИЖНІЙ РЯД) -->
-            <div class="fan-artifact-card online-artifact fan-p5" id="card-online-mode" role="button" tabindex="0" data-rot="0" data-dot-col="#10b981">
+
+          <div class="other-grid-2">
+            <!-- 5. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА) -->
+            <div class="fan-artifact-card mode-card online-artifact fan-p5" id="card-online-mode" role="button" tabindex="0" data-rot="0" data-dot-col="#10b981">
               <div class="fac-inner-frame"></div>
               <div class="fac-corner-rune tl">${UI_IC.globe}</div>
               <div class="fac-corner-rune tr">V</div>
@@ -5499,6 +5828,9 @@ function renderBentoHub(resultTitle = "") {
   `;
 
   bindMenuButtons();
+  if (window.DCARD_RANKED && typeof window.DCARD_RANKED.refreshMenuBadges === "function") {
+    window.DCARD_RANKED.refreshMenuBadges();
+  }
 }
 
 function initModeRowSwipers() {
@@ -5609,6 +5941,68 @@ function bindMenuButtons() {
   const lbBtn = $("card-leaderboard");
   if (lbBtn) {
     lbBtn.onclick = () => { if (window.DCARD_CLOUD) DCARD_CLOUD.openLeaderboardModal(); };
+  }
+  const eloLadderBtn = $("btn-elo-ladder");
+  if (eloLadderBtn) {
+    eloLadderBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.openEloLadderModal === "function") {
+        window.DCARD_CLOUD.openEloLadderModal();
+      }
+    };
+  }
+
+  const openRankedSetup = () => {
+    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.openSetupModal === "function") {
+      window.DCARD_RANKED.openSetupModal();
+    }
+  };
+  const openRankedDeck = () => {
+    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.openDeckBuilder === "function") {
+      window.DCARD_RANKED.openDeckBuilder();
+    }
+  };
+
+  const rkPlayCard = $("card-ranked-play");
+  if (rkPlayCard) {
+    rkPlayCard.onclick = (ev) => {
+      ev.stopPropagation();
+      openRankedSetup();
+    };
+    rkPlayCard.onkeydown = (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        openRankedSetup();
+      }
+    };
+  }
+  const rkPlayBtn = $("btn-ranked-play");
+  if (rkPlayBtn) {
+    rkPlayBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      openRankedSetup();
+    };
+  }
+
+  const rkDeckCard = $("card-ranked-deck");
+  if (rkDeckCard) {
+    rkDeckCard.onclick = (ev) => {
+      ev.stopPropagation();
+      openRankedDeck();
+    };
+    rkDeckCard.onkeydown = (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        openRankedDeck();
+      }
+    };
+  }
+  const rkDeckBtn = $("btn-ranked-deck");
+  if (rkDeckBtn) {
+    rkDeckBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      openRankedDeck();
+    };
   }
 
   document.querySelectorAll("[data-pcount]").forEach(btn => {
@@ -5805,7 +6199,18 @@ function bindMenuButtons() {
         return;
       }
       if (wasRowRecentlySwiped(target)) return;
-      if (target.closest("#btn-moirai-open") || target.closest("#card-moirai")) {
+      if (target.closest("#btn-elo-ladder")) {
+        ev.preventDefault();
+        if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.openEloLadderModal === "function") {
+          window.DCARD_CLOUD.openEloLadderModal();
+        }
+      } else if (target.closest("#btn-ranked-play") || target.closest("#card-ranked-play")) {
+        ev.preventDefault();
+        openRankedSetup();
+      } else if (target.closest("#btn-ranked-deck") || target.closest("#card-ranked-deck")) {
+        ev.preventDefault();
+        openRankedDeck();
+      } else if (target.closest("#btn-moirai-open") || target.closest("#card-moirai")) {
         ev.preventDefault();
         launchMoiraiDraft();
       } else if (target.closest("#btn-online-open") || target.closest("#card-online-mode")) {
@@ -6502,6 +6907,8 @@ function abortMatchToMenu() {
   TOUR = null;
   if (typeof clearOnlineTourTimer === "function") clearOnlineTourTimer();
   CAMPAIGN = null;
+  RANKED_MODE = false;
+  RANKED_OPP_ELO = 1000;
   window._ACTIVE_DRAFT_MATCH = false;
   window._ACTIVE_ONLINE_RANKED = null;
   window._ACTIVE_ONLINE_MODE = null;
@@ -6590,7 +6997,7 @@ $("vmute").onclick = () => { SETTINGS.mute = !SETTINGS.mute; saveSettings(); app
 applySettings();
 renderBentoHub();
 
-function start(k, onlineCfg = null, draftCfg = null) {
+function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  gameId++;
  const myGame = gameId;
  if (typeof clearOnlineTourTimer === "function") clearOnlineTourTimer();
@@ -6601,6 +7008,8 @@ function start(k, onlineCfg = null, draftCfg = null) {
  const handElInit = $("hand");
  if (handElInit) handElInit._handSig = "";
  MATCH_ELIM_ORDER = [];
+ RANKED_MODE = !!rankedCfg;
+ RANKED_OPP_ELO = rankedCfg ? Math.max(100, Math.round(Number(rankedCfg.oppAvgElo) || 1000)) : 1000;
  window._ACTIVE_DRAFT_MATCH = !!(draftCfg || (onlineCfg && onlineCfg.isDraft));
  window._ACTIVE_ONLINE_RANKED = onlineCfg ? !!onlineCfg.ranked : null;
  window._ACTIVE_ONLINE_MODE = onlineCfg ? (onlineCfg.gameMode || "duel") : null;
@@ -6704,11 +7113,16 @@ function start(k, onlineCfg = null, draftCfg = null) {
    }
    chosenArena = pool[rnd(pool.length)];
    TOUR.usedArenas.push(chosenArena.id);
+ } else if (rankedCfg) {
+   TOUR = null;
+   CAMPAIGN = null;
+   const rkArenaPool = ARENAS.filter(a => a.id !== "mirror" && a.id !== "pantheon");
+   chosenArena = rkArenaPool.length ? rkArenaPool[rnd(rkArenaPool.length)] : ARENAS[0];
  } else {
    chosenArena = ARENAS[rnd(ARENAS.length)];
  }
 
- const mirrorMasterStart = (!onlineCfg && !draftCfg && chosenArena.id === "mirror") ? dealPool(0, chosenArena) : null;
+ const mirrorMasterStart = (!onlineCfg && !draftCfg && !rankedCfg && chosenArena.id === "mirror") ? dealPool(0, chosenArena) : null;
  if (onlineCfg) {
    n = onlineCfg.players.length;
    const myS = onlineCfg.mySeat || 0;
@@ -6794,7 +7208,9 @@ function start(k, onlineCfg = null, draftCfg = null) {
  for (let i = 0; i < n; i++) {
  const tidx = roster[i];
  let startHand;
- if (draftCfg && Array.isArray(draftCfg.decks) && Array.isArray(draftCfg.decks[i])) {
+ if (rankedCfg && Array.isArray(rankedCfg.decks) && Array.isArray(rankedCfg.decks[i])) {
+   startHand = rankedCfg.decks[i].map(c => ({ t: c.t, r: Math.max(0, Math.min(4, Number(c.r) || 0)), sp: !!(c.sp || isSp(c.t)) }));
+ } else if (draftCfg && Array.isArray(draftCfg.decks) && Array.isArray(draftCfg.decks[i])) {
    startHand = JSON.parse(JSON.stringify(draftCfg.decks[i]));
  } else if (campNode && tidx === 1) {
    startHand = (CAMPAIGN && CAMPAIGN.chapter === 3)
@@ -6887,7 +7303,11 @@ function start(k, onlineCfg = null, draftCfg = null) {
  curRoundDmgTaken: 0,
  lastRoundDmgTaken: 0,
  cardsPlayedCount: 0,
- labyrinth: 0
+ labyrinth: 0,
+ rankedDeckBase: rankedCfg ? startHand.map(c => ({ t: c.t, r: c.r, sp: !!(c.sp || isSp(c.t)) })) : null,
+ rankedSpecUsed: false,
+ rankedCycle: 1,
+ rankedTempRestore: null
  });
  }
  }
@@ -8991,18 +9411,32 @@ async function fight(a, d, pl) {
  }
 
  if (c.t === "w") {
- await weirdDealFx(act, def, () => {
- const tmp = P[act].hand;
- P[act].hand = P[def].hand;
- P[def].hand = tmp;
- pop(act, "ОБМІН!", "#c084fc");
- pop(def, "ОБМІН!", "#c084fc");
- burst(act, "#c084fc");
- burst(def, "#c084fc");
- upd();
- });
- P[act].lastRoundAction = { kind: "other", val: 0 };
- ev.push(`${P[act].name} міняється картами з ${P[def].name}!`);
+ if (RANKED_MODE) {
+  await weirdDealFx(act, def, () => {
+   applyRankedTempHandSwap(act);
+   applyRankedTempHandSwap(def);
+   pop(act, "ТИМЧ. ОБМІН (1 ХІД)!", "#c084fc");
+   pop(def, "ТИМЧ. ОБМІН (1 ХІД)!", "#c084fc");
+   burst(act, "#c084fc");
+   burst(def, "#c084fc");
+   upd();
+  });
+  P[act].lastRoundAction = { kind: "other", val: 0 };
+  ev.push(`${P[act].name}: Дивна Угода тимчасово (на 1 хід) замінює руки картами тієї ж рідкості!`);
+ } else {
+  await weirdDealFx(act, def, () => {
+  const tmp = P[act].hand;
+  P[act].hand = P[def].hand;
+  P[def].hand = tmp;
+  pop(act, "ОБМІН!", "#c084fc");
+  pop(def, "ОБМІН!", "#c084fc");
+  burst(act, "#c084fc");
+  burst(def, "#c084fc");
+  upd();
+  });
+  P[act].lastRoundAction = { kind: "other", val: 0 };
+  ev.push(`${P[act].name} міняється картами з ${P[def].name}!`);
+ }
  thaw(act);
  upd();
  await sl(320);
@@ -9334,21 +9768,33 @@ async function fight(a, d, pl) {
 
  // 7. КОЛЕСО ФОРТУНИ (Π): оновлює руку новими картами + дає +15 до першої атаки або лікування
  if (c.t === "Π") {
-  const count = Math.max(1, P[act].hand.length);
-  const dealFresh = () => dealPool(act, CUR_ARENA).filter(x => x.t !== "Π").slice(0, count);
-  const nextHand = isOnline()
-   ? await DCARD_NET.syncRefillHand(`fw_t${turn}_s${P[act].netSeat ?? act}`, dealFresh, myGame)
-   : dealFresh();
-  if (myGame !== gameId) return;
-  await fortuneWheelFx(act, () => {
-   P[act].hand = nextHand.slice(0, count);
-   P[act].fortuneBonus = 15;
-   P[act].fortuneKeep = 1;
-   pop(act, "НОВА РУКА · +15!", "#facc15");
-   if ((P[act].tourIdx ?? act) === 0) renderHand();
-  });
-  P[act].lastRoundAction = { kind: "other", val: 0 };
-  ev.push(`${P[act].name}: Колесо Фортуни оновлює руку та дає +15 до першої атаки або лікування!`);
+  if (RANKED_MODE) {
+   await fortuneWheelFx(act, () => {
+    applyRankedTempHandSwap(act);
+    P[act].fortuneBonus = 15;
+    P[act].fortuneKeep = 1;
+    pop(act, "ТИМЧ. РУКА (1 ХІД) · +15!", "#facc15");
+    if ((P[act].tourIdx ?? act) === 0) renderHand();
+   });
+   P[act].lastRoundAction = { kind: "other", val: 0 };
+   ev.push(`${P[act].name}: Колесо Фортуни тимчасово (на 1 хід) замінює руку картами тієї ж рідкості та дає +15!`);
+  } else {
+   const count = Math.max(1, P[act].hand.length);
+   const dealFresh = () => dealPool(act, CUR_ARENA).filter(x => x.t !== "Π").slice(0, count);
+   const nextHand = isOnline()
+    ? await DCARD_NET.syncRefillHand(`fw_t${turn}_s${P[act].netSeat ?? act}`, dealFresh, myGame)
+    : dealFresh();
+   if (myGame !== gameId) return;
+   await fortuneWheelFx(act, () => {
+    P[act].hand = nextHand.slice(0, count);
+    P[act].fortuneBonus = 15;
+    P[act].fortuneKeep = 1;
+    pop(act, "НОВА РУКА · +15!", "#facc15");
+    if ((P[act].tourIdx ?? act) === 0) renderHand();
+   });
+   P[act].lastRoundAction = { kind: "other", val: 0 };
+   ev.push(`${P[act].name}: Колесо Фортуни оновлює руку та дає +15 до першої атаки або лікування!`);
+  }
   thaw(act);
   upd();
   await sl(540);
@@ -11148,7 +11594,10 @@ function settleEarlyElimination() {
   saveProfile();
 
   let trophyRes = null;
-  if (!TOUR && !CAMPAIGN && _allowTrophies) {
+  let eloRes = null;
+  if (RANKED_MODE) {
+    eloRes = settleRankedElo(false, false);
+  } else if (!TOUR && !CAMPAIGN && _allowTrophies) {
     trophyRes = applyTrophyResult("quick", {
       playersCount: P.length,
       place: myPlace,
@@ -11158,11 +11607,13 @@ function settleEarlyElimination() {
   if (window.DCARD_CLOUD && !TOUR) {
     const foes = P.filter((_, idx) => idx !== 0).map(pl => pl.name);
     DCARD_CLOUD.recordMatch({
-      mode: window._ACTIVE_DRAFT_MATCH
-        ? `Вибір Мойр · ${P.length}`
-        : _wasOnline ? "Онлайн-бій" : (P.length === 3 ? "Трикутник" : "Коло"),
+      mode: RANKED_MODE
+        ? `Рейтинг · ${P.length}`
+        : window._ACTIVE_DRAFT_MATCH
+          ? `Вибір Мойр · ${P.length}`
+          : _wasOnline ? "Онлайн-бій" : (P.length === 3 ? "Трикутник" : "Коло"),
       won: false,
-      delta: trophyRes ? trophyRes.delta : 0,
+      delta: RANKED_MODE ? (eloRes ? eloRes.delta : 0) : (trophyRes ? trophyRes.delta : 0),
       arena: CUR_ARENA ? CUR_ARENA.name : "Арена",
       foes
     });
@@ -11178,6 +11629,8 @@ function settleEarlyElimination() {
   earlyElimSummary = {
     place: myPlace,
     trophyRes,
+    eloRes,
+    isRanked: !!RANKED_MODE,
     tokenDrops,
     arenaName: CUR_ARENA ? CUR_ARENA.name : "Арена"
   };
@@ -11320,8 +11773,13 @@ async function checkTourPlayerEliminated(myGame) {
     const pillEl = $("lose-trophy-pill");
     const actBox = $("lose-actions");
     if (pillEl) {
-      pillEl.innerHTML = (summary.trophyRes && summary.trophyRes.delta !== 0) ? buildTrophyDeltaHtml(summary.trophyRes) : "";
-      pillEl.classList.toggle("show", !!(summary.trophyRes && summary.trophyRes.delta !== 0));
+      if (summary.isRanked && summary.eloRes) {
+        pillEl.innerHTML = buildEloDeltaHtml(summary.eloRes);
+        pillEl.classList.add("show");
+      } else {
+        pillEl.innerHTML = (summary.trophyRes && summary.trophyRes.delta !== 0) ? buildTrophyDeltaHtml(summary.trophyRes) : "";
+        pillEl.classList.toggle("show", !!(summary.trophyRes && summary.trophyRes.delta !== 0));
+      }
     }
     if (subEl) subEl.textContent = `${summary.place} місце · ${summary.arenaName}`;
     if (actBox) actBox.style.display = "none";
@@ -11361,6 +11819,9 @@ async function checkTourPlayerEliminated(myGame) {
           headline: "ПОРАЗКА",
           subtitle: `${summary.arenaName} · ${summary.place} місце`,
           trophyRes: summary.trophyRes,
+          isRanked: !!summary.isRanked,
+          eloDelta: summary.eloRes ? summary.eloRes.delta : undefined,
+          eloAfter: summary.eloRes ? summary.eloRes.after : undefined,
           tokenDrops: summary.tokenDrops,
           actions: [
             {
@@ -11581,7 +12042,18 @@ async function run(myGame) {
  if (p.alive && p.hand.length === 0) {
   refilledAny = true;
   p.refillCount = (p.refillCount || 0) + 1;
-  if (window.NET && NET.active && window.DCARD_NET) {
+  if (RANKED_MODE && Array.isArray(p.rankedDeckBase) && p.rankedDeckBase.length) {
+   p.rankedCycle = (p.rankedCycle || 1) + 1;
+   p.rankedTempRestore = null;
+   let exhaustedDeck = p.rankedDeckBase
+     .filter(card => !(card.sp || isSp(card.t)) && (Number(card.r) || 0) < 3)
+     .map(card => ({ t: card.t, r: card.r, sp: false }));
+   if (!exhaustedDeck.length) {
+     exhaustedDeck = [{ t: "d", r: 0, sp: false }, { t: "d", r: 1, sp: false }, { t: "h", r: 0, sp: false }];
+   }
+   p.hand = sortRankedHand(exhaustedDeck);
+   pushLog(`${p.name}: коло #${p.rankedCycle} — ультимативні, міфічні та легендарні карти виснажено (${p.hand.length} карт повертається).`);
+  } else if (window.NET && NET.active && window.DCARD_NET) {
    const rKey = `r${p.refillCount}_s${p.netSeat ?? idx}`;
    p.hand = await DCARD_NET.syncRefillHand(rKey, () => dealPool(idx, CUR_ARENA), myGame);
    if (myGame !== gameId) return;
@@ -11683,6 +12155,12 @@ async function run(myGame) {
    c = P[p].hand.splice(i, 1)[0];
  }
  P[p].cardsPlayedCount = (P[p].cardsPlayedCount || 0) + 1;
+ if (RANKED_MODE && P[p]) {
+  if (c && (c.sp || isSp(c.t))) P[p].rankedSpecUsed = true;
+  if (Array.isArray(P[p].rankedTempRestore)) {
+   restoreRankedTempHandAfterPlay(p, i, c);
+  }
+ }
  delete c._reconBy;
  delete c._reconTTL;
  if (isSp(c.t) && hasRelic(p, "echo_altar") && !P[p].echoUsed) {
@@ -11729,13 +12207,18 @@ async function run(myGame) {
  }
 }
 
-function endFx(win, who, done, trophyRes = null) {
+function endFx(win, who, done, trophyRes = null, eloRes = null) {
  hideEndOverlays();
  const ov = $(win ? "win-ov" : "lose-ov");
  const pillEl = $(win ? "win-trophy-pill" : "lose-trophy-pill");
  if (pillEl) {
-   pillEl.innerHTML = trophyRes ? buildTrophyDeltaHtml(trophyRes) : "";
-   pillEl.classList.toggle("show", !!trophyRes);
+   if (eloRes) {
+     pillEl.innerHTML = buildEloDeltaHtml(eloRes);
+     pillEl.classList.add("show");
+   } else {
+     pillEl.innerHTML = trophyRes ? buildTrophyDeltaHtml(trophyRes) : "";
+     pillEl.classList.toggle("show", !!trophyRes);
+   }
  }
  if (win) {
    const subEl = $("win-sub");
@@ -11920,12 +12403,16 @@ function end() {
    }
  }
 
- // Нарахування та списання кубків для Швидкої дуелі / Трикутника / Кола (та рейтингових онлайн-матчів)
+ // Нарахування та списання кубків або ELO (Рейтинговий режим)
+ const _wasRankedMatch = !!RANKED_MODE;
  const _wasOnlineMatch = !!(window.NET && NET.active);
  const _keepOnlineGroup = _wasOnlineMatch && !!(window.NET && NET.roomId);
- const _allowTrophies = !_wasOnlineMatch || window._ACTIVE_ONLINE_RANKED === true;
+ const _allowTrophies = !_wasRankedMatch && (!_wasOnlineMatch || window._ACTIVE_ONLINE_RANKED === true);
  let trophyRes = alreadySettledEarly && earlyElimSummary ? earlyElimSummary.trophyRes : null;
- if (!alreadySettledEarly && !TOUR && !CAMPAIGN && iAmInMatch && _allowTrophies) {
+ let eloRes = alreadySettledEarly && earlyElimSummary ? earlyElimSummary.eloRes : null;
+ if (!alreadySettledEarly && _wasRankedMatch && iAmInMatch) {
+   eloRes = settleRankedElo(w === 1, !a.length);
+ } else if (!alreadySettledEarly && !TOUR && !CAMPAIGN && iAmInMatch && _allowTrophies) {
    let myPlace = P.length;
    if (topTourIdx === 0) {
      myPlace = 1;
@@ -11947,13 +12434,15 @@ function end() {
  if (!alreadySettledEarly && window.DCARD_CLOUD && iAmInMatch && !TOUR) {
    const foes = P.filter((_, idx) => idx !== 0).map(pl => pl.name);
    DCARD_CLOUD.recordMatch({
-     mode: window._ACTIVE_DRAFT_MATCH
-       ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
-       : _wasOnlineMatch
-         ? (window._ACTIVE_ONLINE_MODE === "tournament" ? "Онлайн · Турнір" : "Онлайн-бій")
-         : CAMPAIGN ? "Шлях Арен" : (P.length === 2 ? "Дуель 1×1" : P.length === 3 ? "Трикутник" : "Коло"),
+     mode: _wasRankedMatch
+       ? `Рейтинг · ${P.length === 2 ? "1×1" : P.length}`
+       : window._ACTIVE_DRAFT_MATCH
+         ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
+         : _wasOnlineMatch
+           ? (window._ACTIVE_ONLINE_MODE === "tournament" ? "Онлайн · Турнір" : "Онлайн-бій")
+           : CAMPAIGN ? "Шлях Арен" : (P.length === 2 ? "Дуель 1×1" : P.length === 3 ? "Трикутник" : "Коло"),
      won: w === 1,
-     delta: trophyRes ? trophyRes.delta : 0,
+     delta: _wasRankedMatch ? (eloRes ? eloRes.delta : 0) : (trophyRes ? trophyRes.delta : 0),
      arena: CUR_ARENA ? CUR_ARENA.name : "Арена",
      foes
    });
@@ -11987,13 +12476,15 @@ function end() {
      : _wasOnlineMatch
        ? "online"
        : "quick";
- const _postModeLabel = window._ACTIVE_DRAFT_MATCH
-   ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
-   : _wasOnlineMatch
-     ? "Онлайн-бій"
-     : CAMPAIGN
-       ? "Шлях Арен"
-       : (P.length === 2 ? "Швидка дуель" : P.length === 3 ? "Трикутник" : "Коло");
+ const _postModeLabel = _wasRankedMatch
+   ? `Рейтинг · ${P.length === 2 ? "1×1" : P.length + " гравці"}`
+   : window._ACTIVE_DRAFT_MATCH
+     ? `Вибір Мойр · ${P.length === 2 ? "1×1" : P.length}`
+     : _wasOnlineMatch
+       ? "Онлайн-бій"
+       : CAMPAIGN
+         ? "Шлях Арен"
+         : (P.length === 2 ? "Швидка дуель" : P.length === 3 ? "Трикутник" : "Коло");
  const _postArenaName = CUR_ARENA ? CUR_ARENA.name : "Арена";
  const _postWinnerName = a.length ? P[a[0]].name : "";
  const _matchTokenDrops = alreadySettledEarly && earlyElimSummary
@@ -12012,6 +12503,8 @@ function end() {
  snd(w ? "win" : "tartarus");
  const exitToMainMenu = () => {
    CAMPAIGN = null;
+   RANKED_MODE = false;
+   RANKED_OPP_ELO = 1000;
    P = [];
    window._ACTIVE_DRAFT_MATCH = false;
    if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
@@ -12025,6 +12518,8 @@ function end() {
 
  const returnToPersistentLobby = () => {
    CAMPAIGN = null;
+   RANKED_MODE = false;
+   RANKED_OPP_ELO = 1000;
    P = [];
    window._ACTIVE_DRAFT_MATCH = false;
    if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: true, keepArenaDom: false });
@@ -12058,7 +12553,10 @@ function end() {
        headline,
        modeLabel: _postModeLabel,
        subtitle: subText,
-       trophyRes,
+       trophyRes: _wasRankedMatch ? null : trophyRes,
+       isRanked: _wasRankedMatch,
+       eloDelta: eloRes ? eloRes.delta : undefined,
+       eloAfter: eloRes ? eloRes.after : (_wasRankedMatch ? PROFILE.elo : undefined),
        tokenDrops: _matchTokenDrops,
        campaignReward: newlyUnlockedCampaignReward,
        campaignCaseReward: newlyAwardedCampaignCase,
@@ -12105,14 +12603,16 @@ function end() {
  }
 
  if (!a.length) {
-   endFx(false, "Нічия!", menu, trophyRes);
+   endFx(false, "Нічия!", menu, _wasRankedMatch ? null : trophyRes, eloRes);
  } else {
-   const winTitleSub = CAMPAIGN
-     ? "Арена підкорена"
-     : TOUR
-       ? ((TOUR.finalists && TOUR.finalists.length === 2) ? "Чемпіон фіналу" : "Раунд підкорено")
-       : (P.length === 2 ? "Чемпіон дуелі" : "Арена підкорена");
-   endFx(!!w, topTourIdx === 0 ? winTitleSub : `Переміг ${P[a[0]].name}`, menu, trophyRes);
+   const winTitleSub = _wasRankedMatch
+     ? "Рейтингова перемога"
+     : CAMPAIGN
+       ? "Арена підкорена"
+       : TOUR
+         ? ((TOUR.finalists && TOUR.finalists.length === 2) ? "Чемпіон фіналу" : "Раунд підкорено")
+         : (P.length === 2 ? "Чемпіон дуелі" : "Арена підкорена");
+   endFx(!!w, topTourIdx === 0 ? winTitleSub : `Переміг ${P[a[0]].name}`, menu, _wasRankedMatch ? null : trophyRes, eloRes);
  }
 }
 
@@ -12779,3 +13279,21 @@ window.triggerBotCombatEmote = function (targetIdx, dmgVal) {
   // Видимість кнопки емоцій тепер синхронізується подієво через syncBattleChrome() без фонового setInterval
   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
 })();
+
+// ===== МІСТ ІНТЕГРАЦІЇ З МОДУЛЕМ РЕЙТИНГУ (DCARD/js/ranked.js) =====
+window.DCARD_RANKED_BRIDGE = {
+  DMG_CARDS_ALL: Array.from(new Set(["p", ...Array.from(DMG_CARDS_ALL)])).filter(ch => !isSp(ch)),
+  HEAL_CARDS: Array.from(new Set(Array.from(HEAL_CARDS))).filter(ch => !isSp(ch)),
+  SPEC_POOL: Array.isArray(SPEC_POOL) ? SPEC_POOL.slice() : [],
+  val0,
+  cardLabel,
+  cardEffectMeta,
+  DESC,
+  getProfile: () => PROFILE,
+  saveProfile,
+  renderMenu: (t = "") => renderBentoHub(t),
+  snd,
+  esc: cxEscHtml,
+  startRankedMatch,
+  getCardVariants
+};

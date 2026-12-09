@@ -1338,6 +1338,12 @@
     if (typeof p.avatarFrame !== "string" || !AVATAR_FRAMES.some(f => f.id === p.avatarFrame)) {
       p.avatarFrame = "none";
     }
+    if (p.elo === undefined) p.elo = 1000;
+    if (p.eloPeak === undefined) p.eloPeak = Math.max(1000, Number(p.elo) || 1000);
+    if (p.rankedWins === undefined) p.rankedWins = 0;
+    if (p.rankedGames === undefined) p.rankedGames = 0;
+    if (p.rankedDeck === undefined) p.rankedDeck = null;
+    if (p.rankedDeckUpdatedAt === undefined) p.rankedDeckUpdatedAt = 0;
     return p;
   }
 
@@ -2193,6 +2199,42 @@
       </div>
     ` : "";
 
+    // Рейтинговий ELO-чіп (поруч із жетонами в рейтингових матчах)
+    const showElo = !!(cfg.isRanked || typeof cfg.eloDelta === "number");
+    let rewardsSectionHtml = dropsHtml;
+    if (showElo) {
+      const eloDelta = Math.round(Number(cfg.eloDelta) || 0);
+      const eloAfter = Math.max(100, Math.round(Number(
+        cfg.eloAfter != null ? cfg.eloAfter : (p && p.elo != null ? p.elo : 1000)
+      )));
+      const eloStateCls = eloDelta > 0 ? "pos" : eloDelta < 0 ? "neg" : "flat";
+      const eloDeltaTxt = eloDelta > 0 ? `+${eloDelta} ELO` : eloDelta < 0 ? `−${Math.abs(eloDelta)} ELO` : `0 ELO`;
+      const rkLg = (window.DCARD_RANKED && typeof window.DCARD_RANKED.getEloLeague === "function")
+        ? window.DCARD_RANKED.getEloLeague(eloAfter)
+        : null;
+      const eloLgName = (rkLg && rkLg.name) ? rkLg.name : "";
+      const eloColor = (rkLg && rkLg.color) ? rkLg.color : "#60a5fa";
+      const gBg = uid("pmEloBg");
+      const gRm = uid("pmEloRm");
+      const fallbackEloSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${gBg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#172554"/></linearGradient><linearGradient id="${gRm}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><path d="M12 2.4L4.5 5.6v5.8c0 5.1 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.1 7.5-10.2V5.6L12 2.4z" fill="url(#${gBg})" stroke="url(#${gRm})" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7.2l1.2 2.7 2.9.3-2.2 1.9.7 2.9-2.6-1.5-2.6 1.5.7-2.9-2.2-1.9 2.9-.3z" fill="#fef08a" stroke="#ffffff" stroke-width="0.45" stroke-linejoin="round"/></svg>`;
+      const eloIconSvg = (rkLg && rkLg.svg)
+        ? (typeof window.uniquifySvgIds === "function" ? window.uniquifySvgIds(rkLg.svg) : rkLg.svg)
+        : fallbackEloSvg;
+      const eloChipHtml = `
+        <div class="pm-elo-chip pm-elo-pill ${eloStateCls}" style="--elo-c:${eloColor}">
+          <span class="pm-elo-ico" aria-hidden="true">${eloIconSvg}</span>
+          <div class="pm-elo-main">
+            <b class="pm-elo-delta">${esc(eloDeltaTxt)}</b>
+            <div class="pm-elo-meta">
+              <span class="pm-elo-cur">${eloAfter} ELO</span>
+              ${eloLgName ? `<span class="pm-elo-sep" aria-hidden="true">·</span><span class="pm-elo-lg">${esc(eloLgName)}</span>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+      rewardsSectionHtml = `<div class="pm-rewards-strip has-elo">${eloChipHtml}${dropsHtml}</div>`;
+    }
+
     // Кейс (якщо випав): компактна картка = іконка + назва + одна кнопка «Відкрити»
     const caseReward = cfg.campaignCaseReward || null;
     let caseRewardState = caseReward ? "pending" : "none";
@@ -2272,7 +2314,7 @@
         </div>
 
         ${trophyBlockHtml}
-        ${dropsHtml}
+        ${rewardsSectionHtml}
         ${caseRewardHtml}
         ${campRewardHtml}
         ${extraTableHtml}

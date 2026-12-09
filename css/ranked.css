@@ -1,0 +1,2120 @@
+/* ==========================================================================
+   DCARD — РЕЙТИНГОВА СИСТЕМА, КОНСТРУКТОР КОЛОДИ, ЛАДДЕР ELO ТА 3-СЕКЦІЙНЕ МЕНЮ
+   Чистий CSS3, Performance-First:
+   - backdrop-filter: blur(10px) ТІЛЬКИ на головних контейнерах модалок
+     (.db-modal, .rk-setup-modal, .elo-lb-modal)
+   - Анімації виключно GPU-прискорені (transform, opacity)
+   - Повна прив'язка до perf-no-blur / gfx-no-blur / gfx-no-glow та reduced-motion
+   - Адаптивність Desktop (1280px+) та Mobile (360px-430px), нуль Unicode-емодзі
+   ========================================================================== */
+
+:root {
+  --rk-indigo: #16204a;
+  --rk-sapphire-deep: #0b1024;
+  --rk-sapphire: #60a5fa;
+  --rk-indigo-bright: #818cf8;
+  --rk-platinum: #dbeafe;
+  --rk-silver-border: rgba(186, 210, 255, 0.36);
+  --rk-gold: #ebb946;
+  --rk-gold-bright: #fde047;
+  --rk-teal: #2dd4bf;
+  --rk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   1. ГОЛОВНЕ МЕНЮ — 3 ВІЗУАЛЬНІ СЕКЦІЇ (РЕЙТИНГ / АРКАДИ / ІНШЕ) + КНОПКА ЛАДДЕРА
+   ========================================================================== */
+
+/* Верхня кнопка «Ладдер» (ELO) поруч із «Зал слави» */
+#ov .hub-top-tools #btn-elo-ladder,
+#btn-elo-ladder {
+  background:
+    radial-gradient(ellipse 90% 90% at 50% 0%, rgba(129, 140, 248, 0.24), transparent 70%),
+    linear-gradient(180deg, rgba(26, 40, 86, 0.92) 0%, rgba(12, 18, 42, 0.96) 100%) !important;
+  border: 1px solid rgba(186, 210, 255, 0.44) !important;
+  border-top: 1px solid rgba(224, 236, 255, 0.46) !important;
+  color: #dbeafe !important;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.48),
+    0 0 14px rgba(99, 102, 241, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  transition: transform 0.18s var(--rk-ease), opacity 0.18s ease !important;
+}
+#ov .hub-top-tools #btn-elo-ladder:hover,
+#btn-elo-ladder:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(235, 185, 70, 0.78) !important;
+  color: #fffbeb !important;
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.56),
+    0 0 18px rgba(129, 140, 248, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+#ov .hub-top-tools #btn-elo-ladder:active,
+#btn-elo-ladder:active {
+  transform: translate3d(0, 1px, 0) scale(0.95) !important;
+}
+
+/* Дозволяємо комфортний вертикальний скрол меню на будь-якій висоті вікна */
+#ov.bento-ov {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  justify-content: flex-start !important;
+}
+#ov .bento-shell {
+  width: 100%;
+  max-width: 1200px !important;
+  gap: 14px !important;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Перекриваємо стару сітку 3x2 із cyber-olympus.css на чистий 3-секційний вертикальний потік */
+#ov .artifact-fan-stage {
+  width: 100% !important;
+  overflow: visible !important;
+}
+#ov .artifact-fan-hand,
+#ov .menu-sections,
+#ov .menu-sections-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 16px !important;
+  width: 100% !important;
+}
+
+#ov .menu-sec {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0;
+}
+
+/* Античні грецькі заголовки-розділювачі секцій (РЕЙТИНГ / АРКАДИ / ІНШЕ) */
+.menu-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 4px;
+  user-select: none;
+}
+.menu-sec-head .msh-line {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(235, 185, 70, 0.44) 100%);
+}
+.menu-sec-head .msh-line:last-child {
+  background: linear-gradient(90deg, rgba(235, 185, 70, 0.44) 0%, transparent 100%);
+}
+.menu-sec.sec-ranked .menu-sec-head .msh-line {
+  background: linear-gradient(90deg, transparent 0%, rgba(186, 210, 255, 0.54) 72%, rgba(235, 185, 70, 0.62) 100%);
+}
+.menu-sec.sec-ranked .menu-sec-head .msh-line:last-child {
+  background: linear-gradient(90deg, rgba(235, 185, 70, 0.62) 0%, rgba(186, 210, 255, 0.54) 28%, transparent 100%);
+}
+.menu-sec-head .msh-diamond {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  transform: rotate(45deg);
+  background: rgba(235, 185, 70, 0.85);
+}
+.menu-sec.sec-ranked .menu-sec-head .msh-diamond {
+  background: #93c5fd;
+  box-shadow: 0 0 8px rgba(147, 197, 253, 0.6);
+}
+.menu-sec-head .msh-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e8d5a8;
+  white-space: nowrap;
+}
+.menu-sec.sec-ranked .menu-sec-head .msh-title {
+  color: #e0ecff;
+}
+
+/* 1.1 СЕКЦІЯ 1: РЕЙТИНГ — 2 преміальні сапфірово-індигові картки 50/50 */
+#ov .rk-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  width: 100%;
+}
+
+#ov .mode-card.mc-ranked-play,
+#ov .mode-card.mc-ranked-deck,
+#ov .fan-artifact-card.mc-ranked-play,
+#ov .fan-artifact-card.mc-ranked-deck {
+  --card-accent: #818cf8;
+  --card-shadow: rgba(79, 70, 229, 0.34);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 176px !important;
+  height: 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 18px 20px 16px !important;
+  border-radius: 22px !important;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  color: #f8fafc;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: translate3d(0, 0, 0) !important;
+  transition: transform 0.2s var(--rk-ease), opacity 0.2s ease !important;
+  contain: layout style;
+}
+
+/* Картка 1 «Рейтинг» — Королівський індиго / глибокий сапфір + платина та золото */
+#ov .mode-card.mc-ranked-play,
+#ov .fan-artifact-card.mc-ranked-play {
+  background:
+    radial-gradient(ellipse 84% 58% at 16% 0%, rgba(99, 102, 241, 0.34) 0%, transparent 66%),
+    radial-gradient(ellipse 76% 56% at 88% 100%, rgba(56, 189, 248, 0.22) 0%, transparent 66%),
+    linear-gradient(155deg, rgba(22, 32, 74, 0.92) 0%, rgba(11, 16, 36, 0.96) 100%) !important;
+  border: 1.5px solid rgba(186, 210, 255, 0.38) !important;
+  border-top: 1.5px solid rgba(224, 236, 255, 0.5) !important;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.68),
+    0 6px 24px rgba(79, 70, 229, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 26px rgba(147, 197, 253, 0.08) !important;
+}
+
+/* Картка 2 «Колода» — Глибокий сапфір + античне срібло та бронзове золото */
+#ov .mode-card.mc-ranked-deck,
+#ov .fan-artifact-card.mc-ranked-deck {
+  --card-accent: #60a5fa;
+  background:
+    radial-gradient(ellipse 82% 56% at 84% 0%, rgba(235, 185, 70, 0.2) 0%, transparent 66%),
+    radial-gradient(ellipse 76% 58% at 14% 100%, rgba(59, 130, 246, 0.26) 0%, transparent 66%),
+    linear-gradient(155deg, rgba(18, 28, 64, 0.92) 0%, rgba(10, 14, 30, 0.96) 100%) !important;
+  border: 1.5px solid rgba(186, 210, 255, 0.34) !important;
+  border-top: 1.5px solid rgba(235, 185, 70, 0.44) !important;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.68),
+    0 6px 24px rgba(59, 130, 246, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 24px rgba(235, 185, 70, 0.06) !important;
+}
+
+/* Внутрішній діагональний блік на hover (виключно opacity/transform) */
+#ov .mc-ranked-play::before,
+#ov .mc-ranked-deck::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(125deg, rgba(224, 236, 255, 0.14) 0%, rgba(235, 185, 70, 0.07) 38%, transparent 66%);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+#ov .mc-ranked-play:hover,
+#ov .mc-ranked-deck:hover {
+  transform: translate3d(0, -4px, 0) !important;
+  border-color: rgba(235, 185, 70, 0.72) !important;
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.76),
+    0 0 28px rgba(129, 140, 248, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+}
+#ov .mc-ranked-play:hover::before,
+#ov .mc-ranked-deck:hover::before {
+  opacity: 1;
+}
+#ov .mc-ranked-play:active,
+#ov .mc-ranked-deck:active {
+  transform: translate3d(0, -1px, 0) scale(0.992) !important;
+}
+
+/* Внутрішня верстка рейтингових карток (точна синхронізація з engine.js + ranked.js) */
+.mc-ranked-play > .fac-inner-frame,
+.mc-ranked-deck > .fac-inner-frame,
+.mc-ranked-play > .fac-corner-rune,
+.mc-ranked-deck > .fac-corner-rune,
+.mc-ranked-play > .sc-sheen,
+.mc-ranked-deck > .sc-sheen {
+  position: absolute;
+  pointer-events: none;
+}
+.mc-ranked-play > .fac-content.rk-card-content,
+.mc-ranked-deck > .fac-content.rk-card-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  gap: 12px !important;
+}
+.sc-badge.rk-play-badge,
+.sc-badge.rk-deck-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(186, 210, 255, 0.42);
+  color: #dbeafe;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.sc-badge.rk-deck-badge {
+  background: rgba(235, 185, 70, 0.14);
+  border-color: rgba(235, 185, 70, 0.46);
+  color: #fef08a;
+}
+.sc-badge.rk-play-badge .ui-svg,
+.sc-badge.rk-deck-badge .ui-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.rk-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.rk-league-emblem,
+.rk-deck-art {
+  min-width: 78px;
+  max-width: 108px;
+  min-height: 74px;
+  padding: 8px 9px;
+  border-radius: 16px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: radial-gradient(circle at 35% 28%, rgba(147, 197, 253, 0.22) 0%, rgba(8, 12, 28, 0.9) 76%);
+  border: 1.5px solid color-mix(in srgb, var(--lg-c, #bad2ff) 54%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px color-mix(in srgb, var(--lg-c, #6366f1) 24%, transparent);
+  color: #dbeafe;
+  transition: transform 0.22s var(--rk-ease);
+}
+.rk-deck-art {
+  border-color: rgba(235, 185, 70, 0.44);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(235, 185, 70, 0.16);
+}
+.mc-ranked-play:hover .rk-league-emblem,
+.mc-ranked-deck:hover .rk-deck-art {
+  transform: translate3d(0, -3px, 0) scale(1.04);
+}
+.rk-league-emblem svg,
+.rk-deck-art svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+  flex: none;
+}
+.rk-league-emblem span {
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--lg-c, #dbeafe);
+}
+.rk-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.fac-title.rk-title {
+  margin: 0 !important;
+  font-family: var(--font-display, 'Oswald', sans-serif) !important;
+  font-size: clamp(20px, 2vw, 24px) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.1 !important;
+  color: #f8fafc !important;
+}
+.fac-divider.rk-div {
+  width: 44px;
+  height: 2px;
+  margin: 0 !important;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #93c5fd 0%, #ebb946 70%, transparent 100%);
+}
+.fac-desc.rk-desc {
+  margin: 0 !important;
+  text-align: left !important;
+  font-family: var(--font-ui, 'Inter', sans-serif) !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: rgba(219, 234, 254, 0.8) !important;
+}
+
+.fac-bottom-controls.rk-bottom-row {
+  width: 100%;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap;
+  gap: 10px !important;
+  margin-top: auto;
+}
+.rk-elo-pill,
+#rk-menu-elo,
+.rk-deck-pill,
+#rk-menu-deck-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(8, 12, 28, 0.78);
+  border: 1px solid rgba(186, 210, 255, 0.36);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #e0ecff;
+  white-space: nowrap;
+}
+#rk-menu-elo {
+  border-color: rgba(235, 185, 70, 0.52);
+  color: #fef08a;
+}
+#rk-menu-elo .rk-elo-ic,
+#rk-menu-elo .ui-svg,
+#rk-menu-deck-status .ui-svg {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+#rk-menu-elo .rk-elo-lg {
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: #bfdbfe;
+}
+#rk-menu-deck-status.is-valid {
+  border-color: rgba(45, 212, 191, 0.52);
+  color: #99f6e4;
+}
+#rk-menu-deck-status.is-invalid {
+  border-color: rgba(248, 113, 113, 0.58);
+  color: #fecaca;
+}
+
+.showcase-cta-btn.rk-play-cta,
+.showcase-cta-btn.rk-deck-cta {
+  width: auto !important;
+  flex: none;
+  min-height: 40px;
+  padding: 9px 18px !important;
+  border-radius: 13px !important;
+  font-family: var(--font-display, 'Oswald', sans-serif) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.showcase-cta-btn.rk-play-cta {
+  background: linear-gradient(135deg, #4338ca 0%, #2563eb 54%, #38bdf8 100%) !important;
+  border: 1px solid rgba(224, 236, 255, 0.48) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 0 rgba(8, 12, 32, 0.72), 0 8px 20px rgba(59, 130, 246, 0.34) !important;
+}
+.showcase-cta-btn.rk-deck-cta {
+  background: linear-gradient(135deg, rgba(235, 185, 70, 0.24) 0%, rgba(59, 130, 246, 0.34) 100%) !important;
+  border: 1px solid rgba(235, 185, 70, 0.65) !important;
+  color: #fef08a !important;
+  box-shadow: 0 4px 0 rgba(8, 12, 32, 0.7), 0 0 16px rgba(235, 185, 70, 0.18) !important;
+}
+.showcase-cta-btn.rk-play-cta:hover,
+.showcase-cta-btn.rk-deck-cta:hover {
+  transform: translate3d(0, -2px, 0) !important;
+  filter: none !important;
+}
+.showcase-cta-btn.rk-play-cta:active,
+.showcase-cta-btn.rk-deck-cta:active {
+  transform: translate3d(0, 1px, 0) scale(0.98) !important;
+}
+
+/* 1.2 СЕКЦІЯ 2: АРКАДИ — 4 картки в 1 ряд на ПК, 2x2 на мобільних */
+#ov .arcade-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  width: 100%;
+  align-items: stretch;
+}
+#ov .arcade-grid-4 .fan-artifact-card {
+  min-height: 244px !important;
+  height: 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 14px 13px 13px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform 0.2s var(--rk-ease), opacity 0.2s ease !important;
+}
+#ov .arcade-grid-4 .fan-artifact-card:hover {
+  transform: translate3d(0, -4px, 0) !important;
+}
+#ov .arcade-grid-4 .fac-content {
+  gap: 8px;
+}
+#ov .arcade-grid-4 .fac-art-medallion {
+  width: 56px;
+  height: 56px;
+}
+#ov .arcade-grid-4 .fac-art-medallion svg {
+  width: 28px;
+  height: 28px;
+}
+#ov .arcade-grid-4 .fac-title {
+  font-size: 16.5px;
+}
+#ov .arcade-grid-4 .fac-desc {
+  font-size: 11px;
+  line-height: 1.35;
+}
+#ov .arcade-grid-4 .pseg-btn {
+  min-height: 32px;
+  padding: 5px 4px;
+  font-size: 11px;
+}
+#ov .arcade-grid-4 .showcase-cta-btn {
+  padding: 10px 10px;
+  font-size: 12.5px;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+
+/* 1.3 СЕКЦІЯ 3: ІНШЕ — 2 картки 50/50 (Онлайн + Ринок) */
+#ov .other-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  width: 100%;
+  align-items: stretch;
+}
+#ov .other-grid-2 .fan-artifact-card {
+  min-height: 204px !important;
+  height: 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 16px 18px 15px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform 0.2s var(--rk-ease), opacity 0.2s ease !important;
+}
+#ov .other-grid-2 .fan-artifact-card:hover {
+  transform: translate3d(0, -4px, 0) !important;
+}
+
+/* ==========================================================================
+   2. СПІЛЬНИЙ GLASSMORPHISM КОНТЕЙНЕР ДЛЯ НОВИХ МОДАЛОК
+      (#deckbuilder-ov .db-modal, #ranked-setup-ov .rk-setup-modal, #elo-ladder-ov .elo-lb-modal)
+   ========================================================================== */
+
+#deckbuilder-ov,
+#ranked-setup-ov,
+#elo-ladder-ov {
+  position: fixed;
+  inset: 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(4, 6, 11, 0.74) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms var(--rk-ease), visibility 220ms step-end;
+}
+#elo-ladder-ov { z-index: 96; }
+#ranked-setup-ov { z-index: 127; }
+#deckbuilder-ov { z-index: 128; }
+
+#deckbuilder-ov.open,
+#deckbuilder-ov.show,
+#ranked-setup-ov.open,
+#ranked-setup-ov.show,
+#elo-ladder-ov.open,
+#elo-ladder-ov.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 220ms var(--rk-ease), visibility 0ms;
+}
+
+.db-modal,
+.rk-setup-modal,
+#elo-ladder-ov .elo-lb-modal {
+  position: relative !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px !important;
+  background: linear-gradient(165deg, rgba(16, 18, 24, 0.86) 0%, rgba(10, 12, 16, 0.92) 100%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(186, 210, 255, 0.36) !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.78),
+    inset 0 0 24px rgba(129, 140, 248, 0.08),
+    inset 0 0 18px rgba(235, 185, 70, 0.06) !important;
+  transform: scale(0.95) translate3d(0, 10px, 0);
+  opacity: 0;
+  transition: transform 220ms var(--rk-ease), opacity 220ms ease;
+  will-change: transform, opacity;
+  animation: none !important;
+}
+
+#deckbuilder-ov.open .db-modal,
+#deckbuilder-ov.show .db-modal,
+#ranked-setup-ov.open .rk-setup-modal,
+#ranked-setup-ov.show .rk-setup-modal,
+#elo-ladder-ov.open .elo-lb-modal,
+#elo-ladder-ov.show .elo-lb-modal {
+  transform: scale(1) translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+/* Гарантовано ZERO backdrop-filter усередині всіх 3 модалок */
+.db-modal *,
+.rk-setup-modal *,
+#elo-ladder-ov .elo-lb-modal * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Тонкі 4-кутові dark-fantasy SVG-акценти (без <filter>, pointer-events: none) */
+.db-modal::before,
+.rk-setup-modal::before,
+#elo-ladder-ov .elo-lb-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  background-repeat: no-repeat;
+  background-size: 26px 26px;
+  background-position:
+    top 7px left 7px,
+    top 7px right 7px,
+    bottom 7px left 7px,
+    bottom 7px right 7px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M1.5 19V7.5L7.5 1.5H19' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 13V8.2L8.2 5H13' stroke='%2393c5fd' stroke-opacity='0.44' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='3.2,1.6 4.8,3.2 3.2,4.8 1.6,3.2' fill='%23fde047' fill-opacity='0.85'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M24.5 19V7.5L18.5 1.5H7' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 13V8.2L17.8 5H13' stroke='%2393c5fd' stroke-opacity='0.44' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='22.8,1.6 24.4,3.2 22.8,4.8 21.2,3.2' fill='%23fde047' fill-opacity='0.85'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M1.5 7V18.5L7.5 24.5H19' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 13V17.8L8.2 21H13' stroke='%2393c5fd' stroke-opacity='0.44' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='3.2,21.2 4.8,22.8 3.2,24.4 1.6,22.8' fill='%23fde047' fill-opacity='0.85'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none'%3E%3Cpath d='M24.5 7V18.5L18.5 24.5H7' stroke='%23ebb946' stroke-opacity='0.78' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 13V17.8L17.8 21H13' stroke='%2393c5fd' stroke-opacity='0.44' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='22.8,21.2 24.4,22.8 22.8,24.4 21.2,22.8' fill='%23fde047' fill-opacity='0.85'/%3E%3C/svg%3E");
+}
+.db-modal::after,
+.rk-setup-modal::after,
+#elo-ladder-ov .elo-lb-modal::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(90deg, transparent 0%, rgba(147, 197, 253, 0.72) 32%, rgba(235, 185, 70, 0.8) 50%, rgba(147, 197, 253, 0.72) 68%, transparent 100%);
+}
+
+/* ==========================================================================
+   3. КОНСТРУКТОР КОЛОДИ (#deckbuilder-ov / .db-modal)
+   ========================================================================== */
+
+.db-modal {
+  width: min(1140px, 100%);
+  height: min(92dvh, 860px);
+  max-height: calc(100dvh - 24px);
+  color: #f3ead6;
+}
+
+.db-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 12px;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.1) 0%, rgba(255, 255, 255, 0.015) 100%);
+  border-bottom: 1px solid rgba(186, 210, 255, 0.16);
+}
+.db-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.db-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.db-title-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(186, 210, 255, 0.45);
+  color: #dbeafe;
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.22);
+}
+.db-title-ic .ui-svg {
+  width: 21px;
+  height: 21px;
+}
+.db-title {
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fffbeb;
+  line-height: 1.1;
+}
+.db-sub {
+  font-size: 11.5px;
+  color: #b8c4dc;
+  margin-top: 2px;
+}
+.db-close,
+.rk-setup-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.db-close:hover,
+.rk-setup-close:hover {
+  background: rgba(225, 29, 72, 0.28);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #fff1f2;
+  transform: scale(1.06);
+}
+.db-close:active,
+.rk-setup-close:active {
+  transform: scale(0.94);
+}
+.db-close .ui-svg,
+.rk-setup-close .ui-svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Верхній HUD конструктора: Бюджет (25 балів) + Склад (6/3/1) + Кнопки дій */
+.db-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.db-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 195px;
+  flex: 1 1 210px;
+}
+.db-budget-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.db-budget-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+.db-budget-val {
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fef08a;
+}
+.db-budget.is-over .db-budget-val {
+  color: #fda4af;
+}
+.db-budget-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.db-budget-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 45%, #ebb946 84%, #fde047 100%);
+  transform-origin: left center;
+  transition: transform 0.24s var(--rk-ease);
+}
+.db-budget.is-over .db-budget-fill {
+  background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+}
+
+.db-slots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.db-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.db-slot-pill.is-dmg { border-color: rgba(248, 113, 113, 0.34); color: #fecaca; }
+.db-slot-pill.is-heal { border-color: rgba(45, 212, 191, 0.36); color: #99f6e4; }
+.db-slot-pill.is-spec { border-color: rgba(235, 185, 70, 0.42); color: #fef08a; }
+.db-slot-pill.is-full {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.65);
+  color: #ccfbf1;
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.18);
+}
+.db-slot-pill.is-over {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(251, 113, 133, 0.72);
+  color: #ffe4e6;
+}
+.db-slot-pill .ui-svg {
+  width: 13px;
+  height: 13px;
+}
+
+.db-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.db-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.db-act-btn:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+}
+.db-act-btn:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.97);
+}
+.db-act-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.db-act-btn .ui-svg {
+  width: 14px;
+  height: 14px;
+}
+.db-act-btn.is-auto {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(147, 197, 253, 0.48);
+  color: #dbeafe;
+}
+.db-act-btn.is-clear {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(244, 63, 94, 0.42);
+  color: #fecdd3;
+}
+.db-act-btn.is-save {
+  background: linear-gradient(135deg, rgba(235, 185, 70, 0.24) 0%, rgba(180, 115, 24, 0.34) 100%);
+  border-color: rgba(235, 185, 70, 0.72);
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.2);
+}
+
+/* Лоток активної 10-карткової колоди */
+.db-tray-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.db-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.db-tray-lbl {
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e2b86b;
+}
+.db-tray-hint {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.db-tray-hint.is-ok {
+  color: #5eead4;
+  font-weight: 700;
+}
+.db-tray-hint.is-err {
+  color: #fda4af;
+  font-weight: 700;
+}
+.db-tray {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.db-tray-slot {
+  --rc: #ebb946;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 76px;
+  padding: 6px 4px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+  text-align: center;
+  cursor: default;
+  overflow: hidden;
+  contain: layout style;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.db-tray-slot.r0 { --rc: #3e9b5f; }
+.db-tray-slot.r1 { --rc: #3b82c4; }
+.db-tray-slot.r2 { --rc: #9461c9; }
+.db-tray-slot.r3 { --rc: #c4453f; }
+.db-tray-slot.r4 { --rc: #e0b02c; }
+.db-tray-slot.is-spec { --rc: #f59e0b; }
+.db-slot-empty-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.db-tray-slot.is-empty.is-dmg { border-color: rgba(248, 113, 113, 0.25); }
+.db-tray-slot.is-empty.is-heal { border-color: rgba(45, 212, 191, 0.28); }
+.db-tray-slot.is-empty.is-spec { border-color: rgba(235, 185, 70, 0.34); }
+.db-tray-slot.is-filled {
+  background: rgba(255, 255, 255, 0.045);
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--rc, #ebb946) 62%, rgba(255, 255, 255, 0.14));
+  color: #f8fafc;
+  cursor: pointer;
+}
+.db-tray-slot.is-filled:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(251, 113, 133, 0.72);
+}
+.db-slot-cost {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgba(8, 12, 24, 0.85);
+  border: 1px solid rgba(235, 185, 70, 0.45);
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+  line-height: 1.1;
+}
+.db-slot-rm {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(225, 29, 72, 0.78);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.db-tray-slot.is-filled:hover .db-slot-rm {
+  opacity: 1;
+}
+.db-slot-ic {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+}
+.db-slot-ic svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.db-slot-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f3ead6;
+}
+.db-slot-val {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--rc, #fde047) 85%, #ffffff);
+}
+
+/* Фільтри каталогу карт */
+.db-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 18px;
+  background: rgba(255, 255, 255, 0.015);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.db-cat-tabs,
+.db-rar-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.db-tab,
+.db-rar-pill {
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.14s var(--rk-ease), opacity 0.14s ease !important;
+}
+.db-tab:hover,
+.db-rar-pill:hover {
+  border-color: rgba(235, 185, 70, 0.45);
+  color: #fffbeb;
+}
+.db-tab.is-active {
+  background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%);
+  border-color: rgba(235, 185, 70, 0.68);
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.18);
+}
+.db-rar-pill {
+  border-color: color-mix(in srgb, var(--rc, #94a3b8) 42%, rgba(255, 255, 255, 0.08));
+}
+.db-rar-pill.is-active {
+  background: color-mix(in srgb, var(--rc, #ebb946) 22%, rgba(255, 255, 255, 0.04));
+  border-color: var(--rc, #ebb946);
+  color: #ffffff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rc, #ebb946) 28%, transparent);
+}
+.db-search-wrap {
+  position: relative;
+  flex: 0 1 210px;
+  min-width: 160px;
+}
+.db-search {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(186, 210, 255, 0.24);
+  color: #f8fafc;
+  font-family: var(--font-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  outline: none;
+}
+.db-search:focus {
+  border-color: rgba(235, 185, 70, 0.68);
+  box-shadow: 0 0 12px rgba(235, 185, 70, 0.16);
+}
+.db-search::placeholder {
+  color: #94a3b8;
+}
+
+/* Прокручуваний каталог карт (БЕЗ backdrop-filter на плитках!) */
+.db-catalog-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 18px 18px;
+  scrollbar-width: thin;
+}
+.db-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+.db-tile {
+  --rc: #ebb946;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid color-mix(in srgb, var(--rc) 46%, rgba(255, 255, 255, 0.08));
+  color: #f3ead6;
+  text-align: left;
+  cursor: pointer;
+  contain: content;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.db-tile.r0 { --rc: #3e9b5f; }
+.db-tile.r1 { --rc: #3b82c4; }
+.db-tile.r2 { --rc: #9461c9; }
+.db-tile.r3 { --rc: #c4453f; }
+.db-tile.r4 { --rc: #e0b02c; }
+.db-tile.is-spec { --rc: #f59e0b; }
+
+.db-tile:hover:not(.is-disabled) {
+  transform: translate3d(0, -2px, 0);
+  background: rgba(255, 255, 255, 0.055);
+  border-color: color-mix(in srgb, var(--rc) 84%, #ffffff);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), 0 0 14px color-mix(in srgb, var(--rc) 22%, transparent);
+}
+.db-tile.is-in-deck {
+  background: color-mix(in srgb, var(--rc) 11%, rgba(255, 255, 255, 0.03));
+  border-color: color-mix(in srgb, var(--rc) 80%, #fde047);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rc) 24%, transparent);
+}
+.db-tile.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+.db-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.db-tile-rar {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: color-mix(in srgb, var(--rc) 34%, rgba(10, 14, 24, 0.9));
+  border: 1px solid color-mix(in srgb, var(--rc) 62%, transparent);
+}
+.db-tile-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(235, 185, 70, 0.14);
+  border: 1px solid rgba(235, 185, 70, 0.52);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+.db-tile-mid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.db-tile-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--rc) 14%, rgba(8, 12, 22, 0.85));
+  border: 1px solid color-mix(in srgb, var(--rc) 38%, rgba(255, 255, 255, 0.08));
+}
+.db-tile-ic svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+.db-tile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.db-tile-name {
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff8e6;
+  line-height: 1.15;
+}
+.db-tile-val {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--rc) 82%, #ffffff);
+}
+.db-tile-desc {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #cbd5e1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.db-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.db-tile-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.db-tile-cat.is-dmg { color: #fca5a5; }
+.db-tile-cat.is-heal { color: #6ee7b7; }
+.db-tile-cat.is-spec { color: #fde68a; }
+.db-empty {
+  grid-column: 1 / -1;
+  padding: 26px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(235, 185, 70, 0.28);
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+.db-tile-cat .ui-svg {
+  width: 12px;
+  height: 12px;
+}
+.db-tile-copies {
+  font-family: var(--font-mono, monospace);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+}
+.db-tile.is-in-deck .db-tile-copies {
+  background: rgba(235, 185, 70, 0.18);
+  color: #fde047;
+}
+
+.db-foot-note {
+  flex: none;
+  padding: 8px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* ==========================================================================
+   4. ПІДГОТОВКА РЕЙТИНГОВОГО МАТЧУ (#ranked-setup-ov / .rk-setup-modal)
+   ========================================================================== */
+
+.rk-setup-modal {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 24px);
+  color: #f3ead6;
+}
+.rk-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12) 0%, rgba(255, 255, 255, 0.015) 100%);
+  border-bottom: 1px solid rgba(186, 210, 255, 0.18);
+}
+.rk-setup-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.rk-setup-league-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1.5px solid var(--lg-col, rgba(186, 210, 255, 0.5));
+  box-shadow: 0 0 16px var(--lg-glow, rgba(99, 102, 241, 0.28));
+}
+.rk-setup-league-ic svg {
+  width: 34px;
+  height: 34px;
+}
+.rk-setup-title {
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fffbeb;
+  line-height: 1.15;
+}
+.rk-setup-league-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lg-c, #bfdbfe);
+  margin-top: 2px;
+}
+.rk-setup-elo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(235, 185, 70, 0.14);
+  border: 1px solid rgba(235, 185, 70, 0.55);
+  font-family: var(--font-mono, monospace);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fef08a;
+  white-space: nowrap;
+}
+
+.rk-setup-body,
+.rk-setup-modal > .rk-setup-deck-bar,
+.rk-setup-modal > .rk-setup-modes-lbl,
+.rk-setup-modal > .rk-setup-modes,
+.rk-setup-modal > .rk-setup-rules,
+.rk-setup-modal > .rk-setup-foot {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+.rk-setup-deck-bar {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rk-setup-deck-bar.is-valid {
+  background: rgba(45, 212, 191, 0.07);
+  border-color: rgba(45, 212, 191, 0.42);
+}
+.rk-setup-deck-bar.is-invalid {
+  background: rgba(225, 29, 72, 0.1);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.rk-setup-deck-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rk-setup-deck-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+.rk-setup-deck-lbl svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.rk-setup-deck-status {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.rk-setup-edit-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(235, 185, 70, 0.14);
+  border: 1px solid rgba(235, 185, 70, 0.55);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s var(--rk-ease), opacity 0.15s ease !important;
+}
+.rk-setup-edit-btn:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.rk-setup-modes-lbl {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e2b86b;
+}
+.rk-setup-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rk-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  padding: 10px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.rk-mode-btn b {
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.rk-mode-btn span {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.rk-mode-btn:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(186, 210, 255, 0.42);
+}
+.rk-mode-btn.is-active {
+  background: linear-gradient(155deg, rgba(99, 102, 241, 0.24) 0%, rgba(235, 185, 70, 0.14) 100%);
+  border-color: rgba(235, 185, 70, 0.72);
+  box-shadow: 0 0 14px rgba(235, 185, 70, 0.2);
+}
+.rk-mode-btn.is-active b {
+  color: #fef08a;
+}
+.rk-mode-btn.is-active span {
+  color: #dbeafe;
+}
+
+.rk-setup-rules {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: #cbd5e1;
+}
+.rk-setup-rules b {
+  color: #fef08a;
+}
+.rk-setup-foot {
+  margin-top: 14px;
+  margin-bottom: 18px;
+}
+.rk-setup-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(224, 236, 255, 0.5);
+  background: linear-gradient(135deg, #4338ca 0%, #2563eb 52%, #38bdf8 100%);
+  color: #ffffff;
+  font-family: var(--font-display, 'Oswald', sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 5px 0 rgba(8, 12, 32, 0.74), 0 10px 24px rgba(59, 130, 246, 0.34);
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+.rk-setup-cta:hover:not(:disabled) {
+  transform: translate3d(0, -2px, 0);
+}
+.rk-setup-cta:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.98);
+}
+.rk-setup-cta:disabled,
+.rk-setup-cta.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   5. ЛАДДЕР ELO (#elo-ladder-ov / .elo-lb-modal) ТА ПІСЛЯМАТЧЕВИЙ ELO-ЧІП
+   ========================================================================== */
+
+#elo-ladder-ov .elo-lb-modal {
+  width: min(660px, 100%);
+  max-height: min(88dvh, 760px);
+}
+#elo-ladder-ov .elo-lb-head {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12) 0%, rgba(255, 255, 255, 0.015) 100%) !important;
+  border-bottom: 1px solid rgba(186, 210, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+#elo-ladder-ov .elo-lb-ico {
+  background: rgba(99, 102, 241, 0.18) !important;
+  border: 1px solid rgba(186, 210, 255, 0.5) !important;
+  color: #dbeafe !important;
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.25) !important;
+}
+#elo-ladder-ov .set-close-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+  transition: transform 0.16s var(--rk-ease), opacity 0.16s ease !important;
+}
+#elo-ladder-ov .set-close-x:hover {
+  background: rgba(225, 29, 72, 0.28) !important;
+  border-color: rgba(251, 113, 133, 0.65) !important;
+  color: #fff1f2 !important;
+  transform: scale(1.06);
+}
+
+#elo-ladder-ov .elo-lb-body {
+  gap: 10px;
+}
+.elo-lb-offline-note {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  color: #dbeafe;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+#elo-ladder-ov .elo-lb-row {
+  border-radius: 14px !important;
+  background: var(--lb-bg, rgba(255, 255, 255, 0.03)) !important;
+  border: 1px solid var(--lb-border, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow: none !important;
+  contain: layout style;
+  transition: transform 0.18s var(--rk-ease), opacity 0.18s ease !important;
+}
+#elo-ladder-ov .elo-lb-row .lb-bg-scrim {
+  background: linear-gradient(90deg, rgba(10, 12, 18, 0.8) 0%, rgba(12, 16, 26, 0.62) 52%, rgba(10, 12, 18, 0.84) 100%) !important;
+}
+#elo-ladder-ov .elo-lb-row.is-clickable:hover {
+  transform: translate3d(0, -2px, 0) !important;
+  border-color: rgba(186, 210, 255, 0.68) !important;
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.22) !important;
+}
+#elo-ladder-ov .elo-lb-row.top1 {
+  border-color: rgba(235, 185, 70, 0.78) !important;
+  box-shadow: 0 0 16px rgba(235, 185, 70, 0.22) !important;
+}
+#elo-ladder-ov .elo-lb-row.top2 {
+  border-color: rgba(186, 210, 255, 0.64) !important;
+  box-shadow: 0 0 12px rgba(147, 197, 253, 0.18) !important;
+}
+#elo-ladder-ov .elo-lb-row.top3 {
+  border-color: rgba(217, 119, 6, 0.65) !important;
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.18) !important;
+}
+#elo-ladder-ov .elo-lb-row.is-me {
+  border-color: rgba(45, 212, 191, 0.72) !important;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.2), inset 0 0 0 1px rgba(45, 212, 191, 0.3) !important;
+}
+
+.elo-league-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 13, 24, 0.78);
+  border: 1px solid color-mix(in srgb, var(--lg-c, #93c5fd) 54%, transparent);
+  color: var(--lg-c, #dbeafe);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.elo-lg-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.elo-lg-ic svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.elo-lb-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.elo-score-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #e0ecff;
+}
+.elo-score-ic svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.elo-score-lg {
+  font-size: 10px;
+  font-weight: 700;
+  color: #93c5fd;
+  white-space: nowrap;
+}
+
+/* ELO бейдж у вікні перегляду профілю гравця */
+.prof-league-mini.prof-elo-mini {
+  background: rgba(18, 26, 56, 0.78) !important;
+  border-color: color-mix(in srgb, var(--lg-col, #93c5fd) 62%, transparent) !important;
+  color: #e0ecff !important;
+}
+
+/* Післяматчевий ELO-чіп поруч із жетонами (#postmatch-ov) */
+.pm-rewards-strip.has-elo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.pm-elo-chip.pm-elo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(22, 32, 74, 0.92), rgba(10, 14, 30, 0.96));
+  border: 1.4px solid color-mix(in srgb, var(--elo-c, #93c5fd) 58%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), 0 0 14px color-mix(in srgb, var(--elo-c, #93c5fd) 22%, transparent);
+}
+.pm-elo-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(186, 210, 255, 0.34);
+  color: var(--elo-c, #dbeafe);
+}
+.pm-elo-ico svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.pm-elo-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.pm-elo-delta {
+  font-family: var(--font-mono, monospace);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: #e0ecff;
+}
+.pm-elo-chip.pos .pm-elo-delta { color: #4ade80; }
+.pm-elo-chip.neg .pm-elo-delta { color: #f87171; }
+.pm-elo-chip.flat .pm-elo-delta { color: #cbd5e1; }
+.pm-elo-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+.pm-elo-cur {
+  color: #fef08a;
+  font-family: var(--font-mono, monospace);
+  font-weight: 800;
+}
+.pm-elo-sep {
+  opacity: 0.45;
+}
+.pm-elo-lg {
+  color: var(--elo-c, #93c5fd);
+}
+
+/* ==========================================================================
+   6. ПРИВ'ЯЗКА ДО НАЛАШТУВАНЬ ГРАФІКИ (Low / No-Blur / No-Glow) ТА REDUCED MOTION
+   ========================================================================== */
+
+body.perf-no-blur .db-modal,
+body.perf-no-blur .rk-setup-modal,
+body.perf-no-blur #elo-ladder-ov .elo-lb-modal,
+body.gfx-no-blur .db-modal,
+body.gfx-no-blur .rk-setup-modal,
+body.gfx-no-blur #elo-ladder-ov .elo-lb-modal,
+body.gfx-no-glow .db-modal,
+body.gfx-no-glow .rk-setup-modal,
+body.gfx-no-glow #elo-ladder-ov .elo-lb-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: linear-gradient(165deg, rgba(14, 16, 22, 0.96) 0%, rgba(10, 12, 16, 0.98) 100%) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72) !important;
+}
+
+body.perf-no-blur .db-modal::before,
+body.perf-no-blur .db-modal::after,
+body.perf-no-blur .rk-setup-modal::before,
+body.perf-no-blur .rk-setup-modal::after,
+body.perf-no-blur #elo-ladder-ov .elo-lb-modal::before,
+body.perf-no-blur #elo-ladder-ov .elo-lb-modal::after,
+body.gfx-no-blur .db-modal::before,
+body.gfx-no-blur .db-modal::after,
+body.gfx-no-blur .rk-setup-modal::before,
+body.gfx-no-blur .rk-setup-modal::after,
+body.gfx-no-blur #elo-ladder-ov .elo-lb-modal::before,
+body.gfx-no-blur #elo-ladder-ov .elo-lb-modal::after,
+body.gfx-no-glow .db-modal::before,
+body.gfx-no-glow .db-modal::after,
+body.gfx-no-glow .rk-setup-modal::before,
+body.gfx-no-glow .rk-setup-modal::after,
+body.gfx-no-glow #elo-ladder-ov .elo-lb-modal::before,
+body.gfx-no-glow #elo-ladder-ov .elo-lb-modal::after,
+body.gfx-no-glow #ov .mc-ranked-play::before,
+body.gfx-no-glow #ov .mc-ranked-deck::before {
+  display: none !important;
+}
+
+body.perf-no-blur .db-modal *,
+body.perf-no-blur .rk-setup-modal *,
+body.perf-no-blur #elo-ladder-ov .elo-lb-modal *,
+body.gfx-no-glow .db-modal *,
+body.gfx-no-glow .rk-setup-modal *,
+body.gfx-no-glow #elo-ladder-ov .elo-lb-modal *,
+body.gfx-no-glow .pm-elo-chip.pm-elo-pill {
+  box-shadow: none !important;
+}
+
+body.gfx-no-cine #deckbuilder-ov,
+body.gfx-no-cine #ranked-setup-ov,
+body.gfx-no-cine #elo-ladder-ov,
+body.gfx-no-cine .db-modal,
+body.gfx-no-cine .rk-setup-modal,
+body.gfx-no-cine #elo-ladder-ov .elo-lb-modal {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #deckbuilder-ov,
+  #ranked-setup-ov,
+  #elo-ladder-ov,
+  .db-modal,
+  .rk-setup-modal,
+  #elo-ladder-ov .elo-lb-modal,
+  .db-budget-fill,
+  .db-tile,
+  .db-tray-slot,
+  #ov .mc-ranked-play,
+  #ov .mc-ranked-deck,
+  #ov .arcade-grid-4 .fan-artifact-card,
+  #ov .other-grid-2 .fan-artifact-card,
+  #elo-ladder-ov .elo-lb-row {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   7. АДАПТИВНІСТЬ TABLET & MOBILE (360px - 430px та <= 959px)
+   ========================================================================== */
+
+@media (max-width: 959px) {
+  #ov .arcade-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .db-tray {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  #ov .hub-top-tools {
+    gap: 5px !important;
+    flex-shrink: 0;
+  }
+  #ov .hub-top-tools .hub-ico-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  #ov .rk-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  #ov .mode-card.mc-ranked-play,
+  #ov .mode-card.mc-ranked-deck,
+  #ov .fan-artifact-card.mc-ranked-play,
+  #ov .fan-artifact-card.mc-ranked-deck {
+    min-height: auto !important;
+    padding: 14px 14px 13px !important;
+    border-radius: 18px !important;
+    gap: 10px;
+  }
+  .rk-league-emblem,
+  .rk-deck-art {
+    min-width: 62px;
+    max-width: 84px;
+    min-height: 60px;
+    padding: 6px;
+    border-radius: 13px;
+  }
+  .rk-league-emblem svg,
+  .rk-deck-art svg {
+    width: 30px;
+    height: 30px;
+  }
+  .fac-title.rk-title {
+    font-size: 18px !important;
+  }
+  .fac-desc.rk-desc {
+    font-size: 11px !important;
+  }
+  .fac-bottom-controls.rk-bottom-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .showcase-cta-btn.rk-play-cta,
+  .showcase-cta-btn.rk-deck-cta {
+    width: 100% !important;
+    min-height: 40px;
+  }
+
+  /* 4 аркадні картки у чіткій сітці 2x2 на 360px-430px без обрізання */
+  #ov .arcade-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+  #ov .arcade-grid-4 .fan-artifact-card {
+    min-height: 0 !important;
+    padding: 11px 9px 10px !important;
+    border-radius: 16px !important;
+    transform: none !important;
+  }
+  #ov .arcade-grid-4 .fan-artifact-card:hover {
+    transform: none !important;
+  }
+  #ov .arcade-grid-4 .fac-art-medallion {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  #ov .arcade-grid-4 .fac-art-medallion svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  #ov .arcade-grid-4 .sc-badge {
+    font-size: 8.5px !important;
+    padding: 2px 6px !important;
+  }
+  #ov .arcade-grid-4 .fac-title {
+    font-size: 13.5px !important;
+    line-height: 1.15;
+  }
+  #ov .arcade-grid-4 .fac-desc {
+    font-size: 10px !important;
+    line-height: 1.28;
+  }
+  #ov .arcade-grid-4 .pseg-btn {
+    min-height: 30px;
+    font-size: 10px !important;
+    padding: 4px 2px !important;
+  }
+  #ov .arcade-grid-4 .showcase-cta-btn {
+    min-height: 36px;
+    padding: 8px 6px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+  #ov .arcade-grid-4 .fac-corner-rune {
+    display: none;
+  }
+
+  #ov .other-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  #ov .other-grid-2 .fan-artifact-card {
+    min-height: auto !important;
+    padding: 14px 13px 13px !important;
+    border-radius: 18px !important;
+  }
+
+  /* Конструктор колоди на мобільних */
+  #deckbuilder-ov,
+  #ranked-setup-ov,
+  #elo-ladder-ov {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .db-modal {
+    height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: none;
+    border-radius: 18px !important;
+  }
+  .db-head {
+    padding: 11px 12px 10px;
+    gap: 8px;
+  }
+  .db-title {
+    font-size: 16px;
+  }
+  .db-sub {
+    font-size: 10.5px;
+  }
+  .db-hud {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .db-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+  }
+  .db-act-btn {
+    min-height: 40px;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  .db-tray-wrap {
+    padding: 8px 12px;
+  }
+  .db-tray {
+    gap: 5px;
+  }
+  .db-tray-slot {
+    min-height: 62px;
+    padding: 4px 3px;
+  }
+  .db-tray-slot.is-filled .db-slot-rm {
+    opacity: 0.9;
+  }
+  .db-controls {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .db-search-wrap {
+    flex: 1 1 100%;
+  }
+  .db-catalog-wrap {
+    padding: 10px 12px 16px;
+  }
+  .db-catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .db-tile {
+    padding: 9px 9px;
+    gap: 6px;
+  }
+  .db-tile-ic {
+    width: 32px;
+    height: 32px;
+  }
+  .db-tile-ic svg {
+    width: 22px;
+    height: 22px;
+  }
+  .db-tile-name {
+    font-size: 12.5px;
+  }
+  .db-foot-note {
+    padding: 7px 12px;
+    font-size: 10px;
+  }
+
+  /* Ranked Setup & ELO Ladder на мобільних */
+  .rk-setup-modal,
+  #elo-ladder-ov .elo-lb-modal {
+    border-radius: 18px !important;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .rk-setup-head {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+  .rk-setup-modal > .rk-setup-deck-bar,
+  .rk-setup-modal > .rk-setup-modes-lbl,
+  .rk-setup-modal > .rk-setup-modes,
+  .rk-setup-modal > .rk-setup-rules,
+  .rk-setup-modal > .rk-setup-foot {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .rk-setup-deck-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rk-setup-edit-btn {
+    min-height: 40px;
+  }
+  .rk-mode-btn {
+    min-height: 54px;
+    padding: 8px 4px;
+  }
+}
+
+@media (max-width: 390px) {
+  .db-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
