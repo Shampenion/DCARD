@@ -684,11 +684,36 @@
     if (cl) cl.onclick = closeInspect;
   }
 
+  let _lbCollapseCleanup = null;
+  let _eloCollapseCleanup = null;
+
+  function bindCollapsibleHeaderSafe(scrollEl, headerEl) {
+    if (!scrollEl || !headerEl) return null;
+    if (typeof window.DCARD_bindCollapsibleHeader === "function") {
+      return window.DCARD_bindCollapsibleHeader(scrollEl, headerEl, { collapseAt: 40, expandAt: 15 });
+    }
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const st = scrollEl.scrollTop || 0;
+        headerEl.classList.toggle("is-collapsed", st > 40 ? true : (st < 15 ? false : headerEl.classList.contains("is-collapsed")));
+      });
+    };
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      scrollEl.removeEventListener("scroll", onScroll, { passive: true });
+    };
+  }
+
   // ===== ЗАЛА СЛАВИ (ГЛОБАЛЬНИЙ ТОП-50 ІЗ ПЛАШКАМИ, ТИТУЛАМИ ТА ПЕРЕГЛЯДОМ ПРОФІЛІВ) =====
   async function openLeaderboardModal() {
     const ov = $("leaderboard-ov");
     if (!ov) return;
     if (typeof snd === "function") snd("throw");
+    if (_lbCollapseCleanup) { _lbCollapseCleanup(); _lbCollapseCleanup = null; }
     ov.setAttribute("aria-hidden", "false");
     ov.classList.add("show");
     ov.innerHTML = `
@@ -710,6 +735,7 @@
     `;
     ov.onclick = (ev) => { if (ev.target === ov) closeLeaderboardModal(); };
     if ($("lb-close")) $("lb-close").onclick = closeLeaderboardModal;
+    _lbCollapseCleanup = bindCollapsibleHeaderSafe($("lb-body"), ov.querySelector(".set-head"));
 
     await (window.DCARD_FB ? DCARD_FB.whenReady() : Promise.resolve());
     const body = $("lb-body");
@@ -806,6 +832,7 @@
   }
 
   function closeLeaderboardModal() {
+    if (_lbCollapseCleanup) { _lbCollapseCleanup(); _lbCollapseCleanup = null; }
     const ov = $("leaderboard-ov");
     if (!ov) return;
     ov.classList.remove("show");
@@ -934,6 +961,7 @@
       document.body.appendChild(ov);
     }
     if (typeof snd === "function") snd("throw");
+    if (_eloCollapseCleanup) { _eloCollapseCleanup(); _eloCollapseCleanup = null; }
     ov.setAttribute("aria-hidden", "false");
     ov.classList.add("show", "open");
     ov.innerHTML = `
@@ -955,6 +983,7 @@
     `;
     ov.onclick = (ev) => { if (ev.target === ov) closeEloLadderModal(); };
     if ($("elo-lb-close")) $("elo-lb-close").onclick = closeEloLadderModal;
+    _eloCollapseCleanup = bindCollapsibleHeaderSafe($("elo-lb-body"), ov.querySelector(".elo-lb-head"));
 
     await (window.DCARD_FB ? DCARD_FB.whenReady() : Promise.resolve());
     const body = $("elo-lb-body");
@@ -1006,6 +1035,7 @@
   }
 
   function closeEloLadderModal() {
+    if (_eloCollapseCleanup) { _eloCollapseCleanup(); _eloCollapseCleanup = null; }
     const ov = $("elo-ladder-ov");
     if (!ov) return;
     ov.classList.remove("show", "open");

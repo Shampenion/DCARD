@@ -33,10 +33,11 @@
       pluralGen: "Звичайних",
       caseTitle: "Зелений кейс",
       caseSub: "Скриня Оливкового Поліса",
-      color: "#3e9b5f",
+      color: "#22c55e",
       bright: "#4ade80",
-      dark: "#0a2917",
-      glow: "rgba(62, 155, 95, 0.56)",
+      dark: "#0b291a",
+      bgBot: "#0d1520",
+      glow: "rgba(34, 197, 94, 0.52)",
       caseCost: 200,
       directMult: 2.25,
       directPrice: 450,
@@ -53,10 +54,11 @@
       pluralGen: "Рідкісних",
       caseTitle: "Синій кейс",
       caseSub: "Релікварій Егейських Хвиль",
-      color: "#3b82c4",
-      bright: "#38bdf8",
-      dark: "#091f38",
-      glow: "rgba(59, 130, 196, 0.58)",
+      color: "#3b82f6",
+      bright: "#60a5fa",
+      dark: "#0d2244",
+      bgBot: "#0d1520",
+      glow: "rgba(59, 130, 246, 0.56)",
       caseCost: 100,
       directMult: 2.3,
       directPrice: 230,
@@ -73,10 +75,11 @@
       pluralGen: "Епічних",
       caseTitle: "Фіолетовий кейс",
       caseSub: "Скриня Ткалі Мойр",
-      color: "#9461c9",
+      color: "#a855f7",
       bright: "#c084fc",
-      dark: "#1f0c38",
-      glow: "rgba(148, 97, 201, 0.62)",
+      dark: "#25113d",
+      bgBot: "#0d1520",
+      glow: "rgba(168, 85, 247, 0.58)",
       caseCost: 50,
       directMult: 2.3,
       directPrice: 115,
@@ -93,10 +96,11 @@
       pluralGen: "Міфічних",
       caseTitle: "Червоний кейс",
       caseSub: "Саркофаг Кузні Тартару",
-      color: "#c4453f",
+      color: "#ef4444",
       bright: "#f87171",
-      dark: "#360a0c",
-      glow: "rgba(196, 69, 63, 0.66)",
+      dark: "#381116",
+      bgBot: "#0d1520",
+      glow: "rgba(239, 68, 68, 0.62)",
       caseCost: 25,
       directMult: 2.4,
       directPrice: 60,
@@ -112,10 +116,11 @@
       pluralGen: "Легендарних",
       caseTitle: "Легендарний кейс",
       caseSub: "Золота Скарбниця Олімпу",
-      color: "#e0b02c",
-      bright: "#fde047",
-      dark: "#382405",
-      glow: "rgba(224, 176, 44, 0.72)",
+      color: "#f59e0b",
+      bright: "#fbbf24",
+      dark: "#3b270b",
+      bgBot: "#0d1520",
+      glow: "rgba(245, 158, 11, 0.68)",
       caseCost: 5,
       directMult: 2.4,
       directPrice: 12,
@@ -264,11 +269,11 @@
     const gTrim = uid("chT");
     const gGlow = uid("chG");
     const palettes = {
-      common:    { body1: "#1e5631", body2: "#0a2214", trim1: "#bbf7d0", trim2: "#22c55e", gem: "#4ade80", aura: "#3e9b5f" },
-      rare:      { body1: "#1d4ed8", body2: "#0a1c3d", trim1: "#e0f2fe", trim2: "#38bdf8", gem: "#7dd3fc", aura: "#3b82c4" },
-      epic:      { body1: "#6b21a8", body2: "#1d0736", trim1: "#fae8ff", trim2: "#c084fc", gem: "#e879f9", aura: "#9461c9" },
-      mythic:    { body1: "#991b1b", body2: "#260507", trim1: "#fecaca", trim2: "#f87171", gem: "#fb923c", aura: "#c4453f" },
-      legendary: { body1: "#a16207", body2: "#2b1603", trim1: "#fffbeb", trim2: "#facc15", gem: "#fef08a", aura: "#e0b02c" }
+      common:    { body1: "#166534", body2: "#0b291a", trim1: "#bbf7d0", trim2: "#22c55e", gem: "#4ade80", aura: "#22c55e" },
+      rare:      { body1: "#1d4ed8", body2: "#0d2244", trim1: "#dbeafe", trim2: "#3b82f6", gem: "#60a5fa", aura: "#3b82f6" },
+      epic:      { body1: "#6b21a8", body2: "#25113d", trim1: "#f3e8ff", trim2: "#a855f7", gem: "#c084fc", aura: "#a855f7" },
+      mythic:    { body1: "#991b1b", body2: "#381116", trim1: "#fee2e2", trim2: "#ef4444", gem: "#f87171", aura: "#ef4444" },
+      legendary: { body1: "#b45309", body2: "#3b270b", trim1: "#fef3c7", trim2: "#f59e0b", gem: "#fbbf24", aura: "#f59e0b" }
     };
     const p = palettes[rarityKey] || palettes.common;
     const lidTransform = opened ? `transform="translate(0 -12) rotate(-14 60 44)"` : "";
@@ -371,6 +376,141 @@
       <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" fill="none" stroke="url(#${g1})" stroke-width="2" stroke-linecap="round"/>
       <rect x="5" y="10.5" width="14" height="10.5" rx="2.5" fill="rgba(212,162,74,0.2)" stroke="url(#${g1})" stroke-width="1.8"/>
       <circle cx="12" cy="15.5" r="1.4" fill="#fef08a"/>
+    </svg>`;
+  }
+
+  function caseMeanderPatternSvg(rarity) {
+    const patId = uid("mkPat");
+    const gradId = uid("mkPatG");
+    const col = rarity ? rarity.bright : "#d4af37";
+    return `<svg class="mkt-case-meander-bg" viewBox="0 0 220 260" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d4af37" stop-opacity="0.85"/>
+          <stop offset="50%" stop-color="${col}" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#b48a28" stop-opacity="0.45"/>
+        </linearGradient>
+        <pattern id="${patId}" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M2 2h16v12h-8v-4h4v-4h-8v12h16V2h4v20H2z" fill="none" stroke="url(#${gradId})" stroke-width="0.95"/>
+        </pattern>
+      </defs>
+      <rect width="220" height="260" fill="url(#${patId})"/>
+    </svg>`;
+  }
+
+  function heraldicBannerSvg(outcome) {
+    if (outcome === "win") {
+      const gGold = uid("pmWinG");
+      const gBlade = uid("pmWinB");
+      const gShield = uid("pmWinS");
+      const gAura = uid("pmWinA");
+      return `<svg class="pm-heraldic-svg is-win" viewBox="0 0 132 88" aria-hidden="true">
+        <defs>
+          <radialGradient id="${gAura}" cx="50%" cy="48%" r="50%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.55"/><stop offset="65%" stop-color="#d4af37" stop-opacity="0.14"/><stop offset="100%" stop-color="#090d16" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${gGold}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fffbeb"/><stop offset="48%" stop-color="#d4af37"/><stop offset="100%" stop-color="#926815"/>
+          </linearGradient>
+          <linearGradient id="${gBlade}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+          <linearGradient id="${gShield}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e293b"/><stop offset="55%" stop-color="#111827"/><stop offset="100%" stop-color="#060911"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="66" cy="44" rx="58" ry="38" fill="url(#${gAura})"/>
+        <g stroke="#d4af37" stroke-width="1.2" fill="url(#${gGold})" opacity="0.95">
+          <path d="M26 62c-10-10-12-26-4-38 2 6 6 10 11 11-5 6-5 15 1 23z"/>
+          <path d="M35 70c-12-7-17-19-14-31 4 4 9 6 14 6-3 7 0 16 7 22z"/>
+          <path d="M106 62c10-10 12-26 4-38-2 6-6 10-11 11 5 6 5 15-1 23z"/>
+          <path d="M97 70c12-7 17-19 14-31-4 4-9 6-14 6 3 7 0 16-7 22z"/>
+        </g>
+        <g>
+          <path d="M35 16l6 3 48 48-4 4-48-48z" fill="url(#${gBlade})" stroke="#e2e8f0" stroke-width="0.9"/>
+          <path d="M97 16l-6 3-48 48 4 4 48-48z" fill="url(#${gBlade})" stroke="#e2e8f0" stroke-width="0.9"/>
+          <path d="M36 62l8 8M96 62l-8 8" stroke="url(#${gGold})" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="34" cy="69" r="2.6" fill="#fde047"/><circle cx="98" cy="69" r="2.6" fill="#fde047"/>
+        </g>
+        <path d="M66 15L86 23v19c0 14-8.5 24.5-20 30-11.5-5.5-20-16-20-30V23l20-8z" fill="url(#${gShield})" stroke="url(#${gGold})" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M66 21L80 26.8v14.8c0 10.6-6 18.6-14 23-8-4.4-14-12.4-14-23V26.8L66 21z" fill="none" stroke="rgba(212,175,55,0.45)" stroke-width="1"/>
+        <polygon points="66,27 69.4,35 78,35.8 71.5,41.4 73.5,49.8 66,45.3 58.5,49.8 60.5,41.4 54,35.8 62.6,35" fill="url(#${gGold})" stroke="#fffbeb" stroke-width="0.8" stroke-linejoin="round"/>
+      </svg>`;
+    }
+    if (outcome === "lose") {
+      const gSteel = uid("pmLoseSt");
+      const gBronze = uid("pmLoseBr");
+      const gCrack = uid("pmLoseCr");
+      const gAura = uid("pmLoseAu");
+      return `<svg class="pm-heraldic-svg is-lose" viewBox="0 0 132 88" aria-hidden="true">
+        <defs>
+          <radialGradient id="${gAura}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42"/><stop offset="65%" stop-color="#7f1d1d" stop-opacity="0.16"/><stop offset="100%" stop-color="#090d16" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${gSteel}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#475569"/><stop offset="52%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/>
+          </linearGradient>
+          <linearGradient id="${gBronze}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#b48a28"/><stop offset="50%" stop-color="#78350f"/><stop offset="100%" stop-color="#3b1b0a"/>
+          </linearGradient>
+          <linearGradient id="${gCrack}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fca5a5"/><stop offset="100%" stop-color="#ef4444"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="66" cy="44" rx="56" ry="36" fill="url(#${gAura})"/>
+        <path d="M40 24l12 46M92 24l-12 46" stroke="#475569" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
+        <path d="M64 16L45 24v19c0 14 8 24 19 29l2-14-5-11 6-10-3-10z" fill="url(#${gSteel})" stroke="url(#${gBronze})" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M69 17L87 24v19c0 14-8 24-18 29l2-14-5-11 6-10-3-10z" fill="url(#${gSteel})" stroke="url(#${gBronze})" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M66 17l-2 10 6 10-6 10 5 11-2 13" fill="none" stroke="url(#${gCrack})" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M56 36l9 3M76 46l-8-2" stroke="#f87171" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
+      </svg>`;
+    }
+    const gGold = uid("pmDrG");
+    const gSteel = uid("pmDrS");
+    const gAura = uid("pmDrA");
+    return `<svg class="pm-heraldic-svg is-draw" viewBox="0 0 132 88" aria-hidden="true">
+      <defs>
+        <radialGradient id="${gAura}" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.34"/><stop offset="100%" stop-color="#090d16" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${gGold}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d4af37"/><stop offset="100%" stop-color="#785312"/>
+        </linearGradient>
+        <linearGradient id="${gSteel}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#64748b"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="66" cy="44" rx="54" ry="34" fill="url(#${gAura})"/>
+      <rect x="63.5" y="18" width="5" height="44" rx="2" fill="url(#${gGold})"/>
+      <path d="M48 64h36l-4-5H52l-4 5z" fill="url(#${gGold})" stroke="#fef9c3" stroke-width="0.9"/>
+      <path d="M28 28h76" stroke="url(#${gGold})" stroke-width="3" stroke-linecap="round"/>
+      <path d="M34 28l-9 18h18l-9-18zM98 28l-9 18h18l-9-18z" fill="none" stroke="#cbd5e1" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M24 46c0 5.5 4.5 9 10 9s10-3.5 10-9H24zM88 46c0 5.5 4.5 9 10 9s10-3.5 10-9H88z" fill="url(#${gSteel})" stroke="url(#${gGold})" stroke-width="1.2"/>
+      <circle cx="66" cy="17" r="5" fill="url(#${gGold})" stroke="#fffbeb" stroke-width="1"/>
+    </svg>`;
+  }
+
+  function battleStatIconSvg(kind) {
+    const gId = uid(`pmSt_${kind}`);
+    if (kind === "dmg") {
+      return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#d4af37"/></linearGradient></defs>
+        <path d="M18.5 3.5L20.5 5.5 10 16l-2-2L18.5 3.5z" fill="url(#${gId})" stroke="#fecaca" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M6.5 12.5l5 5M5 19l3-3M4 17l3 3" stroke="#d4af37" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (kind === "heal") {
+      return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="55%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
+        <path d="M12 20.2s-7-4.4-8.8-9.2C1.9 7.5 4.4 4.2 7.8 4.2c1.9 0 3.4 1 4.2 2.4.8-1.4 2.3-2.4 4.2-2.4 3.4 0 5.9 3.3 4.6 6.8-1.8 4.8-8.8 9.2-8.8 9.2z" fill="url(#${gId})" stroke="#dcfce7" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M12 8.8v5M9.5 11.3h5" stroke="#052e16" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <defs><linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>
+      <rect x="4" y="5" width="10" height="14" rx="2" transform="rotate(-10 9 12)" fill="#111827" stroke="#94a3b8" stroke-width="1.4"/>
+      <rect x="9.5" y="4.5" width="10.5" height="15" rx="2" transform="rotate(8 14.5 12)" fill="url(#${gId})" fill-opacity="0.28" stroke="#fde047" stroke-width="1.6"/>
+      <polygon points="15,9.5 16.8,12 15,14.5 13.2,12" fill="#fef08a"/>
     </svg>`;
   }
 
@@ -2159,81 +2299,145 @@
     const curTr = p ? (Number(p.trophies) || 0) : 0;
 
     const outcome = cfg.outcome || (cfg.won ? "win" : cfg.draw ? "draw" : "lose");
-    const headline = cfg.headline || (outcome === "win" ? "ПЕРЕМОГА" : outcome === "draw" ? "НІЧИЯ" : "ПОРАЗКА");
+    const defaultHeadline = outcome === "win" ? "ПЕРЕМОГА!" : outcome === "draw" ? "НІЧИЯ" : "ПОРАЗКА";
+    const headline = (outcome === "win" && (!cfg.headline || cfg.headline === "ПЕРЕМОГА"))
+      ? "ПЕРЕМОГА!"
+      : (cfg.headline || defaultHeadline);
     const subtitle = cfg.subtitle || "";
+    const modeLabel = cfg.modeLabel || "";
 
-    // Блок кубків показуємо ТІЛЬКИ якщо кубки реально змінилися (delta !== 0)
+    const sparksHtml = outcome === "win" ? `
+      <div class="pm-win-sparks" aria-hidden="true">
+        <span class="pm-spark s1"></span><span class="pm-spark s2"></span>
+        <span class="pm-spark s3"></span><span class="pm-spark s4"></span>
+        <span class="pm-spark s5"></span><span class="pm-spark s6"></span>
+        <span class="pm-spark s7"></span><span class="pm-spark s8"></span>
+      </div>
+    ` : "";
+
+    const heraldicBannerHtml = `
+      <div class="pm-heraldic-banner is-${outcome}">
+        <div class="pm-hb-aura" aria-hidden="true"></div>
+        ${sparksHtml}
+        <div class="pm-hb-emblem">${heraldicBannerSvg(outcome)}</div>
+        ${modeLabel ? `<div class="pm-mode-kicker">${esc(modeLabel)}</div>` : ""}
+        <h2 class="pm-title" id="pm-headline">${esc(headline)}</h2>
+        ${subtitle ? `<div class="pm-sub">${esc(subtitle)}</div>` : ""}
+      </div>
+    `;
+
+    // Центральна картка рейтингу: ELO (у рейтингу) або Кубки (коли delta !== 0)
     const trRes = cfg.trophyRes || null;
     const trDelta = trRes ? Number(trRes.delta) || 0 : 0;
     const showTrophies = !!(trRes && trDelta !== 0);
-    const trIsPos = trDelta > 0;
-    const trStateCls = trIsPos ? "pos" : "neg";
-    const trSign = trIsPos ? "+" : "";
+    const showElo = !!(cfg.isRanked || typeof cfg.eloDelta === "number");
+
     const trophyMiniSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4zM6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-    const trophyBlockHtml = showTrophies ? `
-      <div class="pm-trophy-compact ${trStateCls}">
-        <div class="pm-trc-delta">
-          <span class="pm-trc-ico">${trophyMiniSvg}</span>
-          <b>${trSign}${trDelta}</b>
-        </div>
-        <div class="pm-trc-bal">
-          <span>${curTr}</span>${trophyMiniSvg}
-        </div>
-      </div>
-    ` : "";
-
-    // Нагороди (жетони): один чистий горизонтальний ряд (тільки кольорова іконка + велика цифра)
-    const drops = Array.isArray(cfg.tokenDrops) ? cfg.tokenDrops.filter(d => d && d.amount > 0) : [];
-    const dropsHtml = drops.length ? `
-      <div class="pm-tokens-row">
-        ${drops.map((d, idx) => {
-          const r = RARITY_BY_KEY[d.rarity] || RARITIES[0];
-          return `
-            <div class="pm-tok-pill pm-tok-enter" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow};--stagger:${120 + idx * 90}ms" title="${r.name} жетон">
-              ${tokenSvg(r.key)}
-              <b>+${d.amount}</b>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    ` : "";
-
-    // Рейтинговий ELO-чіп (поруч із жетонами в рейтингових матчах)
-    const showElo = !!(cfg.isRanked || typeof cfg.eloDelta === "number");
-    let rewardsSectionHtml = dropsHtml;
+    let ratingHeroHtml = "";
     if (showElo) {
       const eloDelta = Math.round(Number(cfg.eloDelta) || 0);
       const eloAfter = Math.max(100, Math.round(Number(
         cfg.eloAfter != null ? cfg.eloAfter : (p && p.elo != null ? p.elo : 1000)
       )));
       const eloStateCls = eloDelta > 0 ? "pos" : eloDelta < 0 ? "neg" : "flat";
-      const eloDeltaTxt = eloDelta > 0 ? `+${eloDelta} ELO` : eloDelta < 0 ? `−${Math.abs(eloDelta)} ELO` : `0 ELO`;
+      const eloDeltaTxt = eloDelta > 0 ? `+${eloDelta}` : eloDelta < 0 ? `−${Math.abs(eloDelta)}` : "0";
       const rkLg = (window.DCARD_RANKED && typeof window.DCARD_RANKED.getEloLeague === "function")
         ? window.DCARD_RANKED.getEloLeague(eloAfter)
         : null;
-      const eloLgName = (rkLg && rkLg.name) ? rkLg.name : "";
-      const eloColor = (rkLg && rkLg.color) ? rkLg.color : "#60a5fa";
+      const eloLgName = (rkLg && rkLg.name) ? rkLg.name : "Рейтингова Ліга";
+      const eloColor = (rkLg && rkLg.color) ? rkLg.color : "#d4af37";
       const gBg = uid("pmEloBg");
       const gRm = uid("pmEloRm");
       const fallbackEloSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${gBg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#172554"/></linearGradient><linearGradient id="${gRm}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><path d="M12 2.4L4.5 5.6v5.8c0 5.1 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.1 7.5-10.2V5.6L12 2.4z" fill="url(#${gBg})" stroke="url(#${gRm})" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7.2l1.2 2.7 2.9.3-2.2 1.9.7 2.9-2.6-1.5-2.6 1.5.7-2.9-2.2-1.9 2.9-.3z" fill="#fef08a" stroke="#ffffff" stroke-width="0.45" stroke-linejoin="round"/></svg>`;
       const eloIconSvg = (rkLg && rkLg.svg)
         ? (typeof window.uniquifySvgIds === "function" ? window.uniquifySvgIds(rkLg.svg) : rkLg.svg)
         : fallbackEloSvg;
-      const eloChipHtml = `
-        <div class="pm-elo-chip pm-elo-pill ${eloStateCls}" style="--elo-c:${eloColor}">
-          <span class="pm-elo-ico" aria-hidden="true">${eloIconSvg}</span>
-          <div class="pm-elo-main">
-            <b class="pm-elo-delta">${esc(eloDeltaTxt)}</b>
-            <div class="pm-elo-meta">
-              <span class="pm-elo-cur">${eloAfter} ELO</span>
-              ${eloLgName ? `<span class="pm-elo-sep" aria-hidden="true">·</span><span class="pm-elo-lg">${esc(eloLgName)}</span>` : ""}
+      ratingHeroHtml = `
+        <div class="pm-rating-hero is-elo ${eloStateCls}" style="--rk-c:${eloColor}">
+          <div class="pm-rh-ico" aria-hidden="true">${eloIconSvg}</div>
+          <div class="pm-rh-center">
+            <div class="pm-rh-delta-row">
+              <b class="pm-rh-delta">${esc(eloDeltaTxt)}</b>
+              <span class="pm-rh-unit">ELO</span>
             </div>
+            <div class="pm-rh-league">${esc(eloLgName)}</div>
+          </div>
+          <div class="pm-rh-bal">
+            <span>${eloAfter}</span>
+            <small>ELO</small>
           </div>
         </div>
       `;
-      rewardsSectionHtml = `<div class="pm-rewards-strip has-elo">${eloChipHtml}${dropsHtml}</div>`;
+    } else if (showTrophies) {
+      const trIsPos = trDelta > 0;
+      const trStateCls = trIsPos ? "pos" : "neg";
+      const trSign = trIsPos ? "+" : "−";
+      const trLeague = (typeof TROPHY_LEAGUES !== "undefined" && Array.isArray(TROPHY_LEAGUES))
+        ? (TROPHY_LEAGUES.find(l => curTr >= l.min && curTr <= l.max) || TROPHY_LEAGUES[0])
+        : null;
+      const trLgName = trLeague ? trLeague.name : "Кубки Олімпу";
+      const trColor = trLeague ? trLeague.color : "#d4af37";
+      const rawLgIco = (trLeague && typeof trLeague.icon === "function") ? trLeague.icon() : trophyMiniSvg;
+      const trIconSvg = (typeof window.uniquifySvgIds === "function") ? window.uniquifySvgIds(rawLgIco) : rawLgIco;
+      ratingHeroHtml = `
+        <div class="pm-rating-hero is-trophy ${trStateCls}" style="--rk-c:${trColor}">
+          <div class="pm-rh-ico" aria-hidden="true">${trIconSvg}</div>
+          <div class="pm-rh-center">
+            <div class="pm-rh-delta-row">
+              <b class="pm-rh-delta">${trSign}${Math.abs(trDelta)}</b>
+              <span class="pm-rh-unit">${trophyMiniSvg}</span>
+            </div>
+            <div class="pm-rh-league">${esc(trLgName)}</div>
+          </div>
+          <div class="pm-rh-bal">
+            <span>${curTr}</span>
+            <span class="pm-rh-bal-ico">${trophyMiniSvg}</span>
+          </div>
+        </div>
+      `;
     }
+
+    // Нагороди (жетони): ряд із SVG-жетоном рідкості та жирним +N
+    const drops = Array.isArray(cfg.tokenDrops) ? cfg.tokenDrops.filter(d => d && d.amount > 0) : [];
+    const dropsHtml = drops.length ? `
+      <div class="pm-tokens-row">
+        ${drops.map((d, idx) => {
+          const r = RARITY_BY_KEY[d.rarity] || RARITIES[0];
+          return `
+            <div class="pm-tok-pill pm-tok-enter" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow};--stagger:${110 + idx * 80}ms" title="${r.name} жетон">
+              ${tokenSvg(r.key)}
+              <div class="pm-tok-val">
+                <b>+${d.amount}</b>
+                ${d.bonusTag ? `<small>${esc(d.bonusTag)}</small>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    ` : "";
+
+    // 3-колонкова компактна статистика бою (коли передано cfg.matchStats)
+    const ms = cfg.matchStats && typeof cfg.matchStats === "object" ? cfg.matchStats : null;
+    const matchStatsHtml = ms ? `
+      <div class="pm-stats-grid" aria-label="Статистика бою">
+        <div class="pm-stat-card is-dmg">
+          <div class="pm-stat-ico">${battleStatIconSvg("dmg")}</div>
+          <b class="pm-stat-val">${Math.max(0, Math.round(Number(ms.dmg) || 0))}</b>
+          <span class="pm-stat-lbl">Завдано шкоди</span>
+        </div>
+        <div class="pm-stat-card is-heal">
+          <div class="pm-stat-ico">${battleStatIconSvg("heal")}</div>
+          <b class="pm-stat-val">${Math.max(0, Math.round(Number(ms.heal) || 0))}</b>
+          <span class="pm-stat-lbl">Відновлено HP</span>
+        </div>
+        <div class="pm-stat-card is-cards">
+          <div class="pm-stat-ico">${battleStatIconSvg("cards")}</div>
+          <b class="pm-stat-val">${Math.max(0, Math.round(Number(ms.cards) || 0))}</b>
+          <span class="pm-stat-lbl">Зіграно карт</span>
+        </div>
+      </div>
+    ` : "";
 
     // Кейс (якщо випав): компактна картка = іконка + назва + одна кнопка «Відкрити»
     const caseReward = cfg.campaignCaseReward || null;
@@ -2269,7 +2473,9 @@
     };
 
     const isOnlineRematch = !!(cfg.onlineRematch && window.DCARD_NET && window.NET && NET.inGroup);
+    const hasPlayAgain = typeof cfg.onPlayAgain === "function";
     let actionsHtml = "";
+    let actionsCls = "";
     if (Array.isArray(cfg.actions) && cfg.actions.length) {
       actionsHtml = cfg.actions.map((act, idx) => {
         const variant = act.variant || (idx === cfg.actions.length - 1 ? "primary" : "secondary");
@@ -2281,6 +2487,7 @@
         `;
       }).join("");
     } else if (isOnlineRematch) {
+      actionsCls = "is-online-stack";
       actionsHtml = `
         <button type="button" class="pm-btn pm-btn-primary pm-rematch-btn" id="btn-pm-rematch">
           ${iconMap.play}<span id="pm-rematch-lbl">Грати ще</span>
@@ -2294,10 +2501,20 @@
           </button>
         </div>
       `;
+    } else if (hasPlayAgain) {
+      actionsCls = "is-dual-stack";
+      actionsHtml = `
+        <button type="button" class="pm-btn pm-btn-primary pm-btn-full" id="btn-pm-play-again">
+          ${iconMap.play}<span>${esc(cfg.playAgainLabel || "ГРАТИ ЩЕ")}</span>
+        </button>
+        <button type="button" class="pm-btn pm-btn-secondary pm-btn-full" id="btn-pm-exit">
+          ${iconMap.exit}<span>В ГОЛОВНЕ МЕНЮ</span>
+        </button>
+      `;
     } else {
       actionsHtml = `
-        <button type="button" class="pm-btn pm-btn-primary" id="btn-pm-exit">
-          ${iconMap.exit}<span>Вийти</span>
+        <button type="button" class="pm-btn pm-btn-primary pm-btn-full" id="btn-pm-exit">
+          ${iconMap.exit}<span>В ГОЛОВНЕ МЕНЮ</span>
         </button>
       `;
     }
@@ -2308,18 +2525,14 @@
       <div class="pm-backdrop" aria-hidden="true"></div>
       <div class="pm-card pm-compact-card" role="dialog" aria-modal="true" aria-labelledby="pm-headline">
         <div class="pm-top-glow" aria-hidden="true"></div>
-        <div class="pm-head">
-          <h2 class="pm-title" id="pm-headline">${esc(headline)}</h2>
-          ${subtitle ? `<div class="pm-sub">${esc(subtitle)}</div>` : ""}
-        </div>
-
-        ${trophyBlockHtml}
-        ${rewardsSectionHtml}
+        ${heraldicBannerHtml}
+        ${ratingHeroHtml}
+        ${dropsHtml}
+        ${matchStatsHtml}
         ${caseRewardHtml}
         ${campRewardHtml}
         ${extraTableHtml}
-
-        <div class="pm-actions ${isOnlineRematch ? "is-online-stack" : ""}">
+        <div class="pm-actions ${actionsCls}">
           ${actionsHtml}
         </div>
       </div>
@@ -2402,6 +2615,14 @@
         };
       }
     } else {
+      const playAgainBtn = document.getElementById("btn-pm-play-again");
+      if (playAgainBtn && hasPlayAgain) {
+        playAgainBtn.onclick = () => {
+          if (typeof snd === "function") snd("swap");
+          closePostMatchModal();
+          cfg.onPlayAgain();
+        };
+      }
       const exitBtn = document.getElementById("btn-pm-exit");
       if (exitBtn) {
         exitBtn.onclick = () => {
@@ -2662,12 +2883,62 @@
     return ov;
   }
 
+  function getMarketSubmodal() {
+    let sub = document.getElementById("mkt-submodal");
+    if (!sub) {
+      sub = document.createElement("div");
+      sub.id = "mkt-submodal";
+      sub.className = "mkt-submodal";
+      sub.setAttribute("aria-hidden", "true");
+      document.body.appendChild(sub);
+    } else if (sub.parentElement !== document.body) {
+      document.body.appendChild(sub);
+    }
+    return sub;
+  }
+
+  let _mktHeaderCleanup = null;
+
+  function clearMarketHeaderBinding() {
+    if (typeof _mktHeaderCleanup === "function") {
+      try { _mktHeaderCleanup(); } catch {}
+    }
+    _mktHeaderCleanup = null;
+  }
+
+  function bindMarketCollapsible(ov) {
+    clearMarketHeaderBinding();
+    const headEl = document.getElementById("mkt-head");
+    if (!ov || !headEl) return;
+    if (typeof window.DCARD_bindCollapsibleHeader === "function") {
+      _mktHeaderCleanup = window.DCARD_bindCollapsibleHeader(ov, headEl, { collapseAt: 40, expandAt: 15 });
+      return;
+    }
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      const y = ov.scrollTop || 0;
+      if (y > 40) headEl.classList.add("is-collapsed");
+      else if (y < 15) headEl.classList.remove("is-collapsed");
+    };
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(sync);
+    };
+    ov.addEventListener("scroll", onScroll, { passive: true });
+    _mktHeaderCleanup = () => {
+      ov.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }
+
   function openMarketModal(initialTab = "cases") {
     ensureProfileEconomy();
     _activeTab = initialTab || _activeTab || "cases";
     const ov = getMarketOverlay();
     ov.classList.add("open");
     ov.setAttribute("aria-hidden", "false");
+    ov.scrollTop = 0;
     if (typeof snd === "function") snd("swap");
     renderMarketModal();
   }
@@ -2675,6 +2946,8 @@
   function closeMarketModal() {
     if (_isOpeningCase) return;
     clearDailyTimer();
+    clearMarketHeaderBinding();
+    closeSubmodal();
     const ov = document.getElementById("market-ov");
     if (!ov) return;
     ov.classList.remove("open");
@@ -2765,10 +3038,20 @@
           }).join("");
 
           return `
-            <div class="mkt-case-card ${(canBuy || invCnt > 0) ? "is-ready" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
-              <div class="mkt-case-rar-tag">${r.name}</div>
-              ${invCnt > 0 ? `<div class="mkt-case-inv-badge">У тебе: ${invCnt}</div>` : ""}
+            <div class="mkt-case-card mkt-case-${r.key} ${(canBuy || invCnt > 0) ? "is-ready" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rdb:${r.bgBot || "#0d1520"};--rg:${r.glow}">
+              ${caseMeanderPatternSvg(r)}
+              <div class="mkt-case-inner-frame" aria-hidden="true"></div>
+              <span class="mkt-case-corner tl" aria-hidden="true"></span>
+              <span class="mkt-case-corner tr" aria-hidden="true"></span>
+              <span class="mkt-case-corner bl" aria-hidden="true"></span>
+              <span class="mkt-case-corner br" aria-hidden="true"></span>
+              <div class="mkt-case-top-row">
+                <div class="mkt-case-rar-tag">${r.name}</div>
+                ${invCnt > 0 ? `<div class="mkt-case-inv-badge">У тебе: ${invCnt}</div>` : ""}
+              </div>
               <div class="mkt-case-art">
+                <span class="mkt-case-aura" aria-hidden="true"></span>
+                <span class="mkt-case-sparks" aria-hidden="true"><i class="sp1"></i><i class="sp2"></i><i class="sp3"></i><i class="sp4"></i></span>
                 ${chestSvg(r.key, false)}
               </div>
               <div class="mkt-case-name">${r.caseTitle}</div>
@@ -2776,21 +3059,21 @@
               <div class="mkt-case-odds">${oddsHtml}</div>
               <div class="mkt-case-prog">
                 <div class="mkt-case-prog-bar"><i style="width:${pctFill}%"></i></div>
-                <span>${bal} / ${r.caseCost}</span>
+                <span class="mkt-case-prog-val">${tokenSvg(r.key, "xs")}<b>${bal} / ${r.caseCost}</b></span>
               </div>
               <div class="mkt-case-btns">
                 <button type="button" class="mkt-sec-btn" data-case-inspect="${r.key}">
                   <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12C5 6.8 8.5 4.5 12 4.5S19 6.8 22 12c-3 5.2-6.5 7.5-10 7.5S5 17.2 2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-                  Вміст кейсу
+                  <span>Вміст кейсу</span>
                 </button>
                 ${invCnt > 0
                   ? `<button type="button" class="mkt-buy-btn ready is-inv-btn" data-case-inv="${r.key}">
                       ${showcaseIconSvg()}
-                      <span>Відкрити (${invCnt})</span>
+                      <span>ВІДКРИТИ КЕЙС (×${invCnt})</span>
                     </button>`
                   : `<button type="button" class="mkt-buy-btn ${canBuy ? "ready" : "disabled"}" data-case-buy="${r.key}" ${canBuy ? "" : "disabled"}>
-                      ${tokenSvg(r.key, "xs")}
-                      <span>Відкрити · ${r.caseCost}</span>
+                      ${canBuy ? tokenSvg(r.key, "xs") : lockSvg()}
+                      <span>ВІДКРИТИ КЕЙС · ${r.caseCost}</span>
                     </button>`
                 }
               </div>
@@ -2910,6 +3193,7 @@
 
   function renderMarketModal() {
     clearDailyTimer();
+    clearMarketHeaderBinding();
     const ov = getMarketOverlay();
     const invTotal = getTotalInventoryCases();
     const paneHtml = _activeTab === "daily"
@@ -2920,29 +3204,32 @@
 
     ov.innerHTML = `
       <div class="mkt-shell">
-        ${renderTopBalanceBarHtml()}
-        <div class="mkt-tabs" role="tablist">
-          <button type="button" class="mkt-tab ${_activeTab === "cases" ? "act" : ""}" data-mtab="cases">
-            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9zM3 9c0-3 3-5 9-5s9 2 9 5H3z" fill="rgba(212,162,74,0.2)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/></svg>
-            <span>КЕЙСИ${invTotal > 0 ? ` (${invTotal})` : ""}</span>
-          </button>
-          <button type="button" class="mkt-tab ${_activeTab === "daily" ? "act" : ""}" data-mtab="daily">
-            ${showcaseIconSvg()}
-            <span>ВІТРИНА ДНЯ</span>
-          </button>
-          <button type="button" class="mkt-tab ${_activeTab === "alchemy" ? "act" : ""}" data-mtab="alchemy">
-            ${alchemyIconSvg()}
-            <span>ОБМІННИК (АЛХІМІЯ)</span>
-          </button>
-        </div>
+        <header class="mkt-head" id="mkt-head">
+          ${renderTopBalanceBarHtml()}
+          <div class="mkt-tabs" role="tablist">
+            <button type="button" class="mkt-tab ${_activeTab === "cases" ? "act" : ""}" data-mtab="cases">
+              <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9zM3 9c0-3 3-5 9-5s9 2 9 5H3z" fill="rgba(212,162,74,0.2)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/></svg>
+              <span>КЕЙСИ${invTotal > 0 ? ` (${invTotal})` : ""}</span>
+            </button>
+            <button type="button" class="mkt-tab ${_activeTab === "daily" ? "act" : ""}" data-mtab="daily">
+              ${showcaseIconSvg()}
+              <span>ВІТРИНА ДНЯ</span>
+            </button>
+            <button type="button" class="mkt-tab ${_activeTab === "alchemy" ? "act" : ""}" data-mtab="alchemy">
+              ${alchemyIconSvg()}
+              <span>ОБМІННИК (АЛХІМІЯ)</span>
+            </button>
+          </div>
+        </header>
         <div class="mkt-body" id="mkt-body">
           ${paneHtml}
         </div>
-        <div class="mkt-submodal" id="mkt-submodal" aria-hidden="true"></div>
       </div>
     `;
 
+    ov.scrollTop = 0;
     bindMarketEvents(ov);
+    bindMarketCollapsible(ov);
 
     if (_activeTab === "daily") {
       _dailyTimerId = setInterval(() => {
@@ -3033,7 +3320,7 @@
   }
 
   function openCaseContentsModal(caseRarityKey, catFilter = "all") {
-    const sub = document.getElementById("mkt-submodal");
+    const sub = getMarketSubmodal();
     if (!sub) return;
     const caseDef = RARITY_BY_KEY[caseRarityKey] || RARITIES[0];
     const groups = getCasePool(caseRarityKey);
@@ -3068,20 +3355,27 @@
           ${groups.map(g => {
             const list = catFilter === "all" ? g.items : g.items.filter(it => it.type === catFilter);
             return `
-              <div class="mkt-cb-group" style="--gc:${g.rarity.color};--gb:${g.rarity.bright}">
+              <div class="mkt-cb-group" style="--gc:${g.rarity.color};--gb:${g.rarity.bright};--gd:${g.rarity.dark};--gg:${g.rarity.glow}">
                 <div class="mkt-cb-ghead">
                   <b>${g.rarity.name} (${list.length})</b>
-                  <span>Шанс: ${g.pct}%</span>
+                  <span class="mkt-cb-pct-badge">Шанс: ${g.pct}%</span>
                 </div>
                 <div class="mkt-cb-items">
                   ${list.map(it => {
                     const own = isOwned(it.id);
                     return `
                       <div class="mkt-cb-item ${own ? "owned" : ""}">
-                        ${renderItemPreviewHtml(it, "sm")}
-                        <div class="mkt-cbi-name">${esc(it.name)}</div>
-                        <div class="mkt-cbi-cat">${CAT_LABELS[it.type] || ""}</div>
-                        ${own ? `<span class="mkt-cbi-own">Є</span>` : ""}
+                        <div class="mkt-cbi-top">
+                          <span class="mkt-cbi-pct">${g.pct}%</span>
+                          ${own ? `<span class="mkt-cbi-own">Є</span>` : ""}
+                        </div>
+                        <div class="mkt-cbi-art">
+                          ${renderItemPreviewHtml(it, "sm")}
+                        </div>
+                        <div class="mkt-cbi-plate">
+                          <div class="mkt-cbi-name">${esc(it.name)}</div>
+                          <div class="mkt-cbi-cat">${CAT_LABELS[it.type] || ""}</div>
+                        </div>
                       </div>
                     `;
                   }).join("")}
@@ -3096,8 +3390,13 @@
     sub.onclick = (ev) => {
       if (ev.target === sub) closeSubmodal();
     };
+    const scrollBox = sub.querySelector(".mkt-cb-scroll");
+    if (scrollBox) scrollBox.scrollTop = 0;
     const cl = document.getElementById("btn-cb-close");
-    if (cl) cl.onclick = closeSubmodal;
+    if (cl) {
+      cl.onclick = closeSubmodal;
+      if (typeof cl.focus === "function") cl.focus({ preventScroll: true });
+    }
     sub.querySelectorAll("[data-cbcat]").forEach(btn => {
       btn.onclick = () => {
         if (typeof snd === "function") snd("throw");

@@ -59,11 +59,11 @@
   const FIRST_PRIO_SPECS = new Set(["s", "m", "i", "Ξ", "Λ"]);
 
   const RARITY_META = [
-    { r: 0, key: "common", name: "Зелена", color: "#3e9b5f" },
-    { r: 1, key: "rare", name: "Синя", color: "#3b82c4" },
-    { r: 2, key: "epic", name: "Фіолетова", color: "#9461c9" },
-    { r: 3, key: "mythic", name: "Червона", color: "#c4453f" },
-    { r: 4, key: "legendary", name: "Легендарна", color: "#e0b02c" }
+    { r: 0, key: "common", name: "Зелена", color: "#22c55e" },
+    { r: 1, key: "rare", name: "Синя", color: "#3b82f6" },
+    { r: 2, key: "epic", name: "Фіолетова", color: "#a855f7" },
+    { r: 3, key: "mythic", name: "Червона", color: "#ef4444" },
+    { r: 4, key: "legendary", name: "Легендарна", color: "#f59e0b" }
   ];
 
   // =========================================================================
@@ -178,7 +178,10 @@
     try {
       if (typeof iconFor === "function") {
         const html = iconFor(card);
-        if (html) return html;
+        if (html) {
+          if (typeof window !== "undefined" && window.SVG_CACHE) return html;
+          return uniquifySvgIds(html, "rkc");
+        }
       }
       if (typeof SVG_IC !== "undefined" && SVG_IC) {
         const baseKey = (typeof BASE !== "undefined" && BASE[card.t]) ? BASE[card.t] : card.t;
@@ -187,6 +190,67 @@
       }
     } catch (_) {}
     return '<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  }
+
+  function swordIconSvg(size) {
+    const s = Math.max(10, Number(size) || 14);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 4.5L15 5l-7.5 7.5 4 4L19 9l.5-4.5z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.2 13.8l4 4M4.5 19.5l2.8-2.8M11.5 12.5l4.2-4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  }
+
+  function heartIconSvg(size) {
+    const s = Math.max(10, Number(size) || 14);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4s-7.8-4.9-7.8-10.3C4.2 6.8 6.7 4.4 9.5 4.4c1.7 0 2.5.9 2.5 2.1 0-1.2.8-2.1 2.5-2.1 2.8 0 5.3 2.4 5.3 5.7 0 5.4-7.8 10.3-7.8 10.3z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  }
+
+  function sparkleIconSvg(size) {
+    const s = Math.max(10, Number(size) || 14);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.2 6.6L20.8 12l-6.6 2.8L12 21.4l-2.2-6.6L3.2 12l6.6-2.8L12 2.6z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  }
+
+  function plusIconSvg(size) {
+    const s = Math.max(10, Number(size) || 16);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function checkIconSvg(size) {
+    const s = Math.max(10, Number(size) || 12);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.7 4.7L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function filterIconSvg(size) {
+    const s = Math.max(12, Number(size) || 15);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
+  function swapIconSvg(size) {
+    const s = Math.max(12, Number(size) || 15);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function infoIconSvg(size) {
+    const s = Math.max(12, Number(size) || 15);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/></svg>';
+  }
+
+  function removeIconSvg(size) {
+    const s = Math.max(12, Number(size) || 15);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
+  }
+
+  function searchIconSvg(size) {
+    const s = Math.max(12, Number(size) || 15);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.6 15.6L20.4 20.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
+  }
+
+  function closeIconSvg(size) {
+    const s = Math.max(12, Number(size) || 16);
+    return '<svg class="ui-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function getCatIconSvg(cat, size) {
+    if (cat === "heal") return heartIconSvg(size);
+    if (cat === "spec") return sparkleIconSvg(size);
+    return swordIconSvg(size);
   }
 
   function getCardNameSafe(card) {
@@ -513,8 +577,9 @@
       const cost = getCardCost({ t: t, r: r, sp: sp });
       const maxCopies = getMaxCopies({ t: t, r: r, sp: sp });
       const rInfo = (typeof R !== "undefined" && R[r]) ? R[r] : RARITY_META[r];
-      const color = sp ? "#f59e0b" : (rInfo ? rInfo.c || rInfo.color : "#3e9b5f");
-      const rarityName = rInfo ? (rInfo.n || rInfo.name) : RARITY_META[r].name;
+      const meta = RARITY_META[r] || RARITY_META[0];
+      const color = sp ? "#ec4899" : meta.color;
+      const rarityName = sp ? "Спецкарта" : (rInfo ? (rInfo.n || rInfo.name) : meta.name);
       const name = getCardNameSafe({ t: t, r: r });
       const pres = computeCardPresentation(t, r, sp);
       const plainDesc = pres.descHtml.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -961,6 +1026,12 @@
   let _dbQuery = "";
   let _dbReturnToSetup = false;
   let _dbFeedbackTimer = null;
+  let _dbCollapseCleanup = null;
+  let _dbSwapTarget = null;
+  let _dbPopoverState = null;
+  let _dbInfoOpen = false;
+  let _dbLastSwappedKey = "";
+  let _dbLastSwappedTimer = null;
 
   function setDbFeedback(msg, kind) {
     const el = document.getElementById("db-feedback");
@@ -975,10 +1046,384 @@
         const cur = document.getElementById("db-feedback");
         if (cur) {
           cur.classList.remove("is-err", "is-ok");
-          cur.textContent = "Натисни на карту в лотку, щоб прибрати · Клацни в каталозі, щоб додати";
+          cur.textContent = "Натисни на карту для дій або заміни";
         }
       }, 2800);
     }
+  }
+
+  function getEligibleSwapIndices(entry) {
+    if (!entry) return [];
+    const sum = getDeckSummary(_dbDraft);
+    const curCopies = sum.countsByKey[entry.key] || 0;
+    if (curCopies >= entry.maxCopies) return [];
+
+    const indices = [];
+    for (let i = 0; i < _dbDraft.length; i++) {
+      const slotCard = _dbDraft[i];
+      if (!slotCard) continue;
+      if (getCardCategory(slotCard) !== entry.cat) continue;
+      if (cardKey(slotCard) === entry.key) continue;
+      const newPoints = sum.points - getCardCost(slotCard) + entry.cost;
+      if (newPoints > MAX_BUDGET) continue;
+      indices.push(i);
+    }
+    return indices;
+  }
+
+  function renderArtifactCardInner(entry, opts) {
+    const cat = entry.cat || getCardCategory(entry);
+    const catIcon = getCatIconSvg(cat, 11);
+    const valHtml = entry.labelHtml || "";
+    let topRightHtml = "";
+
+    if (opts && opts.mode === "deck") {
+      topRightHtml =
+        '<span class="db-deck-type-badge is-' + cat + '" aria-hidden="true">' +
+          getCatIconSvg(cat, 12) +
+        '</span>';
+    } else {
+      const curCopies = (opts && typeof opts.curCopies === "number") ? opts.curCopies : 0;
+      const isMaxed = curCopies >= entry.maxCopies;
+      topRightHtml =
+        '<span class="db-copy-pill' + (isMaxed ? " is-maxed" : (curCopies > 0 ? " is-partial" : "")) + '">' +
+          (isMaxed ? checkIconSvg(10) : "") +
+          '<span>' + curCopies + '/' + entry.maxCopies + '</span>' +
+        '</span>';
+    }
+
+    return (
+      '<div class="db-card-frame">' +
+        '<div class="db-card-top">' +
+          '<span class="db-cost-gem" title="Вартість: ' + entry.cost + '"><span class="db-cost-num">' + entry.cost + '</span></span>' +
+          topRightHtml +
+        '</div>' +
+        '<div class="db-card-art">' +
+          '<span class="db-card-art-glow" aria-hidden="true"></span>' +
+          '<span class="db-card-svg">' + getCardIconHtml(entry) + '</span>' +
+        '</div>' +
+        '<div class="db-card-plate">' +
+          '<div class="db-card-name">' + esc(entry.name) + '</div>' +
+          '<div class="db-card-stat">' +
+            '<span class="db-card-stat-ic is-' + cat + '">' + catIcon + '</span>' +
+            '<span class="db-card-val">' + (valHtml || esc(entry.rarityName)) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function updateCollapsedMiniHud(sum) {
+    const miniBudget = document.getElementById("db-mini-budget");
+    if (miniBudget) {
+      miniBudget.innerHTML = energyIconSvg(13) + "<span>" + sum.points + "/" + MAX_BUDGET + "</span>";
+      miniBudget.classList.toggle("is-full", sum.points === MAX_BUDGET);
+      miniBudget.classList.toggle("is-over", sum.points > MAX_BUDGET);
+    }
+    const miniDmg = document.getElementById("db-mini-dmg");
+    if (miniDmg) {
+      miniDmg.innerHTML = swordIconSvg(12) + "<span>" + sum.dmg + "/" + REQ_DMG + "</span>";
+      miniDmg.classList.toggle("is-full", sum.dmg === REQ_DMG);
+    }
+    const miniHeal = document.getElementById("db-mini-heal");
+    if (miniHeal) {
+      miniHeal.innerHTML = heartIconSvg(12) + "<span>" + sum.heal + "/" + REQ_HEAL + "</span>";
+      miniHeal.classList.toggle("is-full", sum.heal === REQ_HEAL);
+    }
+    const miniSpec = document.getElementById("db-mini-spec");
+    if (miniSpec) {
+      miniSpec.innerHTML = sparkleIconSvg(12) + "<span>" + sum.spec + "/" + REQ_SPEC + "</span>";
+      miniSpec.classList.toggle("is-full", sum.spec === REQ_SPEC);
+    }
+    const miniSave = document.getElementById("db-mini-save");
+    if (miniSave) {
+      miniSave.classList.toggle("is-disabled", !sum.valid);
+      miniSave.setAttribute("aria-disabled", sum.valid ? "false" : "true");
+    }
+  }
+
+  function updateSwapUi() {
+    const banner = document.getElementById("db-swap-banner");
+    const bannerTxt = document.getElementById("db-swap-banner-txt");
+    const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
+    const isSwap = !!_dbSwapTarget;
+
+    if (modalEl) modalEl.classList.toggle("is-swap-mode", isSwap);
+
+    if (banner) {
+      banner.hidden = !isSwap;
+      if (isSwap && bannerTxt) {
+        bannerTxt.innerHTML = swapIconSvg(15) + '<span>Обери карту в колоді для заміни «' + esc(_dbSwapTarget.name) + '»</span>';
+      }
+    }
+
+    const eligibleSet = new Set(isSwap ? getEligibleSwapIndices(_dbSwapTarget) : []);
+    const traySlots = document.querySelectorAll("#db-tray .db-tray-slot");
+    for (let i = 0; i < traySlots.length; i++) {
+      const slot = traySlots[i];
+      if (!isSwap) {
+        slot.classList.remove("is-swap-eligible", "is-swap-dimmed");
+        continue;
+      }
+      const idxAttr = slot.getAttribute("data-deck-idx");
+      const idx = idxAttr !== null ? Number(idxAttr) : -1;
+      const ok = slot.classList.contains("is-filled") && Number.isInteger(idx) && eligibleSet.has(idx);
+      slot.classList.toggle("is-swap-eligible", ok);
+      slot.classList.toggle("is-swap-dimmed", !ok);
+    }
+
+    const tiles = document.querySelectorAll("#db-catalog .db-card-tile");
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      const key = tile.getAttribute("data-key") || "";
+      tile.classList.toggle("is-swap-source", isSwap && key === _dbSwapTarget.key);
+    }
+  }
+
+  function enterSwapMode(entry) {
+    if (!entry) return;
+    closeCardPopover();
+    _dbSwapTarget = entry;
+    updateSwapUi();
+    playSnd("click");
+
+    const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
+    if (modalEl && typeof modalEl.scrollTo === "function") {
+      modalEl.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (modalEl) {
+      modalEl.scrollTop = 0;
+    }
+  }
+
+  function cancelSwapMode(silent) {
+    if (!_dbSwapTarget) return;
+    _dbSwapTarget = null;
+    updateSwapUi();
+    if (!silent) playSnd("click");
+  }
+
+  function performSwap(deckIdx) {
+    if (!_dbSwapTarget) return;
+    const eligible = getEligibleSwapIndices(_dbSwapTarget);
+    if (!eligible.includes(deckIdx)) {
+      playSnd("err");
+      return;
+    }
+    const swappedName = _dbSwapTarget.name;
+    const swappedKey = _dbSwapTarget.key;
+    _dbDraft[deckIdx] = { t: _dbSwapTarget.t, r: _dbSwapTarget.r, sp: !!_dbSwapTarget.sp };
+    _dbDraft = sortDeckCards(_dbDraft);
+    _dbSwapTarget = null;
+    _dbLastSwappedKey = swappedKey;
+    if (_dbLastSwappedTimer) clearTimeout(_dbLastSwappedTimer);
+    _dbLastSwappedTimer = setTimeout(function () {
+      _dbLastSwappedKey = "";
+      document.querySelectorAll("#db-tray .db-tray-slot.is-swap-flash").forEach(function (el) {
+        el.classList.remove("is-swap-flash");
+      });
+    }, 650);
+
+    playSnd("card");
+    renderDbHudAndTray();
+    updateCatalogStatesInPlace();
+    setDbFeedback("Замінено на «" + swappedName + "».", "ok");
+  }
+
+  function closeCardPopover() {
+    const pop = document.getElementById("db-popover");
+    if (pop) {
+      pop.classList.remove("is-open");
+      pop.setAttribute("aria-hidden", "true");
+    }
+    document.querySelectorAll(".is-popover-target").forEach(function (el) {
+      el.classList.remove("is-popover-target");
+    });
+    _dbPopoverState = null;
+  }
+
+  function positionCardPopover(pop, triggerEl) {
+    if (!pop || !triggerEl) return;
+    const tr = triggerEl.getBoundingClientRect();
+    const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
+    const mr = modalEl ? modalEl.getBoundingClientRect() : { left: 8, top: 8, right: window.innerWidth - 8, bottom: window.innerHeight - 8 };
+
+    const boundLeft = Math.max(8, mr.left + 8);
+    const boundRight = Math.min(window.innerWidth - 8, mr.right - 8);
+    const boundTop = Math.max(8, mr.top + 8);
+    const boundBottom = Math.min(window.innerHeight - 8, mr.bottom - 8);
+
+    const pw = pop.offsetWidth || 184;
+    const ph = pop.offsetHeight || 112;
+
+    let left = tr.left + tr.width / 2 - pw / 2;
+    left = Math.max(boundLeft, Math.min(boundRight - pw, left));
+
+    let top = tr.top - ph - 8;
+    if (top < boundTop) {
+      top = tr.bottom + 8;
+    }
+    top = Math.max(boundTop, Math.min(boundBottom - ph, top));
+
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+  }
+
+  function openCardPopover(opts) {
+    const pop = document.getElementById("db-popover");
+    if (!pop || !opts || !opts.entry || !opts.triggerEl) return;
+
+    const sameTrigger = _dbPopoverState && _dbPopoverState.triggerEl === opts.triggerEl;
+    closeCardPopover();
+    if (sameTrigger) return;
+
+    const entry = opts.entry;
+    const sum = getDeckSummary(_dbDraft);
+    const curCopies = sum.countsByKey[entry.key] || 0;
+    const isMaxed = curCopies >= entry.maxCopies;
+
+    let actionBtnHtml = "";
+    let reasonHtml = "";
+
+    if (opts.mode === "deck") {
+      actionBtnHtml =
+        '<button type="button" class="db-pop-btn is-remove" data-pop-act="remove">' +
+          removeIconSvg(14) + '<span>Зняти</span>' +
+        '</button>';
+    } else {
+      const directCheck = canAddCard(_dbDraft, entry);
+      const eligibleSwaps = getEligibleSwapIndices(entry);
+      if (isMaxed) {
+        actionBtnHtml =
+          '<button type="button" class="db-pop-btn is-maxed" disabled>' +
+            checkIconSvg(13) + '<span>Максимум (' + curCopies + '/' + entry.maxCopies + ')</span>' +
+          '</button>';
+      } else if (directCheck.ok) {
+        actionBtnHtml =
+          '<button type="button" class="db-pop-btn is-add" data-pop-act="add">' +
+            plusIconSvg(14) + '<span>В колоду</span>' +
+          '</button>';
+      } else if (eligibleSwaps.length > 0) {
+        actionBtnHtml =
+          '<button type="button" class="db-pop-btn is-swap" data-pop-act="swap">' +
+            swapIconSvg(14) + '<span>Замінити</span>' +
+          '</button>';
+      } else {
+        actionBtnHtml =
+          '<button type="button" class="db-pop-btn is-disabled" disabled>' +
+            swapIconSvg(14) + '<span>Замінити</span>' +
+          '</button>';
+        reasonHtml = '<div class="db-pop-reason">' + esc(directCheck.reason || "Недостатньо бюджету") + '</div>';
+      }
+    }
+
+    pop.className = "db-popover r" + entry.r + (entry.sp ? " is-spec" : "");
+    pop.style.setProperty("--rc", entry.color);
+    pop.innerHTML =
+      '<div class="db-pop-head">' +
+        '<span class="db-pop-name">' + esc(entry.name) + '</span>' +
+        '<span class="db-pop-cost">' + energyIconSvg(12) + '<b>' + entry.cost + '</b></span>' +
+      '</div>' +
+      '<div class="db-pop-actions">' +
+        actionBtnHtml +
+        '<button type="button" class="db-pop-btn is-info" data-pop-act="info">' +
+          infoIconSvg(14) + '<span>Інфо</span>' +
+        '</button>' +
+      '</div>' +
+      reasonHtml;
+
+    _dbPopoverState = {
+      mode: opts.mode,
+      entry: entry,
+      deckIdx: typeof opts.deckIdx === "number" ? opts.deckIdx : -1,
+      triggerEl: opts.triggerEl
+    };
+    opts.triggerEl.classList.add("is-popover-target");
+
+    pop.setAttribute("aria-hidden", "false");
+    positionCardPopover(pop, opts.triggerEl);
+    window.requestAnimationFrame(function () {
+      if (_dbPopoverState && _dbPopoverState.triggerEl === opts.triggerEl) {
+        pop.classList.add("is-open");
+      }
+    });
+    playSnd("click");
+  }
+
+  function closeCardInfoModal() {
+    const ov = document.getElementById("db-card-info-ov");
+    if (!ov) return;
+    ov.classList.remove("is-open");
+    ov.setAttribute("aria-hidden", "true");
+    _dbInfoOpen = false;
+  }
+
+  function openCardInfoModal(entry) {
+    const ov = document.getElementById("db-card-info-ov");
+    if (!ov || !entry) return;
+    closeCardPopover();
+
+    const catLbl = entry.cat === "spec"
+      ? "Спецкарта"
+      : (entry.cat === "heal" ? "Лікування" : "Шкода");
+    const fpBadge = entry.isFirstPriority
+      ? '<span class="db-info-badge is-fp">' + sparkleIconSvg(11) + '<span>Перший номер</span></span>'
+      : "";
+    const descContent = entry.descHtml || esc(entry.plainDesc || "Унікальний артефакт Дуелі Артефактів.");
+
+    ov.innerHTML =
+      '<div class="db-info-modal r' + entry.r + (entry.sp ? " is-spec" : "") + '" role="dialog" aria-modal="true" aria-labelledby="db-info-title" style="--rc:' + entry.color + '">' +
+        '<div class="db-info-head">' +
+          '<div class="db-info-head-txt">' +
+            '<h3 id="db-info-title" class="db-info-title">' + esc(entry.name) + '</h3>' +
+            '<div class="db-info-badges">' +
+              '<span class="db-info-badge is-rar">' + esc(entry.rarityName) + '</span>' +
+              '<span class="db-info-badge is-cat is-' + entry.cat + '">' + getCatIconSvg(entry.cat, 11) + '<span>' + esc(catLbl) + '</span></span>' +
+              fpBadge +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="db-info-close" id="db-info-close" aria-label="Закрити">' + closeIconSvg(16) + '</button>' +
+        '</div>' +
+        '<div class="db-info-body">' +
+          '<div class="db-info-card-wrap">' +
+            '<div class="db-artifact-card db-info-card r' + entry.r + (entry.sp ? " is-spec" : "") + '" style="--rc:' + entry.color + '">' +
+              renderArtifactCardInner(entry, { mode: "deck" }) +
+            '</div>' +
+          '</div>' +
+          '<div class="db-info-details">' +
+            '<div class="db-info-stats-grid">' +
+              '<div class="db-info-stat-box">' +
+                '<span class="db-info-stat-lbl">Вартість</span>' +
+                '<span class="db-info-stat-val">' + energyIconSvg(14) + '<b>' + entry.cost + '</b></span>' +
+              '</div>' +
+              '<div class="db-info-stat-box">' +
+                '<span class="db-info-stat-lbl">Ефект</span>' +
+                '<span class="db-info-stat-val">' + (entry.labelHtml || "—") + '</span>' +
+              '</div>' +
+              '<div class="db-info-stat-box">' +
+                '<span class="db-info-stat-lbl">Макс. копій</span>' +
+                '<span class="db-info-stat-val"><b>' + entry.maxCopies + '</b></span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="db-info-desc-box">' +
+              '<div class="db-info-desc-lbl">Опис та механіка</div>' +
+              '<div class="db-info-desc">' + descContent + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="db-info-foot">' +
+          '<button type="button" class="db-info-ok" id="db-info-ok">Закрити</button>' +
+        '</div>' +
+      '</div>';
+
+    const closeBtn = document.getElementById("db-info-close");
+    const okBtn = document.getElementById("db-info-ok");
+    if (closeBtn) closeBtn.addEventListener("click", closeCardInfoModal);
+    if (okBtn) okBtn.addEventListener("click", closeCardInfoModal);
+
+    ov.classList.add("is-open");
+    ov.setAttribute("aria-hidden", "false");
+    _dbInfoOpen = true;
+    playSnd("click");
   }
 
   function renderDbHudAndTray() {
@@ -998,22 +1443,22 @@
       budgetBox.classList.toggle("is-over", sum.points > MAX_BUDGET);
     }
 
-    // Лічильники категорій
+    // Лічильники категорій (з векторними SVG-іконками)
     const cntDmg = document.getElementById("db-cnt-dmg");
     const cntHeal = document.getElementById("db-cnt-heal");
     const cntSpec = document.getElementById("db-cnt-spec");
     if (cntDmg) {
-      cntDmg.innerHTML = "Шкода: <b>" + sum.dmg + "/" + REQ_DMG + "</b>";
+      cntDmg.innerHTML = swordIconSvg(13) + "<span>Шкода: <b>" + sum.dmg + "/" + REQ_DMG + "</b></span>";
       cntDmg.classList.toggle("is-full", sum.dmg === REQ_DMG);
       cntDmg.classList.toggle("is-over", sum.dmg > REQ_DMG);
     }
     if (cntHeal) {
-      cntHeal.innerHTML = "Хіл: <b>" + sum.heal + "/" + REQ_HEAL + "</b>";
+      cntHeal.innerHTML = heartIconSvg(13) + "<span>Лікування: <b>" + sum.heal + "/" + REQ_HEAL + "</b></span>";
       cntHeal.classList.toggle("is-full", sum.heal === REQ_HEAL);
       cntHeal.classList.toggle("is-over", sum.heal > REQ_HEAL);
     }
     if (cntSpec) {
-      cntSpec.innerHTML = "Спец: <b>" + sum.spec + "/" + REQ_SPEC + "</b>";
+      cntSpec.innerHTML = sparkleIconSvg(13) + "<span>Спец: <b>" + sum.spec + "/" + REQ_SPEC + "</b></span>";
       cntSpec.classList.toggle("is-full", sum.spec === REQ_SPEC);
       cntSpec.classList.toggle("is-over", sum.spec > REQ_SPEC);
     }
@@ -1025,7 +1470,9 @@
       saveBtn.setAttribute("aria-disabled", sum.valid ? "false" : "true");
     }
 
-    // Активний лоток із 10 візуальних слотів (6 Шкоди, 3 Хілу, 1 Спец)
+    updateCollapsedMiniHud(sum);
+
+    // Активний лоток 5x2 (6 Шкоди, 3 Лікування, 1 Спец)
     const tray = document.getElementById("db-tray");
     if (!tray) return;
 
@@ -1043,10 +1490,11 @@
 
     const slotSpecs = [
       { list: dmgCards, count: REQ_DMG, cls: "is-dmg", emptyLbl: "Шкода" },
-      { list: healCards, count: REQ_HEAL, cls: "is-heal", emptyLbl: "Хіл" },
+      { list: healCards, count: REQ_HEAL, cls: "is-heal", emptyLbl: "Лікування" },
       { list: specCards, count: REQ_SPEC, cls: "is-spec", emptyLbl: "Спец" }
     ];
 
+    let flashedOnce = false;
     const parts = [];
     for (let g = 0; g < slotSpecs.length; g++) {
       const grp = slotSpecs[g];
@@ -1054,37 +1502,49 @@
         const pair = grp.list[s];
         if (!pair) {
           parts.push(
-            '<div class="db-tray-slot ' + grp.cls + ' is-empty">' +
-            '<span class="db-slot-empty-lbl">' + grp.emptyLbl + '</span>' +
+            '<div class="db-tray-slot db-artifact-slot ' + grp.cls + ' is-empty">' +
+              '<span class="db-slot-plus" aria-hidden="true">' + plusIconSvg(18) + '</span>' +
+              '<span class="db-slot-empty-lbl">' + grp.emptyLbl + '</span>' +
             '</div>'
           );
         } else {
-          const entry = getCatalogEntry(pair.card);
-          const col = entry ? entry.color : "#3e9b5f";
-          const cost = entry ? entry.cost : getCardCost(pair.card);
-          const nm = entry ? entry.name : getCardNameSafe(pair.card);
-          const valLbl = entry ? entry.labelHtml : "";
+          const entry = getCatalogEntry(pair.card) || {
+            key: cardKey(pair.card),
+            t: pair.card.t,
+            r: pair.card.r,
+            sp: !!pair.card.sp,
+            cat: getCardCategory(pair.card),
+            cost: getCardCost(pair.card),
+            maxCopies: getMaxCopies(pair.card),
+            name: getCardNameSafe(pair.card),
+            rarityName: RARITY_META[pair.card.r] ? RARITY_META[pair.card.r].name : "Зелена",
+            color: pair.card.sp ? "#ec4899" : (RARITY_META[pair.card.r] ? RARITY_META[pair.card.r].color : "#22c55e"),
+            labelHtml: ""
+          };
+          const shouldFlash = _dbLastSwappedKey && entry.key === _dbLastSwappedKey && !flashedOnce;
+          if (shouldFlash) flashedOnce = true;
+
           parts.push(
-            '<button type="button" class="db-tray-slot ' + grp.cls + ' is-filled r' + pair.card.r + (pair.card.sp ? " is-spec" : "") + '"' +
-            ' data-deck-idx="' + pair.idx + '" style="--rc:' + col + '" title="Прибрати «' + esc(nm) + '»">' +
-            '<span class="db-slot-cost">' + cost + '</span>' +
-            '<span class="db-slot-rm" aria-hidden="true">&times;</span>' +
-            '<span class="db-slot-ic">' + getCardIconHtml(pair.card) + '</span>' +
-            '<span class="db-slot-name">' + esc(nm) + '</span>' +
-            (valLbl ? '<span class="db-slot-val">' + valLbl + '</span>' : "") +
+            '<button type="button" class="db-tray-slot db-artifact-card ' + grp.cls + ' is-filled r' + entry.r +
+            (entry.sp ? " is-spec" : "") +
+            (shouldFlash ? " is-swap-flash" : "") + '"' +
+            ' data-deck-idx="' + pair.idx + '" data-key="' + esc(entry.key) + '"' +
+            ' style="--rc:' + entry.color + '" aria-label="' + esc(entry.name) + '">' +
+              renderArtifactCardInner(entry, { mode: "deck" }) +
             '</button>'
           );
         }
       }
     }
     tray.innerHTML = parts.join("");
+    updateSwapUi();
   }
 
   function updateCatalogStatesInPlace() {
     const grid = document.getElementById("db-catalog");
     if (!grid) return;
     const sum = getDeckSummary(_dbDraft);
-    const tiles = grid.querySelectorAll(".db-tile");
+    const tiles = grid.querySelectorAll(".db-card-tile");
 
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
@@ -1096,14 +1556,19 @@
       if (!entry) continue;
 
       const curCopies = sum.countsByKey[key] || 0;
-      const check = canAddCard(_dbDraft, entry);
-      tile.classList.toggle("is-disabled", !check.ok);
+      const isMaxed = curCopies >= entry.maxCopies;
       tile.classList.toggle("is-in-deck", curCopies > 0);
-      tile.setAttribute("aria-disabled", check.ok ? "false" : "true");
+      tile.classList.toggle("is-maxed", isMaxed);
+      tile.classList.toggle("is-swap-source", !!(_dbSwapTarget && _dbSwapTarget.key === key));
 
-      const cpEl = tile.querySelector(".db-tile-copies");
-      if (cpEl) cpEl.textContent = curCopies + "/" + entry.maxCopies;
+      const cpEl = tile.querySelector(".db-copy-pill");
+      if (cpEl) {
+        cpEl.classList.toggle("is-maxed", isMaxed);
+        cpEl.classList.toggle("is-partial", curCopies > 0 && !isMaxed);
+        cpEl.innerHTML = (isMaxed ? checkIconSvg(10) : "") + "<span>" + curCopies + "/" + entry.maxCopies + "</span>";
+      }
     }
+    updateSwapUi();
   }
 
   function renderDbCatalog() {
@@ -1123,6 +1588,9 @@
 
     if (!filtered.length) {
       grid.innerHTML = '<div class="db-empty">За цим фільтром карт не знайдено. Спробуй змінити рідкість або пошуковий запит.</div>';
+      const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
+      const headEl = document.getElementById("db-head");
+      if (modalEl && headEl && modalEl.scrollTop < 15) headEl.classList.remove("is-collapsed");
       return;
     }
 
@@ -1130,36 +1598,18 @@
     for (let i = 0; i < filtered.length; i++) {
       const it = filtered[i];
       const curCopies = sum.countsByKey[it.key] || 0;
-      const check = canAddCard(_dbDraft, it);
-      const catLbl = it.cat === "spec"
-        ? (it.isFirstPriority ? "Спец · №1" : "Спецкарта")
-        : (it.cat === "heal" ? "Лікування" : "Шкода");
-      const shortDesc = it.plainDesc.length > 104 ? it.plainDesc.slice(0, 102).trim() + "..." : it.plainDesc;
+      const isMaxed = curCopies >= it.maxCopies;
+      const isSwapSource = !!(_dbSwapTarget && _dbSwapTarget.key === it.key);
 
       html.push(
-        '<button type="button" class="db-tile r' + it.r +
+        '<button type="button" class="db-card-tile db-artifact-card r' + it.r +
         (it.sp ? " is-spec" : "") +
         (curCopies > 0 ? " is-in-deck" : "") +
-        (!check.ok ? " is-disabled" : "") + '"' +
-        ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '"' +
-        ' style="--rc:' + it.color + '" aria-disabled="' + (check.ok ? "false" : "true") + '"' +
-        ' title="' + esc(it.name + " — " + it.plainDesc) + '">' +
-        '<div class="db-tile-top">' +
-          '<span class="db-tile-rar">' + esc(it.sp ? "Спец" : it.rarityName) + '</span>' +
-          '<span class="db-tile-cost">' + energyIconSvg(12) + '<b>' + it.cost + '</b></span>' +
-        '</div>' +
-        '<div class="db-tile-mid">' +
-          '<span class="db-tile-ic">' + getCardIconHtml(it) + '</span>' +
-          '<div class="db-tile-info">' +
-            '<div class="db-tile-name">' + esc(it.name) + '</div>' +
-            '<div class="db-tile-val">' + it.labelHtml + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="db-tile-desc">' + esc(shortDesc) + '</div>' +
-        '<div class="db-tile-foot">' +
-          '<span class="db-tile-cat is-' + it.cat + '">' + esc(catLbl) + '</span>' +
-          '<span class="db-tile-copies">' + curCopies + '/' + it.maxCopies + '</span>' +
-        '</div>' +
+        (isMaxed ? " is-maxed" : "") +
+        (isSwapSource ? " is-swap-source" : "") + '"' +
+        ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '" data-key="' + esc(it.key) + '"' +
+        ' style="--rc:' + it.color + '" aria-label="' + esc(it.name) + '">' +
+          renderArtifactCardInner(it, { mode: "catalog", curCopies: curCopies }) +
         '</button>'
       );
     }
@@ -1167,7 +1617,50 @@
     grid.innerHTML = html.join("");
   }
 
+  function bindDbCollapsibleHeader(scrollEl, headEl) {
+    if (!scrollEl || !headEl) return function () {};
+    let externalCleanup = null;
+    if (typeof window.DCARD_bindCollapsibleHeader === "function") {
+      externalCleanup = window.DCARD_bindCollapsibleHeader(scrollEl, headEl, { collapseAt: 40, expandAt: 15 });
+    }
+
+    let rafId = 0;
+    function syncHeaderFallback() {
+      rafId = 0;
+      if (_dbPopoverState) closeCardPopover();
+      if (externalCleanup) return;
+      const top = scrollEl.scrollTop || 0;
+      const collapsed = headEl.classList.contains("is-collapsed");
+      if (!collapsed && top > 40 && (scrollEl.scrollHeight - scrollEl.clientHeight > 90)) {
+        headEl.classList.add("is-collapsed");
+      } else if (collapsed && top < 15) {
+        headEl.classList.remove("is-collapsed");
+      }
+    }
+
+    function onScroll() {
+      if (!rafId) rafId = window.requestAnimationFrame(syncHeaderFallback);
+    }
+
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    return function () {
+      scrollEl.removeEventListener("scroll", onScroll);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (typeof externalCleanup === "function") {
+        try { externalCleanup(); } catch (_) {}
+      }
+    };
+  }
+
   function renderDbShell(ov) {
+    if (_dbCollapseCleanup) {
+      try { _dbCollapseCleanup(); } catch (_) {}
+      _dbCollapseCleanup = null;
+    }
+
     const rarBtns = ['<button type="button" class="db-rar-pill is-active" data-rar="all">Усі</button>'];
     for (let i = 0; i < RARITY_META.length; i++) {
       const rm = RARITY_META[i];
@@ -1179,75 +1672,146 @@
 
     ov.innerHTML =
       '<div class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-title">' +
-        '<div class="db-head">' +
-          '<div class="db-head-top">' +
-            '<div class="db-title-wrap">' +
-              '<span class="db-title-ic">' + deckScrollSvg(24) + '</span>' +
-              '<div>' +
-                '<h2 id="db-title" class="db-title">КОЛОДА ДЛЯ РЕЙТИНГУ</h2>' +
-                '<div class="db-sub">Збери 10 карт у бюджеті 25 балів · Зелена 1 · Синя 2 · Фіол. 3 · Черв. 4 · Лег. 6 · Спец 3–5</div>' +
+        '<div class="db-head" id="db-head">' +
+          '<div class="db-head-full">' +
+            '<div class="db-head-top">' +
+              '<div class="db-title-wrap">' +
+                '<span class="db-title-ic">' + deckScrollSvg(22) + '</span>' +
+                '<div class="db-title-txt">' +
+                  '<h2 id="db-title" class="db-title">КОЛОДА ДЛЯ РЕЙТИНГУ</h2>' +
+                  '<div class="db-sub">10 карт у бюджеті 25 · Зелена 1 · Синя 2 · Фіол. 3 · Черв. 4 · Лег. 6 · Спец 3–5</div>' +
+                '</div>' +
               '</div>' +
+              '<button type="button" class="db-close" id="db-close" aria-label="Закрити">' + closeIconSvg(16) + '</button>' +
             '</div>' +
-            '<button type="button" class="db-close" id="db-close" aria-label="Закрити">&times;</button>' +
           '</div>' +
-          '<div class="db-hud">' +
+          '<div class="db-head-compact">' +
+            '<span class="db-mini-budget" id="db-mini-budget">' + energyIconSvg(13) + '<span>0/' + MAX_BUDGET + '</span></span>' +
+            '<div class="db-mini-counts">' +
+              '<span class="db-mini-cnt is-dmg" id="db-mini-dmg">' + swordIconSvg(12) + '<span>0/' + REQ_DMG + '</span></span>' +
+              '<span class="db-mini-cnt is-heal" id="db-mini-heal">' + heartIconSvg(12) + '<span>0/' + REQ_HEAL + '</span></span>' +
+              '<span class="db-mini-cnt is-spec" id="db-mini-spec">' + sparkleIconSvg(12) + '<span>0/' + REQ_SPEC + '</span></span>' +
+            '</div>' +
+            '<div class="db-mini-actions">' +
+              '<button type="button" class="db-mini-btn is-filter" id="db-mini-filter" title="До фільтрів" aria-label="До фільтрів">' + filterIconSvg(15) + '</button>' +
+              '<button type="button" class="db-mini-btn is-save" id="db-mini-save">Зберегти</button>' +
+              '<button type="button" class="db-mini-btn is-close" id="db-mini-close" aria-label="Закрити">' + closeIconSvg(14) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="db-swap-banner" id="db-swap-banner" hidden>' +
+            '<div class="db-swap-banner-txt" id="db-swap-banner-txt"></div>' +
+            '<button type="button" class="db-swap-cancel" id="db-swap-cancel">Скасувати</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="db-tray-wrap" id="db-tray-wrap">' +
+          '<div class="db-tray-head">' +
+            '<span class="db-tray-lbl">АКТИВНА КОЛОДА (6 ШКОДИ · 3 ЛІКУВАННЯ · 1 СПЕЦ)</span>' +
+            '<span class="db-tray-hint" id="db-feedback">Натисни на карту для дій або заміни</span>' +
+          '</div>' +
+          '<div class="db-tray" id="db-tray"></div>' +
+        '</div>' +
+
+        '<div class="db-hud" id="db-hud">' +
+          '<div class="db-hud-top">' +
             '<div class="db-budget" id="db-budget">' +
               '<div class="db-budget-row">' +
-                '<span class="db-budget-lbl">' + energyIconSvg(15) + ' Бюджет сили</span>' +
+                '<span class="db-budget-lbl">' + energyIconSvg(14) + ' Бюджет сили</span>' +
                 '<span class="db-budget-val" id="db-budget-val">0 / ' + MAX_BUDGET + '</span>' +
               '</div>' +
               '<div class="db-budget-track"><div class="db-budget-fill" id="db-budget-fill"></div></div>' +
             '</div>' +
             '<div class="db-slots" id="db-slots">' +
-              '<span class="db-slot-pill is-dmg" id="db-cnt-dmg">Шкода: <b>0/6</b></span>' +
-              '<span class="db-slot-pill is-heal" id="db-cnt-heal">Хіл: <b>0/3</b></span>' +
-              '<span class="db-slot-pill is-spec" id="db-cnt-spec">Спец: <b>0/1</b></span>' +
+              '<span class="db-slot-pill is-dmg" id="db-cnt-dmg">' + swordIconSvg(13) + '<span>Шкода: <b>0/' + REQ_DMG + '</b></span></span>' +
+              '<span class="db-slot-pill is-heal" id="db-cnt-heal">' + heartIconSvg(13) + '<span>Лікування: <b>0/' + REQ_HEAL + '</b></span></span>' +
+              '<span class="db-slot-pill is-spec" id="db-cnt-spec">' + sparkleIconSvg(13) + '<span>Спец: <b>0/' + REQ_SPEC + '</b></span></span>' +
             '</div>' +
-            '<div class="db-actions">' +
-              '<button type="button" class="db-act-btn is-auto" id="db-auto-btn">Автозбірка</button>' +
-              '<button type="button" class="db-act-btn is-clear" id="db-clear-btn">Очистити</button>' +
-              '<button type="button" class="db-act-btn is-save" id="db-save-btn">Зберегти</button>' +
-            '</div>' +
+          '</div>' +
+          '<div class="db-actions">' +
+            '<button type="button" class="db-act-btn is-auto" id="db-auto-btn">Автозбірка</button>' +
+            '<button type="button" class="db-act-btn is-clear" id="db-clear-btn">Очистити</button>' +
+            '<button type="button" class="db-act-btn is-save" id="db-save-btn">Зберегти</button>' +
           '</div>' +
         '</div>' +
 
-        '<div class="db-tray-wrap">' +
-          '<div class="db-tray-head">' +
-            '<span class="db-tray-lbl">АКТИВНА КОЛОДА (6 ШКОДИ · 3 ХІЛУ · 1 СПЕЦ)</span>' +
-            '<span class="db-tray-hint" id="db-feedback">Натисни на карту в лотку, щоб прибрати · Клацни в каталозі, щоб додати</span>' +
-          '</div>' +
-          '<div class="db-tray" id="db-tray"></div>' +
-        '</div>' +
-
-        '<div class="db-controls">' +
+        '<div class="db-controls" id="db-controls">' +
           '<div class="db-cat-tabs" id="db-cat-tabs">' +
             '<button type="button" class="db-tab is-active" data-cat="all">Усі</button>' +
-            '<button type="button" class="db-tab" data-cat="dmg">Шкода</button>' +
-            '<button type="button" class="db-tab" data-cat="heal">Лікування</button>' +
-            '<button type="button" class="db-tab" data-cat="spec">Спецкарти</button>' +
+            '<button type="button" class="db-tab" data-cat="dmg">' + swordIconSvg(13) + '<span>Шкода</span></button>' +
+            '<button type="button" class="db-tab" data-cat="heal">' + heartIconSvg(13) + '<span>Лікування</span></button>' +
+            '<button type="button" class="db-tab" data-cat="spec">' + sparkleIconSvg(13) + '<span>Спецкарти</span></button>' +
           '</div>' +
-          '<div class="db-rar-pills" id="db-rar-pills">' + rarBtns.join("") + '</div>' +
-          '<div class="db-search-wrap">' +
-            '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти за назвою або ефектом..." autocomplete="off">' +
+          '<div class="db-filter-row">' +
+            '<div class="db-rar-pills" id="db-rar-pills">' + rarBtns.join("") + '</div>' +
+            '<div class="db-search-wrap">' +
+              '<span class="db-search-ic" aria-hidden="true">' + searchIconSvg(14) + '</span>' +
+              '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти..." autocomplete="off">' +
+            '</div>' +
           '</div>' +
         '</div>' +
 
-        '<div class="db-catalog-wrap">' +
+        '<div class="db-catalog-wrap" id="db-catalog-wrap">' +
           '<div class="db-catalog" id="db-catalog"></div>' +
         '</div>' +
 
         '<div class="db-foot-note">' +
-          'Правило Рейтингу: макс. 2 копії звичайної карти, 1 Легендарна копія, 1 Спецкарта. У 2-му колі виснажуються Спец, Міфічні та Легендарні карти — лишаються Епічні, Рідкісні та Звичайні.' +
+          'Правило Рейтингу: макс. 2 копії звичайної карти, 1 Легендарна копія, 1 Спецкарта. У 2-му колі виснажуються Спец, Міфічні та Легендарні карти.' +
         '</div>' +
-      '</div>';
+      '</div>' +
+      '<div class="db-popover" id="db-popover" role="dialog" aria-hidden="true"></div>' +
+      '<div class="db-card-info-ov" id="db-card-info-ov" aria-hidden="true"></div>';
 
-    // Прив'язка подій (делегування всередині модалки)
+    const modalEl = ov.querySelector(".db-modal");
+    const headEl = document.getElementById("db-head");
+    _dbCollapseCleanup = bindDbCollapsibleHeader(modalEl, headEl);
+
     const closeBtn = document.getElementById("db-close");
     if (closeBtn) closeBtn.addEventListener("click", closeDeckBuilder);
+    const miniCloseBtn = document.getElementById("db-mini-close");
+    if (miniCloseBtn) miniCloseBtn.addEventListener("click", closeDeckBuilder);
+
+    const miniFilterBtn = document.getElementById("db-mini-filter");
+    if (miniFilterBtn) {
+      miniFilterBtn.addEventListener("click", function () {
+        playSnd("click");
+        closeCardPopover();
+        const controls = document.getElementById("db-controls");
+        if (modalEl && controls) {
+          const targetTop = Math.max(0, controls.offsetTop - 52);
+          if (typeof modalEl.scrollTo === "function") {
+            modalEl.scrollTo({ top: targetTop, behavior: "smooth" });
+          } else {
+            modalEl.scrollTop = targetTop;
+          }
+        }
+      });
+    }
+
+    function handleSaveClick() {
+      cancelSwapMode(true);
+      closeCardPopover();
+      const res = saveDeck(_dbDraft);
+      if (!res.ok) {
+        playSnd("err");
+        setDbFeedback(res.errors[0] || "Колода не відповідає правилам рейтингу.", "err");
+        return;
+      }
+      playSnd("win");
+      const shouldReturn = _dbReturnToSetup;
+      closeDeckBuilder();
+      if (shouldReturn) openSetupModal();
+    }
+
+    const saveBtn = document.getElementById("db-save-btn");
+    if (saveBtn) saveBtn.addEventListener("click", handleSaveClick);
+    const miniSaveBtn = document.getElementById("db-mini-save");
+    if (miniSaveBtn) miniSaveBtn.addEventListener("click", handleSaveClick);
 
     const autoBtn = document.getElementById("db-auto-btn");
     if (autoBtn) {
       autoBtn.addEventListener("click", function () {
+        cancelSwapMode(true);
+        closeCardPopover();
         playSnd("card");
         _dbDraft = autoBuildDeck();
         renderDbHudAndTray();
@@ -1259,6 +1823,8 @@
     const clearBtn = document.getElementById("db-clear-btn");
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
+        cancelSwapMode(true);
+        closeCardPopover();
         playSnd("click");
         _dbDraft = [];
         renderDbHudAndTray();
@@ -1267,23 +1833,14 @@
       });
     }
 
-    const saveBtn = document.getElementById("db-save-btn");
-    if (saveBtn) {
-      saveBtn.addEventListener("click", function () {
-        const res = saveDeck(_dbDraft);
-        if (!res.ok) {
-          playSnd("err");
-          setDbFeedback(res.errors[0] || "Колода не відповідає правилам рейтингу.", "err");
-          return;
-        }
-        playSnd("win");
-        const shouldReturn = _dbReturnToSetup;
-        closeDeckBuilder();
-        if (shouldReturn) openSetupModal();
+    const swapCancelBtn = document.getElementById("db-swap-cancel");
+    if (swapCancelBtn) {
+      swapCancelBtn.addEventListener("click", function () {
+        cancelSwapMode(false);
       });
     }
 
-    // Видалення карти з лотка
+    // Активна колода 5x2: Swap Mode або Popover («Зняти» / «Інфо»)
     const tray = document.getElementById("db-tray");
     if (tray) {
       tray.addEventListener("click", function (e) {
@@ -1291,35 +1848,84 @@
         if (!btn) return;
         const idx = Number(btn.getAttribute("data-deck-idx"));
         if (!Number.isInteger(idx) || idx < 0 || idx >= _dbDraft.length) return;
-        playSnd("click");
-        _dbDraft.splice(idx, 1);
-        renderDbHudAndTray();
-        updateCatalogStatesInPlace();
+
+        if (_dbSwapTarget) {
+          performSwap(idx);
+          return;
+        }
+        const entry = getCatalogEntry(_dbDraft[idx]);
+        if (!entry) return;
+        openCardPopover({ mode: "deck", entry: entry, deckIdx: idx, triggerEl: btn });
       });
     }
 
-    // Додавання карти з каталогу
+    // Колекція карт: відкриття Clash Royale Popover
     const catalog = document.getElementById("db-catalog");
     if (catalog) {
       catalog.addEventListener("click", function (e) {
-        const tile = e.target.closest(".db-tile");
+        const tile = e.target.closest(".db-card-tile");
         if (!tile) return;
-        const card = {
-          t: tile.getAttribute("data-t"),
-          r: Number(tile.getAttribute("data-r")) || 0,
-          sp: tile.getAttribute("data-sp") === "1"
-        };
-        const check = canAddCard(_dbDraft, card);
-        if (!check.ok) {
-          playSnd("err");
-          setDbFeedback(check.reason, "err");
-          return;
+        const key = tile.getAttribute("data-key") || "";
+        const entry = _catalogMap ? _catalogMap[key] : null;
+        if (!entry) return;
+
+        if (_dbSwapTarget) {
+          const prevKey = _dbSwapTarget.key;
+          cancelSwapMode(true);
+          if (prevKey === entry.key) {
+            playSnd("click");
+            return;
+          }
         }
-        playSnd("card");
-        _dbDraft.push(card);
-        _dbDraft = sortDeckCards(_dbDraft);
-        renderDbHudAndTray();
-        updateCatalogStatesInPlace();
+        openCardPopover({ mode: "catalog", entry: entry, triggerEl: tile });
+      });
+    }
+
+    // Дії всередині Popover
+    const pop = document.getElementById("db-popover");
+    if (pop) {
+      pop.addEventListener("click", function (e) {
+        const actBtn = e.target.closest("[data-pop-act]");
+        if (!actBtn || !_dbPopoverState) return;
+        const act = actBtn.getAttribute("data-pop-act");
+        const state = _dbPopoverState;
+
+        if (act === "add") {
+          const card = { t: state.entry.t, r: state.entry.r, sp: !!state.entry.sp };
+          const check = canAddCard(_dbDraft, card);
+          if (!check.ok) {
+            playSnd("err");
+            setDbFeedback(check.reason, "err");
+            closeCardPopover();
+            return;
+          }
+          playSnd("card");
+          _dbDraft.push(card);
+          _dbDraft = sortDeckCards(_dbDraft);
+          closeCardPopover();
+          renderDbHudAndTray();
+          updateCatalogStatesInPlace();
+        } else if (act === "swap") {
+          enterSwapMode(state.entry);
+        } else if (act === "remove") {
+          if (state.deckIdx >= 0 && state.deckIdx < _dbDraft.length) {
+            playSnd("click");
+            _dbDraft.splice(state.deckIdx, 1);
+            closeCardPopover();
+            renderDbHudAndTray();
+            updateCatalogStatesInPlace();
+          }
+        } else if (act === "info") {
+          openCardInfoModal(state.entry);
+        }
+      });
+    }
+
+    // Закриття Card Info по бекдропу
+    const infoOv = document.getElementById("db-card-info-ov");
+    if (infoOv) {
+      infoOv.addEventListener("click", function (e) {
+        if (e.target === infoOv) closeCardInfoModal();
       });
     }
 
@@ -1331,6 +1937,7 @@
         if (!tab) return;
         const val = tab.getAttribute("data-cat") || "all";
         if (val === _dbCat) return;
+        closeCardPopover();
         playSnd("click");
         _dbCat = val;
         catTabs.querySelectorAll(".db-tab").forEach(function (el) {
@@ -1348,6 +1955,7 @@
         if (!pill) return;
         const val = pill.getAttribute("data-rar") || "all";
         if (val === _dbRar) return;
+        closeCardPopover();
         playSnd("click");
         _dbRar = val;
         rarPills.querySelectorAll(".db-rar-pill").forEach(function (el) {
@@ -1361,6 +1969,7 @@
     const searchInp = document.getElementById("db-search");
     if (searchInp) {
       searchInp.addEventListener("input", function () {
+        closeCardPopover();
         _dbQuery = searchInp.value || "";
         renderDbCatalog();
       });
@@ -1371,7 +1980,6 @@
     const ov = document.getElementById("deckbuilder-ov");
     if (!ov) return;
 
-    // Якщо відкрито налаштування бою — закриваємо
     if (_rkSetupOpen) closeSetupModal();
 
     _dbReturnToSetup = !!(opts && opts.returnToSetup);
@@ -1379,6 +1987,10 @@
     _dbCat = "all";
     _dbRar = "all";
     _dbQuery = "";
+    _dbSwapTarget = null;
+    _dbPopoverState = null;
+    _dbInfoOpen = false;
+    _dbLastSwappedKey = "";
 
     buildCatalog(true);
     renderDbShell(ov);
@@ -1394,6 +2006,13 @@
   function closeDeckBuilder() {
     const ov = document.getElementById("deckbuilder-ov");
     if (!ov) return;
+    closeCardInfoModal();
+    closeCardPopover();
+    _dbSwapTarget = null;
+    if (_dbCollapseCleanup) {
+      try { _dbCollapseCleanup(); } catch (_) {}
+      _dbCollapseCleanup = null;
+    }
     ov.classList.remove("open", "show");
     ov.setAttribute("aria-hidden", "true");
     _dbOpen = false;
@@ -1401,6 +2020,10 @@
     if (_dbFeedbackTimer) {
       clearTimeout(_dbFeedbackTimer);
       _dbFeedbackTimer = null;
+    }
+    if (_dbLastSwappedTimer) {
+      clearTimeout(_dbLastSwappedTimer);
+      _dbLastSwappedTimer = null;
     }
   }
 
@@ -1555,7 +2178,15 @@
       if (e.key !== "Escape") return;
       if (_dbOpen) {
         e.stopPropagation();
-        closeDeckBuilder();
+        if (_dbInfoOpen) {
+          closeCardInfoModal();
+        } else if (_dbPopoverState) {
+          closeCardPopover();
+        } else if (_dbSwapTarget) {
+          cancelSwapMode(false);
+        } else {
+          closeDeckBuilder();
+        }
       } else if (_rkSetupOpen) {
         e.stopPropagation();
         closeSetupModal();
@@ -1563,9 +2194,24 @@
     });
 
     document.addEventListener("click", function (e) {
+      if (_dbOpen && _dbPopoverState) {
+        const pop = document.getElementById("db-popover");
+        const inPop = pop && pop.contains(e.target);
+        const onCardTrigger = e.target && e.target.closest && e.target.closest(".db-card-tile, .db-tray-slot.is-filled");
+        if (!inPop && !onCardTrigger) {
+          closeCardPopover();
+          const dbOv = document.getElementById("deckbuilder-ov");
+          if (dbOv && e.target === dbOv) return;
+        }
+      }
+
       const dbOv = document.getElementById("deckbuilder-ov");
       if (_dbOpen && dbOv && e.target === dbOv) {
-        closeDeckBuilder();
+        if (_dbInfoOpen) {
+          closeCardInfoModal();
+        } else {
+          closeDeckBuilder();
+        }
         return;
       }
       const rkOv = document.getElementById("ranked-setup-ov");

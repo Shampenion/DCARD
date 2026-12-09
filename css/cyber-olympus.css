@@ -382,7 +382,7 @@ body.gfx-no-glow .mkt-case-art::before {
   -webkit-backdrop-filter: blur(16px);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   #ov .hub-game-bar {
     display: grid !important;
     grid-template-columns: auto minmax(225px, 1.02fr) minmax(250px, 1.18fr) auto !important;
@@ -996,9 +996,9 @@ body.gfx-no-particles .showcase-cta-btn::after {
 .mkt-case-card:hover::before {
   opacity: 1;
 }
-.mkt-case-card > * {
+.mkt-case-card > *:not(.mkt-case-meander-bg):not(.mkt-case-inner-frame):not(.mkt-case-corner) {
   position: relative;
-  z-index: 2;
+  z-index: 3;
 }
 .mkt-case-card:hover {
   transform: translateY(-6px);
@@ -1822,15 +1822,18 @@ body.gfx-no-cine .lb-inspect-ov.open .prof-modal {
   animation: none !important;
 }
 
-/* Симетричне розміщення плаваючих кнопок Емоцій та Налаштувань у бою на ПК без перекриття карт */
+/* Симетричне розміщення плаваючої кнопки Емоцій у бою на ПК без перекриття карт */
 @media (min-width: 768px) {
   #emote-fab {
     bottom: 192px !important;
   }
-  #global-settings-fab {
-    right: 18px !important;
-    bottom: 192px !important;
-  }
+}
+
+/* Приховуємо #global-settings-fab на лобі та мобільних — налаштування вже є в шапці й модалці паузи */
+#global-settings-fab {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* ==========================================================================
@@ -2025,12 +2028,12 @@ select,
   background: linear-gradient(90deg, transparent 0%, rgba(235, 185, 70, 0.72) 50%, transparent 100%);
 }
 
-/* Гарантуємо відсутність backdrop-filter на будь-яких внутрішніх елементах 5 модалок */
-#settings-ov .set-modal *,
-#leaderboard-ov .lb-modal *,
+/* Гарантуємо відсутність backdrop-filter на будь-яких внутрішніх елементах 5 модалок (окрім .is-collapsed шапок) */
+#settings-ov .set-modal *:not(.is-collapsed),
+#leaderboard-ov .lb-modal *:not(.is-collapsed),
 #profile-ov .prof-modal *,
 .lb-inspect-ov .prof-modal *,
-#glory-ov .glory-modal *,
+#glory-ov .glory-modal *:not(.is-collapsed),
 #codex-ov * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2789,5 +2792,294 @@ body.gfx-no-glow #codex-ov * {
   #leaderboard-ov .lb-rank {
     min-width: 30px;
     font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   МОДУЛЬ 6. МОБІЛЬНА ШАПКА HUB (<= 768px), ПРИХОВУВАННЯ FAB ТА КОМПАКТНІ
+   STICKY-ШАПКИ (.is-collapsed) ДЛЯ #leaderboard-ov, #glory-ov, #settings-ov
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  #global-settings-fab {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #ov .bento-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #ov .fan-top-bar {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+
+  #ov .fan-top-bar .hub-game-bar {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    padding: 8px 10px !important;
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+    border-radius: 18px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas:
+      "toprow toprow"
+      "prof   pass" !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  #ov .fan-top-bar .hub-game-bar .hub-brand-center {
+    grid-area: toprow !important;
+    justify-self: start !important;
+    align-self: center !important;
+    display: flex !important;
+    align-items: center !important;
+    height: 34px !important;
+    padding: 0 10px !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 162px) !important;
+    box-sizing: border-box !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hub-brand-center .bento-logo {
+    font-size: 16px !important;
+    letter-spacing: 0.1em !important;
+    white-space: nowrap !important;
+  }
+
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools {
+    grid-area: toprow !important;
+    justify-self: end !important;
+    align-self: center !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+    min-width: 0 !important;
+  }
+
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools .hub-ico-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools .hub-ico-btn svg,
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools .hub-ico-btn .ui-svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools .hib-lbl {
+    display: none !important;
+  }
+
+  #ov .fan-top-bar .hub-game-bar .hub-left-cluster {
+    display: contents !important;
+    min-width: 0 !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hub-prof-pill,
+  #ov .fan-top-bar .hub-game-bar .trophy-pill {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    flex: 1 1 0 !important;
+    flex-shrink: 1 !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    min-height: 46px !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hpp-info,
+  #ov .fan-top-bar .hub-game-bar .tp-body {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    overflow: hidden !important;
+  }
+  #ov .fan-top-bar .hub-game-bar .hpp-nick,
+  #ov .fan-top-bar .hub-game-bar .hpp-sub {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (max-width: 520px) {
+  #ov .fan-top-bar .hub-game-bar .hub-top-tools .hib-lbl {
+    display: none !important;
+  }
+}
+
+/* Єдиний flex-scroll layout та sticky-шапки для #settings-ov, #leaderboard-ov, #glory-ov */
+#settings-ov .set-modal,
+#leaderboard-ov .lb-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: min(88dvh, 760px);
+  overflow: hidden !important;
+}
+
+#settings-ov .set-head,
+#settings-ov .set-tabs,
+#leaderboard-ov .set-head,
+#glory-ov .glory-head {
+  flex-shrink: 0;
+}
+
+#settings-ov .set-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 24px;
+}
+
+#leaderboard-ov .lb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 32px;
+}
+
+#settings-ov .set-modal .set-head,
+#leaderboard-ov .lb-modal .set-head,
+#glory-ov .glory-modal .glory-head {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#settings-ov .set-modal .set-head .set-title,
+#settings-ov .set-modal .set-head .set-sub,
+#settings-ov .set-modal .set-head .set-ico-box,
+#leaderboard-ov .lb-modal .set-head .set-title,
+#leaderboard-ov .lb-modal .set-head .set-sub,
+#leaderboard-ov .lb-modal .set-head .set-ico-box,
+#glory-ov .glory-modal .glory-head .glb-title,
+#glory-ov .glory-modal .glory-head .glb-sub,
+#glory-ov .glory-modal .glory-head .glb-eyebrow,
+#glory-ov .glory-modal .glory-head .glb-crest {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Компактний стан .is-collapsed (44px-48px frosted obsidian) */
+#settings-ov .set-modal .set-head.is-collapsed,
+#leaderboard-ov .lb-modal .set-head.is-collapsed,
+#glory-ov .glory-modal .glory-head.is-collapsed {
+  min-height: 44px !important;
+  max-height: 48px !important;
+  height: 46px !important;
+  padding: 6px 14px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  background: rgba(9, 13, 22, 0.86) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.25) !important;
+}
+
+#settings-ov .set-modal .set-head.is-collapsed .set-sub,
+#settings-ov .set-modal .set-head.is-collapsed .set-ico-box,
+#leaderboard-ov .lb-modal .set-head.is-collapsed .set-sub,
+#leaderboard-ov .lb-modal .set-head.is-collapsed .set-ico-box,
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-eyebrow,
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-sub,
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-crest,
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-counter small {
+  display: none !important;
+}
+
+#settings-ov .set-modal .set-head.is-collapsed .set-title-wrap,
+#leaderboard-ov .lb-modal .set-head.is-collapsed .set-title-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#settings-ov .set-modal .set-head.is-collapsed .set-title,
+#leaderboard-ov .lb-modal .set-head.is-collapsed .set-title {
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#glory-ov .glory-modal .glory-head.is-collapsed .glory-league-banner {
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+  min-width: 0;
+}
+
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-title {
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+  margin-top: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#glory-ov .glory-modal .glory-head.is-collapsed .glb-counter {
+  width: auto !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0;
+}
+
+#glory-ov .glory-modal .glory-head.is-collapsed .glbc-num {
+  font-size: 13.5px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#settings-ov .set-modal .set-head.is-collapsed .set-close-x,
+#leaderboard-ov .lb-modal .set-head.is-collapsed .set-close-x,
+#glory-ov .glory-modal .glory-head.is-collapsed .set-close-x {
+  width: 32px !important;
+  height: 32px !important;
+  flex-shrink: 0;
+}
+
+body.perf-no-blur #settings-ov .set-modal .set-head.is-collapsed,
+body.perf-no-blur #leaderboard-ov .lb-modal .set-head.is-collapsed,
+body.perf-no-blur #glory-ov .glory-modal .glory-head.is-collapsed,
+body.gfx-no-blur #settings-ov .set-modal .set-head.is-collapsed,
+body.gfx-no-blur #leaderboard-ov .lb-modal .set-head.is-collapsed,
+body.gfx-no-blur #glory-ov .glory-modal .glory-head.is-collapsed {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(9, 13, 22, 0.97) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #settings-ov .set-modal .set-head,
+  #leaderboard-ov .lb-modal .set-head,
+  #glory-ov .glory-modal .glory-head,
+  #settings-ov .set-modal .set-head *,
+  #leaderboard-ov .lb-modal .set-head *,
+  #glory-ov .glory-modal .glory-head * {
+    transition: none !important;
   }
 }

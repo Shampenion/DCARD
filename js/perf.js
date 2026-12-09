@@ -641,9 +641,50 @@
         this.openConfirm();
         return;
       }
+      const ctx = (typeof window.getPauseMatchContext === "function")
+        ? window.getPauseMatchContext()
+        : null;
+      const isOnlineNow = ctx ? !!ctx.isOnline : !!(window.NET && window.NET.active);
+
+      const arenaSub = document.getElementById("pause-arena-sub");
+      if (arenaSub) {
+        if (ctx && ctx.arenaName) {
+          arenaSub.textContent = ctx.arenaRule ? `${ctx.arenaName} \u2022 ${ctx.arenaRule}` : ctx.arenaName;
+        } else {
+          arenaSub.textContent = "Бій призупинено. Обери наступну дію.";
+        }
+      }
+
       const onlineNote = document.getElementById("pause-online-note");
-      const isOnlineNow = !!(window.NET && window.NET.active);
       if (onlineNote) onlineNote.style.display = isOnlineNow ? "block" : "none";
+
+      const penaltyWarn = document.getElementById("pause-penalty-warn");
+      if (penaltyWarn) {
+        if (ctx && (ctx.isRanked || ctx.isTournament)) {
+          penaltyWarn.textContent = (ctx.isRanked && ctx.isTournament)
+            ? "Увага: капітуляція у рейтинговому турнірі зараховується як поразка й знижує рейтинг (ELO / кубки)."
+            : ctx.isRanked
+              ? "Увага: достроковий вихід із рейтингового бою зараховується як поразка та знімає рейтинг ELO / кубки."
+              : "Увага: вихід із турнірного матчу зараховується як поразка в турнірі та впливає на кубки.";
+          penaltyWarn.style.display = "block";
+        } else {
+          penaltyWarn.textContent = "";
+          penaltyWarn.style.display = "none";
+        }
+      }
+
+      const sfxToggle = document.getElementById("pause-sfx-toggle");
+      if (sfxToggle) {
+        sfxToggle.checked = ctx
+          ? !!ctx.sfxEnabled
+          : !(window.SETTINGS && window.SETTINGS.mute);
+      }
+      const vfxToggle = document.getElementById("pause-vfx-toggle");
+      if (vfxToggle) {
+        vfxToggle.checked = ctx
+          ? !!ctx.vfxEnabled
+          : !(window.SETTINGS && window.SETTINGS.vfxLevel === "minimal");
+      }
 
       if (!isOnlineNow && typeof window.setMatchPaused === "function") {
         window.setMatchPaused(true);
@@ -725,6 +766,8 @@
     const resumeBtn = document.getElementById("pause-resume-btn");
     const settingsBtn = document.getElementById("pause-settings-btn");
     const leaveBtn = document.getElementById("pause-leave-btn");
+    const sfxToggle = document.getElementById("pause-sfx-toggle");
+    const vfxToggle = document.getElementById("pause-vfx-toggle");
     const pauseOv = document.getElementById("pause-ov");
     const confirmStay = document.getElementById("confirm-exit-stay");
     const confirmGo = document.getElementById("confirm-exit-go");
@@ -733,6 +776,16 @@
     if (resumeBtn) resumeBtn.onclick = () => { ExitGuard.closePause(true); if (typeof window.snd === "function") window.snd("throw"); };
     if (settingsBtn) settingsBtn.onclick = () => { if (typeof window.openSettings === "function") window.openSettings(); };
     if (leaveBtn) leaveBtn.onclick = () => { ExitGuard.openConfirm(); };
+    if (sfxToggle) sfxToggle.onchange = () => {
+      if (typeof window.setPauseQuickSetting === "function") {
+        window.setPauseQuickSetting("sfx", !!sfxToggle.checked);
+      }
+    };
+    if (vfxToggle) vfxToggle.onchange = () => {
+      if (typeof window.setPauseQuickSetting === "function") {
+        window.setPauseQuickSetting("vfx", !!vfxToggle.checked);
+      }
+    };
     if (pauseOv) pauseOv.onclick = (ev) => { if (ev.target === pauseOv) ExitGuard.closePause(true); };
 
     if (confirmStay) confirmStay.onclick = () => { ExitGuard.closeConfirm(true); if (typeof window.snd === "function") window.snd("throw"); };

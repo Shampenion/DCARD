@@ -851,7 +851,45 @@ function syncSettingsUI() {
   if (badge) {
     badge.textContent = GFX_PRESETS[SETTINGS.preset]?.label || "ВЛАСНІ";
   }
+  setChk("pause-sfx-toggle", !SETTINGS.mute);
+  setChk("pause-vfx-toggle", SETTINGS.vfxLevel !== "minimal");
 }
+
+window.getPauseMatchContext = function () {
+  const ar = (typeof CUR_ARENA !== "undefined" && CUR_ARENA) ? CUR_ARENA : null;
+  const rawRule = ar ? (ar.shortRule || ar.rule || "") : "";
+  const cleanRule = String(rawRule).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  const isOnline = !!(window.NET && window.NET.active);
+  const isRanked = !!RANKED_MODE || !!(isOnline && window._ACTIVE_ONLINE_RANKED === true);
+  const isTournament = !!(typeof TOUR !== "undefined" && TOUR);
+  const sfxEnabled = !(typeof SETTINGS !== "undefined" && SETTINGS.mute);
+  const vfxEnabled = (typeof SETTINGS === "undefined") ? true : (SETTINGS.vfxLevel !== "minimal");
+  return {
+    arenaName: (ar && ar.name) ? ar.name : "Класична Арена",
+    arenaRule: cleanRule,
+    isRanked,
+    isTournament,
+    isOnline,
+    sfxEnabled,
+    vfxEnabled
+  };
+};
+
+window.setPauseQuickSetting = function (key, enabled) {
+  if (typeof SETTINGS === "undefined") return;
+  const on = !!enabled;
+  if (key === "sfx") {
+    SETTINGS.mute = !on;
+  } else if (key === "vfx") {
+    SETTINGS.vfxLevel = on ? "full" : "minimal";
+    SETTINGS.particles = on;
+    SETTINGS.preset = "custom";
+  }
+  saveSettings();
+  applySettings();
+  syncSettingsUI();
+  if (!SETTINGS.mute && typeof snd === "function") snd("throw");
+};
 
 (function initSettingsEvents() {
   const fab = $("global-settings-fab");
@@ -5063,12 +5101,36 @@ function updateGloryTrackFill(ov, tr) {
   fill.style.width = `${Math.max(0, Math.min(lineRect.width, fillPx)).toFixed(1)}px`;
 }
 
+function bindGloryCollapsibleHeader(ov) {
+  if (!ov) return;
+  const scrollEl = ov.querySelector(".glory-modal");
+  const headerEl = ov.querySelector(".glory-head");
+  if (!scrollEl || !headerEl) return;
+  if (typeof window.DCARD_bindCollapsibleHeader === "function") {
+    window.DCARD_bindCollapsibleHeader(scrollEl, headerEl, { collapseAt: 40, expandAt: 15 });
+    return;
+  }
+  if (scrollEl._gloryCollapseBound) return;
+  scrollEl._gloryCollapseBound = true;
+  let rafId = 0;
+  scrollEl.addEventListener("scroll", () => {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      const st = scrollEl.scrollTop || 0;
+      if (st > 40) headerEl.classList.add("is-collapsed");
+      else if (st < 15) headerEl.classList.remove("is-collapsed");
+    });
+  }, { passive: true });
+}
+
 function openGloryModal() {
   const ov = $("glory-ov");
   if (!ov) return;
   renderGloryModal();
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
+  bindGloryCollapsibleHeader(ov);
   snd("swap");
   requestAnimationFrame(() => {
     updateGloryTrackFill(ov, PROFILE.trophies || 0);
@@ -5327,6 +5389,8 @@ function renderGloryModal() {
       renderGloryModal();
     };
   });
+
+  bindGloryCollapsibleHeader(ov);
 }
 
 function renderBentoHub(resultTitle = "") {
@@ -7047,8 +7111,10 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
      const myUid = (window.DCARD_FB && DCARD_FB.uid) || "";
      const myTIdx = Math.max(0, tPlayers.findIndex(tp => tp.uid === myUid));
      const prevStat = (TOUR && TOUR.online && TOUR.tourId === td.tourId && Array.isArray(TOUR.stat) && TOUR.stat.length === nTot)
-       ? TOUR.stat
-       : (Array.isArray(td.stat) && td.stat.length === nTot ? td.stat : Array.from({ length: nTot }, () => ({ dmg: 0, big: 0, specs: 0 })));
+       ? TOUR.stat.map(s => Object.assign({ dmg: 0, heal: 0, big: 0, specs: 0 }, s))
+       : (Array.isArray(td.stat) && td.stat.length === nTot
+         ? td.stat.map(s => Object.assign({ dmg: 0, heal: 0, big: 0, specs: 0 }, s))
+         : Array.from({ length: nTot }, () => ({ dmg: 0, heal: 0, big: 0, specs: 0 })));
      TOUR = {
        online: true,
        roomId: onlineCfg.roomId,
@@ -7324,7 +7390,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  if (chosenArena) chosenArena._mirrorDecks = {};
  applyArena(chosenArena);
  updateReforgeUI();
- STAT = TOUR && TOUR.stat ? TOUR.stat : Array.from({ length: TOUR ? TOUR.n : n }, () => ({ dmg: 0, big: 0, specs: 0 }));
+ STAT = TOUR && TOUR.stat ? TOUR.stat : Array.from({ length: TOUR ? TOUR.n : n }, () => ({ dmg: 0, heal: 0, big: 0, specs: 0 }));
  if (TOUR) TOUR.stat = STAT;
  snd("throw");
  musicStart();
@@ -7742,6 +7808,8 @@ function recordHeal(pIdx, amt, markMatchHeal = false) {
  if (amt > 0) {
   p.lastHeal = amt;
   p.roundHealAmt = (p.roundHealAmt || 0) + amt;
+  const sIdx = p.globalTourIdx ?? p.tourIdx ?? pIdx;
+  if (STAT[sIdx]) STAT[sIdx].heal = (STAT[sIdx].heal || 0) + amt;
  }
  if (markMatchHeal) {
   p.healedInMatch = true;
@@ -11626,13 +11694,20 @@ function settleEarlyElimination() {
       })
     : [];
 
+  const _earlyMyP = P.find((pl, idx) => (pl.tourIdx ?? idx) === 0) || P[0];
+  const _earlySt = (STAT && STAT[0]) || { dmg: 0, heal: 0 };
   earlyElimSummary = {
     place: myPlace,
     trophyRes,
     eloRes,
     isRanked: !!RANKED_MODE,
     tokenDrops,
-    arenaName: CUR_ARENA ? CUR_ARENA.name : "Арена"
+    arenaName: CUR_ARENA ? CUR_ARENA.name : "Арена",
+    matchStats: {
+      dmg: Math.max(0, Math.round(Number(_earlySt.dmg) || 0)),
+      heal: Math.max(0, Math.round(Number(_earlySt.heal) || 0)),
+      cards: Math.max(0, Math.round(Number(_earlyMyP ? _earlyMyP.cardsPlayedCount : 0) || 0))
+    }
   };
   return earlyElimSummary;
 }
@@ -11823,6 +11898,7 @@ async function checkTourPlayerEliminated(myGame) {
           eloDelta: summary.eloRes ? summary.eloRes.delta : undefined,
           eloAfter: summary.eloRes ? summary.eloRes.after : undefined,
           tokenDrops: summary.tokenDrops,
+          matchStats: summary.matchStats || null,
           actions: [
             {
               id: "btn-pm-spectate",
@@ -12007,6 +12083,7 @@ async function run(myGame) {
      const hGain = P[1].disorient > 0 ? 4 : 8;
      if (P[1].disorient > 0) { P[1].disorient = 0; P[1].dsAge = 0; }
      P[1].hp = Math.min(P[1].maxHp || 96, P[1].hp + hGain);
+     recordHeal(1, hGain, false);
      pop(1, `+${hGain} HP ГІДРИ`, "#4ade80");
      burst(1, "#4ade80");
      pushLog(`Лернейська Гідра накладає Отруту −6×${pDur} та відновлює +${hGain} HP!`);
@@ -12487,6 +12564,33 @@ function end() {
          : (P.length === 2 ? "Швидка дуель" : P.length === 3 ? "Трикутник" : "Коло");
  const _postArenaName = CUR_ARENA ? CUR_ARENA.name : "Арена";
  const _postWinnerName = a.length ? P[a[0]].name : "";
+ const _wasDraftMatch = !!window._ACTIVE_DRAFT_MATCH;
+ const _wasPlayersCount = P.length || 2;
+ const _wasCampaign = CAMPAIGN ? { chapter: CAMPAIGN.chapter, lvl: CAMPAIGN.lvl } : null;
+ const _myPIdx = P.findIndex((pl, idx) => (pl.tourIdx ?? idx) === 0);
+ const _myPlayer = _myPIdx >= 0 ? P[_myPIdx] : null;
+ const _myStatIdx = _myPlayer ? (_myPlayer.globalTourIdx ?? _myPlayer.tourIdx ?? _myPIdx) : 0;
+ const _myStatObj = (STAT && STAT[_myStatIdx]) || { dmg: 0, heal: 0, big: 0, specs: 0 };
+ const _matchStats = (iAmInMatch && _myPlayer) ? {
+   dmg: Math.max(0, Math.round(Number(_myStatObj.dmg) || 0)),
+   heal: Math.max(0, Math.round(Number(_myStatObj.heal) || 0)),
+   cards: Math.max(0, Math.round(Number(_myPlayer.cardsPlayedCount) || 0))
+ } : null;
+
+ let _nextCampaignTarget = null;
+ if (_wasCampaign && w === 1) {
+   const _cArr = getCampaignNodes(_wasCampaign.chapter);
+   const _nextSame = _cArr.find(x => !x.isSide && x.lvl === _wasCampaign.lvl + 1 && isCampaignNodeUnlocked(x, _wasCampaign.chapter));
+   if (_nextSame) {
+     _nextCampaignTarget = { chapter: _wasCampaign.chapter, lvl: _nextSame.lvl };
+   } else if (_wasCampaign.lvl === 10 && _wasCampaign.chapter < 3) {
+     const _nextCh = _wasCampaign.chapter + 1;
+     const _nextChArr = getCampaignNodes(_nextCh);
+     const _firstNext = _nextChArr.find(x => !x.isSide && x.lvl === 1);
+     if (_firstNext) _nextCampaignTarget = { chapter: _nextCh, lvl: _firstNext.lvl };
+   }
+ }
+
  const _matchTokenDrops = alreadySettledEarly && earlyElimSummary
    ? (earlyElimSummary.tokenDrops || [])
    : ((!TOUR && iAmInMatch && window.DCARD_MARKET)
@@ -12501,6 +12605,68 @@ function end() {
      : []);
 
  snd(w ? "win" : "tartarus");
+ const cleanupMatchForReplay = () => {
+   CAMPAIGN = null;
+   RANKED_MODE = false;
+   RANKED_OPP_ELO = 1000;
+   P = [];
+   window._ACTIVE_DRAFT_MATCH = false;
+   if (window.MatchCleanup) MatchCleanup.destroyAll({ keepOnlineRoom: false, keepArenaDom: false });
+   if (typeof window.syncBattleChrome === "function") window.syncBattleChrome();
+ };
+
+ let _playAgainLabel = null;
+ let _onPlayAgain = null;
+ if (!_keepOnlineGroup && !TOUR && !_wasOnlineMatch) {
+   if (_wasCampaign) {
+     if (w === 1 && _nextCampaignTarget) {
+       _playAgainLabel = "НАСТУПНИЙ БІЙ";
+       _onPlayAgain = () => {
+         cleanupMatchForReplay();
+         launchCampaignBattleDirect(_nextCampaignTarget.chapter, _nextCampaignTarget.lvl);
+       };
+     } else if (w === 1) {
+       _playAgainLabel = "МАПА КАМПАНІЇ";
+       _onPlayAgain = () => {
+         cleanupMatchForReplay();
+         $("ov").style.display = "flex";
+         renderBentoHub("");
+         openCampaignMap(null, _wasCampaign.chapter);
+       };
+     } else {
+       _playAgainLabel = "СПРОБУВАТИ ЩЕ";
+       _onPlayAgain = () => {
+         cleanupMatchForReplay();
+         launchCampaignBattleDirect(_wasCampaign.chapter, _wasCampaign.lvl);
+       };
+     }
+   } else if (_wasRankedMatch) {
+     _playAgainLabel = "ГРАТИ ЩЕ";
+     _onPlayAgain = () => {
+       cleanupMatchForReplay();
+       startRankedMatch(_wasPlayersCount);
+     };
+   } else if (_wasDraftMatch) {
+     _playAgainLabel = "ГРАТИ ЩЕ";
+     _onPlayAgain = () => {
+       cleanupMatchForReplay();
+       if (window.DraftEngine && typeof window.DraftEngine.startOffline === "function") {
+         $("ov").style.display = "flex";
+         renderBentoHub("");
+         window.DraftEngine.startOffline(_wasPlayersCount);
+       } else {
+         start(_wasPlayersCount);
+       }
+     };
+   } else {
+     _playAgainLabel = "ГРАТИ ЩЕ";
+     _onPlayAgain = () => {
+       cleanupMatchForReplay();
+       start(_wasPlayersCount);
+     };
+   }
+ }
+
  const exitToMainMenu = () => {
    CAMPAIGN = null;
    RANKED_MODE = false;
@@ -12558,6 +12724,9 @@ function end() {
        eloDelta: eloRes ? eloRes.delta : undefined,
        eloAfter: eloRes ? eloRes.after : (_wasRankedMatch ? PROFILE.elo : undefined),
        tokenDrops: _matchTokenDrops,
+       matchStats: _matchStats,
+       playAgainLabel: _playAgainLabel,
+       onPlayAgain: _onPlayAgain,
        campaignReward: newlyUnlockedCampaignReward,
        campaignCaseReward: newlyAwardedCampaignCase,
        onlineRematch: _keepOnlineGroup,
@@ -12697,7 +12866,7 @@ function tourScreen(isLiveRefresh = false) {
      });
    }
    const tourTrophyHtml = tourTrophyRes ? `<div class="tour-trophy-wrap">${buildTrophyDeltaHtml(tourTrophyRes)}</div>` : "";
-   const safeStat = (i) => (STAT && STAT[i]) || (TOUR.stat && TOUR.stat[i]) || { dmg: 0, big: 0, specs: 0 };
+   const safeStat = (i) => (STAT && STAT[i]) || (TOUR.stat && TOUR.stat[i]) || { dmg: 0, heal: 0, big: 0, specs: 0 };
 
    const rows = names.map((nm, i) => {
      const st = safeStat(i);

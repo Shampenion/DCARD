@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&subset=cyrillic,latin&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/main.css?v=122">
+  <link rel="stylesheet" href="css/main.css?v=123">
   <link rel="stylesheet" href="css/arenas.css?v=110">
-  <link rel="stylesheet" href="css/market.css?v=104">
-  <link rel="stylesheet" href="css/cyber-olympus.css?v=119">
-  <link rel="stylesheet" href="css/ranked.css?v=2">
+  <link rel="stylesheet" href="css/market.css?v=105">
+  <link rel="stylesheet" href="css/cyber-olympus.css?v=120">
+  <link rel="stylesheet" href="css/ranked.css?v=3">
 </head>
 <body>
 
@@ -43,8 +43,25 @@
     <button class="icon-btn" id="top-settings" title="Налаштування">
       <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="btn-lbl"> Налаштування</span>
     </button>
-    <button class="icon-btn" id="btn-pause" title="Пауза (Esc)">
-      <svg class="ui-svg" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/></svg><span class="btn-lbl"> Пауза</span>
+    <button type="button" class="icon-btn pause-medallion-btn" id="btn-pause" title="Пауза (Esc)" aria-label="Пауза">
+      <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="pausePillarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#9a6e1c"/>
+          </linearGradient>
+        </defs>
+        <rect x="4.8" y="4" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="6" y="6" width="3" height="12" fill="url(#pausePillarGrad)"/>
+        <line x1="7.5" y1="6.8" x2="7.5" y2="17.2" stroke="#090d16" stroke-width="0.7" stroke-opacity="0.55"/>
+        <rect x="4.8" y="18" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="13.8" y="4" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="15" y="6" width="3" height="12" fill="url(#pausePillarGrad)"/>
+        <line x1="16.5" y1="6.8" x2="16.5" y2="17.2" stroke="#090d16" stroke-width="0.7" stroke-opacity="0.55"/>
+        <rect x="13.8" y="18" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+      </svg>
+      <span class="btn-lbl"> Пауза</span>
     </button>
     <button class="icon-btn" id="btn-menu" title="Меню">
       <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="btn-lbl"> Меню</span>
@@ -422,24 +439,69 @@
 <!-- МЕНЮ ПАУЗИ ТА ПІДТВЕРДЖЕННЯ ВИХОДУ (DCARD V86) -->
 <div id="pause-ov" class="guard-modal-ov" aria-hidden="true">
   <div class="guard-modal-card pause-card">
-    <div class="gm-ico pause-ico">
-      <svg class="ui-svg" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/></svg>
+    <div class="pause-crest" aria-hidden="true">
+      <svg class="ui-svg pause-crest-svg" viewBox="0 0 72 56" aria-hidden="true">
+        <defs>
+          <linearGradient id="pauseCrestGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="48%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#8c6218"/>
+          </linearGradient>
+          <linearGradient id="pauseCrestObs" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#192236"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 18c-3.5 5-4 13 0 20M8 24c-2.5 4-2.5 10 1 15" fill="none" stroke="url(#pauseCrestGold)" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+        <path d="M60 18c3.5 5 4 13 0 20M64 24c2.5 4 2.5 10-1 15" fill="none" stroke="url(#pauseCrestGold)" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+        <path d="M36 5L54 11.5V26.5C54 38 46.2 46.5 36 51C25.8 46.5 18 38 18 26.5V11.5L36 5Z" fill="url(#pauseCrestObs)" stroke="url(#pauseCrestGold)" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M36 8.8L50.4 14V26.3C50.4 35.8 44.2 43 36 47C27.8 43 21.6 35.8 21.6 26.3V14L36 8.8Z" fill="none" stroke="rgba(212,175,55,0.34)" stroke-width="1"/>
+        <rect x="28.6" y="19" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="29.6" y="20.8" width="2.8" height="12.4" fill="url(#pauseCrestGold)"/>
+        <rect x="28.6" y="33.2" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="38.6" y="19" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="39.6" y="20.8" width="2.8" height="12.4" fill="url(#pauseCrestGold)"/>
+        <rect x="38.6" y="33.2" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+      </svg>
     </div>
-    <h2 class="gm-title">ПАУЗА</h2>
-    <p class="gm-sub">Бій призупинено. Обери наступну дію.</p>
+    <h2 class="gm-title pause-title">ПАУЗА</h2>
+    <p class="gm-sub pause-arena-sub" id="pause-arena-sub">Бій призупинено. Обери наступну дію.</p>
+    <div class="pause-toggles">
+      <div class="pause-toggle-row">
+        <span class="pause-toggle-lbl">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Звукові ефекти</span>
+        </span>
+        <label class="set-switch pause-gold-switch" aria-label="Звукові ефекти">
+          <input type="checkbox" id="pause-sfx-toggle" checked>
+          <i></i>
+        </label>
+      </div>
+      <div class="pause-toggle-row">
+        <span class="pause-toggle-lbl">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.3 5.8 5.9 2.2-5.9 2.2L12 18.5l-2.3-5.8-5.9-2.2 5.9-2.2L12 2.5z" fill="currentColor"/><path d="M19 15.5l1.1 2.4 2.4 1.1-2.4 1.1L19 22.5l-1.1-2.4-2.4-1.1 2.4-1.1L19 15.5z" fill="currentColor" opacity="0.8"/></svg>
+          <span>Анімації / VFX</span>
+        </span>
+        <label class="set-switch pause-gold-switch" aria-label="Анімації та VFX">
+          <input type="checkbox" id="pause-vfx-toggle" checked>
+          <i></i>
+        </label>
+      </div>
+    </div>
     <p class="gm-note" id="pause-online-note" style="display:none">В онлайн-матчі таймер ходу суперників триває на сервері.</p>
-    <div class="gm-actions">
-      <button type="button" class="gm-btn primary" id="pause-resume-btn">
-        <svg class="ui-svg" viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19" fill="currentColor"/></svg>
-        <span>Продовжити бій</span>
+    <p class="gm-note pause-penalty-warn" id="pause-penalty-warn" style="display:none"></p>
+    <div class="gm-actions pause-actions">
+      <button type="button" class="gm-btn primary pause-btn-resume" id="pause-resume-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,5 19,12 7,19" fill="currentColor"/></svg>
+        <span>ПРОДОВЖИТИ БІЙ</span>
       </button>
-      <button type="button" class="gm-btn secondary" id="pause-settings-btn">
-        <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <span>Налаштування</span>
+      <button type="button" class="gm-btn danger pause-btn-leave" id="pause-leave-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>ЗДАТИСЯ І ВИЙТИ</span>
       </button>
-      <button type="button" class="gm-btn danger" id="pause-leave-btn">
-        <svg class="ui-svg" viewBox="0 0 24 24"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Покинути бій</span>
+      <button type="button" class="gm-btn subtle pause-btn-settings" id="pause-settings-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Усі налаштування</span>
       </button>
     </div>
   </div>
@@ -468,17 +530,17 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js?v=75"></script>
 <script src="js/data.js?v=114"></script>
-<script src="js/market.js?v=112"></script>
-<script src="js/perf.js?v=108"></script>
+<script src="js/market.js?v=113"></script>
+<script src="js/perf.js?v=109"></script>
 <script src="js/icons.js?v=106"></script>
 <script src="js/sound-engine.js?v=1"></script>
 <script src="js/audio.js?v=100"></script>
 <script src="js/fx.js?v=116"></script>
-<script src="js/cloud.js?v=113"></script>
+<script src="js/cloud.js?v=114"></script>
 <script src="js/net.js?v=109"></script>
-<script src="js/engine.js?v=124"></script>
-<script src="js/ranked.js?v=1"></script>
+<script src="js/engine.js?v=125"></script>
+<script src="js/ranked.js?v=2"></script>
 <script src="js/draft.js?v=96"></script>
-<script src="js/ui-fx.js?v=109" defer></script>
+<script src="js/ui-fx.js?v=110" defer></script>
 </body>
 </html>

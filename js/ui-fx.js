@@ -171,6 +171,78 @@
 
   window.addEventListener("resize", scheduleSyncAllTabs, { passive: true });
 
+  const collapsibleBindings = new WeakMap();
+
+  /**
+   * Binds a passive, rAF-throttled scroll listener that toggles `.is-collapsed`
+   * on `headerEl` when `scrollEl.scrollTop` crosses hysteresis thresholds.
+   * Re-binding the same `scrollEl` cleans up the previous listener first.
+   */
+  window.DCARD_bindCollapsibleHeader = function (scrollEl, headerEl, opts) {
+    if (!scrollEl || !headerEl) return function () {};
+    const prev = collapsibleBindings.get(scrollEl);
+    if (prev && typeof prev.cleanup === "function") {
+      prev.cleanup();
+    }
+
+    const collapseAt = (opts && typeof opts.collapseAt === "number" && Number.isFinite(opts.collapseAt))
+      ? opts.collapseAt
+      : 40;
+    const expandAt = (opts && typeof opts.expandAt === "number" && Number.isFinite(opts.expandAt))
+      ? opts.expandAt
+      : 15;
+
+    let rafId = 0;
+    let disposed = false;
+
+    function syncCollapsedState() {
+      if (disposed) return;
+      const st = scrollEl.scrollTop || 0;
+      if (st > collapseAt) {
+        headerEl.classList.add("is-collapsed");
+      } else if (st < expandAt) {
+        headerEl.classList.remove("is-collapsed");
+      }
+    }
+
+    function onScroll() {
+      if (disposed || rafId) return;
+      rafId = window.requestAnimationFrame(function () {
+        rafId = 0;
+        syncCollapsedState();
+      });
+    }
+
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    syncCollapsedState();
+
+    let entry = null;
+    function cleanup() {
+      if (disposed) return;
+      disposed = true;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      scrollEl.removeEventListener("scroll", onScroll, { passive: true });
+      if (entry && collapsibleBindings.get(scrollEl) === entry) {
+        collapsibleBindings.delete(scrollEl);
+      }
+    }
+
+    entry = { headerEl: headerEl, cleanup: cleanup };
+    collapsibleBindings.set(scrollEl, entry);
+    return cleanup;
+  };
+
+  function bindSettingsCollapsible() {
+    const setScroll = document.querySelector("#settings-ov .set-body");
+    const setHead = document.querySelector("#settings-ov .set-head");
+    if (setScroll && setHead) {
+      window.DCARD_bindCollapsibleHeader(setScroll, setHead);
+    }
+  }
+
   function initObservers() {
     const watchIds = ["settings-ov", "net-ov", "market-ov", "profile-ov", "codex-ov"];
     const mo = new MutationObserver(scheduleSyncAllTabs);
@@ -180,6 +252,7 @@
         mo.observe(el, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
       }
     });
+    bindSettingsCollapsible();
     scheduleSyncAllTabs();
   }
 
