@@ -7,136 +7,52 @@
 // ==========================================
 
 async function altarAwakeningIntro(myGame) {
- const tbl = $("tbl");
- const ringSvg = $("ring");
- const handEl = $("hand");
- const bannerEl = $("banner");
- const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- if (reduce) return;
-
+ if (myGame !== gameId) return;
+ const table = $("tbl"), ringEl = $("ring");
+ const cards = Array.from($("hand").children);
  const seats = P.map((_, i) => $("p" + i)).filter(Boolean);
- const handCards = handEl ? Array.from(handEl.children) : [];
-
- if (bannerEl) bannerEl.innerHTML = `<span class="pill" style="border-color:#d4a24a;color:#ffe9a0;letter-spacing:1.4px">${UI_IC.diamond} ПРОБУДЖЕННЯ ВІВТАРЯ ${UI_IC.diamond}</span>`;
-
- const stRect = $("stage").getBoundingClientRect();
- const cx = stRect.left + stRect.width / 2;
- const cy = stRect.top + stRect.height / 2;
- snd("swap");
- shock(cx, cy, "#d4a24a", Math.min(stRect.width, stRect.height) * 0.78);
- ring(cx, cy, "#fde047", Math.min(stRect.width, stRect.height) * 0.62);
- sparkBurst(cx, cy, ["#fde047", "#d4a24a", "#3fa796", "#fff6d9"], 28, 130);
-
- const tblAnim = tbl && tbl.animate ? tbl.animate([
- { opacity: 0, transform: "scale(0.55)" },
- { opacity: 1, transform: "scale(1.03)", offset: 0.72 },
- { opacity: 1, transform: "scale(1)" }
- ], { duration: 480, easing: "cubic-bezier(.2,1.25,.4,1)", fill: "forwards" }).finished.catch(() => {}) : sl(480);
-
- const ringAnim = ringSvg && ringSvg.animate ? ringSvg.animate([
- { opacity: 0, transform: "scale(0.65) rotate(-60deg)" },
- { opacity: 0.55, transform: "scale(1.04) rotate(8deg)", offset: 0.65 },
- { opacity: 0.24, transform: "scale(1) rotate(0deg)" }
- ], { duration: 540, easing: "ease-out", fill: "forwards" }).finished.catch(() => {}) : sl(540);
-
- await sl(260);
- if (myGame !== gameId) return;
-
- const seatAnims = seats.map((s, idx) => new Promise(res => {
- setTimeout(() => {
- if (myGame !== gameId) { res(); return; }
- const C = seatC(idx);
+ const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const animations = [];
+ const release = MatchCleanup.onDestroy(() => animations.forEach(a => a.cancel()));
+ // Відкриваємо елементи до запуску ефектів. Скасування анімації не блокує хід.
+ function reveal(el, from, duration, delay = 0) {
+   if (!el) return;
+   el.style.opacity = "";
+   if (el === table || el === ringEl || seats.includes(el)) el.style.transform = "";
+   if (!quiet && el.animate) {
+     animations.push(el.animate([{opacity:0,transform:from},{}],
+       {duration,delay,easing:"cubic-bezier(.18,.8,.3,1.06)",fill:"backwards"}));
+   }
+ }
+ reveal(table,"scale(.84)",420);
+ reveal(ringEl,"rotate(-24deg) scale(.9)",520);
+ seats.forEach((seat,i) => {
+   const arc = seat.querySelector(".hp-fill-arc");
+   if (arc) arc.setAttribute("stroke-dasharray","169.65 226.2");
+   reveal(seat,"translate(-50%,-50%) scale(.75)",300,140+i*55);
+ });
+ const bounds = $("stage").getBoundingClientRect();
+ const x = bounds.left + bounds.width/2, y = bounds.top + bounds.height/2;
+ const rects = cards.map(card => card.getBoundingClientRect());
+ cards.forEach((card,i) => {
+   const b = rects[i];
+   reveal(card, "translate("+(x-b.left-b.width/2)+"px,"+(y-b.top-b.height/2)+"px) rotate("+
+     ((i-(cards.length-1)/2)*11)+"deg) scale(.32)",360,400+i*36);
+ });
+ if (quiet) { release(); return; }
  snd("thud");
- shock(C.x, C.y, idx === 0 ? "#fde047" : "#d4a24a", 115);
- sparkBurst(C.x, C.y, ["#fde047", "#d4a24a", "#ffffff"], 12, 65);
- const fillArc = s.querySelector(".hp-fill-arc");
- if (fillArc && fillArc.animate) {
- fillArc.animate([{ strokeDasharray: "0 226.2" }, { strokeDasharray: "169.65 226.2" }], { duration: 420, delay: 90, easing: "cubic-bezier(.2,.9,.3,1)", fill: "forwards" });
+ if (!document.body.matches(".gfx-no-glow,.perf-no-blur") && SETTINGS.vfxLevel !== 0) {
+   ring(x,y,"#e9c98a", Math.min(bounds.width,bounds.height)*.64);
+   sparkBurst(x,y,["#efba59","#3fa796","#fff3cf"],16,100);
  }
- if (s.animate) {
- s.animate([
- { opacity: 0, transform: "translate(-50%, -50%) scale(0.55) translateY(-14px)" },
- { opacity: 1, transform: "translate(-50%, -50%) scale(1.08) translateY(2px)", offset: 0.68 },
- { opacity: 1, transform: "translate(-50%, -50%) scale(1) translateY(0)" }
- ], { duration: 340, easing: "cubic-bezier(.2,1.35,.4,1)", fill: "forwards" }).onfinish = res;
- } else {
- s.style.opacity = "1";
- res();
- }
- }, idx * 95);
- }));
-
- await Promise.all([tblAnim, ringAnim, ...seatAnims]);
+ await sl(400);
  if (myGame !== gameId) return;
-
- if (tbl) { tbl.getAnimations?.().forEach(a => a.cancel()); tbl.style.opacity = ""; tbl.style.transform = ""; }
- if (ringSvg) { ringSvg.getAnimations?.().forEach(a => a.cancel()); ringSvg.style.opacity = ""; ringSvg.style.transform = ""; }
- seats.forEach(s => {
- s.style.opacity = "";
- s.style.transform = "";
- const fillArc = s.querySelector(".hp-fill-arc");
- if (fillArc) {
- fillArc.getAnimations?.().forEach(a => a.cancel());
- fillArc.setAttribute("stroke-dasharray", "169.65 226.2");
- }
- });
-
- snd("cardShuffle", { count: 5 });
- P.forEach((p, idx) => {
- if (idx === 0) return;
- const D = seatC(idx);
- const cbId = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : ((typeof PROFILE !== "undefined" && PROFILE && PROFILE.cardBack) || "classic");
- for (let b = 0; b < 3; b++) {
- const mini = document.createElement("div");
- mini.className = `card back cback-${cbId}`;
- mini.style.cssText = `position:fixed;left:${cx - 18}px;top:${cy - 26}px;width:36px;height:52px;z-index:68;pointer-events:none;border-radius:6px`;
- if (typeof applyCardBackStyle === "function") applyCardBackStyle(mini, cbId);
- mini.innerHTML = backSvg(CUR_ARENA && CUR_ARENA.blindCards ? "q" : ["d", "h", "s"][b % 3], cbId);
- document.body.appendChild(mini);
- an(mini, [
- { transform: "translate(0,0) scale(0.5) rotate(-30deg)", opacity: 0 },
- { transform: `translate(${(D.x - cx) * 0.5}px,${(D.y - cy) * 0.5 - 24}px) scale(0.95) rotate(140deg)`, opacity: 1, offset: 0.45 },
- { transform: `translate(${D.x - cx}px,${D.y - cy}px) scale(0.45) rotate(320deg)`, opacity: 0 }
- ], 360, { delay: b * 55, easing: "cubic-bezier(.25,.8,.3,1)" }).then(() => mini.remove());
- }
- });
-
- const cardAnims = handCards.map((c, idx) => new Promise(res => {
- setTimeout(() => {
- if (myGame !== gameId) { res(); return; }
- if (idx % 3 === 0) snd("cardMove");
- const r = c.getBoundingClientRect();
- const cardCx = r.left + r.width / 2;
- const cardCy = r.top + r.height / 2;
- const dx = cx - cardCx;
- const dy = cy - cardCy;
- const baseTf = getComputedStyle(c).transform;
- const tfEnd = baseTf && baseTf !== "none" ? baseTf : "translate(0px, 0px)";
- if (c.animate) {
- c.animate([
- { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.32) rotate(${(idx - 4.5) * 18}deg)` },
- { opacity: 1, transform: `translate(${dx * 0.15}px, ${dy * 0.15 - 12}px) scale(1.06) rotate(0deg)`, offset: 0.72 },
- { opacity: 1, transform: tfEnd }
- ], { duration: 360, easing: "cubic-bezier(.2,1.2,.35,1)", fill: "forwards" }).onfinish = () => {
- c.style.opacity = "";
- c.getAnimations?.().forEach(a => a.cancel());
- c.classList.add("intro-sheen");
- setTimeout(() => c.classList.remove("intro-sheen"), 580);
- res();
- };
- } else {
- c.style.opacity = "";
- res();
- }
- }, idx * 38);
- }));
-
- await Promise.all(cardAnims);
+ snd("cardShuffle",{count:5});
+ await sl(360+cards.length*36);
  if (myGame !== gameId) return;
- snd("heal");
- await sl(220);
+ release();
+ animations.forEach(animation => animation.cancel());
 }
-
 
 function initArenaBg() {
  const bg = $("arena-bg");

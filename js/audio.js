@@ -60,11 +60,12 @@ function musicStart() {
   }
   MU = { mg, tense: false };
 
+  // Ре мінор з відкритими квінтами й низьким педальним тоном.
   const prog = [
-    [261.63, 329.63, 392],
-    [220, 261.63, 329.63],
-    [174.61, 220, 261.63],
-    [196, 246.94, 293.66]
+    [146.83, 220, 349.23],
+    [116.54, 174.61, 293.66],
+    [130.81, 196, 329.63],
+    [110, 164.81, 293.66]
   ];
 
   const voice = (f, ty, vol, atk, dur, fq) => {
@@ -108,17 +109,18 @@ function musicStart() {
       MU._tm = setTimeout(tick, 650);
       return;
     }
-    const ch = prog[ci % 4], tn = MU.tense;
+    const lobby = document.getElementById("ov").style.display !== "none";
+    const ch = prog[ci], tn = !lobby && MU.tense;
     if (st % 8 === 0) {
       ch.forEach((f, k) => voice(f, k ? "triangle" : "sine", 0.07, 0.8, 4.2, 1800));
       voice(ch[0] / 2, "sine", 0.12, 0.3, 4.0, 380);
-      ci++;
+      voice(73.42, "triangle", 0.052, 0.55, 4.6, 290);
     }
-    voice(ch[[0, 1, 2, 1][st % 4]] * (tn ? 4 : 2), "sine", 0.042, 0.015, 1.1, 3200);
+    if (!lobby || st % 2 === 0) voice(ch[[0,1,2,1,1,0,2,1][st%8]] * 2, "triangle", 0.045, 0.03, 1.7, 1650);
     if (st % 8 === 6) voice(ch[2] * 4, "triangle", 0.028, 0.02, 1.6, 4000);
     if (tn && st % 2 === 0) kick();
-    st++;
-    MU._tm = setTimeout(tick, tn ? 300 : 460);
+    if (++st % 8 === 0) ci = (ci + 1) % prog.length;
+    MU._tm = setTimeout(tick, tn ? 310 : lobby ? 570 : 460);
   };
   tick();
 }

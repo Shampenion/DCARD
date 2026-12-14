@@ -21,7 +21,7 @@
   --co-emerald: #10b981;
   --co-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --co-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --font-display: 'Oswald', system-ui, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
   --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
@@ -114,7 +114,6 @@ body.perf-no-blur .ui-svg {
   position: absolute;
   inset: 0;
   background-color: #060913;
-  background-image: url("../assets/Gemini_Generated_Image_bhm9uxbhm9uxbhm9.jpg");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

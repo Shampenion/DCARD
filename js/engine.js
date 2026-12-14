@@ -1733,7 +1733,7 @@ function buildCardInnerHtml(c, hp, hexed, sp) {
  const fpBadge = (sp && typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? FIRST_PRIO_BADGE_HTML : "";
  const specChrome = sp ? `${specOctFrameSvg()}${fpBadge}${SPEC_BADGE_HTML}` : "";
  const rTag = sp ? "" : `<span class="r-tag" style="--rc:${R[c.r].c}">${R[c.r].n}</span>`;
- return `${specChrome}${rTag}<span class="ic">${iconFor(c)}${bdg}</span><div class="v-wrap"><span class="v">${cardLabel(c, hp)}</span>${fxPill}</div><small>${cardName(c)}</small>`;
+ return `<i class="ol-foil" aria-hidden="true"></i>${specChrome}${rTag}<span class="ic">${iconFor(c)}${bdg}</span><div class="v-wrap"><span class="v">${cardLabel(c, hp)}</span>${fxPill}</div><small>${cardName(c)}</small>`;
 }
 
 function cardEl(c, ownerIdx = 0) {
@@ -1743,7 +1743,7 @@ function cardEl(c, ownerIdx = 0) {
  const hexed = isColosseumHex(c, hp);
  const isAstRes = !!(CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY);
  e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "");
- if (c._heliosFlash) setTimeout(() => { delete c._heliosFlash; }, 950);
+ if (c._heliosFlash) MatchCleanup.setTimeout(() => { delete c._heliosFlash; }, 950);
  e.style.setProperty("--c", sp ? "#f59e0b" : R[c.r].c);
  e.innerHTML = buildCardInnerHtml(c, hp, hexed, sp);
  if (P[ownerIdx] && P[ownerIdx].forgeBuff > 0 && (hexed || (DMG_CARDS_ALL.includes(c.t) && c.t !== "f"))) {
@@ -1773,7 +1773,7 @@ function hidEl(c, styleOverride = null) {
  const backId = (styleOverride && typeof styleOverride === "string") ? styleOverride : getPlayerCardBackId();
  e.className = `card back cback-${backId}`;
  applyCardBackStyle(e, backId);
- e.innerHTML = backSvg(k, backId);
+ e.innerHTML = backSvg(k, backId) + '<span class="ol-crest" aria-hidden="true"></span>';
  return e;
 }
 
@@ -1894,7 +1894,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
   const hpPillStyle = hpT.styleAttr ? ` style="${hpT.styleAttr}"` : "";
   const hpDecorHtml = hpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${hpT.decorSvg}</span>` : "";
   return `
-    <div class="pl pl-medallion banner-${bId}${shStyleCss ? " has-custom-shield" : ""}${shShapeCls}${shFxCls}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
+    <div class="pl ol-medal pl-medallion banner-${bId}${shStyleCss ? " has-custom-shield" : ""}${shShapeCls}${shFxCls}${isMenuPreview ? " pl-preview-card" : ""}" ${id ? `id="${id}"` : ""} data-banner-id="${bId}"${shStyle}>
       <!-- Античний геральдичний Щит-Штандарт (полотно скіна позаду медальйона, HP і нікнейму) -->
       <div class="pl-banner-shield" aria-hidden="true">
         ${shieldSvgHtml}
@@ -1936,10 +1936,11 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
           <input type="text" class="pl-nick-input" id="prof-name-inp" maxlength="14" value="${nick.replace(/"/g, "&quot;")}" aria-label="Нікнейм гравця">
           <span class="pl-nick-pen">${UI_IC.pen}</span>
         </div>
-      ` : `<div class="pl-nick"><b>${nick}</b></div>`}
+      ` : `<div class="pl-nick"><b>${cxEscHtml(nick)}</b></div>`}
 
       <!-- Статус-ефекти вертикальним стовпчиком по правому краю щита -->
       <div class="sts pl-side-sts"></div>
+      <span class="ol-life" aria-hidden="true"></span>
 
       <!-- Покращення вівтаря (Дари Вівтаря) по лівому краю щита -->
       <div class="relic-slots pl-altar-relics">${relicsHtml}</div>
@@ -5412,582 +5413,23 @@ function renderBentoHub(resultTitle = "") {
     : 100;
   const unclaimedCnt = getUnclaimedGloryRewards().length;
 
-  const battleBgParticles = `
-    <div class="battle-fx-bg" aria-hidden="true">
-      <div class="bfx-card c1">${SVG_IC.d}</div>
-      <div class="bfx-card c2">${SVG_IC.a}</div>
-      <div class="bfx-card c3">${SVG_IC.x}</div>
-      <div class="bfx-spark s1"></div>
-      <div class="bfx-spark s2"></div>
-      <div class="bfx-spark s3"></div>
-      <div class="bfx-spark s4"></div>
-    </div>
-  `;
-
-  const tourBgParticles = `
-    <div class="tour-fx-bg" aria-hidden="true">
-      <div class="tfx-crown t1">${UI_IC.crown}</div>
-      <div class="tfx-crown t2">${UI_IC.crown}</div>
-      <div class="tfx-crown t3">${UI_IC.trophy}</div>
-      <div class="tfx-coin m1"></div>
-      <div class="tfx-coin m2"></div>
-      <div class="tfx-coin m3"></div>
-      <div class="tfx-star st1">${UI_IC.sparkle}</div>
-      <div class="tfx-star st2">${UI_IC.star}</div>
-    </div>
-  `;
-
-  const moiraiBgParticles = `
-    <div class="moirai-fx-bg" aria-hidden="true">
-      <div class="mfx-orb o1"></div>
-      <div class="mfx-orb o2"></div>
-      <svg class="mfx-threads-svg" viewBox="0 0 240 280" preserveAspectRatio="none">
-        <path class="mfx-thread th1" d="M-10 46 C 58 18, 128 96, 250 54"/>
-        <path class="mfx-thread th2" d="M-10 156 C 72 118, 152 198, 250 132"/>
-        <path class="mfx-thread th3" d="M-10 236 C 84 196, 166 254, 250 206"/>
-        <circle class="mfx-node" cx="62" cy="52" r="3"/>
-        <circle class="mfx-node" cx="176" cy="158" r="3.2"/>
-        <circle class="mfx-node" cx="98" cy="218" r="2.6"/>
-      </svg>
-      <div class="mfx-item mi1">
-        <svg viewBox="0 0 40 40"><path d="M11 6h18M11 34h18M13 6c0 8 7 10 7 14s-7 6-7 14M27 6c0 8-7 10-7 14s7 6 7 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polygon points="15,9 25,9 20,17" fill="currentColor" fill-opacity="0.45"/><polygon points="15,31 25,31 20,24" fill="currentColor" fill-opacity="0.65"/><line x1="20" y1="18" x2="20" y2="24" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg>
-      </div>
-      <div class="mfx-item mi2">
-        <svg viewBox="0 0 44 44"><rect x="6" y="10" width="16" height="22" rx="3" transform="rotate(-14 14 21)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.7"/><rect x="22" y="12" width="16" height="22" rx="3" transform="rotate(14 30 23)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.7"/><path d="M15 7c4-3 10-3 14 0m-3-2 3 2-3 2M29 37c-4 3-10 3-14 0m3-2-3 2 3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-      <div class="mfx-item mi3">
-        <svg viewBox="0 0 40 40"><line x1="20" y1="4" x2="20" y2="36" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M13 13c3-4 11-4 14 0 2 5 2 9 0 14-3 4-11 4-14 0-2-5-2-9 0-14z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 16.5c4 2 9 2 13 0M13.5 23.5c4-2 9-2 13 0M26 20c5 1 8 4 9 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-      </div>
-      <div class="mfx-item mi4">
-        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3.5 3"/><polygon points="20,6 23,16 33,20 23,24 20,34 17,24 7,20 17,16" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-      </div>
-      <div class="mfx-star ms1"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-      <div class="mfx-star ms2"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-      <div class="mfx-star ms3"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-    </div>
-  `;
-
-  const sapphireBgParticles = `
-    <div class="sapphire-fx-bg" aria-hidden="true">
-      <div class="efx-orb o1"></div>
-      <div class="efx-orb o2"></div>
-      <svg class="sfx-route-svg" viewBox="0 0 240 280" preserveAspectRatio="none">
-        <path class="sfx-path" d="M22 252 C 56 206, 178 214, 194 156 C 208 104, 72 114, 62 62 C 56 34, 134 26, 212 34"/>
-        <circle class="sfx-wp" cx="38" cy="232" r="4"/>
-        <circle class="sfx-wp" cx="188" cy="166" r="4.5"/>
-        <circle class="sfx-wp" cx="68" cy="72" r="4"/>
-        <circle class="sfx-wp wp-end" cx="196" cy="34" r="5"/>
-      </svg>
-      <div class="sfx-item si1">
-        <svg viewBox="0 0 44 44"><polygon points="6,14 22,5 38,14" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><line x1="8" y1="16.5" x2="36" y2="16.5" stroke="currentColor" stroke-width="1.7"/><line x1="12" y1="17" x2="12" y2="33" stroke="currentColor" stroke-width="2.4"/><line x1="22" y1="17" x2="22" y2="33" stroke="currentColor" stroke-width="2.4"/><line x1="32" y1="17" x2="32" y2="33" stroke="currentColor" stroke-width="2.4"/><rect x="6" y="33" width="32" height="3.5" rx="1" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="1.2"/></svg>
-      </div>
-      <div class="sfx-item si2">
-        <svg viewBox="0 0 40 40"><path d="M20 4L7 9.5v9.8c0 8.2 5.4 13.8 13 16.7 7.6-2.9 13-8.5 13-16.7V9.5L20 4z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 10.5v18M13 18h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="18" r="3.4" fill="currentColor" fill-opacity="0.5"/></svg>
-      </div>
-      <div class="sfx-item si3">
-        <svg viewBox="0 0 36 44"><path d="M9 10c0-3 4-3 4 0v2h10v-2c0-3 4-3 4 0s-2 4-4 4H13c-2 0-4-1-4-4z" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><rect x="13" y="14" width="10" height="21" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/><line x1="16.5" y1="15" x2="16.5" y2="34" stroke="currentColor" stroke-width="1.1"/><line x1="19.5" y1="15" x2="19.5" y2="34" stroke="currentColor" stroke-width="1.1"/><rect x="9" y="35" width="18" height="4" rx="1" fill="currentColor" fill-opacity="0.4" stroke="currentColor" stroke-width="1.3"/></svg>
-      </div>
-      <div class="sfx-item si4">
-        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 2.5"/><polygon points="20,5 23,17 35,20 23,23 20,35 17,23 5,20 17,17" fill="currentColor" fill-opacity="0.36" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="2.6" fill="currentColor"/></svg>
-      </div>
-      <div class="sfx-star sst1"><svg viewBox="0 0 24 24"><polygon points="12,2.5 14.9,8.6 21.6,9.5 16.7,14.2 17.9,20.9 12,17.7 6.1,20.9 7.3,14.2 2.4,9.5 9.1,8.6" fill="currentColor"/></svg></div>
-      <div class="sfx-star sst2"><svg viewBox="0 0 24 24"><polygon points="12,2.5 14.9,8.6 21.6,9.5 16.7,14.2 17.9,20.9 12,17.7 6.1,20.9 7.3,14.2 2.4,9.5 9.1,8.6" fill="currentColor"/></svg></div>
-      <div class="sfx-star sst3"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-    </div>
-  `;
-
-  const onlineBgParticles = `
-    <div class="online-fx-bg" aria-hidden="true">
-      <div class="ofx-orb o1"></div>
-      <div class="ofx-orb o2"></div>
-      <svg class="ofx-net-svg" viewBox="0 0 240 280" preserveAspectRatio="none">
-        <path class="ofx-arc" d="M20 74 Q 120 18 220 82"/>
-        <path class="ofx-arc" d="M18 214 Q 120 156 222 208"/>
-        <line class="ofx-link" x1="48" y1="62" x2="188" y2="192"/>
-        <line class="ofx-link" x1="192" y1="68" x2="54" y2="196"/>
-        <circle class="ofx-node" cx="48" cy="62" r="3.5"/>
-        <circle class="ofx-node" cx="192" cy="68" r="3.5"/>
-        <circle class="ofx-node" cx="54" cy="196" r="3.2"/>
-        <circle class="ofx-node" cx="188" cy="192" r="3.8"/>
-      </svg>
-      <div class="ofx-item oi1">
-        <svg viewBox="0 0 44 44"><path d="M14 34C7 28 6 16 14 8M30 34c7-6 8-18 0-26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><g fill="currentColor" fill-opacity="0.48"><ellipse cx="9.5" cy="24" rx="4.2" ry="2.1" transform="rotate(-30 9.5 24)"/><ellipse cx="9" cy="17" rx="4.2" ry="2.1" transform="rotate(-12 9 17)"/><ellipse cx="12" cy="11" rx="4" ry="2" transform="rotate(20 12 11)"/><ellipse cx="34.5" cy="24" rx="4.2" ry="2.1" transform="rotate(30 34.5 24)"/><ellipse cx="35" cy="17" rx="4.2" ry="2.1" transform="rotate(12 35 17)"/><ellipse cx="32" cy="11" rx="4" ry="2" transform="rotate(-20 32 11)"/></g><path d="M17 35h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </div>
-      <div class="ofx-item oi2">
-        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 3"/><polygon points="21,6 11,20 18.5,20 15.5,34 29,18 21,18" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
-      </div>
-      <div class="ofx-item oi3">
-        <svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="13" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.7"/><ellipse cx="21" cy="21" rx="6.5" ry="13" fill="none" stroke="currentColor" stroke-width="1.3"/><ellipse cx="21" cy="21" rx="13" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="21" cy="21" r="2.8" fill="currentColor"/></svg>
-      </div>
-      <div class="ofx-item oi4">
-        <svg viewBox="0 0 40 40"><path d="M12 31C6 25 6 15 13 9M28 31c6-6 6-16-1-22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><polygon points="20,9 22.8,16.5 30,18 24,22.5 25.8,30 20,25.8 14.2,30 16,22.5 10,18 17.2,16.5" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-      </div>
-      <div class="ofx-spark os1"></div>
-      <div class="ofx-spark os2"></div>
-      <div class="ofx-spark os3"></div>
-      <div class="ofx-spark os4"></div>
-      <div class="ofx-star ost1"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-      <div class="ofx-star ost2"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div>
-    </div>
-  `;
-
-  const mktHub = window.DCARD_MARKET || null;
-  const hubBanner = mktHub ? mktHub.getProfileBannerById(PROFILE.profileBanner || "default") : null;
-  const hubHasCustomBanner = !!(hubBanner && hubBanner.id !== "default");
-  const hubFrameSvg = mktHub ? mktHub.getAvatarFrameById(PROFILE.avatarFrame || "none").renderSvg() : "";
-  const hubTitleCol = mktHub ? mktHub.getTitleColor(PROFILE.activeTitle) : "";
-  const rkHub = window.DCARD_RANKED || null;
-  const curElo = Math.max(100, Math.round(Number(PROFILE.elo) || 1000));
-  const curEloLeague = (rkHub && typeof rkHub.getEloLeague === "function") ? rkHub.getEloLeague(curElo) : null;
-  const rkLeagueSvgHtml = curEloLeague && curEloLeague.svg ? curEloLeague.svg : buildRkShieldSvg(44);
-  const rkLeagueName = curEloLeague ? curEloLeague.name : (curElo < 1000 ? "Бронзовий Гопліт" : "Срібний Стратег");
-  const rkEloIcoSm = (rkHub && typeof rkHub.eloIconSvg === "function") ? rkHub.eloIconSvg(16) : buildRkShieldSvg(16);
-  const rkDeckSummary = (rkHub && typeof rkHub.getDeckCards === "function" && typeof rkHub.getDeckSummary === "function")
-    ? rkHub.getDeckSummary(rkHub.getDeckCards())
-    : null;
-  const rkDeckStatusText = rkDeckSummary
-    ? `${rkDeckSummary.total}/10 карт · ${rkDeckSummary.points}/25 балів`
-    : (Array.isArray(PROFILE.rankedDeck) && PROFILE.rankedDeck.length === 10
-      ? `10/10 карт · Готова до бою`
-      : `10/10 карт · Стартова колода`);
-  const rkLadderIconHtml = buildRkLadderIconSvg();
-  const rkDeckArtHtml = buildRkDeckArtSvg();
-
-  root.innerHTML = `
-    <!-- ВЕРХНЯ ІГРОВА ПАНЕЛЬ: ПРОФІЛЬ + ДОРОГА ОЛІМПУ + ЛОГО + ІНСТРУМЕНТИ -->
-    <div class="fan-top-bar">
-      <div class="hub-game-bar">
-        <div class="hub-left-cluster">
-          <button type="button" class="hub-prof-pill ${hubHasCustomBanner ? "has-custom-banner " + hubBanner.fxClass : ""}" id="btn-open-profile"
-                  ${hubHasCustomBanner ? `style="--pb-bg:${hubBanner.bg};--pb-border:${hubBanner.border}"` : ""}
-                  title="Відкрити Профіль, статистику та гардероб косметики">
-            <span class="hpp-av-wrap">
-              <span class="hpp-av">${window.uniquifySvgIds ? window.uniquifySvgIds(avSvg) : avSvg}</span>
-              ${hubFrameSvg}
-            </span>
-            <span class="hpp-info">
-              <b class="hpp-nick">${cxEscHtml(pNick)}</b>
-              <small class="hpp-sub" ${hubTitleCol ? `style="color:${hubTitleCol} !important"` : ""}>${UI_IC.swords} ${PROFILE.wins} · ${cxEscHtml(rankTitle)}</small>
-            </span>
-          </button>
-
-          <button type="button" class="trophy-pill ${unclaimedCnt > 0 ? "has-claim" : ""}" id="btn-open-glory"
-                  style="--lg-col:${curLeague.color};--lg-glow:${curLeague.glow}"
-                  title="Дорога Олімпу · ${curLeague.name}${unclaimedCnt > 0 ? ` (Доступно нагород: ${unclaimedCnt})` : ""}">
-            <span class="tp-league-ico">${curLeague.icon()}</span>
-            <span class="tp-body">
-              <span class="tp-top">
-                <b class="tp-val">${curTr}</b>
-                <small class="tp-goal">${nextMile ? `/ ${goalTr}` : "MAX"}</small>
-              </span>
-              <span class="tp-bar"><i style="width:${tpPct}%"></i></span>
-            </span>
-            ${unclaimedCnt > 0 ? `<span class="tp-badge">${unclaimedCnt}</span>` : ""}
-          </button>
-        </div>
-
-        <div class="bento-logo-wrap hub-brand-center">
-          <h1 class="bento-logo">DCARD</h1>
-        </div>
-
-        <div class="hub-top-tools">
-          <button type="button" class="hub-ico-btn lb-ico-btn" id="card-leaderboard" title="Зала Слави · Топ-50 гравців" aria-label="Зала Слави">
-            ${UI_IC.trophy}<span class="hib-lbl">Топ</span>
-          </button>
-          <button type="button" class="hub-ico-btn elo-ladder-btn" id="btn-elo-ladder" title="Рейтинг гравців (ELO)" aria-label="Ладдер ELO">
-            ${rkLadderIconHtml}<span class="hib-lbl">Ладдер</span>
-          </button>
-          <button type="button" class="hub-ico-btn codex-ico-btn" id="card-codex" title="Кодекс Артефактів (${CODEX_ENTRIES.length} записів)" aria-label="Кодекс">
-            ${UI_IC.book}<span class="hib-lbl">Кодекс</span>
-          </button>
-          <button type="button" class="hub-ico-btn settings-ico-btn" id="card-settings" title="Налаштування гри" aria-label="Налаштування">
-            ${UI_IC.gear}<span class="hib-lbl">Налаштування</span>
-          </button>
-        </div>
-      </div>
-
-      ${resultTitle ? `<div class="bento-res-banner">${resultTitle}</div>` : ""}
-      ${hasActiveGame ? `
-        <div class="bento-resume-bar">
-          <span>${UI_IC.swords} Поточний бій на паузі</span>
-          <button type="button" class="bento-resume-btn" id="btn-resume">${UI_IC.play} Продовжити</button>
-        </div>
-      ` : ""}
-    </div>
-
-    <!-- ЦЕНТРАЛЬНИЙ ЯРУС: 3 СЕКЦІЇ (РЕЙТИНГ · АРКАДИ · ІНШЕ) -->
-    <div class="artifact-fan-stage menu-3sec-stage">
-      <div class="fan-altar-glow" aria-hidden="true"></div>
-
-      <div class="artifact-fan-hand menu-3sec-stack">
-        <!-- СЕКЦІЯ 1: РЕЙТИНГ (2 ПРЕМІАЛЬНІ КАРТКИ 50/50) -->
-        <section class="menu-sec sec-ranked" aria-label="Рейтинг">
-          <div class="menu-sec-head">
-            <span class="msh-line" aria-hidden="true"></span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-title">РЕЙТИНГ</span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-line" aria-hidden="true"></span>
-          </div>
-
-          <div class="rk-grid-2">
-            <!-- КАРТКА 1: РЕЙТИНГ (САПФІРОВО-ПЛАТИНОВА) -->
-            <div class="fan-artifact-card mode-card mc-ranked-play" id="card-ranked-play" role="button" tabindex="0" data-rot="0" data-dot-col="#60a5fa">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${rkEloIcoSm}</div>
-              <div class="fac-corner-rune tr">ELO</div>
-              <div class="sc-sheen"></div>
-
-              <div class="fac-content rk-card-content">
-                <div class="sc-badge rk-play-badge">${rkEloIcoSm} РЕЙТИНГОВИЙ СЕЗОН</div>
-
-                <div class="rk-hero-row">
-                  <div class="rk-league-emblem" id="rk-menu-league" style="--lg-c:${curEloLeague ? curEloLeague.color : "#94a3b8"}">${rkLeagueSvgHtml}<span>${cxEscHtml(rkLeagueName)}</span></div>
-                  <div class="rk-hero-text">
-                    <div class="fac-title rk-title">РЕЙТИНГ</div>
-                    <div class="fac-divider rk-div"></div>
-                    <div class="fac-desc rk-desc">Змагальний бій зібраною колодою за очки ELO та престиж ліги</div>
-                  </div>
-                </div>
-
-                <div class="fac-bottom-controls rk-bottom-row">
-                  <div class="rk-elo-pill" id="rk-menu-elo">${rkEloIcoSm}<span>${curElo} ELO</span></div>
-                  <button type="button" class="showcase-cta-btn rk-play-cta" id="btn-ranked-play">${rkEloIcoSm} У РЕЙТИНГ</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- КАРТКА 2: КОЛОДА (КОНСТРУКТОР 25 БАЛІВ) -->
-            <div class="fan-artifact-card mode-card mc-ranked-deck" id="card-ranked-deck" role="button" tabindex="0" data-rot="0" data-dot-col="#93c5fd">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.scroll}</div>
-              <div class="fac-corner-rune tr">25</div>
-              <div class="sc-sheen"></div>
-
-              <div class="fac-content rk-card-content">
-                <div class="sc-badge rk-deck-badge">${UI_IC.scroll} КОНСТРУКТОР КОЛОДИ</div>
-
-                <div class="rk-hero-row">
-                  <div class="rk-deck-art">${rkDeckArtHtml}</div>
-                  <div class="rk-hero-text">
-                    <div class="fac-title rk-title">КОЛОДА</div>
-                    <div class="fac-divider rk-div"></div>
-                    <div class="fac-desc rk-desc">Збери 10 карт (6 шкоди · 3 хілу · 1 спец) у ліміт 25 балів енергії</div>
-                  </div>
-                </div>
-
-                <div class="fac-bottom-controls rk-bottom-row">
-                  <div class="rk-deck-pill" id="rk-menu-deck-status">${cxEscHtml(rkDeckStatusText)}</div>
-                  <button type="button" class="showcase-cta-btn rk-deck-cta" id="btn-ranked-deck">${UI_IC.scroll} РЕДАГУВАТИ</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- СЕКЦІЯ 2: АРКАДИ (4 КАРТКИ В 1 РЯД НА ПК / 2×2 НА МОБІЛЬНИХ) -->
-        <section class="menu-sec sec-arcades" aria-label="Аркади">
-          <div class="menu-sec-head">
-            <span class="msh-line" aria-hidden="true"></span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-title">АРКАДИ</span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-line" aria-hidden="true"></span>
-          </div>
-
-          <div class="arcade-grid-4">
-            <!-- 1. ШВИДКА ДУЕЛЬ (РУБІНОВО-ЧЕРВОНА) -->
-            <div class="fan-artifact-card mode-card ruby-artifact fan-p1" id="showcase-duel" data-rot="0" data-dot-col="#f43f5e">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.swords}</div>
-              <div class="fac-corner-rune tr">I</div>
-              ${battleBgParticles}
-
-              <div class="fac-content">
-                <div class="sc-badge ruby-badge">${UI_IC.swords} ШВИДКИЙ МАТЧ</div>
-
-                <div class="fac-art-medallion ruby-emblem">
-                  <div class="fac-ring-orbit"></div>
-                  ${UI_IC.swords}
-                </div>
-
-                <div class="fac-title-block">
-                  <div class="fac-title">ШВИДКА ДУЕЛЬ</div>
-                  <div class="fac-divider ruby-div"></div>
-                  <div class="fac-desc">Випадкова арена та збалансована колода за Бюджетом сили</div>
-                </div>
-
-                <div class="fac-bottom-controls">
-                  <div class="player-seg ruby-seg" role="group" aria-label="Кількість гравців">
-                    <button type="button" class="pseg-btn ${BENTO_PLAYERS === 2 ? "act" : ""}" data-pcount="2">
-                      <b>2</b><span>Дуель</span>
-                    </button>
-                    <button type="button" class="pseg-btn ${BENTO_PLAYERS === 3 ? "act" : ""}" data-pcount="3">
-                      <b>3</b><span>Трикутник</span>
-                    </button>
-                    <button type="button" class="pseg-btn ${BENTO_PLAYERS === 4 ? "act" : ""}" data-pcount="4">
-                      <b>4</b><span>Коло</span>
-                    </button>
-                  </div>
-                  <button type="button" class="showcase-cta-btn ruby-cta" id="btn-quick-fight">${UI_IC.swords} У БІЙ</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. ТУРНІР (ЗОЛОТИСТО-БУРШТИНОВА, 3 АБО 4 ГРАВЦІ) -->
-            <div class="fan-artifact-card mode-card gold-artifact fan-p2" id="card-tour" role="button" tabindex="0" data-rot="0" data-dot-col="#f59e0b">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.crown}</div>
-              <div class="fac-corner-rune tr">II</div>
-              <div class="sc-sheen"></div>
-              ${tourBgParticles}
-
-              <div class="fac-content">
-                <div class="sc-badge gold-badge">${UI_IC.crown} ЧЕМПІОНСЬКИЙ РЕЖИМ</div>
-
-                <div class="fac-art-medallion gold-emblem">
-                  <div class="fac-ring-orbit"></div>
-                  ${UI_IC.trophy}
-                </div>
-
-                <div class="fac-title-block">
-                  <div class="fac-title">ТУРНІР</div>
-                  <div class="fac-divider gold-div"></div>
-                  <div class="fac-desc">До 2 перемог · Нова арена щораунду · Дари Вівтаря · Фінал 1×1</div>
-                </div>
-
-                <div class="fac-bottom-controls">
-                  <div class="player-seg gold-seg two-cols" role="group" aria-label="Учасників турніру">
-                    <button type="button" class="pseg-btn ${BENTO_TOUR_PLAYERS === 3 ? "act" : ""}" data-tcount="3">
-                      <b>3</b><span>гравці</span>
-                    </button>
-                    <button type="button" class="pseg-btn ${BENTO_TOUR_PLAYERS === 4 ? "act" : ""}" data-tcount="4">
-                      <b>4</b><span>гравці</span>
-                    </button>
-                  </div>
-                  <button type="button" class="showcase-cta-btn gold-cta" id="btn-tour-start">${UI_IC.crown} ПОЧАТИ ТУРНІР</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. ВИБІР МОЙР (ФІОЛЕТОВО-АМЕТИСТОВА, ОФЛАЙН 1×1 / 3 ГРАВЦІ) -->
-            <div class="fan-artifact-card mode-card moirai-artifact fan-p3" id="card-moirai" role="button" tabindex="0" data-rot="0" data-dot-col="#a855f7">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.thread}</div>
-              <div class="fac-corner-rune tr">III</div>
-              <div class="sc-sheen"></div>
-              ${moiraiBgParticles}
-
-              <div class="fac-content">
-                <div class="sc-badge moirai-badge">${UI_IC.thread} ПЕРЕХРЕСНИЙ ДРАФТ</div>
-
-                <div class="fac-art-medallion moirai-emblem">
-                  <div class="fac-ring-orbit"></div>
-                  ${UI_IC.moiraiDraft}
-                </div>
-
-                <div class="fac-title-block">
-                  <div class="fac-title">ВИБІР МОЙР</div>
-                  <div class="fac-divider moirai-div"></div>
-                  <div class="fac-desc">6 кроків · Обмін картами з суперником · Повна колода 10 карт (6+3+1)</div>
-                </div>
-
-                <div class="fac-bottom-controls">
-                  <div class="player-seg moirai-seg two-cols" role="group" aria-label="Формат Вибору Мойр">
-                    <button type="button" class="pseg-btn ${BENTO_MOIRAI_PLAYERS === 2 ? "act" : ""}" data-mcount="2">
-                      <b>1×1</b><span>Дуель</span>
-                    </button>
-                    <button type="button" class="pseg-btn ${BENTO_MOIRAI_PLAYERS === 3 ? "act" : ""}" data-mcount="3">
-                      <b>3</b><span>гравці</span>
-                    </button>
-                  </div>
-                  <button type="button" class="showcase-cta-btn moirai-cta" id="btn-moirai-open">${UI_IC.thread} СПЛЕСТИ ДОЛЮ</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 4. ШЛЯХ АРЕН (ГЛИБОКИЙ САПФІРОВО-БІРЮЗОВИЙ) -->
-            <div class="fan-artifact-card mode-card sapphire-artifact fan-p4" id="card-campaign" role="button" tabindex="0" data-rot="0" data-dot-col="#38bdf8">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.pillar}</div>
-              <div class="fac-corner-rune tr">IV</div>
-              <div class="sc-sheen"></div>
-              ${sapphireBgParticles}
-
-              <div class="fac-content">
-                <div class="sc-badge sapphire-badge">${UI_IC.map} PvE-КАМПАНІЯ · ГЛАВИ I–III</div>
-
-                <div class="fac-art-medallion sapphire-emblem">
-                  <div class="fac-ring-orbit"></div>
-                  ${UI_IC.pillar}
-                </div>
-
-                <div class="fac-title-block">
-                  <div class="fac-title">ШЛЯХ АРЕН</div>
-                  <div class="fac-divider sapphire-div"></div>
-                  <div class="fac-desc">Поліс, Гіперборея &amp; Болото Гідри · 36 вузлів, боси й статусні битви</div>
-                </div>
-
-                <div class="fac-bottom-controls">
-                  <div class="sapphire-perks-strip">
-                    <span>${UI_IC.pillar} I: ${(PROFILE.campaignCleared || []).filter(x => x <= 10).length}/10</span>
-                    <span>${UI_IC.snow} II: ${(PROFILE.campaign2Cleared || []).filter(x => x <= 10).length}/10</span>
-                    <span>${UI_IC.flask} III: ${(PROFILE.campaign3Cleared || []).filter(x => x <= 10).length}/10</span>
-                  </div>
-                  <button type="button" class="showcase-cta-btn sapphire-cta" id="btn-campaign-open">${UI_IC.map} ВІДКРИТИ КАРТУ</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- СЕКЦІЯ 3: ІНШЕ (ОНЛАЙН ТА РИНОК) -->
-        <section class="menu-sec sec-other" aria-label="Інше">
-          <div class="menu-sec-head">
-            <span class="msh-line" aria-hidden="true"></span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-title">ІНШЕ</span>
-            <span class="msh-diamond" aria-hidden="true"></span>
-            <span class="msh-line" aria-hidden="true"></span>
-          </div>
-
-          <div class="other-grid-2">
-            <!-- 5. ОНЛАЙН (ЯСКРАВО-СМАРАГДОВА) -->
-            <div class="fan-artifact-card mode-card online-artifact fan-p5" id="card-online-mode" role="button" tabindex="0" data-rot="0" data-dot-col="#10b981">
-              <div class="fac-inner-frame"></div>
-              <div class="fac-corner-rune tl">${UI_IC.globe}</div>
-              <div class="fac-corner-rune tr">V</div>
-              <div class="sc-sheen"></div>
-              ${onlineBgParticles}
-
-              <div class="fac-content">
-                <div class="sc-badge online-badge">${UI_IC.globe} МУЛЬТИПЛЕЄР</div>
-
-                <div class="fac-art-medallion online-emblem">
-                  <div class="fac-ring-orbit"></div>
-                  ${UI_IC.globe}
-                </div>
-
-                <div class="fac-title-block">
-                  <div class="fac-title">ОНЛАЙН</div>
-                  <div class="fac-divider online-div"></div>
-                  <div class="fac-desc">Битви з реальними гравцями в реальному часі</div>
-                </div>
-
-                <div class="fac-bottom-controls">
-                  <div class="online-perks-strip">
-                    <span>${UI_IC.users} 2–6 гравців</span>
-                    <span>${UI_IC.trophy} На кубки</span>
-                  </div>
-                  <button type="button" class="showcase-cta-btn online-cta" id="btn-online-open">${UI_IC.globe} ВІДКРИТИ ЛОБІ</button>
-                </div>
-              </div>
-            </div>
-
-            ${mktHub ? mktHub.buildMarketMenuCardHtml() : ""}
-          </div>
-        </section>
-      </div>
-    </div>
-  `;
-
+  const market = window.DCARD_MARKET;
+  const frame = market ? market.getAvatarFrameById(PROFILE.avatarFrame || "none").renderSvg() : "";
+  const unique = svg => svg && window.uniquifySvgIds ? window.uniquifySvgIds(svg) : svg;
+  window.DCARD_OLYMPUS.render(root, {
+    name: pNick, avatar: unique(avSvg), frame: unique(frame), trophies: Number(curTr) || 0,
+    progress: tpPct, rewards: unclaimedCnt, resume: hasActiveGame, result: resultTitle,
+    players: BENTO_PLAYERS, tour: BENTO_TOUR_PLAYERS, draft: BENTO_MOIRAI_PLAYERS
+  });
+  $("ol-load")?.remove();
   bindMenuButtons();
   if (window.DCARD_RANKED && typeof window.DCARD_RANKED.refreshMenuBadges === "function") {
     window.DCARD_RANKED.refreshMenuBadges();
   }
 }
 
-function initModeRowSwipers() {
-  const blocks = document.querySelectorAll("#bento-root .mode-row-block");
-  blocks.forEach(block => {
-    const row = block.querySelector(".artifact-fan-row");
-    if (!row) return;
-    const cards = Array.from(row.querySelectorAll(":scope > .fan-artifact-card"));
-    const dotsWrap = block.querySelector(".mode-row-dots");
-    const hint = block.querySelector(".mode-swipe-hint");
-    const isMulti = cards.length > 1;
-
-    block.classList.toggle("is-single-row", !isMulti);
-    row.classList.toggle("is-single-row", !isMulti);
-    if (hint) hint.style.display = isMulti ? "" : "none";
-    if (!dotsWrap) return;
-
-    if (!isMulti) {
-      dotsWrap.innerHTML = "";
-      dotsWrap.style.display = "none";
-      return;
-    }
-
-    dotsWrap.style.display = "";
-    dotsWrap.innerHTML = cards.map((card, idx) => {
-      const col = card.getAttribute("data-dot-col") || "#facc15";
-      const titleEl = card.querySelector(".fac-title");
-      const label = titleEl ? titleEl.textContent.trim() : `Режим ${idx + 1}`;
-      return `<button type="button" class="mode-dot${idx === 0 ? " act" : ""}" data-dot-idx="${idx}" style="--dot-col:${col}" aria-label="${label}" title="${label}"></button>`;
-    }).join("");
-
-    const dots = Array.from(dotsWrap.querySelectorAll(".mode-dot"));
-    const setActiveDot = (activeIdx) => {
-      dots.forEach((d, i) => d.classList.toggle("act", i === activeIdx));
-    };
-
-    const getPadLeft = () => {
-      const cs = window.getComputedStyle(row);
-      return parseFloat(cs.paddingLeft) || 0;
-    };
-
-    dots.forEach((dot, idx) => {
-      dot.onclick = (ev) => {
-        ev.stopPropagation();
-        const card = cards[idx];
-        if (!card) return;
-        const padLeft = getPadLeft();
-        row.scrollTo({ left: Math.max(0, card.offsetLeft - padLeft), behavior: "smooth" });
-        setActiveDot(idx);
-      };
-    });
-
-    let rafId = 0;
-    const syncDots = () => {
-      rafId = 0;
-      if (!cards.length) return;
-      const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
-      if (maxScroll > 4 && row.scrollLeft >= maxScroll - 8) {
-        setActiveDot(cards.length - 1);
-        return;
-      }
-      const padLeft = getPadLeft();
-      const targetX = row.scrollLeft + padLeft;
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      cards.forEach((card, idx) => {
-        const dist = Math.abs(card.offsetLeft - targetX);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestIdx = idx;
-        }
-      });
-      setActiveDot(bestIdx);
-    };
-
-    row.addEventListener("scroll", () => {
-      row.dataset.lastScroll = String(Date.now());
-      if (!rafId) rafId = requestAnimationFrame(syncDots);
-    }, { passive: true });
-
-    syncDots();
-  });
-}
-
-function wasRowRecentlySwiped(el) {
-  const row = el && el.closest ? el.closest(".artifact-fan-row") : null;
-  if (!row || !row.dataset.lastScroll) return false;
-  return (Date.now() - Number(row.dataset.lastScroll)) < 160;
-}
-
 function bindMenuButtons() {
-  // 3D-нахил і glare карток режимів обслуговує оптимізований RAF-модуль ui-fx.js
-  initModeRowSwipers();
+
 
   const profBtn = $("btn-open-profile");
   if (profBtn) {
@@ -6006,7 +5448,7 @@ function bindMenuButtons() {
   if (lbBtn) {
     lbBtn.onclick = () => { if (window.DCARD_CLOUD) DCARD_CLOUD.openLeaderboardModal(); };
   }
-  const eloLadderBtn = $("btn-elo-ladder");
+  const eloLadderBtn = $("ol-ratings");
   if (eloLadderBtn) {
     eloLadderBtn.onclick = (ev) => {
       ev.stopPropagation();
@@ -6130,7 +5572,6 @@ function bindMenuButtons() {
   const tourCard = $("card-tour");
   if (tourCard) {
     tourCard.onclick = (ev) => {
-      if (wasRowRecentlySwiped(tourCard)) return;
       if (ev.target && ev.target.closest && ev.target.closest("[data-tcount]")) return;
       ev.stopPropagation();
       launchTournament();
@@ -6139,7 +5580,6 @@ function bindMenuButtons() {
   const tourBtn = $("btn-tour-start");
   if (tourBtn) {
     tourBtn.onclick = (ev) => {
-      if (wasRowRecentlySwiped(tourBtn)) return;
       ev.stopPropagation();
       launchTournament();
     };
@@ -6148,7 +5588,6 @@ function bindMenuButtons() {
   const campCard = $("card-campaign");
   if (campCard) {
     campCard.onclick = (ev) => {
-      if (wasRowRecentlySwiped(campCard)) return;
       ev.stopPropagation();
       openCampaignMap();
     };
@@ -6156,7 +5595,6 @@ function bindMenuButtons() {
   const campBtn = $("btn-campaign-open");
   if (campBtn) {
     campBtn.onclick = (ev) => {
-      if (wasRowRecentlySwiped(campBtn)) return;
       ev.stopPropagation();
       openCampaignMap();
     };
@@ -6165,7 +5603,6 @@ function bindMenuButtons() {
   const moiraiCard = $("card-moirai");
   if (moiraiCard) {
     moiraiCard.onclick = (ev) => {
-      if (wasRowRecentlySwiped(moiraiCard)) return;
       if (ev.target && ev.target.closest && ev.target.closest("[data-mcount]")) return;
       ev.stopPropagation();
       launchMoiraiDraft();
@@ -6174,7 +5611,6 @@ function bindMenuButtons() {
   const moiraiBtn = $("btn-moirai-open");
   if (moiraiBtn) {
     moiraiBtn.onclick = (ev) => {
-      if (wasRowRecentlySwiped(moiraiBtn)) return;
       ev.stopPropagation();
       launchMoiraiDraft();
     };
@@ -6183,7 +5619,6 @@ function bindMenuButtons() {
   const onlineModeCard = $("card-online-mode");
   if (onlineModeCard) {
     onlineModeCard.onclick = (ev) => {
-      if (wasRowRecentlySwiped(onlineModeCard)) return;
       ev.stopPropagation();
       if (window.DCARD_NET) DCARD_NET.openNetModal();
     };
@@ -6191,7 +5626,6 @@ function bindMenuButtons() {
   const onlineOpenBtn = $("btn-online-open");
   if (onlineOpenBtn) {
     onlineOpenBtn.onclick = (ev) => {
-      if (wasRowRecentlySwiped(onlineOpenBtn)) return;
       ev.stopPropagation();
       if (window.DCARD_NET) DCARD_NET.openNetModal();
     };
@@ -6200,7 +5634,6 @@ function bindMenuButtons() {
   const marketModeCard = $("card-market-mode");
   if (marketModeCard) {
     marketModeCard.onclick = (ev) => {
-      if (wasRowRecentlySwiped(marketModeCard)) return;
       ev.stopPropagation();
       if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
     };
@@ -6214,7 +5647,6 @@ function bindMenuButtons() {
   const marketOpenBtn = $("btn-market-open");
   if (marketOpenBtn) {
     marketOpenBtn.onclick = (ev) => {
-      if (wasRowRecentlySwiped(marketOpenBtn)) return;
       ev.stopPropagation();
       if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
     };
@@ -6252,55 +5684,7 @@ function bindMenuButtons() {
     };
   }
 
-  // Надійне делегування кліків на ПК та телефоні для всіх карток і кнопок меню
-  const root = $("bento-root");
-  if (root && !root.dataset.delegated) {
-    root.dataset.delegated = "1";
-    root.addEventListener("click", (ev) => {
-      const target = ev.target && ev.target.closest ? ev.target : null;
-      if (!target) return;
-      if (target.closest("[data-pcount]") || target.closest("[data-tcount]") || target.closest("[data-mcount]") || target.closest(".mode-dot")) {
-        return;
-      }
-      if (wasRowRecentlySwiped(target)) return;
-      if (target.closest("#btn-elo-ladder")) {
-        ev.preventDefault();
-        if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.openEloLadderModal === "function") {
-          window.DCARD_CLOUD.openEloLadderModal();
-        }
-      } else if (target.closest("#btn-ranked-play") || target.closest("#card-ranked-play")) {
-        ev.preventDefault();
-        openRankedSetup();
-      } else if (target.closest("#btn-ranked-deck") || target.closest("#card-ranked-deck")) {
-        ev.preventDefault();
-        openRankedDeck();
-      } else if (target.closest("#btn-moirai-open") || target.closest("#card-moirai")) {
-        ev.preventDefault();
-        launchMoiraiDraft();
-      } else if (target.closest("#btn-online-open") || target.closest("#card-online-mode")) {
-        ev.preventDefault();
-        if (window.DCARD_NET) DCARD_NET.openNetModal();
-      } else if (target.closest("#btn-campaign-open") || target.closest("#card-campaign")) {
-        ev.preventDefault();
-        openCampaignMap();
-      } else if (target.closest("#btn-tour-start") || target.closest("#card-tour")) {
-        ev.preventDefault();
-        launchTournament();
-      } else if (target.closest("#btn-quick-fight")) {
-        ev.preventDefault();
-        launchQuickDuel();
-      } else if (target.closest("#btn-open-profile")) {
-        ev.preventDefault();
-        openProfileModal();
-      } else if (target.closest("#card-codex")) {
-        ev.preventDefault();
-        openCodex();
-      } else if (target.closest("#card-settings")) {
-        ev.preventDefault();
-        openSettings();
-      }
-    });
-  }
+
 }
 
 let CX_CAT = "all";
@@ -7467,7 +6851,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
 
 function getPlayerPos(i, S) {
  const a = i * 2 * Math.PI / n;
- const baseRad = innerWidth < 520 ? 0.34 : 0.38;
+ const baseRad = innerWidth < 520 ? 0.34 : 0.36;
  const rad = (n >= 5 ? baseRad - 0.03 : baseRad) * S;
  return [
  S / 2 - rad * Math.sin(a),
@@ -7497,7 +6881,7 @@ function place() {
 
 function focus(i) {
  const w = $("world"), S = w.offsetWidth, a = i * 2 * Math.PI / n;
- const dx = .38 * S * Math.sin(a) * .06, dy = -.38 * S * Math.cos(a) * .06;
+ const dx = .02 * S * Math.sin(a), dy = -.012 * S * Math.cos(a);
  w.style.transform = `translate(${dx}px, ${dy}px) rotateX(16deg) scale(.97)`;
 }
 
@@ -7713,7 +7097,7 @@ function upd() {
   const h = Math.max(0, p.hp);
   const isEffAtt = CU.tar ? (i === CU.d) : (i === CU.a);
   const isEffDef = CU.tar ? (i === CU.a) : (i === CU.d);
-  const nextCls = "pl pl-medallion banner-" + (p.bannerId || "obsidian") + (p.hasCustomShield ? " has-custom-shield" : "") + (p.shieldShape ? " sh-shape-" + p.shieldShape : "") + (p.shieldFx ? " " + p.shieldFx : "") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
+  const nextCls = "pl ol-medal pl-medallion banner-" + (p.bannerId || "obsidian") + (p.hasCustomShield ? " has-custom-shield" : "") + (p.shieldShape ? " sh-shape-" + p.shieldShape : "") + (p.shieldFx ? " " + p.shieldFx : "") + (p.alive ? "" : " dead") + (isEffAtt ? " att" : isEffDef ? " def" : "") + (p.alive && (p.frost || p.specFreeze > 0) ? " frozen" : "") + (p.alive && p.iceArmor > 0 ? " has-ice-armor" : "") + (p.alive && p.forgeBuff > 0 ? " has-forge-buff" : "") + (p.alive && p.hermesShadow > 0 ? " has-hermes-shadow" : "") + (p.alive && p.stoneSkinRounds > 0 ? " has-stone-skin" : "") + (p.alive && p.dragonBloodActive > 0 ? " has-dragon-blood" : "") + (p.alive && p.eternalYouthBonus > 0 ? " has-eternal-youth" : "") + (p.alive && p.timeWarp > 0 ? " time-warped" : "") + (p.alive && p.fx.some(f => f.t === "b") ? " burn" : "") + (p.alive && p.fx.some(f => f.t === "p") ? " poisoned" : "") + (p.alive && p.thorn > 0 ? " thorn has-thorns" : "") + (p.alive && p.shellDef > 0 ? " has-shell" : "") + (p.alive && p.slow > 0 ? " tar-slowed" : "") + (p.alive && p.revHeal > 0 ? " rev-heal" : "") + (p.alive && p.disorient > 0 ? " disoriented" : "") + (p.alive && p.burnImmune > 0 ? " burn-immune" : "") + (p.alive && p.lifeRoot > 0 ? " has-life-root" : "") + (p.alive && p.fx.some(f => f.t === "sc") ? " sac-cursed" : "");
   if (e._cls !== nextCls) { e._cls = nextCls; e.className = nextCls; }
   syncThornAura(i, p, e);
   syncShellAura(i, p, e);
@@ -7730,6 +7114,14 @@ function upd() {
   }
   const maxH = p.maxHp || 100;
   const pct = Math.min(100, Math.max(0, (h / maxH) * 100));
+  if (e._hpV !== h) {
+    e.style.setProperty("--life", String(pct / 100));
+    e.style.setProperty("--blood", pct <= 25 ? "#e56046" : pct < 50 ? "#e6ad51" : "#57b991");
+    e.toggleAttribute("data-hurt", pct <= 25);
+    if (h < e._hpV && !matchMedia("(prefers-reduced-motion: reduce)").matches && SETTINGS.vfxLevel !== 0) {
+      refs.hpNum?.animate?.([{opacity:.45, transform:"scale(1.35)"},{opacity:1,transform:"scale(1)"}], {duration:240});
+    }
+  }
   const fillDash = ((pct / 100) * 169.65).toFixed(1);
   const arcCol = `hsl(${Math.round(pct * 1.2)}, 82%, 48%)`;
   const arcSig = fillDash + "|" + arcCol;
@@ -12172,12 +11564,12 @@ async function run(myGame) {
  pop(a, "СМОЛА: ЗАХИСТ!", "#c084fc");
  snd("poison");
  $("banner").innerHTML = aIsMe
- ? `<span class="pill def" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} СМОЛА АЇДА: Ти втратив атаку і ЗАХИЩАЄШСЯ від <b>${P[d].name}</b>!</span>`
+ ? `<span class="pill def" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} СМОЛА АЇДА: Ти втратив атаку і ЗАХИЩАЄШСЯ від <b>${cxEscHtml(P[d].name)}</b>!</span>`
  : dIsMe
- ? `<span class="pill att" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} ${P[a].name} у смолі — ТИ АТАКУЄШ ЙОГО ПЕРШИМ!</span>`
- : `<span class="pill" style="border-color:#c084fc;color:#e9d5ff">${UI_IC.hourglass} ${P[a].name} у смолі ← атакує <b>${P[d].name}</b></span>`;
+ ? `<span class="pill att" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} ${cxEscHtml(P[a].name)} у смолі — ТИ АТАКУЄШ ЙОГО ПЕРШИМ!</span>`
+ : `<span class="pill" style="border-color:#c084fc;color:#e9d5ff">${UI_IC.hourglass} ${cxEscHtml(P[a].name)} у смолі ← атакує <b>${cxEscHtml(P[d].name)}</b></span>`;
  } else {
- $("banner").innerHTML = aIsMe ? `<span class="pill att">ТИ АТАКУЄШ → <b>${P[d].name}</b></span>` : dIsMe ? `<span class="pill def">ТИ ЗАХИЩАЄШСЯ від <b>${P[a].name}</b></span>` : `<span class="pill">${P[a].name} vs ${P[d].name}</span>`;
+ $("banner").innerHTML = aIsMe ? `<span class="pill att">ТИ АТАКУЄШ → <b>${cxEscHtml(P[d].name)}</b></span>` : dIsMe ? `<span class="pill def">ТИ ЗАХИЩАЄШСЯ від <b>${cxEscHtml(P[a].name)}</b></span>` : `<span class="pill">${cxEscHtml(P[a].name)} проти ${cxEscHtml(P[d].name)}</span>`;
  }
 
  const pl = {};
@@ -12847,6 +12239,7 @@ function tourScreen(isLiveRefresh = false) {
 
  const ov = $("ov");
  const root = $("bento-root");
+ root.className = "bento-shell";
  ov.style.display = "flex";
 
  // Підсумкова статистика відображається ТІЛЬКИ в самому кінці турніру

@@ -1,0 +1,45 @@
+.ol-medal .pl-nick b {font-family:var(--ol-type);letter-spacing:.03em;color:#ffedc3}
+.ol-medal .hp-num {font-variant-numeric:tabular-nums;color:#fff9e8}
+.ol-medal .ol-life {
+  position:absolute;bottom:-5px;left:9%;width:82%;height:6px;overflow:hidden;pointer-events:none;
+  border:1px solid #b69760;background:#100e0b;box-shadow:0 2px 4px #000;
+}
+.ol-life::before,.ol-life::after {
+  content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--life,1));
+  background:#f1c994;transition:transform .52s .13s;
+}
+.ol-life::after {background:var(--blood,#57b991);transition:transform .13s}
+.ol-medal[data-hurt] .hp-num {color:#ffb68f}
+.ol-foil {
+  position:absolute;inset:2px;pointer-events:none;border-radius:6px;
+  border:1px solid color-mix(in srgb,var(--c) 70%,#ffecab);
+  background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--c) 43%,transparent),transparent 68%),
+    linear-gradient(120deg,#fff3c826,transparent 24% 78%,#eabc6c24);
+  box-shadow:inset 0 0 0 2px #130e09;
+}
+.ol-foil::before,.ol-foil::after {
+  content:"";position:absolute;inset:1px auto auto 1px;width:17%;height:13%;
+  background:linear-gradient(135deg,#ffe19f,var(--c));clip-path:polygon(0 0,100% 0,35% 32%,0 100%);
+}
+.ol-foil::after {inset:auto 1px 1px auto;transform:rotate(180deg)}
+.r0 .ol-foil {border-color:#85ae77}
+.r1 .ol-foil {border-style:double;border-width:3px}
+.r2 .ol-foil {border-radius:15px 3px}
+.r3 .ol-foil {border:2px ridge #ed7f62}
+.r4 .ol-foil,.spec .ol-foil {border:3px double #ffdb75}
+.ol-foil ~ small {font-family:var(--ol-type);color:#fff0d3}
+.ol-foil ~ .ic {background:radial-gradient(ellipse,color-mix(in srgb,var(--c) 42%,#191b26),#0b0a10);border-color:#997044}
+.ol-foil ~ .ic>svg {transform:scale(1.15)}
+.ol-foil ~ .r-tag {font-variant:small-caps;letter-spacing:.05em}
+.ol-crest {
+  position:absolute;inset:0;pointer-events:none;border:3px double #ce9f5f;border-radius:6px;
+  background:linear-gradient(120deg,#d7ad622b,transparent 38% 70%,#d7ad622b);
+}
+
+.ol-lintel {
+  position:fixed;inset:0 0 auto;height:76px;pointer-events:none;z-index:1;
+  background:linear-gradient(#06090dee,#06090d88,transparent);
+}
+@media(prefers-reduced-motion:reduce) {
+  .ol-life::before,.ol-life::after {transition:none}
+}

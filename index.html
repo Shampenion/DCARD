@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8">
-  <title>DCARD — Дуель Артефактів (V75)</title>
+  <title>DCARD — Дуель Артефактів 2.0 · Занепалий Олімп</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -12,10 +12,13 @@
   <link rel="stylesheet" href="css/main.css?v=123">
   <link rel="stylesheet" href="css/arenas.css?v=110">
   <link rel="stylesheet" href="css/market.css?v=105">
-  <link rel="stylesheet" href="css/cyber-olympus.css?v=120">
+  <link rel="stylesheet" href="css/cyber-olympus.css?v=420">
   <link rel="stylesheet" href="css/ranked.css?v=4">
+  <link rel="stylesheet" href="css/olympus.css?v=1">
+  <link rel="stylesheet" href="css/sanctuary.css?v=2">
 </head>
 <body>
+<div id="ol-load" role="status">DCARD<small>Пробудження Олімпу</small></div>
 
 <div id="arena-bg" aria-hidden="true"></div>
 <div id="hud-ambient-bg" aria-hidden="true">
@@ -24,6 +27,7 @@
   <div class="co-nebula n2"></div>
 </div>
 
+<div class="ol-lintel"></div>
 <div id="topbar">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <div class="brand">DCARD</div>
@@ -126,19 +130,6 @@
 <div class="lb b"></div>
 
 <div id="ov" class="bento-ov">
-  <div id="ov-ambient-scene" aria-hidden="true">
-    <div class="co-lobby-img"></div>
-    <div class="co-lobby-sheen"></div>
-    <div class="co-lobby-motes">
-      <span class="co-mote" style="--x:11%;--dx:16px;--sz:3px;--dur:16s;--del:-2s;--col:#e8b84b"></span>
-      <span class="co-mote" style="--x:24%;--dx:-14px;--sz:2.5px;--dur:19s;--del:-8s;--col:#5eead4"></span>
-      <span class="co-mote" style="--x:42%;--dx:12px;--sz:3px;--dur:17s;--del:-5s;--col:#fde047"></span>
-      <span class="co-mote" style="--x:64%;--dx:-16px;--sz:2.5px;--dur:20s;--del:-11s;--col:#7dd3fc"></span>
-      <span class="co-mote" style="--x:79%;--dx:14px;--sz:3px;--dur:15s;--del:-4s;--col:#e8b84b"></span>
-      <span class="co-mote" style="--x:91%;--dx:-12px;--sz:2.5px;--dur:18s;--del:-13s;--col:#5eead4"></span>
-    </div>
-    <div class="co-lobby-vignette"></div>
-  </div>
   <div id="bento-root" class="bento-shell"></div>
 </div>
 <div id="moirai-modal-ov" aria-hidden="true"></div>
@@ -534,11 +525,12 @@
 <script src="js/perf.js?v=109"></script>
 <script src="js/icons.js?v=106"></script>
 <script src="js/sound-engine.js?v=1"></script>
-<script src="js/audio.js?v=100"></script>
-<script src="js/fx.js?v=116"></script>
+<script src="js/audio.js?v=101"></script>
+<script src="js/fx.js?v=118"></script>
 <script src="js/cloud.js?v=114"></script>
 <script src="js/net.js?v=109"></script>
-<script src="js/engine.js?v=126"></script>
+<script src="js/olympus.js?v=5"></script>
+<script src="js/engine.js?v=130"></script>
 <script src="js/ranked.js?v=3"></script>
 <script src="js/draft.js?v=96"></script>
 <script src="js/ui-fx.js?v=110" defer></script>
