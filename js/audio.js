@@ -102,25 +102,51 @@ function musicStart() {
     o.stop(t0 + 0.22);
   };
 
-  let ci = 0, st = 0;
+  // Довгі ноти в меню, короткі відповіді в бою, окремі тембри локацій.
+  const motifs = {
+    classic:    [0,1,2,-1,1,-1,2,1],
+    permafrost: [2,-1,-1,1,-1,2,-1,0],
+    forest:     [0,1,-1,2,-1,1,0,-1],
+    swamp:      [0,-1,-1,0,1,-1,0,-1],
+    colosseum:  [0,0,1,-1,2,1,0,1],
+    mirror:     [0,1,2,-1,-1,2,1,0],
+    forge:      [0,-1,0,2,1,-1,0,1],
+    eclipse:    [2,1,0,-1,0,-1,1,-1],
+    pantheon:   [0,1,2,1,-1,2,-1,2],
+    astral:     [1,-1,2,0,-1,1,-1,2],
+    lobby:      [0,-1,2,-1,-1,-1,1,-1]
+  };
+  let ci = 0, st = 0, previous = "";
   const tick = () => {
     if (!MU) return;
     if (document.hidden || mute || VOL.m <= 0.005 || (ctx && ctx.state === "suspended")) {
       MU._tm = setTimeout(tick, 650);
       return;
     }
-    const lobby = document.getElementById("ov").style.display !== "none";
-    const ch = prog[ci], tn = !lobby && MU.tense;
-    if (st % 8 === 0) {
-      ch.forEach((f, k) => voice(f, k ? "triangle" : "sine", 0.07, 0.8, 4.2, 1800));
-      voice(ch[0] / 2, "sine", 0.12, 0.3, 4.0, 380);
-      voice(73.42, "triangle", 0.052, 0.55, 4.6, 290);
+    const fighting = document.body.classList.contains("in-active-match") &&
+      !isPaused && !document.getElementById("postmatch-ov")?.classList.contains("open");
+    const scene = fighting ? CUR_ARENA?.id || "classic" : "lobby";
+    if (scene !== previous) {
+      previous=scene;
+      ci=0;
+      st=0;
     }
-    if (!lobby || st % 2 === 0) voice(ch[[0,1,2,1,1,0,2,1][st%8]] * 2, "triangle", 0.045, 0.03, 1.7, 1650);
-    if (st % 8 === 6) voice(ch[2] * 4, "triangle", 0.028, 0.02, 1.6, 4000);
-    if (tn && st % 2 === 0) kick();
+    const ch=prog[ci], tn=fighting && MU.tense, beat=st%8;
+    const bright=["astral","permafrost","pantheon","mirror"].includes(scene);
+    const drums=["colosseum","forge"].includes(scene);
+    if (!beat) {
+      ch.forEach((f,k)=>voice(f,k?"triangle":"sine",.058,.68,tn?2.7:4.1,bright?1750:940));
+      voice(ch[0]/2,"sine",.11,.27,3.8,350);
+      voice(73.42,"triangle",.047,.5,4.2,290);
+    }
+    const note=(motifs[scene] || motifs.classic)[beat];
+    if (note>=0) {
+      voice(ch[note]*(bright?4:2),bright?"sine":"triangle",.042,.024,bright?2.05:1.3,1650);
+      if (beat===6) voice(ch[1]*4,"sine",.018,.07,1.6,2700);
+    }
+    if (tn ? beat%2===0 : drums && (beat===0 || beat===5)) kick();
     if (++st % 8 === 0) ci = (ci + 1) % prog.length;
-    MU._tm = setTimeout(tick, tn ? 310 : lobby ? 570 : 460);
+    MU._tm = setTimeout(tick, tn ? 310 : fighting ? 460 : 570);
   };
   tick();
 }

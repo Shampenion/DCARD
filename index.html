@@ -9,16 +9,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&subset=cyrillic,latin&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/main.css?v=123">
-  <link rel="stylesheet" href="css/arenas.css?v=110">
-  <link rel="stylesheet" href="css/market.css?v=105">
-  <link rel="stylesheet" href="css/cyber-olympus.css?v=420">
-  <link rel="stylesheet" href="css/ranked.css?v=4">
-  <link rel="stylesheet" href="css/olympus.css?v=1">
-  <link rel="stylesheet" href="css/sanctuary.css?v=2">
+  <link rel="stylesheet" href="css/main.css?v=128">
+  <link rel="stylesheet" href="css/arenas.css?v=111">
+  <link rel="stylesheet" href="css/market.css?v=109">
+  <link rel="stylesheet" href="css/cyber-olympus.css?v=723">
+  <link rel="stylesheet" href="css/ranked.css?v=5">
+  <link rel="stylesheet" href="css/olympus.css?v=6">
+  <link rel="stylesheet" href="css/atlas.css?v=2">
+  <link rel="stylesheet" href="css/sanctuary.css?v=6">
 </head>
 <body>
-<div id="ol-load" role="status">DCARD<small>Пробудження Олімпу</small></div>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="dcard-mark" viewBox="0 0 72 64">
+    <path d="M3 24 21 15 32 55 15 51Z M69 24 51 15 40 55 57 51Z" fill="#813513" stroke="#e2a44b" stroke-width="3"/>
+    <path fill="#ffc868" d="m9 27 7-4 4 19zm54 0-7-4-4 19z"/>
+    <path d="M20 11 36 4 52 11 49 49 36 61 23 49Z" fill="#111822" stroke="#ffda88" stroke-width="3"/>
+    <path fill="#e89939" d="m25 17 7 7-3 1 7 7 7-7-3-1 7-7-2 13-9 8-9-8z"/>
+    <path fill="#fff0bb" d="m36 10 5 9-3-1v27l-2 8-2-8V18l-3 1z"/>
+  </symbol>
+</svg>
+<div id="ol-load" role="status"><svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>DCARD<small>Пробудження Олімпу</small></div>
 
 <div id="arena-bg" aria-hidden="true"></div>
 <div id="hud-ambient-bg" aria-hidden="true">
@@ -30,7 +40,7 @@
 <div class="ol-lintel"></div>
 <div id="topbar">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <div class="brand">DCARD</div>
+    <div class="brand"><svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>DCARD</div>
     <div id="arena-pill" title=""></div>
     <div id="round-pill" title="Поточний раунд бою" aria-live="polite"></div>
   </div>
@@ -87,8 +97,9 @@
 </div>
 
 <div id="stage">
+  <div id="sn-scene" aria-hidden="true"></div>
   <div id="world">
-    <div id="tbl"></div>
+    <div id="tbl"><div id="sn-seal" aria-hidden="true"></div></div>
     <svg id="ring"></svg>
     <svg id="arrows"></svg>
     <div id="seats"></div>
@@ -191,8 +202,8 @@
 
           <div class="set-row">
             <div class="set-row-info">
-              <b>Розмиття та світіння (Blur &amp; Glow)</b>
-              <span>Скляне розмиття фону, неонові тіні та фільтри світіння</span>
+              <b>Розмиття та сяйво</b>
+              <span>Пом’якшує тло й підсвічує магію карт</span>
             </div>
             <label class="set-switch"><input type="checkbox" id="set-blur-glow" checked><i></i></label>
           </div>
@@ -521,18 +532,20 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js?v=75"></script>
 <script src="js/data.js?v=114"></script>
-<script src="js/market.js?v=113"></script>
+<script src="js/market.js?v=115"></script>
 <script src="js/perf.js?v=109"></script>
 <script src="js/icons.js?v=106"></script>
-<script src="js/sound-engine.js?v=1"></script>
-<script src="js/audio.js?v=101"></script>
-<script src="js/fx.js?v=118"></script>
+<script src="js/sound-engine.js?v=2"></script>
+<script src="js/audio.js?v=102"></script>
+<script src="js/sanctuary.js?v=4"></script>
+<script src="js/fx.js?v=121"></script>
 <script src="js/cloud.js?v=114"></script>
 <script src="js/net.js?v=109"></script>
-<script src="js/olympus.js?v=5"></script>
-<script src="js/engine.js?v=130"></script>
-<script src="js/ranked.js?v=3"></script>
+<script src="js/olympus.js?v=10"></script>
+<script src="js/atlas.js?v=1"></script>
+<script src="js/engine.js?v=138"></script>
+<script src="js/ranked.js?v=4"></script>
 <script src="js/draft.js?v=96"></script>
-<script src="js/ui-fx.js?v=110" defer></script>
+<script src="js/ui-fx.js?v=111" defer></script>
 </body>
 </html>

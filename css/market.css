@@ -370,8 +370,7 @@
 .pm-backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 35%, rgba(16, 22, 36, 0.88), rgba(4, 6, 12, 0.96));
-  backdrop-filter: blur(8px);
+  background: radial-gradient(ellipse at 50% 40%,#12212acf,#04080ef5);
 }
 .pm-card {
   position: relative;
@@ -648,9 +647,8 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   background:
-    radial-gradient(ellipse 75% 42% at 18% 6%, rgba(45, 212, 191, 0.14), transparent 55%),
-    radial-gradient(ellipse 75% 42% at 85% 10%, rgba(212, 175, 55, 0.16), transparent 55%),
-    linear-gradient(180deg, #0b111c 0%, #090d16 55%, #05070d 100%);
+    linear-gradient(#080a13d6,#080e18e0 32%,#060911e3 72%,#040710fa),
+    url("../assets/maps/polis-twilight.png") center 57% / cover fixed, #070e14;
   color: #f8fafc;
 }
 #market-ov.open {
@@ -684,15 +682,8 @@
   flex: none;
 }
 .mkt-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(17, 24, 39, 0.94), rgba(9, 13, 22, 0.97));
-  border: 1.4px solid rgba(212, 175, 55, 0.28);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;
+  padding:10px 14px;border-radius:2px;background:var(--ol-rail);border:1px solid var(--ol-bronze);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(254, 240, 138, 0.12);
   transition: padding 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
 }
@@ -1230,9 +1221,15 @@ body.gfx-perf .mkt-buy-btn.ready::after {
     padding: 9px 10px;
     gap: 8px;
   }
-  .mkt-top-title { font-size: 16.5px; }
+  .mkt-top-title {font-size:14px}
+  .mkt-bal-strip {order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:5px}
+  .mkt-bal-pill {padding:5px;gap:3px;flex:none}
+  .mkt-top-left {gap:6px}
+  .mkt-back-btn {min-height:44px;padding:6px 9px}
+  .mkt-top-ico {width:30px;height:30px}
+  .mkt-daily-grid {padding:10px 0}
   .mkt-top-sub { font-size: 10.5px; }
-  .mkt-tab { min-width: 106px; padding: 8px 10px; font-size: 11px; }
+  .mkt-tab { min-width: 0; padding: 8px 3px; font-size: 10px; }
   .mkt-cases-grid {
     grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
     gap: 10px;
@@ -1258,20 +1255,27 @@ body.gfx-perf .mkt-buy-btn.ready::after {
   color: #fde047;
 }
 .mkt-daily-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(222px,100%),1fr));gap:16px;
+  padding:14px 0 12px;border-block:3px double #ae8148;
 }
 .mkt-daily-card {
-  display: flex;
-  flex-direction: column;
-  padding: 14px;
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--rc) 26%, transparent), transparent 65%),
-    linear-gradient(175deg, #151c2e 0%, #090d16 100%);
-  border: 1.6px solid color-mix(in srgb, var(--rb) 55%, transparent);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.62);
+  position:relative;display:flex;flex-direction:column;padding:16px;
+  border:1px solid #946e46;
+  box-shadow:0 12px 28px #0008,inset 0 0 0 4px #0b0f18,inset 0 0 0 5px #785733;
+  background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--rc) 18%,#17212b),#090f18 73%);
+}
+.mkt-daily-card::before {
+  content:"";position:absolute;top:-5px;left:calc(50% - 5px);width:10px;height:10px;
+  transform:rotate(45deg);background:var(--rc);border:1px solid #ffe3a8
+}
+.mkt-dc-preview::before {
+  content:"";position:absolute;width:134px;height:134px;border-radius:50%;border:1px solid #92754a96;
+  outline:2px dotted #99764170;outline-offset:5px;pointer-events:none
+}
+.mkt-dc-preview>* {position:relative}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .mkt-dc-preview>* {transition:transform .22s}
+  .mkt-daily-card:hover .mkt-dc-preview>* {transform:perspective(420px) translateY(-4px) rotateY(-13deg)}
 }
 .mkt-dc-top {
   display: flex;
@@ -1294,10 +1298,7 @@ body.gfx-perf .mkt-buy-btn.ready::after {
   color: rgba(203, 213, 225, 0.72);
 }
 .mkt-dc-preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 112px;
+  position:relative;display:flex;align-items:center;justify-content:center;height:166px;
   margin: 4px 0 10px;
 }
 .mkt-dc-name {
@@ -2716,13 +2717,13 @@ body.gfx-no-blur .mkt-submodal {
 }
 
 .pm-card.pm-compact-card {
-  position: relative;
-  max-width: 460px;
-  padding: 20px 20px 18px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #111827 0%, #090d16 62%, #05070d 100%);
-  border: 1.5px solid rgba(212, 175, 55, 0.42);
-  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(254, 240, 138, 0.18);
+  max-width: 550px;
+  max-height:calc(100dvh - 32px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  padding:20px;
+  border-radius:3px;
+  background:var(--ol-stone);
+  border:1px solid var(--ol-bronze);
+  box-shadow:var(--ol-inset);
   display: flex;
   flex-direction: column;
   gap: 13px;
@@ -2732,12 +2733,13 @@ body.gfx-no-blur .mkt-submodal {
   content: "";
   position: absolute;
   inset: 8px;
-  border-radius: 16px;
+  border-radius: 2px;
   border: 1px solid rgba(212, 175, 55, 0.18);
   pointer-events: none;
   z-index: 0;
 }
-.pm-card.pm-compact-card > * {
+.pm-card.pm-compact-card > :not(.pm-top-glow) {
+  flex-shrink:0;
   position: relative;
   z-index: 1;
 }
@@ -2750,6 +2752,30 @@ body.gfx-no-blur .mkt-submodal {
   box-shadow: 0 28px 74px rgba(0, 0, 0, 0.94), 0 0 40px rgba(220, 38, 38, 0.22);
 }
 
+.pm-report {
+  display:flex;
+  flex-direction:column;
+  gap:inherit;
+  min-width:0;
+}
+@media(min-width:960px) and (min-height:540px){
+  .pm-card.pm-compact-card {
+    max-width:960px;
+    display:grid;
+    grid-template-columns: 40% minmax(0,1fr);
+    gap:20px;
+    padding:32px;
+  }
+  .pm-compact-card .pm-heraldic-banner {
+    justify-content:center;
+    border-right:1px solid #bc8d5277;
+    min-height:350px;
+    padding:22px 18px 34px 0;
+  }
+  .pm-compact-card .pm-heraldic-svg {width:216px;height:140px}
+  .pm-compact-card .pm-title {font-size:34px}
+  .pm-report {gap:16px;justify-content:center}
+}
 /* Top Heraldic Banner */
 .pm-heraldic-banner {
   position: relative;
@@ -2758,7 +2784,7 @@ body.gfx-no-blur .mkt-submodal {
   align-items: center;
   text-align: center;
   padding: 8px 10px 6px;
-  border-radius: 16px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .pm-hb-aura {
@@ -2795,7 +2821,7 @@ body.gfx-no-glow .pm-hb-aura {
   z-index: 2;
   padding: 3px 10px;
   margin-bottom: 5px;
-  border-radius: 99px;
+  border-radius: 2px;
   background: rgba(9, 13, 22, 0.85);
   border: 1px solid rgba(212, 175, 55, 0.3);
   font: 800 10px/1.1 var(--font-ui, Inter, sans-serif);
@@ -2877,7 +2903,7 @@ body.gfx-perf .pm-win-sparks {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 15px;
+  border-radius: 2px;
   background: linear-gradient(135deg, rgba(17, 24, 39, 0.94), rgba(9, 13, 22, 0.98));
   border: 1.4px solid rgba(212, 175, 55, 0.3);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -2970,7 +2996,7 @@ body.gfx-perf .pm-win-sparks {
   align-items: center;
   gap: 7px;
   padding: 7px 13px 7px 9px;
-  border-radius: 13px;
+  border-radius: 2px;
   background: linear-gradient(155deg, color-mix(in srgb, var(--rc) 22%, #111827), #090d16 95%);
   border: 1.4px solid color-mix(in srgb, var(--rb) 55%, rgba(212, 175, 55, 0.25));
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
@@ -3009,7 +3035,7 @@ body.gfx-perf .pm-win-sparks {
   justify-content: center;
   gap: 4px;
   padding: 10px 6px 9px;
-  border-radius: 13px;
+  border-radius: 2px;
   background: linear-gradient(180deg, rgba(17, 24, 39, 0.9), rgba(9, 13, 22, 0.96));
   border: 1px solid rgba(212, 175, 55, 0.25);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -3111,7 +3137,7 @@ body.gfx-perf .pm-win-sparks {
   justify-content: center;
   gap: 8px;
   padding: 11px 16px;
-  border-radius: 13px;
+  border-radius: 2px;
   font: 800 13.5px/1 var(--font-ui, Inter, sans-serif);
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -3126,10 +3152,12 @@ body.gfx-perf .pm-win-sparks {
 .pm-btn .ui-svg { width: 17px; height: 17px; flex: none; }
 
 .pm-btn-primary {
-  border: 1.5px solid #fef08a;
-  background: linear-gradient(180deg, #fde047 0%, #d4af37 54%, #b48a28 100%);
-  color: #160c02;
-  box-shadow: 0 8px 22px rgba(212, 175, 55, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.58);
+  background:var(--ol-enamel);
+  color:#fff3ce;
+  font:700 16px var(--ol-type);
+  text-shadow:0 2px 2px #461300;
+  border:1px solid #e5ad61;
+  box-shadow:inset 0 0 0 2px #542208;
 }
 .pm-btn-primary.pm-rematch-btn.is-voted {
   border-color: #86efac;

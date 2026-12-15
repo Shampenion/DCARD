@@ -211,11 +211,12 @@ function applyCardBackStyle(el, styleId = null) {
 window.applyCardBackStyle = applyCardBackStyle;
 
 function getFavoriteCard() {
-  const entries = Object.entries(PROFILE.cardUsage || {}).filter(([k]) => {
+  const entries = Object.entries(PROFILE.cardUsage || {}).filter(([k, count]) => {
+    if (!(Number(count) > 0)) return false;
     const t = k.split(":")[0];
     return !!(t && typeof NAMES !== "undefined" && NAMES[t]);
   });
-  if (!entries.length) return { t: "d", r: 3 };
+  if (!entries.length) return null;
   entries.sort((a, b) => b[1] - a[1]);
   const [t, rStr] = entries[0][0].split(":");
   const r = parseInt(rStr, 10);
@@ -1732,8 +1733,9 @@ function buildCardInnerHtml(c, hp, hexed, sp) {
  const fxPill = `<span class="fx-pill fx-${fx.kind}" title="${fx.tip}">${fx.ic}</span>`;
  const fpBadge = (sp && typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? FIRST_PRIO_BADGE_HTML : "";
  const specChrome = sp ? `${specOctFrameSvg()}${fpBadge}${SPEC_BADGE_HTML}` : "";
- const rTag = sp ? "" : `<span class="r-tag" style="--rc:${R[c.r].c}">${R[c.r].n}</span>`;
- return `<i class="ol-foil" aria-hidden="true"></i>${specChrome}${rTag}<span class="ic">${iconFor(c)}${bdg}</span><div class="v-wrap"><span class="v">${cardLabel(c, hp)}</span>${fxPill}</div><small>${cardName(c)}</small>`;
+ return DCARD_SANCTUARY.face(c, sp, {
+   name:cardName(c), value:cardLabel(c,hp), icon:iconFor(c), effect:fxPill, badge:bdg, chrome:specChrome
+ });
 }
 
 function cardEl(c, ownerIdx = 0) {
@@ -1941,6 +1943,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       <!-- Статус-ефекти вертикальним стовпчиком по правому краю щита -->
       <div class="sts pl-side-sts"></div>
       <span class="ol-life" aria-hidden="true"></span>
+      ${!isMenuPreview ? DCARD_SANCTUARY.seatReadout(cxEscHtml(nick)) : ""}
 
       <!-- Покращення вівтаря (Дари Вівтаря) по лівому краю щита -->
       <div class="relic-slots pl-altar-relics">${relicsHtml}</div>
@@ -2650,7 +2653,7 @@ function selectCampaignNode(lvl, zoomBackOut = false) {
       const vh = _pxCam.vh();
       const isMob = vw < 840;
       const targetScale = isMob ? 0.92 : 1.15;
-      const anchorX = isMob ? vw * 0.5 : (265 + (vw - 265 - 385) * 0.5);
+      const anchorX = isMob ? vw * 0.5 : (vw - 385) * 0.5;
       const anchorY = isMob ? vh * 0.30 : vh * 0.48;
       _pxCam.flyTo(node.x, node.y, targetScale, anchorX, anchorY);
     }
@@ -2659,7 +2662,7 @@ function selectCampaignNode(lvl, zoomBackOut = false) {
     const node = nodes.find(n => n.lvl === prevLvl);
     const overviewScale = _pxCam.overviewScale();
     const isMob = _pxCam.vw() < 840;
-    const anchorX = isMob ? _pxCam.vw() * 0.5 : (_pxCam.vw() + 240) * 0.5;
+    const anchorX = _pxCam.vw() * 0.5;
     if (node) {
       _pxCam.flyTo(node.x, node.y, overviewScale, anchorX, _pxCam.vh() * 0.5);
     } else {
@@ -3604,8 +3607,6 @@ function renderCampaignMap(isChapterSwitch = false) {
   const maxStars = nodes.length * 3;
   const mainTotal = 10;
   const mainClearedCount = nodes.filter(n => !n.isSide && cleared.includes(n.lvl)).length;
-  const mainPct = Math.round((mainClearedCount / mainTotal) * 100);
-  const starPct = Math.round((totalStars / maxStars) * 100);
   const ch1Done = isChapter1BossCleared();
   const ch2Done = isChapter2BossCleared();
 
@@ -3641,6 +3642,7 @@ function renderCampaignMap(isChapterSwitch = false) {
 
     return `
       <button type="button"
+        aria-label="${n.title} — ${n.boss}"
         class="cf-ow-node ${isMajor ? "is-citadel" : "is-diamond"} ${stateCls} ${n.isBoss ? "is-boss" : ""} ${n.isSide ? "is-side" : ""} ${ch === 2 ? "is-frost-node" : ""}"
         data-cfnode="${n.lvl}"
         style="left:${n.x}px; top:${n.y}px;"
@@ -3685,88 +3687,21 @@ function renderCampaignMap(isChapterSwitch = false) {
     return `<span class="cf-mote ${ch === 2 ? "is-frost-mote" : ""}" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
   }).join("");
 
-  const terrainLayerHtml = (ch === 3 && meta && meta.bgImage)
-    ? `<img class="cf-terrain-img" src="${meta.bgImage}?v=118" width="${dims.w}" height="${dims.h}" alt="" decoding="sync" fetchpriority="high" draggable="false">`
-    : `<canvas class="cf-terrain-canvas" id="cf-terrain-canvas" width="${dims.w}" height="${dims.h}" style="width:${dims.w}px;height:${dims.h}px;" aria-hidden="true"></canvas>`;
-
-  const routesLayerHtml = ch === 3
-    ? buildSwampRoutesSvg(cleared, !!isLowPower)
-    : ch === 2
-    ? buildHyperboreaRoutesSvg(cleared, !!isLowPower)
-    : buildCrownfallRoutesSvg(cleared, !!isLowPower);
-  const regionLabelsHtml = buildChapterRegionLabelsHtml(ch);
-
+  const routesLayerHtml = DCARD_ATLAS.route(nodes,cleared,dims);
   const anyChestReady = (meta.chests || []).some(c => totalStars >= c.req && !chestsClaimed.includes(c.id));
-
-  const sidebarChestsHtml = (meta.chests || []).map(c => {
-    const ready = totalStars >= c.req;
-    const claimed = chestsClaimed.includes(c.id);
-    const canClaim = ready && !claimed;
-    const ico = UI_IC[c.icon] || UI_IC.chest;
-    return `
-      <button type="button" class="cf-ms-row ${ready ? "ready" : ""} ${claimed ? "claimed" : ""} ${canClaim ? "can-claim" : ""}" data-side-chest="${c.id}" ${!canClaim ? "disabled" : ""} title="${c.title}: ${c.sub}">
-        <span class="cf-ms-ico">${ico}</span>
-        <div class="cf-ms-info"><b>${c.title}</b><small>${c.sub}</small></div>
-        <span class="cf-ms-req">${claimed ? UI_IC.check : canClaim ? "ЗАБРАТИ" : `${c.req}${UI_IC.star}`}</span>
-      </button>
-    `;
-  }).join("");
-
-  const livePillText = ch === 3
-    ? (ch2Done ? "АКТИВНА" : "ГЛАВА III")
-    : ch === 2
-    ? (ch1Done ? "АКТИВНА" : "ТЕСТ · II")
-    : "АКТИВНА";
-
-  const hintBarText = ch === 3
-    ? "Токсичні випари (частіше випадають карти ефектів) · Клікни на вузол · Коліщатко / 2 пальці — зум"
-    : ch === 2
-    ? "Вічні мерзлоти (−25% хілу) · Клікни на вузол · Коліщатко / 2 пальці — зум"
-    : "Клікни на вузол · Коліщатко / 2 пальці — зум · Перетягуй архіпелаг";
 
   ov.innerHTML = `
     <div class="cf-ow-root ${ch === 2 ? "is-chapter-2" : ""} ${ch === 3 ? "is-chapter-3" : ""} ${isChapterSwitch ? "is-chapter-enter" : ""}">
-      <aside class="cf-act-banner ${ch === 2 ? "is-frost-banner" : ""}">
-        <div class="cf-ab-top-row">
-          <button type="button" class="cf-ab-back" id="btn-cf-close">${UI_IC.back} МЕНЮ</button>
-          <span class="cf-ab-live-pill ${ch === 2 ? "is-frost-pill" : ""}">${livePillText}</span>
-          <button type="button" class="cf-ab-mob-chest ${anyChestReady ? "has-ready" : ""}" id="btn-cf-chests-mob" title="Скрині ${meta.title}">${UI_IC.chest}</button>
-        </div>
-
-        <div class="cf-ch-switcher is-3cols" role="tablist" aria-label="Перемикач глав кампанії">
-          <button type="button" class="cf-ch-btn ${ch === 1 ? "is-active" : ""}" id="btn-cf-ch1" role="tab" aria-selected="${ch === 1 ? "true" : "false"}">
-            <span>Гл. I</span>
-          </button>
-          <button type="button" class="cf-ch-btn ${ch === 2 ? "is-active is-frost" : ""} ${!ch1Done ? "is-preview-lock" : ""}" id="btn-cf-ch2" role="tab" aria-selected="${ch === 2 ? "true" : "false"}" title="Глава II: Піки Гіпербореї">
-            ${!ch1Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Гл. II</span>
-          </button>
-          <button type="button" class="cf-ch-btn ${ch === 3 ? "is-active" : ""} ${!ch2Done ? "is-preview-lock" : ""}" id="btn-cf-ch3" role="tab" aria-selected="${ch === 3 ? "true" : "false"}" title="Глава III: Болото Гідри">
-            ${!ch2Done ? `<span class="cf-ch-lock-ic">${UI_IC.lock}</span>` : ""}<span>Гл. III</span>
-          </button>
-        </div>
-
-        <div class="cf-ab-title-block">
-          <div class="cf-ab-eyebrow">${meta.eyebrow}</div>
-          <h2 class="cf-ab-title">${meta.title}</h2>
-        </div>
-
-        <div class="cf-ab-progress">
-          <div class="cf-ab-prog-item">
-            <div class="cf-ab-prog-lbl"><span>${ch === 2 ? UI_IC.snow : UI_IC.pillar} Арени</span><b>${mainClearedCount}/${mainTotal}</b></div>
-            <div class="cf-ab-bar"><i style="width:${mainPct}%"></i></div>
-          </div>
-          <div class="cf-ab-prog-item">
-            <div class="cf-ab-prog-lbl"><span>${UI_IC.star} Зірки</span><b class="gold">${totalStars}/${maxStars}</b></div>
-            <div class="cf-ab-bar gold"><i style="width:${starPct}%"></i></div>
-          </div>
-        </div>
-
-        <div class="cf-ab-milestones">
-          <div class="cf-ab-sec-hdr">${ch === 2 ? UI_IC.snow : UI_IC.diamond} СКРИНІ НАГОРОД</div>
-          ${sidebarChestsHtml}
-        </div>
-      </aside>
-
+      <header class="at-head">
+        <button type="button" id="btn-cf-close" aria-label="Назад у меню">${UI_IC.back}<span>Меню</span></button>
+        <h2>${meta.title}</h2>
+        <nav aria-label="Глави кампанії">
+          ${[1,2,3].map(num=>`<button type="button" id="btn-cf-ch${num}" aria-label="${getCampaignMeta(num).title}" aria-pressed="${ch===num}">${num===2&&!ch1Done||num===3&&!ch2Done ? UI_IC.lock : ""}${getCampaignMeta(num).roman}</button>`).join("")}
+        </nav>
+        <button id="at-style" type="button" title="Змінити вигляд карти"></button>
+        <span class="at-score">${UI_IC.pillar} ${mainClearedCount}/${mainTotal}</span>
+        <button id="btn-cf-chests-mob" class="${anyChestReady?"at-ready":""}" type="button" title="Нагороди глави">${UI_IC.star} ${totalStars}/${maxStars} ${UI_IC.chest}</button>
+      </header>
       <div id="cf-chests-slot"></div>
 
       <div class="cf-cam-controls" aria-label="Керування камерою">
@@ -3777,9 +3712,8 @@ function renderCampaignMap(isChapterSwitch = false) {
 
       <div class="cf-viewport" id="cf-viewport">
         <div class="cf-world" id="cf-world" style="width:${dims.w}px; height:${dims.h}px;">
-          ${terrainLayerHtml}
+          <div class="at-land" aria-hidden="true"></div>
           ${routesLayerHtml}
-          ${regionLabelsHtml}
           ${!isLowPower ? `<div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>` : ""}
 
           <div class="cf-hero-token" id="cf-hero-token" style="transform:translate3d(${heroNode.x}px, ${heroNode.y}px, 0);" aria-hidden="true">
@@ -3807,13 +3741,9 @@ function renderCampaignMap(isChapterSwitch = false) {
         <div class="cf-tr-list">${trophiesHtml}</div>
       </div>
 
-      <div class="cf-hint-bar" id="cf-hint-bar">${hintBarText}</div>
     </div>
   `;
-
-  if (ch !== 3) {
-    mountBakedCampaignTerrain(ch, $("cf-terrain-canvas"), !!isLowPower);
-  }
+  DCARD_ATLAS.mount(ov.querySelector(".cf-ow-root"),ch,nodes,dims);
   initCampaignCameraAndEvents();
   if (window._cfZoomedLvl) {
     selectCampaignNode(window._cfZoomedLvl, false);
@@ -3881,40 +3811,31 @@ function initCampaignCameraAndEvents() {
   const MAP_W = dims.w, MAP_H = dims.h;
   const vw = () => vp.clientWidth || window.innerWidth;
   const vh = () => vp.clientHeight || window.innerHeight;
-  const minScale = () => Math.max(0.42, Math.min(vw() / MAP_W, vh() / MAP_H) * 0.90);
-  const overviewScale = () => Math.max(minScale(), Math.min(0.95, Math.max(vw() / MAP_W, vh() / MAP_H) * 0.86));
+  const overviewScale = () => vw() >= 951 && vh() >= 600
+    ? Math.min(vw()/MAP_W,(vh()-120)/(MAP_H*.87))
+    : Math.max(.48,Math.min(1.15,Math.max(vw()/MAP_W,vh()/MAP_H)));
+  const minScale = () => Math.min(overviewScale(),Math.max(.38,Math.min(vw()/MAP_W,vh()/MAP_H)*.94));
   const MAX_SCALE = 2.05;
-
-  const clampTarget = (tx, ty, sc) => {
-    const w = vw(), h = vh();
-    const scaledW = MAP_W * sc;
-    const scaledH = MAP_H * sc;
-    const isDesktop = w >= 840;
-    const padLeft = isDesktop ? 310 : Math.min(110, w * 0.18);
-    const padRight = isDesktop ? 400 : Math.min(110, w * 0.18);
-    const padTop = isDesktop ? 76 : 120;
-    const padBottom = isDesktop ? 140 : 210;
-    let cx, cy;
-    if (scaledW <= w - (isDesktop ? 270 : 0)) {
-      cx = isDesktop ? 266 + (w - 266 - scaledW) / 2 : (w - scaledW) / 2;
-    } else {
-      cx = Math.max(w - scaledW - padRight, Math.min(padLeft, tx));
-    }
-    if (scaledH <= h) {
-      cy = (h - scaledH) / 2;
-    } else {
-      cy = Math.max(h - scaledH - padBottom, Math.min(padTop, ty));
-    }
-    return { x: cx, y: cy };
+  const clampTarget = (tx,ty,sc) => {
+    const w=vw(),h=vh(),sw=MAP_W*sc,sh=MAP_H*sc;
+    const zoomed=!!window._cfZoomedLvl;
+    const limit=(v,min,max)=>Math.min(max,Math.max(min,v));
+    const extraX=zoomed && w>=840 ? 370 : 0;
+    const extraY=zoomed && w<840 ? h*.56 : 0;
+    return {
+      x: sw<=w && !extraX ? (w-sw)/2 : limit(tx,w-sw-extraX,0),
+      y: sh<=h && !extraY ? Math.max((h-sh)/2,w>=951?58:0) : limit(ty,h-sh-extraY-68,90)
+    };
   };
-
-  const focusNode = getHeroHomeNode();
-  const initSc = overviewScale();
-  const isDeskInit = vw() >= 840;
-  const initAnchorX = isDeskInit ? (vw() + 240) * 0.5 : vw() * 0.5;
-  const initAnchorY = vh() * 0.52;
-  const initPos = clampTarget(initAnchorX - focusNode.x * initSc, initAnchorY - focusNode.y * initSc, initSc);
-
+  const focusNode=getHeroHomeNode();
+  const initSc=overviewScale();
+  const initPos=clampTarget(vw()/2-focusNode.x*initSc, vh()/2-focusNode.y*initSc,initSc);
+  if (vw()>=951 && vh()>=600) initPos.y=58;
+  else if (MAP_H*initSc<=vh()*1.22) {
+    const firstY=Math.min(...getCampaignNodes(activeCh).map(n=>n.y));
+    const top=vw()>=951 ? 99 : 143;
+    initPos.y=Math.max((vh()-MAP_H*initSc)/2,top-firstY*initSc);
+  }
   const ovEl = $("campaign-ov");
   let isInteracting = false;
   let interactOffTimer = 0;
@@ -3946,11 +3867,12 @@ function initCampaignCameraAndEvents() {
     if (str !== lastAppliedStr) {
       lastAppliedStr = str;
       world.style.transform = str;
+      world.style.setProperty("--at-pin",Math.min(2.65,1/Math.max(.34,cam.scale)).toFixed(3));
     }
   };
 
   const cam = {
-    x: initPos.x, y: initPos.y, scale: initSc * 0.92,
+    x: initPos.x, y: initPos.y, scale: initSc,
     tx: initPos.x, ty: initPos.y, tscale: initSc,
     vx: 0, vy: 0,
     isDragging: false,
@@ -3985,7 +3907,7 @@ function initCampaignCameraAndEvents() {
     resetView() {
       const n = getHeroHomeNode();
       const isDesk = vw() >= 840;
-      const ax = isDesk ? (vw() + 240) * 0.5 : vw() * 0.5;
+      const ax = vw() * 0.5;
       cam.flyTo(n.x, n.y, overviewScale(), ax, vh() * 0.5);
     }
   };
@@ -4016,7 +3938,7 @@ function initCampaignCameraAndEvents() {
     const ds = cam.tscale - cam.scale;
 
     if (dirty || cam.isDragging || cam.isPinching || Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08 || Math.abs(ds) > 0.0005) {
-      const smooth = (cam.isDragging || cam.isPinching) ? 1 - Math.exp(-34 * dt) : 1 - Math.exp(-11 * dt);
+      const smooth = ovEl.classList.contains("cf-lite-mode") ? 1 : (cam.isDragging || cam.isPinching) ? 1 - Math.exp(-34 * dt) : 1 - Math.exp(-11 * dt);
       cam.x += dx * smooth;
       cam.y += dy * smooth;
       cam.scale += ds * smooth;
@@ -4301,9 +4223,9 @@ function renderProfileModal() {
   const ov = $("profile-ov");
   if (!ov) return;
   const fav = getFavoriteCard();
-  const favName = cardName(fav);
-  const favIcon = iconFor(fav);
-  const favRarityCol = (R[fav.r] && R[fav.r].c) ? R[fav.r].c : "#fbbf24";
+  const favName = fav ? cardName(fav) : "Ще немає";
+  const favIcon = fav ? iconFor(fav) : "";
+  const favRarityCol = R[fav?.r]?.c || "#bc8d52";
   const winRate = PROFILE.games > 0 ? Math.round((PROFILE.wins / PROFILE.games) * 100) : 0;
   const autoRank = PROFILE.wins >= 15 ? "Чемпіон Олімпу" : PROFILE.wins >= 7 ? "Ветеран Арени" : PROFILE.wins >= 2 ? "Загартований Дуелянт" : "Шукач Слави";
   const rankTitle = PROFILE.activeTitle || autoRank;
@@ -4604,7 +4526,7 @@ function renderProfileModal() {
           <div class="prof-stat-tile is-fav" style="--fav-c:${favRarityCol}">
             <span class="pst-fav-ico">${favIcon}</span>
             <b class="pst-fav-name">${favName}</b>
-            <span class="pst-lbl">Топ карта</span>
+            <span class="pst-lbl">Улюблена карта</span>
           </div>
         </div>
 
@@ -5398,11 +5320,9 @@ function renderBentoHub(resultTitle = "") {
   const root = $("bento-root");
   if (!root) return;
   const hasActiveGame = P.length && alive().length > 1 && isPaused;
-  const rankTitle = PROFILE.activeTitle || (PROFILE.wins >= 15 ? "Чемпіон Олімпу" : PROFILE.wins >= 7 ? "Ветеран Арени" : PROFILE.wins >= 2 ? "Загартований Дуелянт" : "Шукач Слави");
   const avSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
   const pNick = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
   const curTr = PROFILE.trophies || 0;
-  const curLeague = getLeagueForTrophies(curTr);
   const nextMile = getNextGloryMilestone(curTr);
   const passedMiles = GLORY_ROAD_REWARDS.filter(m => curTr >= m.trophies);
   const prevMileTr = passedMiles.length ? passedMiles[passedMiles.length - 1].trophies : 0;
@@ -5417,6 +5337,7 @@ function renderBentoHub(resultTitle = "") {
   const frame = market ? market.getAvatarFrameById(PROFILE.avatarFrame || "none").renderSvg() : "";
   const unique = svg => svg && window.uniquifySvgIds ? window.uniquifySvgIds(svg) : svg;
   window.DCARD_OLYMPUS.render(root, {
+    banner: market?.getProfileBannerById(PROFILE.profileBanner || "default"),
     name: pNick, avatar: unique(avSvg), frame: unique(frame), trophies: Number(curTr) || 0,
     progress: tpPct, rewards: unclaimedCnt, resume: hasActiveGame, result: resultTitle,
     players: BENTO_PLAYERS, tour: BENTO_TOUR_PLAYERS, draft: BENTO_MOIRAI_PLAYERS
@@ -5429,130 +5350,6 @@ function renderBentoHub(resultTitle = "") {
 }
 
 function bindMenuButtons() {
-
-
-  const profBtn = $("btn-open-profile");
-  if (profBtn) {
-    profBtn.onclick = () => openProfileModal();
-  }
-
-  const gloryBtn = $("btn-open-glory");
-  if (gloryBtn) {
-    gloryBtn.onclick = () => openGloryModal();
-  }
-  const onlineBtn = $("card-online");
-  if (onlineBtn) {
-    onlineBtn.onclick = () => { if (window.DCARD_NET) DCARD_NET.openNetModal(); };
-  }
-  const lbBtn = $("card-leaderboard");
-  if (lbBtn) {
-    lbBtn.onclick = () => { if (window.DCARD_CLOUD) DCARD_CLOUD.openLeaderboardModal(); };
-  }
-  const eloLadderBtn = $("ol-ratings");
-  if (eloLadderBtn) {
-    eloLadderBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      if (window.DCARD_CLOUD && typeof window.DCARD_CLOUD.openEloLadderModal === "function") {
-        window.DCARD_CLOUD.openEloLadderModal();
-      }
-    };
-  }
-
-  const openRankedSetup = () => {
-    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.openSetupModal === "function") {
-      window.DCARD_RANKED.openSetupModal();
-    }
-  };
-  const openRankedDeck = () => {
-    if (window.DCARD_RANKED && typeof window.DCARD_RANKED.openDeckBuilder === "function") {
-      window.DCARD_RANKED.openDeckBuilder();
-    }
-  };
-
-  const rkPlayCard = $("card-ranked-play");
-  if (rkPlayCard) {
-    rkPlayCard.onclick = (ev) => {
-      ev.stopPropagation();
-      openRankedSetup();
-    };
-    rkPlayCard.onkeydown = (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        openRankedSetup();
-      }
-    };
-  }
-  const rkPlayBtn = $("btn-ranked-play");
-  if (rkPlayBtn) {
-    rkPlayBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      openRankedSetup();
-    };
-  }
-
-  const rkDeckCard = $("card-ranked-deck");
-  if (rkDeckCard) {
-    rkDeckCard.onclick = (ev) => {
-      ev.stopPropagation();
-      openRankedDeck();
-    };
-    rkDeckCard.onkeydown = (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        openRankedDeck();
-      }
-    };
-  }
-  const rkDeckBtn = $("btn-ranked-deck");
-  if (rkDeckBtn) {
-    rkDeckBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      openRankedDeck();
-    };
-  }
-
-  document.querySelectorAll("[data-pcount]").forEach(btn => {
-    btn.onclick = (ev) => {
-      ev.stopPropagation();
-      BENTO_PLAYERS = parseInt(btn.getAttribute("data-pcount"), 10) || 2;
-      document.querySelectorAll("[data-pcount]").forEach(b => b.classList.toggle("act", b === btn));
-      snd("throw");
-    };
-  });
-
-  document.querySelectorAll("[data-tcount]").forEach(btn => {
-    btn.onclick = (ev) => {
-      ev.stopPropagation();
-      BENTO_TOUR_PLAYERS = parseInt(btn.getAttribute("data-tcount"), 10) === 3 ? 3 : 4;
-      document.querySelectorAll("[data-tcount]").forEach(b => b.classList.toggle("act", b === btn));
-      snd("throw");
-    };
-  });
-
-  document.querySelectorAll("[data-mcount]").forEach(btn => {
-    btn.onclick = (ev) => {
-      ev.stopPropagation();
-      BENTO_MOIRAI_PLAYERS = parseInt(btn.getAttribute("data-mcount"), 10) === 3 ? 3 : 2;
-      document.querySelectorAll("[data-mcount]").forEach(b => b.classList.toggle("act", b === btn));
-      snd("throw");
-    };
-  });
-
-  const launchQuickDuel = () => {
-    isPaused = false;
-    TOUR = null;
-    CAMPAIGN = null;
-    start(BENTO_PLAYERS);
-  };
-
-  const quickBtn = $("btn-quick-fight");
-  if (quickBtn) {
-    quickBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      launchQuickDuel();
-    };
-  }
-
   const launchTournament = () => {
     isPaused = false;
     CAMPAIGN = null;
@@ -5569,122 +5366,36 @@ function bindMenuButtons() {
     if (window.DraftEngine) DraftEngine.startOffline(BENTO_MOIRAI_PLAYERS);
   };
 
-  const tourCard = $("card-tour");
-  if (tourCard) {
-    tourCard.onclick = (ev) => {
-      if (ev.target && ev.target.closest && ev.target.closest("[data-tcount]")) return;
-      ev.stopPropagation();
-      launchTournament();
-    };
-  }
-  const tourBtn = $("btn-tour-start");
-  if (tourBtn) {
-    tourBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      launchTournament();
-    };
-  }
 
-  const campCard = $("card-campaign");
-  if (campCard) {
-    campCard.onclick = (ev) => {
-      ev.stopPropagation();
-      openCampaignMap();
-    };
-  }
-  const campBtn = $("btn-campaign-open");
-  if (campBtn) {
-    campBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      openCampaignMap();
-    };
-  }
-
-  const moiraiCard = $("card-moirai");
-  if (moiraiCard) {
-    moiraiCard.onclick = (ev) => {
-      if (ev.target && ev.target.closest && ev.target.closest("[data-mcount]")) return;
-      ev.stopPropagation();
-      launchMoiraiDraft();
-    };
-  }
-  const moiraiBtn = $("btn-moirai-open");
-  if (moiraiBtn) {
-    moiraiBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      launchMoiraiDraft();
-    };
-  }
-
-  const onlineModeCard = $("card-online-mode");
-  if (onlineModeCard) {
-    onlineModeCard.onclick = (ev) => {
-      ev.stopPropagation();
-      if (window.DCARD_NET) DCARD_NET.openNetModal();
-    };
-  }
-  const onlineOpenBtn = $("btn-online-open");
-  if (onlineOpenBtn) {
-    onlineOpenBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      if (window.DCARD_NET) DCARD_NET.openNetModal();
-    };
-  }
-
-  const marketModeCard = $("card-market-mode");
-  if (marketModeCard) {
-    marketModeCard.onclick = (ev) => {
-      ev.stopPropagation();
-      if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
-    };
-    marketModeCard.onkeydown = (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
-      }
-    };
-  }
-  const marketOpenBtn = $("btn-market-open");
-  if (marketOpenBtn) {
-    marketOpenBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      if (window.DCARD_MARKET) window.DCARD_MARKET.openMarketModal("cases");
-    };
-  }
-
-  const codexCard = $("card-codex");
-  if (codexCard) {
-    codexCard.onclick = () => openCodex();
-  }
-
-  const settingsBtn = $("card-settings");
-  if (settingsBtn) {
-    settingsBtn.onclick = () => openSettings();
-  }
-
-  document.querySelectorAll("[data-players]").forEach(btn => {
-    btn.onclick = () => {
+  DCARD_OLYMPUS.bind($("bento-root"), {
+    "btn-open-profile": () => openProfileModal(),
+    "btn-open-glory": () => openGloryModal(),
+    "card-leaderboard": () => window.DCARD_CLOUD?.openLeaderboardModal(),
+    "ol-ratings": () => window.DCARD_CLOUD?.openEloLadderModal?.(),
+    "btn-ranked-play": () => window.DCARD_RANKED?.openSetupModal(),
+    "btn-ranked-deck": () => window.DCARD_RANKED?.openDeckBuilder(),
+    "btn-online-open": () => window.DCARD_NET?.openNetModal(),
+    "btn-market-open": () => window.DCARD_MARKET?.openMarketModal("daily"),
+    "btn-campaign-open": () => openCampaignMap(),
+    "card-codex": () => openCodex(),
+    "card-settings": () => openSettings(),
+    "btn-tour-start": launchTournament,
+    "btn-moirai-open": launchMoiraiDraft,
+    "btn-quick-fight": () => {
       isPaused = false;
-      const kk = parseInt(btn.getAttribute("data-players"), 10);
-      const pName = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
-      TOUR = btn.hasAttribute("data-tour") ? { target: 2, wins: Array(kk).fill(0), round: 1, n: kk, names: [pName, "Тінь", "Кібер", "Лорд"].slice(0, kk), finalists: null, stat: null, usedArenas: [], relics: Array.from({ length: kk }, () => []), rerollsLeft: 1, offeredRelics: null, selectedRelicId: null, botGrantedRound: 0 } : null;
-      start(kk);
-    };
-  });
-
-  document.querySelectorAll("[data-codex]").forEach(btn => {
-    btn.onclick = () => openCodex();
-  });
-
-  const resBtn = $("btn-resume");
-  if (resBtn) {
-    resBtn.onclick = () => {
+      TOUR = CAMPAIGN = null;
+      start(BENTO_PLAYERS);
+    },
+    "btn-resume": () => {
       isPaused = false;
       $("ov").style.display = "none";
-    };
-  }
-
-
+      window.syncBattleChrome?.();
+    }
+  }, {
+    p: count => BENTO_PLAYERS = count,
+    t: count => BENTO_TOUR_PLAYERS = count,
+    m: count => BENTO_MOIRAI_PLAYERS = count
+  });
 }
 
 let CX_CAT = "all";
@@ -5883,8 +5594,8 @@ function getCodexRulesSections() {
       icon: UI_IC.trophy,
       accent: "#e8b84b",
       blocks: [
-        { icon: UI_IC.heartGreen, label: "Стартове здоров'я", text: "Кожен гравець починає партію зі <b>100 HP</b> (максимум здоров'я також обмежений 100 HP)." },
-        { icon: UI_IC.swords, label: "Умова перемоги", text: "Звести HP усіх суперників за столом до <b>0</b> і залишитися останнім вижившим." },
+        { icon: UI_IC.heartGreen, label: "Стартове здоров'я", text: "Зазвичай ти починаєш зі <b>100 HP</b>. Реліквії кампанії можуть змінити максимум здоров’я." },
+        { icon: UI_IC.swords, label: "Умова перемоги", text: "Зменш здоров’я кожного суперника до <b>0</b>. Перемагає останній гравець за столом." },
         { icon: UI_IC.crown, label: "Режими гри", text: "<b>Дуель</b> (2 гравці), <b>Трикутник</b> (3 гравці), <b>Коло</b> (4 гравці) та <b>Турнір</b> до 2 перемог (із фінальною дуеллю 1 на 1 при нічиїй за очками)." }
       ]
     },
@@ -6053,6 +5764,23 @@ function cxRenderRuleDetail(sec, q = "") {
 
 function renderCodexRules(grid, q = "") {
   const sections = getCodexRulesSections();
+  sections.push({
+    id:"ranked",num:"08",shortTitle:"Рейтингова колода",title:"8. Як скласти колоду",
+    badge:"10 карт · до 25 балів",icon:UI_IC.scale,accent:"#efc278",
+    blocks:[
+      {icon:UI_IC.swords,label:"Склад",text:"Візьми <b>6</b> карт шкоди, <b>3</b> карти лікування й <b>1</b> особливу. У рейтингу діє окремий ліміт у <b>25 балів</b>. Вартість видно в лівому верхньому куті карти."},
+      {icon:UI_IC.bulb,label:"Заміна",text:"Перетягни карту з каталогу на підсвічене місце. На телефоні потягни за дві риски під картою. Можна також натиснути карту й обрати заміну. Кнопка «Зберегти» підтверджує склад."},
+      {icon:UI_IC.scale,label:"Приклад",text:"Якщо колода коштує 24 бали, замість карти за 2 бали можна взяти карту того самого типу за 3. Карта за 4 перевищить ліміт. Діють також обмеження кількості копій."}
+    ]
+  },{
+    id:"moirai",num:"09",shortTitle:"Вибір Мойр",title:"9. Вибір Мойр",
+    badge:"2–6 гравців · 6 кроків",icon:UI_IC.thread,accent:"#cab6ff",
+    blocks:[
+      {icon:UI_IC.swords,label:"Кроки 1–4",text:"Вибери одну з двох карт за <b>10 секунд</b>. Інша дістанеться супернику, якого позначено над картами. Ти також отримаєш карту від сусіда."},
+      {icon:UI_IC.heartGreen,label:"Кроки 5 і 6",text:"Спершу вибери лікування, потім особливу карту. На цих кроках невибрана карта згорає."},
+      {icon:UI_IC.bulb,label:"Порада",text:"Перед вибором подивись, кому піде друга карта. Якщо обидві однаково корисні, подумай, проти якої легше захищатися."}
+    ]
+  });
   const filtered = q
     ? sections.filter(s => {
         const parts = [
@@ -6206,7 +5934,7 @@ function renderCodex(filter = CX_CAT) {
       hdr.className = "cx-sec-hdr";
       hdr.style.setProperty("--rc", R[it.r].c);
       hdr.innerHTML = `
-        <div class="cx-sec-title"><span class="cx-sec-dot"></span>Рідкість ${it.r + 1}/5: ${R[it.r].n}</div>
+        <div class="cx-sec-title"><span class="cx-sec-dot"></span>${R[it.r].n}</div>
         <div class="cx-sec-meta">${raritySub[it.r]}</div>
       `;
       grid.appendChild(hdr);
@@ -6248,7 +5976,7 @@ function renderCodex(filter = CX_CAT) {
       </div>
       ${isFp ? `<div class="cx-fp-note">${UI_IC.firstPriority} <span><b>Пріоритет №1 (реактивна):</b> перехоплює атаку ворога миттєво, навіть зі слота захисту — ще до власного ходу.</span></div>` : ""}
       <div class="cx-desc">${descHtml}</div>
-      ${tacTxt ? `<div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div>` : ""}
+      ${tacTxt ? `<details class="cx-tips" ${q&&items.length===1?"open":""}><summary>Тактика</summary><div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div></details>` : ""}
     `;
     row.append(card, meta);
     grid.appendChild(row);
@@ -6257,18 +5985,18 @@ function renderCodex(filter = CX_CAT) {
   CUR_ARENA = savedArena;
 }
 
-function openCodex() {
+function openCodex(query = "") {
   const ov = $("codex-ov");
   if (!ov) return;
   CX_CAT = "all";
   CX_RARITY = "all";
-  CX_QUERY = "";
+  CX_QUERY = typeof query === "string" ? query : "";
   CX_SEL_ARENA = "classic";
   CX_SEL_RULE = "goal";
   const inp = $("cx-search");
-  if (inp) inp.value = "";
+  if (inp) inp.value = CX_QUERY;
   const clr = $("cx-search-clear");
-  if (clr) clr.style.display = "none";
+  if (clr) clr.style.display = CX_QUERY ? "flex" : "none";
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
   document.querySelectorAll("#cx-tabs .cx-tab").forEach(t => t.classList.toggle("act", t.dataset.cat === "all"));
@@ -6348,6 +6076,8 @@ function isActiveBattleState() {
 window.isActiveBattleState = isActiveBattleState;
 
 function abortMatchToMenu() {
+  HS = 0;
+  document.body.classList.remove("cine");
   gameId++;
   isPaused = false;
   res = null;
@@ -6448,6 +6178,8 @@ renderBentoHub();
 function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  gameId++;
  const myGame = gameId;
+ HS = 0;
+ document.body.classList.remove("cine");
  if (typeof clearOnlineTourTimer === "function") clearOnlineTourTimer();
  // Жорстко очищаємо всі попередні таймери, RAF, VFX та слухачі перед новим боєм
  if (window.MatchCleanup) {
@@ -6779,6 +6511,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  snd("throw");
  musicStart();
  const ICICLES = `<svg class="icicles" viewBox="0 0 100 26" preserveAspectRatio="none"><defs><linearGradient id="icg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bae6fd"/><stop offset="1" stop-color="#38bdf8" stop-opacity=".55"/></linearGradient></defs><path d="M0 0H100V4L96 4 93 16 90 4 84 4 81 24 78 4 70 4 67 12 64 4 55 4 52 20 49 4 40 4 37 14 34 4 26 4 23 26 20 4 12 4 9 12 6 4 0 4Z" fill="url(#icg)" stroke="#e8f8ff" stroke-width=".8" stroke-linejoin="round"/><path d="M81 6L81.4 20M23 6L23.4 22M52 6L52.3 16" stroke="#fff" stroke-width=".9" opacity=".9"/><circle class="dr" cx="81" cy="25" r="1.4" fill="#e0f7ff"/><circle class="dr dr2" cx="23" cy="27" r="1.4" fill="#e0f7ff"/></svg>`;
+ $("seats").dataset.players = String(P.length);
  $("seats").innerHTML = P.map((p, i) => {
  const rIcons = getPlayerRelics(i).map(r =>
    `<span class="relic-badge tier-${r.tier}" data-p="${i}" data-rid="${r.id}" title="${r.name} (${r.tierName}): ${r.desc}">${r.icon}</span>`
@@ -7033,7 +6766,7 @@ function backSvg(k, styleId = null) {
 <pattern id="${id}p" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H8M0 0V8" stroke="${borderCol}" stroke-opacity=".14" stroke-width=".6"/></pattern></defs>
 <rect width="100" height="140" fill="url(#${id}g)"/><rect width="100" height="140" fill="url(#${id}p)"/>
 <rect x="2.5" y="2.5" width="95" height="135" rx="6" fill="none" stroke="${borderCol}" stroke-width="1.6"/><rect x="5" y="5" width="90" height="130" rx="4" fill="none" stroke="${borderCol}" stroke-opacity=".42" stroke-width=".6"/>
-${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${emblemRing}${corner}${emb}
+${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${emblemRing}${corner}<path d="M50 18L88 70 50 122 12 70Z" fill="none" stroke="${borderCol}" stroke-width="1.3" opacity=".65"/><path d="M50 10l5 8-5 8-5-8zm0 104 5 8-5 8-5-8z" fill="${borderCol}"/>${emb}
 <g fill="#fff"><circle cx="30" cy="30" r=".9"/><circle cx="72" cy="40" r=".7"/><circle cx="26" cy="108" r=".8"/><circle cx="76" cy="104" r="1"/></g></svg>`;
  };
  return window.SVG_CACHE ? window.SVG_CACHE.getBack(k, st, build) : build();
@@ -7118,7 +6851,7 @@ function upd() {
     e.style.setProperty("--life", String(pct / 100));
     e.style.setProperty("--blood", pct <= 25 ? "#e56046" : pct < 50 ? "#e6ad51" : "#57b991");
     e.toggleAttribute("data-hurt", pct <= 25);
-    if (h < e._hpV && !matchMedia("(prefers-reduced-motion: reduce)").matches && SETTINGS.vfxLevel !== 0) {
+    if (h < e._hpV && !matchMedia("(prefers-reduced-motion: reduce)").matches && SETTINGS.vfxLevel !== "minimal") {
       refs.hpNum?.animate?.([{opacity:.45, transform:"scale(1.35)"},{opacity:1,transform:"scale(1)"}], {duration:240});
     }
   }
@@ -7137,6 +6870,7 @@ function upd() {
   if (sts && e._sig !== shtml) { e._sig = shtml; sts.innerHTML = shtml; }
   const shVal = (p.relicShield > 0 ? p.relicShield : 0) + (p.tempShield > 0 ? p.tempShield : 0);
   const hcVal = p.hand.length;
+  DCARD_SANCTUARY.updateSeat(e,h,maxH,hcVal,shVal);
   if (refs.hpNum && e._hpV !== h) { e._hpV = h; refs.hpNum.textContent = String(h); }
   if (refs.shWrap && e._shV !== shVal) {
     e._shV = shVal;
@@ -7690,7 +7424,7 @@ function patchHandCardInPlace(e, c, hp, isFrozen, hasForge, hasDragon, foe = nul
 
  if (e._valHtml !== valHtml) {
    e._valHtml = valHtml;
-   const vEl = e._vEl || (e._vEl = e.querySelector(".v"));
+   const vEl = e._vEl || (e._vEl = e.querySelector(".sn-value, .v"));
    if (vEl) {
      if (valHtml.indexOf("<") >= 0) vEl.innerHTML = valHtml;
      else vEl.textContent = valHtml;
@@ -7889,9 +7623,9 @@ function renderHand() {
   e.onpointerenter = () => { if (!isMobile()) { previewCard(c); snd("cardHover"); } };
   let lp = 0, tm = 0, sx = 0, sy = 0;
   e.oncontextmenu = ev => ev.preventDefault();
-  e.onpointerdown = ev => { lp = 0; sx = ev.clientX; sy = ev.clientY; if (res && !isMobile()) snd("cardPickup"); tm = setTimeout(() => { lp = 1; showTip(c, e); }, 420); };
-  e.onpointermove = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) { clearTimeout(tm); hideTip(); } };
-  e.onpointerup = e.onpointercancel = e.onpointerleave = () => { clearTimeout(tm); hideTip(); if (!isMobile()) clearGhosts(); };
+  e.onpointerdown = ev => { lp = 0; sx = ev.clientX; sy = ev.clientY; if (res && !isMobile()) snd("cardPickup"); tm = MatchCleanup.setTimeout(() => { lp = 1; showTip(c, e); }, 420); };
+  e.onpointermove = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) { MatchCleanup.clearTimeout(tm); hideTip(); } };
+  e.onpointerup = e.onpointercancel = e.onpointerleave = () => { MatchCleanup.clearTimeout(tm); hideTip(); if (!isMobile()) clearGhosts(); };
   e.onclick = ev => {
    ev.stopPropagation();
    if (lp) { lp = 0; return; }
@@ -8261,7 +7995,12 @@ function startTurnTimer(seen) {
   if (TMR_LEFT <= 0) {
    clearTurnTimer();
    pushLog("Час вийшов — карту обрано автоматично");
-   if (res) res(bot(0, seen));
+   if (res) {
+     const settle = res;
+     res = null;
+     $("hand").className = "off";
+     settle(bot(0, seen));
+   }
   }
  };
  TMR = window.MatchCleanup ? MatchCleanup.setInterval(tickTurn, 1000) : setInterval(tickTurn, 1000);
@@ -10791,7 +10530,7 @@ function clearTartarusFx() {
 }
 
 function hideEndOverlays() {
-  if (endFxTimer) { clearTimeout(endFxTimer); endFxTimer = null; }
+  if (endFxTimer) { MatchCleanup.clearTimeout(endFxTimer); endFxTimer = null; }
   clearTartarusFx();
   const winOv = $("win-ov");
   const loseOv = $("lose-ov");
@@ -11321,12 +11060,13 @@ async function run(myGame) {
  let lastA = -1, ROUND_NUM = 1;
  setRoundCounter(ROUND_NUM);
  while (myGame === gameId) {
- while (isPaused) await sl(200);
+ while (isPaused) { await sl(200); if (myGame !== gameId) return; }
  while (!P[ptr].alive) ptr = (ptr + 1) % n;
  const a = ptr;
  if (a <= lastA) {
  lastA = -1;
  await tickFx();
+ if (myGame !== gameId) return;
  let heliosChargedAny = false;
  P.forEach((p, idx) => {
   p.attackedThisRound = false;
@@ -11370,6 +11110,7 @@ async function run(myGame) {
   if (dp.revHeal > 0) {
    dp.revHeal = 0;
    await reverseHealImpact(di, dHl);
+   if (myGame !== gameId) return;
    pushLog(`${dp.name}: Прокляття Ереба обертає Флягу мандрівника на −${dHl} HP!`);
   } else if (dp.noHeal > 0) {
    dp.noHeal = 0; dp.nhAge = 0;
@@ -11384,11 +11125,12 @@ async function run(myGame) {
   }
   upd();
   await sl(360);
+  if (myGame !== gameId) return;
  }
  upd();
  if (myGame !== gameId) return;
  if (alive().length <= 1) return end();
- if (await checkTourPlayerEliminated(myGame)) return;
+ if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
  if (CUR_ARENA && CUR_ARENA.id === "eclipse") {
   ECLIPSE_ROUND++;
   const phaseIdx = Math.floor((ECLIPSE_ROUND - 1) / 2) % 2;
@@ -11453,6 +11195,7 @@ async function run(myGame) {
    if (myGame !== gameId) return;
    if (alive().length <= 1) return end();
    await sl(380);
+   if (myGame !== gameId) return;
   }
   // Пасиви босів Глави III «Болото Гідри» (Рівень 7: Лернейська Гідра, Рівень 10: Архонт Гідрополіса)
   if (CAMPAIGN && CAMPAIGN.chapter === 3 && (CAMPAIGN.lvl === 7 || CAMPAIGN.lvl === 10) && P[1] && P[1].alive && P[0] && P[0].alive) {
@@ -11470,6 +11213,7 @@ async function run(myGame) {
     } else if (P[1].revHeal > 0) {
      P[1].revHeal = 0;
      await reverseHealImpact(1, 8);
+     if (myGame !== gameId) return;
      pushLog("Прокляття Ереба обертає регенерацію Гідри на −8 HP!");
     } else {
      const hGain = P[1].disorient > 0 ? 4 : 8;
@@ -11484,6 +11228,7 @@ async function run(myGame) {
     if (myGame !== gameId) return;
     if (alive().length <= 1) return end();
     await sl(420);
+    if (myGame !== gameId) return;
    } else if (CAMPAIGN.lvl === 10) {
     $("banner").innerHTML = `<span class="pill def" style="border-color:#fde047;box-shadow:0 0 18px rgba(250,204,21,0.45)">${UI_IC.skull} АРХОНТ ВИКЛИКАЄ «ОТРУЙНИЙ МІАЗМ»!</span>`;
     const pDur = 2 + durBonus();
@@ -11497,6 +11242,7 @@ async function run(myGame) {
     if (myGame !== gameId) return;
     if (alive().length <= 1) return end();
     await sl(420);
+    if (myGame !== gameId) return;
    }
   }
  }
@@ -11576,10 +11322,11 @@ async function run(myGame) {
  let seen = "";
  const duelOrder = tarActive ? [d, a] : [a, d];
  for (const [k, p] of duelOrder.entries()) {
- while (isPaused) await sl(200);
+ while (isPaused) { await sl(200); if (myGame !== gameId) return; }
  if (myGame !== gameId) return;
  focus(p);
  await sl(650);
+ if (myGame !== gameId) return;
  let i, c;
  if (window.NET && NET.active && window.DCARD_NET) {
    const turnKey = `t${turn}_k${k}`;
@@ -11589,6 +11336,7 @@ async function run(myGame) {
      if (myGame !== gameId) return;
      c = P[0].hand.splice(i, 1)[0];
      await DCARD_NET.publishMove(turnKey, cSeat, i, c);
+     if (myGame !== gameId) return;
    } else if (P[p].isBot && (typeof DCARD_NET.isMatchAuthority === "function" ? DCARD_NET.isMatchAuthority() : NET.isHost)) {
      if (P[p].labyrinth > 0) {
        i = await pickLabyrinthCard(p, myGame);
@@ -11600,6 +11348,7 @@ async function run(myGame) {
      }
      c = P[p].hand.splice(i, 1)[0];
      await DCARD_NET.publishMove(turnKey, cSeat, i, c);
+     if (myGame !== gameId) return;
    } else {
      pushLog(`Очікуємо хід ${P[p].name}...`);
      const mv = await DCARD_NET.awaitMove(turnKey, cSeat, myGame, () => {
@@ -11619,7 +11368,8 @@ async function run(myGame) {
    }
  } else {
    i = P[p].labyrinth > 0 ? await pickLabyrinthCard(p, myGame) : await pick(p, seen);
-   while (isPaused) await sl(200);
+   if (myGame !== gameId) return;
+   while (isPaused) { await sl(200); if (myGame !== gameId) return; }
    if (myGame !== gameId) return;
    c = P[p].hand.splice(i, 1)[0];
  }
@@ -11649,17 +11399,22 @@ async function run(myGame) {
  seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐΧяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
  upd();
  await sl(750);
+ if (myGame !== gameId) return;
  }
 
  for (const p of duelOrder) {
- if ((P[p].tourIdx ?? p) !== 0) await reveal(p, pl[p]);
+ if ((P[p].tourIdx ?? p) !== 0) {
+   await reveal(p, pl[p]);
+   if (myGame !== gameId) return;
+ }
  }
  await sl(380);
+ if (myGame !== gameId) return;
  document.body.classList.add("cine");
  try {
   await fight(a, d, pl);
  } finally {
-  document.body.classList.remove("cine");
+  if (myGame === gameId) document.body.classList.remove("cine");
  }
  if (myGame !== gameId) return;
 
@@ -11669,10 +11424,11 @@ async function run(myGame) {
  if (p.tookPrevDmg) SESSION_PREV_DMG[idx] = true;
  });
  if (alive().length <= 1) return end();
- if (await checkTourPlayerEliminated(myGame)) return;
+ if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
  ptr = (a + 1) % n;
  turn++;
  await sl(450);
+ if (myGame !== gameId) return;
  }
 }
 
@@ -11697,12 +11453,12 @@ function endFx(win, who, done, trophyRes = null, eloRes = null) {
    if (tbl) tbl.classList.add("fx-table-triumph");
    if (ringEl) ringEl.classList.add("fx-table-triumph");
 
-   endFxTimer = setTimeout(() => {
+   endFxTimer = MatchCleanup.setTimeout(() => {
      document.body.classList.remove("fx-victory-slowmo");
      ov.classList.remove("show");
      void ov.offsetWidth;
      ov.classList.add("show");
-     endFxTimer = setTimeout(() => {
+     endFxTimer = MatchCleanup.setTimeout(() => {
        hideEndOverlays();
        done();
      }, 2250);
@@ -11717,10 +11473,10 @@ function endFx(win, who, done, trophyRes = null, eloRes = null) {
    triggerTartarusDefeat(myIdx >= 0 ? myIdx : 0);
    populateLoseAshField();
    ov.classList.remove("show", "interactive");
-   endFxTimer = setTimeout(() => {
+   endFxTimer = MatchCleanup.setTimeout(() => {
      void ov.offsetWidth;
      ov.classList.add("show");
-     endFxTimer = setTimeout(() => {
+     endFxTimer = MatchCleanup.setTimeout(() => {
        hideEndOverlays();
        done();
      }, 2550);

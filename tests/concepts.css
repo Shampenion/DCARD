@@ -1,0 +1,41 @@
+/* Варіанти сцени для порівняння в Edge. Сюди не потрапляють стилі бою. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .oracle .ol-home {
+    --size:min(13vw,22dvh);
+    --axis:49%;
+    background:radial-gradient(ellipse at 70% 44%,#673831,#2c1c22 39%,#100f18 70%);
+  }
+  .oracle .ol-home::before {
+    background:linear-gradient(90deg,#05090ff5,transparent 80%),linear-gradient(transparent 50%,#0b0b14);
+  }
+  .oracle .ol-player {display:flex;align-items:center;gap:2.4vw}
+  .oracle .ol-player #btn-open-glory {margin-top:0;width:auto}
+  .oracle .ol-player::after {
+    content:"Занепалий\AОлімп";white-space:pre;position:absolute;top:22dvh;left:0;
+    color:#ffe5b3;font-size:min(5.9vw,10dvh);line-height:.98;letter-spacing:.02em;
+    text-shadow:0 4px #592919,0 12px 32px #000;
+  }
+  .oracle .ol-dial,.oracle .ol-fan,.oracle .ol-caption {left:70%}
+  .oracle .ol-home .ol-caption {top:82%}
+  .oracle .ol-dial {width:min(33vw,52dvh);color:#eca263;opacity:.6}
+  .oracle .ol-dust {inset:34% 16% 30% 49%}
+  .oracle .ol-foot {bottom:7dvh;flex-direction:column-reverse;align-items:flex-start}
+  .oracle .ol-play {width:31vw}
+  .oracle .ol-home::after {
+    content:"";position:absolute;inset:19% 0 0 42%;pointer-events:none;z-index:-1;background:#080b13dd;
+    clip-path:polygon(0 100%,13% 80%,19% 77%,23% 58%,31% 52%,40% 63%,58% 38%,77% 61%,88% 38%,100% 57%,100% 100%);
+  }
+  .vault .ol-home {
+    --size:min(14vw,23dvh);--axis:48%;
+    background:radial-gradient(ellipse at 50% 46%,#173643 0%,#0c1925 40%,#060a11 78%);
+  }
+  .vault .ol-home::before {clip-path:none;background:linear-gradient(#03090fc9,transparent 24%,transparent 66%,#030608dc)}
+  .oracle .ol-home::before {clip-path:none}
+  .vault .ol-home .ol-dial {width:calc(var(--size)*2.46);color:#c5a366;opacity:.32}
+  .vault .ol-home .ol-caption {top:calc(var(--axis) + var(--size)*1.4)}
+  .vault .ol-foot {bottom:4dvh}
+  :is(.oracle,.vault) .ol-foot,:is(.oracle,.vault) .ol-foot>div {display:flex}
+  .vault .ol-foot .ol-play {width:28vw}
+  :is(.oracle,.vault) .ol-home .ol-relic:not([aria-pressed=true]) {--zoom:1}
+  :is(.oracle,.vault) .ol-home .ol-fan .ol-relic[aria-pressed=true] {--shift:-11%;--zoom:1.09}
+}

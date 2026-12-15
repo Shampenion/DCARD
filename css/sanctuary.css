@@ -10,27 +10,6 @@
 }
 .ol-life::after {background:var(--blood,#57b991);transition:transform .13s}
 .ol-medal[data-hurt] .hp-num {color:#ffb68f}
-.ol-foil {
-  position:absolute;inset:2px;pointer-events:none;border-radius:6px;
-  border:1px solid color-mix(in srgb,var(--c) 70%,#ffecab);
-  background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--c) 43%,transparent),transparent 68%),
-    linear-gradient(120deg,#fff3c826,transparent 24% 78%,#eabc6c24);
-  box-shadow:inset 0 0 0 2px #130e09;
-}
-.ol-foil::before,.ol-foil::after {
-  content:"";position:absolute;inset:1px auto auto 1px;width:17%;height:13%;
-  background:linear-gradient(135deg,#ffe19f,var(--c));clip-path:polygon(0 0,100% 0,35% 32%,0 100%);
-}
-.ol-foil::after {inset:auto 1px 1px auto;transform:rotate(180deg)}
-.r0 .ol-foil {border-color:#85ae77}
-.r1 .ol-foil {border-style:double;border-width:3px}
-.r2 .ol-foil {border-radius:15px 3px}
-.r3 .ol-foil {border:2px ridge #ed7f62}
-.r4 .ol-foil,.spec .ol-foil {border:3px double #ffdb75}
-.ol-foil ~ small {font-family:var(--ol-type);color:#fff0d3}
-.ol-foil ~ .ic {background:radial-gradient(ellipse,color-mix(in srgb,var(--c) 42%,#191b26),#0b0a10);border-color:#997044}
-.ol-foil ~ .ic>svg {transform:scale(1.15)}
-.ol-foil ~ .r-tag {font-variant:small-caps;letter-spacing:.05em}
 .ol-crest {
   position:absolute;inset:0;pointer-events:none;border:3px double #ce9f5f;border-radius:6px;
   background:linear-gradient(120deg,#d7ad622b,transparent 38% 70%,#d7ad622b);
@@ -42,4 +21,87 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .ol-life::before,.ol-life::after {transition:none}
+}
+
+/* Декорації сцени розташовані поза перспективою столу. */
+#sn-scene {
+  position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;
+  color:var(--sn-tint);opacity:.9;
+  background:radial-gradient(ellipse 24% 21% at 8% 63%,color-mix(in srgb,var(--sn-tint) 22%,transparent),transparent),
+             radial-gradient(ellipse 21% 19% at 91% 67%,color-mix(in srgb,var(--sn-tint) 17%,transparent),transparent);
+  mask-image:linear-gradient(transparent,#000 20% 80%,transparent);
+}
+#sn-scene > svg.ui-svg {width:clamp(0px,calc(50vw - 32dvh),36vw);height:100%;filter:none;mask-image:linear-gradient(90deg,black 48%,transparent)}
+#sn-scene > svg:last-child {transform:scaleX(-1)}
+#sn-seal {position:absolute;inset:0;color:var(--sn-tint);opacity:.78;pointer-events:none}
+#sn-seal > svg.ui-svg {width:100%;height:100%;filter:none}
+@keyframes sn-flame {to{transform:scale(.88,1.12) skewX(3deg);opacity:.78}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.perf-no-arena-anim) .sn-flame {transform-origin:50% 100%;transform-box:fill-box;animation:sn-flame 1.2s ease-in-out infinite alternate}
+}
+/* Використовуємо розмір самої карти для віяла, Кодексу і столу. */
+.card > .sn-face {
+  position:absolute;inset:2px;z-index:1;container-type:size;
+  display:grid;grid-template-rows:12% 44% 20% 24%;
+  border:1px solid color-mix(in srgb,var(--ore) 75%,#ffe4a4);
+  border-radius:6%;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--ore) 48%,#111521),#0c0f1a 70%);
+  box-shadow:inset 0 0 0 2px #0a0c15;
+}
+.card.r2>.sn-face {border-radius:12% 4%}
+.card.r3>.sn-face {border-style:ridge}
+.card:is(.r4,.spec)>.sn-face {border:3px double #f4c970}
+.sn-rank {grid-area:1/1;display:flex;justify-content:center;align-items:center;gap:5cqw}
+.sn-rank i {
+  width:5cqw;aspect-ratio:1;transform:rotate(45deg);
+  background:var(--ore);border:1px solid #ffefbcaa;
+}
+.sn-image {grid-area:2/1;position:relative;display:grid;place-items:center}
+.sn-image::before {
+  content:"";position:absolute;aspect-ratio:1;height:92%;border:1px solid var(--ore);
+  transform:rotate(45deg);opacity:.48;
+}
+.sn-image>svg,.sn-image>img {position:absolute;width:66%;height:100%;object-fit:contain}
+.sn-image>.bdg {position:absolute;bottom:1%;right:5%;width:21%;height:auto}
+.sn-image>.bdg svg {width:100%;height:auto}
+.sn-power {grid-area:3/1;display:flex;align-items:center;justify-content:center;min-width:0}
+.sn-value {display:inline-flex;align-items:center;justify-content:center;font:800 18cqw/1 system-ui,sans-serif;letter-spacing:-.045em;color:#ffdda1;white-space:nowrap}
+.sn-value:has(svg),.sn-value:has(.v-rng) {font-size:15cqw}
+.sn-value svg.ui-svg {width:.9em;height:.9em;filter:none}
+.td .sn-value,.sn-value .v-dmg {color:#ff8491}
+.th .sn-value,.sn-value .v-heal {color:#79e9bc}
+.crimson-hex .sn-value {color:#ff9979}
+.sn-name {
+  grid-area:4/1;align-content:center;text-align:center;min-width:0;
+  background:#050812cd;box-shadow:inset 0 1px #e7c68055;color:#fff1cf;
+  font:700 11.8cqw/1.03 var(--ol-type);padding:0 2cqw;overflow-wrap:anywhere;text-wrap:balance;
+}
+.sn-name[data-long="true"] {font-size:10cqw}
+.sn-effect {position:absolute;left:3%;top:3%;display:flex;pointer-events:auto}
+.sn-effect .fx-pill {min-width:0;padding:0;width:17cqw;height:17cqw}
+.sn-effect .fx-pill svg {width:12cqw;height:12cqw}
+.sn-legend {display:none}
+@media(min-width:760px) {
+  #seats[data-players="2"] .sn-legend {
+    display:block;position:absolute;left:calc(100% + 68px);top:20%;width:clamp(180px,15vw,226px);
+    padding:7px 10px 11px;text-align:left;
+    background:linear-gradient(95deg,#080d14f7 45%,#07111edb);border-left:2px solid #bc9358;
+    color:#ffedcb;font:700 17px var(--ol-type);pointer-events:none;
+  }
+  #seats[data-players="2"] #p0 .sn-legend {left:auto;right:calc(100% + 40px);border-left:none;border-right:2px solid #bc9358}
+  #seats[data-players="2"] :is(.ol-life,.pl-nick,.pl-hp-pill) {visibility:hidden}
+  .sn-legend b {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .sn-stat {display:flex;align-items:center;justify-content:space-between;gap:4px;font:600 12px system-ui;color:#ddc9a0;white-space:nowrap}
+  .sn-stat strong {font-size:15px;color:white}
+  .sn-track {position:absolute;inset:auto 0 0;height:6px;background:#271c21}
+  .sn-track::before,.sn-track::after {position:absolute;content:"";inset:0;transform:scaleX(var(--life,1));transform-origin:left;background:#ffe49d}
+  .sn-track::after {background:var(--blood,#57b991)}
+}
+@media(min-width:760px) and (prefers-reduced-motion:no-preference){
+  .sn-track::before {transition:transform .55s .15s}
+  .sn-track::after {transition:transform .1s}
+}
+@media(max-width:759px) {
+  #sn-scene > svg.ui-svg {width:26vw;opacity:.44}
+  #sn-scene {mask-image:linear-gradient(transparent,#000 15%,transparent 36% 64%,#000 87%,transparent)}
 }

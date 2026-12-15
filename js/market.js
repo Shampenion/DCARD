@@ -2526,14 +2526,16 @@
       <div class="pm-card pm-compact-card" role="dialog" aria-modal="true" aria-labelledby="pm-headline">
         <div class="pm-top-glow" aria-hidden="true"></div>
         ${heraldicBannerHtml}
-        ${ratingHeroHtml}
-        ${dropsHtml}
-        ${matchStatsHtml}
-        ${caseRewardHtml}
-        ${campRewardHtml}
-        ${extraTableHtml}
-        <div class="pm-actions ${actionsCls}">
-          ${actionsHtml}
+        <div class="pm-report">
+          ${ratingHeroHtml}
+          ${dropsHtml}
+          ${matchStatsHtml}
+          ${caseRewardHtml}
+          ${campRewardHtml}
+          ${extraTableHtml}
+          <div class="pm-actions ${actionsCls}">
+            ${actionsHtml}
+          </div>
         </div>
       </div>
     `;
@@ -2974,8 +2976,8 @@
         <div class="mkt-top-left">
           <div class="mkt-top-ico">${marketEmblemSvg("mkt-hdr-svg")}</div>
           <div>
-            <div class="mkt-top-title">РИНОК · СКАРБНИЦЯ</div>
-            <div class="mkt-top-sub">Кейси, Інвентар, Вітрина дня та Алхімія жетонів</div>
+            <div class="mkt-top-title">АГОРА ОЛІМПУ</div>
+            <div class="mkt-top-sub">Ринок артефактів</div>
           </div>
         </div>
         <div class="mkt-bal-strip">
@@ -3090,8 +3092,7 @@
     return `
       <div class="mkt-pane-head">
         <div>
-          <h3>ВІТРИНА ДНЯ</h3>
-          <p>Гарантований прямий викуп конкретної косметики без рандому. Асортимент оновлюється кожні 24 години.</p>
+          <h3>Сьогодні на Агорі</h3>
         </div>
         <div class="mkt-daily-timer">
           <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2.2" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>
@@ -3217,7 +3218,7 @@
             </button>
             <button type="button" class="mkt-tab ${_activeTab === "alchemy" ? "act" : ""}" data-mtab="alchemy">
               ${alchemyIconSvg()}
-              <span>ОБМІННИК (АЛХІМІЯ)</span>
+              <span>АЛХІМІЯ</span>
             </button>
           </div>
         </header>

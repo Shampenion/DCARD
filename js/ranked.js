@@ -1047,7 +1047,7 @@
         const cur = document.getElementById("db-feedback");
         if (cur) {
           cur.classList.remove("is-err", "is-ok");
-          cur.textContent = "Натисни на карту для дій або заміни";
+          cur.textContent = "Перетягни карту або натисни на неї";
         }
       }, 2800);
     }
@@ -1238,6 +1238,117 @@
     if (!silent) playSnd("click");
   }
 
+  function addToDraft(entry) {
+    const card={ t:entry.t, r:entry.r, sp:!!entry.sp };
+    const check=canAddCard(_dbDraft,card);
+    closeCardPopover();
+    if (!check.ok) {
+      playSnd("err");
+      setDbFeedback(check.reason,"err");
+      return;
+    }
+    playSnd("card");
+    _dbDraft.push(card);
+    _dbDraft=sortDeckCards(_dbDraft);
+    renderDbHudAndTray();
+    updateCatalogStatesInPlace();
+  }
+  function bindDeckDrag(modal) {
+    const catalog=modal.querySelector("#db-catalog");
+    const tray=modal.querySelector("#db-tray");
+    const events=new AbortController();
+    const opts={signal:events.signal};
+    let drag=null, suppressClick=false;
+    function release() {
+      if (!drag) return;
+      const prev=drag;
+      drag=null;
+      prev.preview?.remove();
+      if (catalog.hasPointerCapture(prev.id)) catalog.releasePointerCapture(prev.id);
+      for (const slot of tray.children) slot.classList.remove("db-allow","db-over");
+      modal.classList.remove("db-grabbing");
+    }
+    function target(e){
+      return document.elementFromPoint(e.clientX,e.clientY)?.closest("#db-tray .db-allow");
+    }
+    function lift(){
+      closeCardPopover();
+      cancelSwapMode(true);
+      suppressClick=true;
+      const {entry}=drag;
+      const targets=getEligibleSwapIndices(entry);
+      const add=canAddCard(_dbDraft,entry);
+      for (const slot of tray.children) {
+        const valid=slot.classList.contains("is-empty") ?
+          add.ok && slot.classList.contains("is-"+entry.cat) :
+          targets.includes(Number(slot.dataset.deckIdx));
+        slot.classList.toggle("db-allow",valid);
+      }
+      modal.classList.add("db-grabbing");
+      modal.scrollTop=0;
+      const preview=document.createElement("div");
+      preview.className="db-flight";
+      preview.setAttribute("aria-hidden","true");
+      const body=renderOriginalDeckCard(entry,{mode:"deck"});
+      preview.innerHTML=window.uniquifySvgIds?window.uniquifySvgIds(body):body;
+      document.body.appendChild(preview);
+      drag.preview=preview;
+      playSnd("cardPickup");
+    }
+    catalog.addEventListener("pointerdown",e=>{
+      if (drag || e.button!==0 || !e.isPrimary) return;
+      suppressClick=false;
+      const tile=e.target.closest(".db-card-tile");
+      if(!tile || (e.pointerType==="touch"&&!e.target.closest(".db-grip")))return;
+      const entry=_catalogMap?.[tile.dataset.key];
+      if (!entry) return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,entry};
+    },opts);
+    window.addEventListener("pointermove",e=>{
+      if (!drag||e.pointerId!==drag.id) return;
+      if (!drag.preview) {
+        if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7) return;
+        if(e.isTrusted)catalog.setPointerCapture(e.pointerId);
+        lift();
+      }
+      const hovered=target(e);
+      if(hovered!==drag.hovered){
+        drag.hovered?.classList.remove("db-over");
+        hovered?.classList.add("db-over");
+        drag.hovered=hovered;
+      }
+      const tilt=matchMedia("(prefers-reduced-motion: reduce)").matches?0:Math.max(-12,Math.min(12,(e.clientX-drag.x)/21));
+      drag.preview.style.transform="translate3d("+e.clientX+"px,"+e.clientY+"px,0) translate(-50%,-78%) perspective(420px) rotateY("+tilt+"deg)";
+    },opts);
+    window.addEventListener("pointerup",e=>{
+      if (!drag||e.pointerId!==drag.id)return;
+      const {entry,preview}=drag;
+      const slot=preview && target(e);
+      release();
+      if(!preview)return;
+      if (!slot) {
+        if(document.elementFromPoint(e.clientX,e.clientY)?.closest("#db-tray")){
+          setDbFeedback("Потрібне місце відповідного типу й достатньо балів.","err");
+          playSnd("err");
+        }
+        return;
+      }
+      if(slot.classList.contains("is-empty"))addToDraft(entry);
+      else {
+        _dbSwapTarget=entry;
+        performSwap(Number(slot.dataset.deckIdx));
+      }
+    },opts);
+    catalog.addEventListener("click",e=>{
+      if(suppressClick && e.detail>0){e.preventDefault();e.stopImmediatePropagation()}
+      suppressClick=false;
+    },{...opts,capture:true});
+    window.addEventListener("pointercancel",release,opts);
+    window.addEventListener("blur",release,opts);
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag){release();e.stopPropagation()}},{...opts,capture:true});
+    catalog.addEventListener("dragstart",e=>e.preventDefault(),opts);
+    return ()=>{release();events.abort()};
+  }
   function performSwap(deckIdx) {
     if (!_dbSwapTarget) return;
     const eligible = getEligibleSwapIndices(_dbSwapTarget);
@@ -1647,6 +1758,7 @@
         ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '" data-key="' + esc(it.key) + '"' +
         ' style="--rc:' + it.color + '" aria-label="' + esc(it.name) + '">' +
           renderOriginalDeckCard(it, { mode: "catalog", curCopies: curCopies }) +
+          '<span class="db-grip" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 12"><path d="M4 4h16M4 8h16" stroke="currentColor" stroke-width="2"/></svg></span>' +
         '</button>'
       );
     }
@@ -1721,7 +1833,7 @@
                 '<span class="db-title-ic">' + deckScrollSvg(22) + '</span>' +
                 '<div class="db-title-txt">' +
                   '<h2 id="db-title" class="db-title">КОЛОДА ДЛЯ РЕЙТИНГУ</h2>' +
-                  '<div class="db-sub">10 карт у бюджеті 25 · Зелена 1 · Синя 2 · Фіол. 3 · Черв. 4 · Лег. 6 · Спец 3–5</div>' +
+                  '<div class="db-sub">10 карт · до 25 балів сили</div>' +
                 '</div>' +
               '</div>' +
               '<button type="button" class="db-close" id="db-close" aria-label="Закрити">' + closeIconSvg(16) + '</button>' +
@@ -1748,8 +1860,8 @@
 
         '<div class="db-tray-wrap" id="db-tray-wrap">' +
           '<div class="db-tray-head">' +
-            '<span class="db-tray-lbl">АКТИВНА КОЛОДА (6 ШКОДИ · 3 ЛІКУВАННЯ · 1 СПЕЦ)</span>' +
-            '<span class="db-tray-hint" id="db-feedback">Натисни на карту для дій або заміни</span>' +
+            '<span class="db-tray-lbl">МОЯ КОЛОДА</span>' +
+            '<span class="db-tray-hint" id="db-feedback">Перетягни карту або натисни на неї</span>' +
           '</div>' +
           '<div class="db-tray" id="db-tray"></div>' +
         '</div>' +
@@ -1805,7 +1917,9 @@
 
     const modalEl = ov.querySelector(".db-modal");
     const headEl = document.getElementById("db-head");
-    _dbCollapseCleanup = bindDbCollapsibleHeader(modalEl, headEl);
+    const detachHeader=bindDbCollapsibleHeader(modalEl,headEl);
+    const detachDrag=bindDeckDrag(modalEl);
+    _dbCollapseCleanup=()=>{detachDrag();detachHeader?.()};
 
     if (_dbResizeObserver) {
       try { _dbResizeObserver.disconnect(); } catch (_) {}
@@ -1944,20 +2058,7 @@
         const state = _dbPopoverState;
 
         if (act === "add") {
-          const card = { t: state.entry.t, r: state.entry.r, sp: !!state.entry.sp };
-          const check = canAddCard(_dbDraft, card);
-          if (!check.ok) {
-            playSnd("err");
-            setDbFeedback(check.reason, "err");
-            closeCardPopover();
-            return;
-          }
-          playSnd("card");
-          _dbDraft.push(card);
-          _dbDraft = sortDeckCards(_dbDraft);
-          closeCardPopover();
-          renderDbHudAndTray();
-          updateCatalogStatesInPlace();
+          addToDraft(state.entry);
         } else if (act === "swap") {
           enterSwapMode(state.entry);
         } else if (act === "remove") {

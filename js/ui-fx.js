@@ -1,6 +1,6 @@
 /* ==========================================================================
    DCARD V107 — CYBER-OLYMPUS UI MICRO-INTERACTIONS (PURE VANILLA JS)
-   1. 3D-нахил + динамічний світловий відблиск (glare) карток режимів
+   1. 3D-нахил + динамічний світловий відблиск (glare) артефактів
    2. Ковзаючий активний індикатор під вкладками модальних вікон
       (підтримує як статичні вкладки, так і повний innerHTML-перерендер)
    Жодних змін у бойовій логіці, Firebase чи існуючих обробниках подій.
@@ -21,7 +21,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     1. 3D-НАХИЛ ТА РУХОМИЙ СВІТЛОВИЙ ВІДБЛИСК НА .fan-artifact-card
+     1. 3D-НАХИЛ ТА РУХОМИЙ СВІТЛОВИЙ ВІДБЛИСК НА .ol-relic
      ------------------------------------------------------------------------ */
   let activeCard = null;
   let pendingEvt = null;
@@ -57,14 +57,12 @@
     activeCard.classList.add("is-tilting");
     activeCard.style.setProperty("--rx", rotX.toFixed(2) + "deg");
     activeCard.style.setProperty("--ry", rotY.toFixed(2) + "deg");
-    activeCard.style.setProperty("--gx", (px * 100).toFixed(1) + "%");
-    activeCard.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
     activeCard.style.setProperty("--glare-op", "1");
     pendingEvt = null;
   }
 
-  document.addEventListener("pointermove", function (ev) {
-    const card = ev.target && ev.target.closest ? ev.target.closest("#bento-root .fan-artifact-card") : null;
+  document.getElementById("bento-root")?.addEventListener("pointermove", function (ev) {
+    const card = ev.target && ev.target.closest ? ev.target.closest("#bento-root .ol-relic") : null;
     if (card !== activeCard) {
       if (activeCard) resetCard(activeCard);
       activeCard = card;
@@ -76,12 +74,12 @@
     }
   }, { passive: true });
 
-  document.addEventListener("pointerleave", function () {
+  document.getElementById("bento-root")?.addEventListener("pointerleave", function () {
     if (activeCard) {
       resetCard(activeCard);
       activeCard = null;
     }
-  }, true);
+  });
 
   window.addEventListener("blur", function () {
     if (activeCard) {

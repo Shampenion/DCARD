@@ -41,7 +41,7 @@ async function altarAwakeningIntro(myGame) {
  });
  if (quiet) { release(); return; }
  snd("thud");
- if (!document.body.matches(".gfx-no-glow,.perf-no-blur") && SETTINGS.vfxLevel !== 0) {
+ if (!document.body.matches(".gfx-no-glow,.perf-no-blur") && SETTINGS.vfxLevel !== "minimal") {
    ring(x,y,"#e9c98a", Math.min(bounds.width,bounds.height)*.64);
    sparkBurst(x,y,["#efba59","#3fa796","#fff3cf"],16,100);
  }
@@ -369,6 +369,7 @@ function tablePulseFx(col = "#e2b86b", strong = false) {
 function applyArena(arena) {
  initArenaBg();
  CUR_ARENA = arena;
+ DCARD_SANCTUARY.drawArena(arena?.id);
  document.body.classList.remove("arena-classic", "arena-permafrost", "arena-forest", "arena-swamp", "arena-colosseum", "arena-mirror", "arena-forge", "arena-eclipse", "arena-pantheon", "arena-astral", "phase-day", "phase-night", "ast-r0", "ast-r1", "ast-r2", "ast-r3", "ast-r4");
  const pill = $("arena-pill");
  if (!arena) {
@@ -1800,7 +1801,7 @@ async function mimicMorphFx(act, clonedCard) {
  ], { duration: 220, easing: "ease-in" }).finished.catch(() => {});
  const ne = cardEl(clonedCard, act);
  ne.classList.add("gold");
- const vEl = ne.querySelector(".v");
+ const vEl = ne.querySelector(".sn-value, .v");
  if (vEl) vEl.innerHTML = cardLabel(clonedCard, P[act].hp) + " ×1.25";
  slot.replaceWith(ne);
  T[act].e = ne;
@@ -3123,23 +3124,17 @@ function legendFx(c) {
  return d.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .82 }, { opacity: 0 }], 1500).finished.then(() => d.remove()).catch(() => d.remove());
 }
 function bigImpact(v) {
- const amp = Math.min(18, 5 + v / 5);
- ["stage", "topbar", "banner", "log", "hand"].map($).filter(Boolean).forEach(e => {
- if (!e.animate) return;
- const kf = [0, 1, 2, 3, 4, 5, 6].map(k => { const f = 1 - k / 7, sg = k % 2 ? 1 : -1; return { translate: `${sg * amp * f}px ${-sg * amp * f * .6}px` }; });
- kf.push({ translate: "0 0" });
- e.animate(kf, { duration: 520, easing: "ease-out" });
- });
- const ms = Math.min(220, 70 + v * 2);
- HS += ms;
- setTimeout(() => {
- if (!document.getAnimations) return;
- const as = document.getAnimations().filter(a => a.playState === "running");
- as.forEach(a => a.pause());
- setTimeout(() => as.forEach(a => { try { a.play(); } catch (e) {} }), ms);
- }, 0);
+ HS += Math.min(180, 55 + v * 2);
+ if (!SETTINGS.shake || matchMedia("(prefers-reduced-motion: reduce)").matches || SETTINGS.vfxLevel !== "full") return;
+ const amp = Math.min(8, v / 6);
+ const animation = $("stage").animate?.([0,-1,.6,-.3,.1,0].map(k => ({
+   transform: "translate3d("+k*amp+"px,"+(-k*amp*.55)+"px,0)"
+ })), {duration:290,easing:"ease-out"});
+ if (animation) {
+   const release = MatchCleanup.onDestroy(() => animation.cancel());
+   animation.finished.then(release,release);
+ }
 }
-
 function hit(y, v) {
  if (v > 0) {
  SESSION_PREV_DMG[y] = true;
@@ -3149,14 +3144,13 @@ function hit(y, v) {
  }
  }
  if (v >= 30) bigImpact(v);
- ghostFlash(y, v);
+ const calm = SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if (!calm) ghostFlash(y, v);
  pop(y, "−" + v, "#ff6b6b");
- burst(y, "#ff5555");
- shake($("table"));
- if (typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : (CUR_ARENA ? CUR_ARENA.col : "#e2b86b"), v >= 25);
+ if (!calm) burst(y, "#ff5555");
+ if (!calm && typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : (CUR_ARENA ? CUR_ARENA.col : "#e2b86b"), v >= 25);
  snd("damage", { intensity: v, isSelf: y === 0 });
- if ($("fl").animate) $("fl").animate([{ opacity: y === 0 ? .85 : .3 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
- if ($("stage").animate) $("stage").animate([{ transform: "scale(1)" }, { transform: `scale(${1 + Math.min(v, 50) / 500}) rotate(${(Math.random() - .5) * 1.4}deg)` }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
+ if (!calm && $("fl").animate) $("fl").animate([{ opacity: y === 0 ? .42 : .18 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
  if (v >= 22 && typeof window.triggerBotCombatEmote === "function") {
    window.triggerBotCombatEmote(y, v);
  }
@@ -3189,26 +3183,30 @@ function throwCard(p, c, slot, hid) {
  const tr = tb.getBoundingClientRect(), sr = seatEl.getBoundingClientRect();
  const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2 + (slot ? tcOff : -tcOff)), dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
  const tilt = slot ? 6 : -6, col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
- const land = () => { w.classList.add("landed"); impact(w, col, !"dphg".includes(c.t)); };
- if (w.animate) {
- const kf = slot ? [
- { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(.7) rotate(0deg)`, opacity: 0 },
- { opacity: 1, offset: .3 },
- { transform: `translate(-50%,-50%) translate(${-dx * .06}px,0) scale(1.12) rotate(${tilt * 1.8}deg)`, opacity: 1, offset: .86 },
- { transform: `translate(-50%,-50%) scale(1) rotate(${tilt}deg)`, opacity: 1 }
- ] : [
- { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(.5) rotate(-300deg)`, opacity: 0 },
- { transform: `translate(-50%,-50%) translate(${dx * .45}px,${dy * .45 - 90}px) scale(1.5) rotate(-120deg)`, opacity: 1, offset: .45 },
- { transform: `translate(-50%,-50%) scale(1.2) rotate(${tilt}deg)`, opacity: 1, offset: .82 },
- { transform: `translate(-50%,-50%) scale(1) rotate(${tilt}deg)`, opacity: 1 }
- ];
- w.animate(kf, { duration: slot ? 640 : 780, easing: slot ? "cubic-bezier(.2,.8,.2,1)" : "cubic-bezier(.3,.7,.4,1)", fill: "forwards" }).onfinish = land;
+ const myGame = gameId;
+ w.style.transform="translate(-50%,-50%) rotate("+tilt+"deg)";
+ const land = () => { if (myGame !== gameId || !w.isConnected) return; w.classList.add("landed"); impact(w, col, !"dphg".includes(c.t)); };
+ if (w.animate && SETTINGS.vfxLevel !== "minimal" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+ const flip = slot ? 1 : -1;
+ const count = hid ? 0 : (c.r||0);
+ const arc=(x,y,z,rx,ry,rz)=>"translate(-50%,-50%) perspective(680px) translate3d("+x+"px,"+y+"px,"+z+"px) rotateX("+rx+"deg) rotateY("+ry+"deg) rotateZ("+rz+"deg)";
+ const flight=w.animate([
+   {transform:arc(dx,dy,-185,32,flip*33,tilt*4),opacity:0},
+   {transform:arc(dx*.72,dy*.72-22,14,17,flip*22,tilt*2.7),opacity:1,offset:.25},
+   {transform:arc(dx*.24,dy*.24-34,85+count*7,-14,flip*-13,tilt*1.65),opacity:1,offset:.55},
+   {transform:arc(0,0,0,0,0,tilt),opacity:1,offset:.91},
+   {transform:arc(0,0,7,1,0,tilt),opacity:1,offset:.96},
+   {transform:arc(0,0,0,0,0,tilt),opacity:1}
+ ],{duration:slot?610:710,easing:"cubic-bezier(.24,.6,.38,1)"});
+ const release=MatchCleanup.onDestroy(()=>flight.cancel());
+ flight.finished.then(()=>{release();land()},release);
  } else land();
  snd("throw");
  T[p] = { e };
 }
 
 function impact(w, col, sp) {
+ if (SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
  const r = w.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
  if (!w.animate) return;
  const ring = document.createElement("div");
@@ -3216,7 +3214,7 @@ function impact(w, col, sp) {
  ring.style.cssText = `left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;border-radius:50%;border:3px solid ${col};background:none;box-shadow:0 0 18px ${col}`;
  document.body.appendChild(ring);
  ring.animate([{ transform: "scale(.4)", opacity: .9 }, { transform: "scale(4.5)", opacity: 0 }], { duration: 650, easing: "ease-out" }).onfinish = () => ring.remove();
- for (let k = 0; k < 14; k++) {
+ for (let k = 0; k < (SETTINGS.vfxLevel==="full"?14:5); k++) {
  const d = document.createElement("div");
  d.className = "pt";
  d.style.cssText = `left:${x}px;top:${y + 30}px;background:${col}`;
@@ -3224,7 +3222,7 @@ function impact(w, col, sp) {
  const a = Math.random() * Math.PI - Math.PI, m = 40 + Math.random() * 60;
  d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * m}px,${Math.abs(Math.sin(a)) * -m * .5}px) scale(0)`, opacity: 0 }], { duration: 500 + Math.random() * 300 }).onfinish = () => d.remove();
  }
- $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
+ if (SETTINGS.shake && SETTINGS.vfxLevel==="full") $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
  if (typeof tablePulseFx === "function") tablePulseFx(col, sp);
  snd("cardSlam", { heavy: !!sp });
 }
@@ -3259,16 +3257,25 @@ function strikeArrow(x, y, col) {
 }
 
 async function reveal(p, c) {
- if (!T[p] || !T[p].e) return;
+ const myGame = gameId;
+ const slot = T[p], old = slot?.e;
+ if (!old) return;
+ const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches && SETTINGS.vfxLevel !== "minimal";
  snd("cardFlip");
- const o = T[p].e;
- if (o.animate) await o.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 160 }).finished;
- const e = cardEl(c, p);
- o.replaceWith(e);
- T[p].e = e;
- if (e.animate) await e.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 160 }).finished;
+ if (animate) {
+   old.animate?.([{transform:"perspective(500px) rotateY(0)"},{transform:"perspective(500px) translateY(-6px) rotateY(-90deg)"}],{duration:140,easing:"ease-in",fill:"forwards"});
+   await sl(140);
+   if (myGame !== gameId || T[p] !== slot || !old.isConnected) return;
+ }
+ const face = cardEl(c,p);
+ old.replaceWith(face);
+ slot.e = face;
+ if (animate) {
+   face.animate?.([{transform:"perspective(500px) translateY(-6px) rotateY(90deg)"},{transform:"perspective(500px) rotateY(0)"}],{duration:180,easing:"ease-out"});
+   await sl(180);
+   if (myGame !== gameId) return;
+ }
 }
-
 function addFx(i, c, half, casterIdx = -1) {
  const isBasilisk = c.t === "p" && casterIdx >= 0 && typeof hasRelic === "function" && hasRelic(casterIdx, "fang_basilisk");
  const extraDur = isBasilisk ? 1 : 0;
@@ -3977,11 +3984,12 @@ async function reverseHealImpact(i, dmg) {
 }
 
 async function chaosBladeFx(act, def, finalDmg, onHit) {
+ const myGame = gameId;
  const slot = T[act] && T[act].e;
  const D = seatC(def);
  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const isWeak = finalDmg <= 10, isCrit = finalDmg >= 30;
- const vEl = slot ? slot.querySelector(".v") : null;
+ const vEl = slot ? slot.querySelector(".sn-value, .v") : null;
  const svgEl = slot ? slot.querySelector(".chaos-svg") : null;
 
  if (svgEl) {
@@ -3995,17 +4003,12 @@ async function chaosBladeFx(act, def, finalDmg, onHit) {
 
  if (!reduce && vEl) {
  snd("swap");
- const t0 = performance.now(), spinMs = 800;
- await new Promise(res => {
-  const tick = now => {
-   const u = Math.min(1, (now - t0) / spinMs);
-   vEl.textContent = "−" + (rnd(31) + 5);
-   if (u >= 1) { res(); return false; }
-   return true;
-  };
-  if (window.FrameLimiter) FrameLimiter.animate(tick);
-  else { const f = now => { if (tick(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
- });
+ // Відлік не залежить від наявності кадрів у фоновій вкладці.
+ for (let i = 0; i < 10; i++) {
+   vEl.textContent = "−" + (5 + (i * 13 + 7) % 31);
+   await sl(80);
+   if (myGame !== gameId) return;
+ }
  }
 
  if (vEl) {
@@ -4024,6 +4027,7 @@ async function chaosBladeFx(act, def, finalDmg, onHit) {
  const orbCol = isCrit ? "#fbbf24" : isWeak ? "#94a3b8" : "#9461c9";
  strikeArrow(act, def, orbCol);
  if (!reduce) await orb(act, def, orbCol);
+ if (myGame !== gameId) return;
  onHit();
 
  if (isWeak) {

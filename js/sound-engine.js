@@ -1060,6 +1060,25 @@
       playFilteredTone({ type: "triangle", f1: 62 * h.pitch, f2: 30 * h.pitch, filter: "lowpass", cutoff1: 180, attack: 0.08, dur: 2.2, delay: 0.06, vol: 0.24 * h.vol, saturate: true, dest: echo });
     },
 
+    // Звук віяла. П'ять нот спільної пентатоніки меню.
+    relicTone({index=0}) {
+      if (!canPlayThrottled("relicTone",65)) return;
+      const pitch=[293.66,349.23,440,523.25,587.33][index] || 293.66;
+      playNoise({color:"brown",filter:"bandpass",f1:750,f2:190,attack:.005,dur:.075,vol:.13});
+      [1,2,3.01].forEach((ratio,i)=>playFilteredTone({
+        type:i?"sine":"triangle",f1:pitch*ratio,f2:pitch*ratio*.997,
+        cutoff1:2300,filter:"lowpass",attack:.009,dur:.75-i*.16,
+        delay:i*.012,vol:.09/(1+i*2),reverb:.22
+      }));
+    },
+    gates() {
+      if (!canPlayThrottled("gates",150)) return;
+      playNoise({color:"brown",filter:"lowpass",f1:630,f2:100,attack:.015,dur:.42,vol:.24});
+      [110,164.81,220].forEach((f,i)=>playFilteredTone({
+        type:"triangle",f1:f*1.04,f2:f,filter:"lowpass",cutoff1:1100,
+        attack:.025,delay:i*.047,dur:.78,vol:.10,reverb:.23
+      }));
+    },
     bell() {
       const h = humanize();
       const echo = createEchoSend(0.05, 0.22, 2600);
@@ -1138,7 +1157,7 @@
 
   function findInteractiveButton(target) {
     if (!target || typeof target.closest !== "function") return null;
-    if (target.closest(".card")) return null; // У карт власні Foley-події
+    if (target.closest(".card, .ol-relic, .ol-play")) return null; // У карт власні Foley-події
     const btn = target.closest(UI_BTN_SELECTOR);
     if (!btn) return null;
     if (btn.disabled || btn.classList.contains("disabled") || btn.getAttribute("aria-disabled") === "true") {

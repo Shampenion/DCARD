@@ -316,28 +316,13 @@ body.gfx-no-glow .mkt-case-art::before {
   }
 }
 
-/* Багатошарові округлі скляно-обсидіанові поверхні (службові й бойові модалки) */
-.net-modal,
-.guard-modal-card,
-.pm-card,
-.mkt-contents-box,
-.rr-modal {
-  border-radius: 22px !important;
-  background:
-    radial-gradient(ellipse 86% 42% at 50% 0%, rgba(232, 184, 75, 0.14), transparent 64%),
-    radial-gradient(ellipse 70% 48% at 15% 100%, rgba(45, 212, 191, 0.08), transparent 64%),
-    var(--co-glass-1) !important;
-  border: 1px solid rgba(232, 184, 75, 0.28) !important;
-  border-top: 1px solid var(--co-spec-top) !important;
-  box-shadow:
-    0 26px 68px rgba(0, 0, 0, 0.86),
-    0 8px 26px rgba(15, 23, 42, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.72) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+/* Оболонка допоміжних екранів */
+.net-modal, .guard-modal-card, .mkt-contents-box, .rr-modal {
+  border-radius: 3px;
+  background: var(--ol-stone);
+  border: 1px solid var(--ol-bronze);
+  box-shadow: var(--ol-inset);
 }
-
 .mkt-topbar,
 .mkt-cb-head {
   background:
@@ -360,487 +345,6 @@ body.gfx-no-glow .mkt-case-art::before {
   position: relative;
   z-index: 2;
   max-width: 1180px !important;
-}
-
-/* 2.1 Цілісний округлий верхній HUD-бар */
-#ov .hub-game-bar {
-  position: relative;
-  overflow: visible !important;
-  border-radius: 20px !important;
-  padding: 9px 12px !important;
-  background:
-    radial-gradient(ellipse 65% 160% at 50% 0%, rgba(232, 184, 75, 0.12), transparent 68%),
-    linear-gradient(180deg, rgba(22, 30, 48, 0.88) 0%, rgba(11, 15, 26, 0.94) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.72),
-    0 4px 16px rgba(232, 184, 75, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-@media (min-width: 769px) {
-  #ov .hub-game-bar {
-    display: grid !important;
-    grid-template-columns: auto minmax(225px, 1.02fr) minmax(250px, 1.18fr) auto !important;
-    grid-template-rows: auto !important;
-    grid-template-areas: "brand prof pass tools" !important;
-    align-items: center !important;
-    gap: 10px !important;
-    padding: 9px 14px !important;
-    max-width: 100% !important;
-  }
-  #ov .hub-brand-center {
-    grid-area: brand !important;
-    height: 48px !important;
-    padding: 0 16px !important;
-  }
-  #ov .hub-prof-pill {
-    grid-area: prof !important;
-    height: 48px !important;
-  }
-  #ov .trophy-pill {
-    grid-area: pass !important;
-    height: 48px !important;
-  }
-  #ov .hub-top-tools {
-    grid-area: tools !important;
-    gap: 8px !important;
-  }
-  #ov .hub-top-tools .hub-ico-btn {
-    width: 44px !important;
-    height: 44px !important;
-  }
-}
-
-#ov .hub-brand-center {
-  border-radius: 14px !important;
-  background:
-    radial-gradient(ellipse 90% 100% at 50% 0%, rgba(250, 204, 21, 0.24), transparent 70%),
-    linear-gradient(180deg, rgba(30, 26, 18, 0.92) 0%, rgba(14, 16, 26, 0.95) 100%) !important;
-  border: 1px solid rgba(250, 204, 21, 0.38) !important;
-  border-top: 1px solid rgba(254, 240, 138, 0.34) !important;
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(254, 240, 138, 0.24) !important;
-}
-#ov .hub-brand-center .bento-logo {
-  font-family: var(--font-display) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.12em !important;
-  transform: none !important;
-}
-
-/* Плашка профілю з анімованою аурою рамки рангу */
-#ov .hub-prof-pill {
-  position: relative;
-  border-radius: 14px !important;
-  background:
-    radial-gradient(ellipse 75% 110% at 18% 0%, rgba(45, 212, 191, 0.16), transparent 68%),
-    linear-gradient(180deg, rgba(28, 37, 58, 0.92) 0%, rgba(14, 19, 32, 0.96) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease !important;
-}
-#ov .hub-prof-pill:hover {
-  transform: translateY(-1px);
-  border-color: rgba(250, 204, 21, 0.62) !important;
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.56),
-    0 0 18px rgba(250, 204, 21, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-}
-#ov .hub-prof-pill:active {
-  transform: translateY(1px) scale(0.99) !important;
-}
-#ov .hpp-av-wrap {
-  position: relative;
-}
-#ov .hpp-av {
-  border-radius: 12px !important;
-  border: 2px solid #f5b942 !important;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.36);
-  animation: coRankRingPulse 3.6s ease-in-out infinite alternate;
-}
-@keyframes coRankRingPulse {
-  0% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.28), inset 0 0 6px rgba(250, 204, 21, 0.18); }
-  100% { box-shadow: 0 0 16px rgba(253, 224, 71, 0.6), inset 0 0 8px rgba(45, 212, 191, 0.28); }
-}
-
-/* Соковита шкала кубків зі світловим індикатором на кінці заповнення */
-#ov .trophy-pill {
-  overflow: visible !important;
-  border-radius: 14px !important;
-  background:
-    radial-gradient(ellipse 85% 130% at 50% 0%, rgba(250, 204, 21, 0.22), transparent 72%),
-    linear-gradient(180deg, rgba(56, 38, 12, 0.92) 0%, rgba(24, 17, 7, 0.96) 100%) !important;
-  border: 1px solid rgba(250, 204, 21, 0.52) !important;
-  border-top: 1px solid rgba(254, 240, 138, 0.38) !important;
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.55),
-    0 0 20px rgba(250, 204, 21, 0.14),
-    inset 0 1px 0 rgba(254, 240, 138, 0.26) !important;
-  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease !important;
-}
-#ov .trophy-pill:hover {
-  transform: translateY(-1px);
-  border-color: rgba(253, 224, 71, 0.85) !important;
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.62),
-    0 0 26px rgba(250, 204, 21, 0.26),
-    inset 0 1px 0 rgba(254, 240, 138, 0.34) !important;
-}
-#ov .trophy-pill .tp-bar {
-  position: relative;
-  height: 9px !important;
-  border-radius: 999px !important;
-  background: rgba(5, 8, 15, 0.82) !important;
-  border: 1px solid rgba(253, 224, 71, 0.34) !important;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
-  overflow: visible !important;
-}
-#ov .trophy-pill .tp-bar i {
-  position: relative;
-  display: block;
-  height: 100%;
-  border-radius: 999px !important;
-  background: linear-gradient(90deg, #d97706 0%, #f59e0b 48%, #fde047 92%, #ffffff 100%) !important;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
-  transition: width 0.55s var(--co-ease-out);
-}
-/* Світловий індикатор-іскра на правому краї шкали кубків */
-#ov .trophy-pill .tp-bar i::after {
-  content: "";
-  position: absolute;
-  right: -3px;
-  top: 50%;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  transform: translateY(-50%);
-  background: radial-gradient(circle, #ffffff 0%, #fef08a 45%, rgba(250, 204, 21, 0) 75%);
-  box-shadow: 0 0 10px #fde047, 0 0 18px rgba(250, 204, 21, 0.8);
-  pointer-events: none;
-}
-
-/* Скляні іконки-кнопки справа (Зал слави, Кодекс, Налаштування) */
-#ov .hub-top-tools .hub-ico-btn {
-  border-radius: 14px !important;
-  background:
-    radial-gradient(ellipse 90% 90% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(28, 38, 58, 0.88) 0%, rgba(13, 18, 30, 0.94) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-  transition: transform 0.18s var(--co-ease-out), border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
-}
-#ov .hub-top-tools .hub-ico-btn:hover {
-  transform: translateY(-2px);
-  border-color: rgba(250, 204, 21, 0.72) !important;
-  color: #fef08a !important;
-  box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.56),
-    0 0 18px rgba(250, 204, 21, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-}
-#ov .hub-top-tools .hub-ico-btn:active {
-  transform: translateY(1px) scale(0.95) !important;
-}
-
-/* 2.2 Симетрична сітка режимів 3×2 на ПК (нуль порожнього простору!) */
-@media (min-width: 960px) {
-  #ov .artifact-fan-stage {
-    width: 100% !important;
-    perspective: 1400px;
-  }
-  #ov .artifact-fan-hand {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    grid-auto-rows: 1fr !important;
-    gap: clamp(14px, 1.6vw, 22px) !important;
-    width: 100% !important;
-    align-items: stretch !important;
-  }
-  #ov .artifact-fan-hand > .mode-row-block,
-  #ov .artifact-fan-hand > .mode-row-block > .artifact-fan-row {
-    display: contents !important;
-  }
-  #ov .artifact-fan-hand .mode-row-head {
-    display: none !important;
-  }
-  #ov .fan-artifact-card {
-    min-height: 296px !important;
-    height: 100% !important;
-    width: 100% !important;
-    max-width: none !important;
-    padding: 18px 18px 16px !important;
-  }
-}
-
-/* 2.3 Соковиті кольорові теми 6 карток режимів + 3D-нахил + рухомий відблиск */
-.fan-artifact-card {
-  --rx: 0deg;
-  --ry: 0deg;
-  --gx: 50%;
-  --gy: 20%;
-  --glare-op: 0;
-  --card-accent: #f43f5e;
-  --card-shadow: rgba(244, 63, 94, 0.28);
-  position: relative;
-  border-radius: 22px !important;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--card-accent) 46%, rgba(255, 255, 255, 0.14)) !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.72),
-    0 8px 26px var(--card-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.65) !important;
-  transform-style: preserve-3d;
-  transform: perspective(920px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, 0, 0) !important;
-  transition: transform 0.24s var(--co-ease-out), border-color 0.24s ease, box-shadow 0.24s ease !important;
-  will-change: transform;
-}
-.fan-artifact-card.is-tilting {
-  transition: transform 0.06s linear, border-color 0.2s ease, box-shadow 0.2s ease !important;
-}
-.fan-artifact-card:hover {
-  border-color: color-mix(in srgb, var(--card-accent) 82%, #ffffff) !important;
-  box-shadow:
-    0 24px 52px rgba(0, 0, 0, 0.8),
-    0 10px 34px color-mix(in srgb, var(--card-accent) 42%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
-  z-index: 6;
-}
-/* Рухомий світловий відблиск (glare) за курсором */
-.fan-artifact-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle 210px at var(--gx) var(--gy),
-    rgba(255, 255, 255, 0.22) 0%,
-    color-mix(in srgb, var(--card-accent) 18%, transparent) 38%,
-    transparent 74%
-  );
-  opacity: var(--glare-op);
-  pointer-events: none;
-  z-index: 5;
-  transition: opacity 0.26s ease;
-}
-
-/* Індивідуальна насичена палітра кожної з 6 карток */
-.fan-artifact-card.ruby-artifact {
-  --card-accent: #fb3765;
-  --card-shadow: rgba(225, 29, 72, 0.34);
-  background:
-    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(251, 55, 101, 0.42) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(190, 18, 60, 0.32) 0%, transparent 65%),
-    linear-gradient(180deg, #2d0c19 0%, #16070f 56%, #0c050a 100%) !important;
-}
-.fan-artifact-card.gold-artifact {
-  --card-accent: #f59e0b;
-  --card-shadow: rgba(245, 158, 11, 0.32);
-  background:
-    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(245, 158, 11, 0.4) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(180, 83, 9, 0.32) 0%, transparent 65%),
-    linear-gradient(180deg, #2c1b07 0%, #170e05 56%, #0c0804 100%) !important;
-}
-.fan-artifact-card.moirai-artifact {
-  --card-accent: #a855f7;
-  --card-shadow: rgba(168, 85, 247, 0.34);
-  background:
-    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(168, 85, 247, 0.42) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(126, 34, 206, 0.34) 0%, transparent 65%),
-    linear-gradient(180deg, #230f3a 0%, #120820 56%, #090512 100%) !important;
-}
-.fan-artifact-card.sapphire-artifact {
-  --card-accent: #38bdf8;
-  --card-shadow: rgba(14, 165, 233, 0.34);
-  background:
-    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(56, 189, 248, 0.38) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(3, 105, 161, 0.32) 0%, transparent 65%),
-    linear-gradient(180deg, #0b243b 0%, #071423 56%, #050a14 100%) !important;
-}
-.fan-artifact-card.online-artifact {
-  --card-accent: #10b981;
-  --card-shadow: rgba(16, 185, 129, 0.32);
-  background:
-    radial-gradient(ellipse 92% 60% at 50% 0%, rgba(16, 185, 129, 0.38) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 58% at 88% 100%, rgba(4, 120, 87, 0.32) 0%, transparent 65%),
-    linear-gradient(180deg, #0a2a20 0%, #061712 56%, #040c0a 100%) !important;
-}
-.fan-artifact-card.market-artifact {
-  --card-accent: #2dd4bf;
-  --card-shadow: rgba(45, 212, 191, 0.3);
-  background:
-    radial-gradient(ellipse 92% 58% at 50% 0%, rgba(45, 212, 191, 0.34) 0%, transparent 64%),
-    radial-gradient(ellipse 78% 58% at 85% 100%, rgba(232, 184, 75, 0.28) 0%, transparent 64%),
-    linear-gradient(180deg, #0d262b 0%, #09151c 56%, #060b11 100%) !important;
-}
-
-.fan-artifact-card .fac-inner-frame {
-  border-radius: 17px !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-}
-
-/* Повільний дрейф тематичних SVG водяних знаків усередині карток */
-.fan-artifact-card .bfx-item,
-.fan-artifact-card .tfx-item,
-.fan-artifact-card .mfx-item,
-.fan-artifact-card .sfx-item,
-.fan-artifact-card .ofx-item,
-.fan-artifact-card .mkfx-grid-svg {
-  animation: coWatermarkDrift 12s ease-in-out infinite alternate !important;
-  will-change: transform;
-}
-.fan-artifact-card .bfx-item:nth-child(even),
-.fan-artifact-card .tfx-item:nth-child(even),
-.fan-artifact-card .mfx-item:nth-child(even),
-.fan-artifact-card .sfx-item:nth-child(even),
-.fan-artifact-card .ofx-item:nth-child(even) {
-  animation-duration: 15s !important;
-  animation-delay: -5s !important;
-}
-@keyframes coWatermarkDrift {
-  0% { transform: translate3d(0, 0, 0) rotate(-3deg); }
-  100% { transform: translate3d(8px, -10px, 0) rotate(5deg); }
-}
-body.gfx-no-card-idle .fan-artifact-card .bfx-item,
-body.gfx-no-card-idle .fan-artifact-card .tfx-item,
-body.gfx-no-card-idle .fan-artifact-card .mfx-item,
-body.gfx-no-card-idle .fan-artifact-card .sfx-item,
-body.gfx-no-card-idle .fan-artifact-card .ofx-item,
-body.gfx-no-card-idle .fan-artifact-card .mkfx-grid-svg,
-body.gfx-no-particles .fan-artifact-card .bfx-item,
-body.gfx-no-particles .fan-artifact-card .tfx-item,
-body.gfx-no-particles .fan-artifact-card .mfx-item,
-body.gfx-no-particles .fan-artifact-card .sfx-item,
-body.gfx-no-particles .fan-artifact-card .ofx-item {
-  animation: none !important;
-}
-
-/* Центральний медальйон іконки: плавна левітація 3s + посилення світіння при hover */
-.fan-artifact-card .fac-art-medallion {
-  position: relative;
-  border-radius: 50% !important;
-  border: 1.5px solid color-mix(in srgb, var(--card-accent) 62%, rgba(255, 255, 255, 0.25)) !important;
-  background: radial-gradient(circle at 38% 28%, color-mix(in srgb, var(--card-accent) 28%, rgba(255, 255, 255, 0.14)) 0%, rgba(8, 12, 22, 0.9) 74%) !important;
-  box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.65),
-    0 0 22px color-mix(in srgb, var(--card-accent) 36%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-  animation: coFloat 3s ease-in-out infinite;
-  transition: box-shadow 0.26s ease, border-color 0.26s ease !important;
-  will-change: transform;
-}
-.fan-artifact-card:hover .fac-art-medallion {
-  border-color: #ffffff !important;
-  box-shadow:
-    0 16px 32px rgba(0, 0, 0, 0.72),
-    0 0 34px color-mix(in srgb, var(--card-accent) 78%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-}
-@keyframes coFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -6px, 0); }
-}
-body.gfx-no-card-idle .fan-artifact-card .fac-art-medallion {
-  animation: none !important;
-}
-
-/* Об'ємні головні кнопки запуску зі світловим променем раз на 4с + тактильне натискання */
-.showcase-cta-btn {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  text-align: center !important;
-  border-radius: 14px !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.42) !important;
-  box-shadow:
-    0 5px 0 rgba(4, 6, 13, 0.72),
-    0 10px 22px color-mix(in srgb, var(--card-accent, #f43f5e) 38%, rgba(0, 0, 0, 0.6)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.26) !important;
-  transition: transform 0.14s var(--co-ease-out), filter 0.2s ease, box-shadow 0.14s ease !important;
-}
-.showcase-cta-btn svg,
-.showcase-cta-btn .ui-svg {
-  flex: none;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
-}
-.showcase-cta-btn::after {
-  content: "";
-  position: absolute;
-  top: -12%;
-  bottom: -12%;
-  left: -45%;
-  width: 34%;
-  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.46) 50%, transparent 100%);
-  transform: skewX(-24deg) translate3d(-120%, 0, 0);
-  pointer-events: none;
-  animation: coCtaShine 4s ease-in-out infinite;
-}
-.fan-p2 .showcase-cta-btn::after { animation-delay: 0.65s; }
-.fan-p3 .showcase-cta-btn::after { animation-delay: 1.3s; }
-.fan-p4 .showcase-cta-btn::after { animation-delay: 1.95s; }
-.fan-p5 .showcase-cta-btn::after { animation-delay: 2.6s; }
-.fan-p6 .showcase-cta-btn::after { animation-delay: 3.25s; }
-
-@keyframes coCtaShine {
-  0%, 72% { transform: skewX(-24deg) translate3d(-140%, 0, 0); opacity: 0; }
-  78% { opacity: 1; }
-  96% { transform: skewX(-24deg) translate3d(480%, 0, 0); opacity: 0.85; }
-  100% { transform: skewX(-24deg) translate3d(520%, 0, 0); opacity: 0; }
-}
-
-.showcase-cta-btn:hover {
-  transform: translateY(-2px) !important;
-  filter: brightness(1.09);
-  box-shadow:
-    0 6px 0 rgba(4, 6, 13, 0.72),
-    0 14px 28px color-mix(in srgb, var(--card-accent, #f43f5e) 55%, rgba(0, 0, 0, 0.65)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
-}
-.showcase-cta-btn:active {
-  transform: translateY(2px) scale(0.98) !important;
-  box-shadow:
-    0 2px 0 rgba(4, 6, 13, 0.75),
-    0 4px 12px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
-}
-body.gfx-no-particles .showcase-cta-btn::after {
-  animation: none !important;
-}
-
-/* Кнопки-сегменти вибору кількості гравців у картках режимів */
-.fan-artifact-card .pseg-btn {
-  border-radius: 12px !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  background: rgba(6, 10, 20, 0.62) !important;
-  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease !important;
-}
-.fan-artifact-card .pseg-btn:hover {
-  border-color: rgba(255, 255, 255, 0.34) !important;
-  background: rgba(15, 23, 42, 0.8) !important;
-}
-.fan-artifact-card .pseg-btn.act {
-  border-color: color-mix(in srgb, var(--card-accent) 85%, #ffffff) !important;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--card-accent) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-}
-.fan-artifact-card .pseg-btn:active {
-  transform: translateY(1px) scale(0.97);
 }
 
 /* ==========================================================================
@@ -886,11 +390,9 @@ body.gfx-no-particles .showcase-cta-btn::after {
   transition: transform 0.28s var(--co-ease-spring) !important;
 }
 .set-switch input:checked + i {
-  background: linear-gradient(90deg, #0d9488 0%, #2dd4bf 100%) !important;
-  border-color: rgba(153, 246, 228, 0.85) !important;
-  box-shadow:
-    inset 0 1px 4px rgba(0, 0, 0, 0.3),
-    0 0 14px rgba(45, 212, 191, 0.45) !important;
+  background: #235c52 !important;
+  border-color: #7dbd9c !important;
+  box-shadow: inset 0 2px 5px #061f22 !important;
 }
 .set-switch input:checked + i::after {
   transform: translate3d(24px, 0, 0) !important;
@@ -908,11 +410,12 @@ body.gfx-no-particles .showcase-cta-btn::after {
 
 /* Легкі скляні рядки параметрів налаштувань (без backdrop-filter) */
 .set-row {
-  border-radius: 14px !important;
-  padding: 11px 13px !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  box-shadow: none !important;
+  padding: 13px 9px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #bc8d523d;
+  box-shadow: none;
   contain: layout style;
   transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
@@ -935,9 +438,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
   bottom: 0;
   height: 3px;
   width: 1px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #2dd4bf 0%, #fde047 55%, #f59e0b 100%);
-  box-shadow: 0 0 12px rgba(235, 185, 70, 0.65), 0 0 18px rgba(45, 212, 191, 0.4);
+  background: var(--ol-bronze);
   transform-origin: left center;
   pointer-events: none;
   z-index: 6;
@@ -951,7 +452,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
 .pw-tab,
 .cx-tab {
   position: relative;
-  border-radius: 12px !important;
+  border-radius: 2px !important;
   transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
 }
 
@@ -1175,7 +676,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
   margin-top: 2px;
 }
 .cx-item {
-  border-radius: 16px !important;
+  border-radius: 2px !important;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid color-mix(in srgb, var(--cx-accent, var(--rc, var(--ac, #ebb946))) 46%, rgba(255, 255, 255, 0.08)) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
@@ -1231,7 +732,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
   width: 100%;
   min-height: 52px;
   padding: 10px 13px;
-  border-radius: 14px;
+  border-radius:2px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.07);
   color: #d6cbb3;
@@ -1282,7 +783,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
 .cx-md-ico {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius:2px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1335,7 +836,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
 /* Права панель деталей (напівпрозора без backdrop-filter) */
 .cx-md-detail {
   --ac: #ebb946;
-  border-radius: 18px;
+  border-radius:2px;
   padding: 22px 24px;
   min-height: 360px;
   background: rgba(255, 255, 255, 0.03);
@@ -1438,7 +939,7 @@ body.gfx-no-particles .showcase-cta-btn::after {
 }
 .cx-md-block {
   padding: 13px 15px;
-  border-radius: 14px;
+  border-radius:2px;
   background: rgba(255, 255, 255, 0.032);
   border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -1646,7 +1147,7 @@ mark.cx-hl {
     width: auto;
     min-height: 44px;
     padding: 8px 13px;
-    border-radius: 999px;
+    border-radius:2px;
     gap: 8px;
     scroll-snap-align: center;
     white-space: nowrap;
@@ -1657,7 +1158,7 @@ mark.cx-hl {
   .cx-md-ico {
     width: 24px;
     height: 24px;
-    border-radius: 7px;
+    border-radius:2px;
   }
   .cx-md-ico .ui-svg {
     width: 14px;
@@ -1676,7 +1177,7 @@ mark.cx-hl {
     min-width: 0;
     box-sizing: border-box;
     padding: 16px 15px;
-    border-radius: 16px;
+    border-radius:2px;
     min-height: 300px;
   }
   .cx-md-hero {
@@ -1708,26 +1209,14 @@ mark.cx-hl {
   }
 }
 
-/* 3.5 Шлях Арен — скляно-обсидіанові округлі панелі */
+/* 3.5 Шлях Арен */
 .cf-act-banner,
 .cf-duel-card,
 .cf-trophy-rail,
 .cf-chests-pop {
-  border-radius: 20px !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow:
-    0 20px 48px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-#campaign-ov.cf-interacting .cf-act-banner,
-#campaign-ov.cf-interacting .cf-duel-card,
-#campaign-ov.cf-interacting .cf-trophy-rail,
-#campaign-ov.cf-interacting .cf-chests-pop {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65) !important;
+  border-radius: 2px;
+  border-top: 1px solid var(--ol-bronze);
+  box-shadow: 0 12px 28px #0009;
 }
 
 /* 3.6 Плавна анімація відкриття й закриття всіх модальних вікон (fade + scale 0.95 <-> 1.0 за 220ms) */
@@ -1918,16 +1407,8 @@ select,
 }
 
 /* ==========================================================================
-   МОДУЛЬ 5. УНІФІКОВАНИЙ GLASSMORPHISM & GOLDEN NEON ДЛЯ 5 МОДАЛОК МЕНЮ
-   Налаштування (#settings-ov), Зала слави (#leaderboard-ov),
-   Профіль дуелянта (#profile-ov + .lb-inspect-ov), Кодекс (#codex-ov),
-   Дорога до Олімпу (#glory-ov).
-   Performance-First: backdrop-filter ТІЛЬКИ на головному контейнері модалки,
-   анімації виключно transform / opacity, повна прив'язка до perf-no-blur /
-   gfx-no-blur / gfx-no-glow та prefers-reduced-motion.
+   МОДУЛЬ 5. Екрани Олімпу
    ========================================================================== */
-
-/* 5.1 Затемнення оверлеїв без подвійного blur (щоб blur(10px) працював ТІЛЬКИ на самій модалці) */
 #settings-ov,
 #leaderboard-ov,
 #profile-ov,
@@ -1938,21 +1419,18 @@ select,
   -webkit-backdrop-filter: none !important;
 }
 
-/* 5.2 Головний контейнер 5 модалок — єдиний Glassmorphism & Golden Neon стандарт */
+/* 5.2 Основне обрамлення */
 #settings-ov .set-modal,
 #leaderboard-ov .lb-modal,
 #profile-ov .prof-modal,
 .lb-inspect-ov .prof-modal,
 #glory-ov .glory-modal,
 #codex-ov {
-  border-radius: 22px !important;
-  background: linear-gradient(165deg, rgba(16, 18, 24, 0.86) 0%, rgba(10, 12, 16, 0.92) 100%) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(235, 185, 70, 0.35) !important;
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.75),
-    inset 0 0 24px rgba(235, 185, 70, 0.08) !important;
+  border-radius: 3px;
+  background: var(--ol-stone);
+  border: 1px solid var(--ol-bronze);
+  box-shadow: var(--ol-inset);
+  backdrop-filter: none;
 }
 
 #settings-ov .set-modal,
@@ -1970,11 +1448,10 @@ select,
   animation: none !important;
 }
 
-/* Кодекс на ПК як обрамлена скляна модалка; на мобільних — на весь екран */
+/* Кодекс */
 @media (min-width: 768px) {
   #codex-ov {
     inset: 12px !important;
-    border-radius: 22px !important;
     box-shadow:
       0 12px 40px rgba(0, 0, 0, 0.75),
       inset 0 0 24px rgba(235, 185, 70, 0.08),
@@ -2045,9 +1522,9 @@ select,
 .lb-inspect-ov .set-head,
 #glory-ov .glory-head,
 #codex-ov .cx-head {
-  background: linear-gradient(180deg, rgba(235, 185, 70, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%) !important;
-  border-bottom: 1px solid rgba(235, 185, 70, 0.18) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  background: var(--ol-rail);
+  border-bottom: 1px solid #a37c47;
+  box-shadow: inset 0 -4px 0 #090e14;
 }
 
 #settings-ov .set-ico-box,
@@ -2056,19 +1533,20 @@ select,
 .lb-inspect-ov .set-ico-box {
   background: rgba(235, 185, 70, 0.12) !important;
   border: 1px solid rgba(235, 185, 70, 0.48) !important;
-  color: #fde047 !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  color: #edc77e !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 
+#net-ov .set-close-x,
 #settings-ov .set-close-x,
 #leaderboard-ov .set-close-x,
 #profile-ov #prof-close,
 .lb-inspect-ov .set-close-x,
 #glory-ov .set-close-x,
 #codex-ov .set-close-x {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px !important;
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.04) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #e2e8f0 !important;
@@ -2101,6 +1579,8 @@ select,
   border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
 }
 #settings-ov .set-tab {
+  border-radius: 2px;
+  min-height: 40px;
   background: rgba(255, 255, 255, 0.02) !important;
   border: 1px solid transparent !important;
   color: #b8a682 !important;
@@ -2113,14 +1593,14 @@ select,
 #settings-ov .set-tab.act {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  color: #fef08a !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  color: #ffe4aa !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 
 #settings-ov .set-preset-pill {
   background: rgba(235, 185, 70, 0.14) !important;
   border: 1px solid rgba(235, 185, 70, 0.5) !important;
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 
 #settings-ov .set-seg-group {
@@ -2129,6 +1609,8 @@ select,
   box-shadow: none !important;
 }
 #settings-ov .set-seg-btn {
+  border-radius: 2px;
+  min-height: 40px;
   background: transparent !important;
   border: 1px solid transparent !important;
   color: #cbd5e1 !important;
@@ -2140,17 +1622,17 @@ select,
 #settings-ov .set-seg-btn.act {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.1) 100%) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #settings-ov .set-seg-btn.act b {
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 #settings-ov .set-seg-btn.act span {
   color: #fde68a !important;
 }
 
 #settings-ov .set-preset-btn {
-  border-radius: 13px !important;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
   box-shadow: none !important;
@@ -2165,10 +1647,10 @@ select,
 #settings-ov .set-preset-btn.act {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #settings-ov .set-preset-btn.act b {
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 
 #settings-ov .set-slider {
@@ -2176,7 +1658,7 @@ select,
 }
 #settings-ov .set-toggle-btn,
 #settings-ov .set-danger-btn {
-  border-radius: 10px !important;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.04) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   transition: transform 0.16s var(--co-ease-out), opacity 0.16s ease !important;
@@ -2205,10 +1687,10 @@ select,
 #leaderboard-ov .lb-empty {
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px dashed rgba(235, 185, 70, 0.28) !important;
-  border-radius: 14px !important;
+  border-radius: 3px;
 }
 #leaderboard-ov .lb-row {
-  border-radius: 14px !important;
+  border-radius: 3px;
   background: var(--lb-bg, rgba(255, 255, 255, 0.03)) !important;
   border: 1px solid var(--lb-border, rgba(255, 255, 255, 0.07)) !important;
   box-shadow: none !important;
@@ -2221,14 +1703,14 @@ select,
 #leaderboard-ov .lb-row.is-clickable:hover {
   transform: translate3d(0, -2px, 0) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #leaderboard-ov .lb-row.top1 {
   border-color: rgba(235, 185, 70, 0.78) !important;
   box-shadow: 0 0 16px rgba(235, 185, 70, 0.22) !important;
 }
 #leaderboard-ov .lb-row.top1 .lb-rank {
-  color: #fde047 !important;
+  color: #edc77e !important;
 }
 #leaderboard-ov .lb-row.top2 {
   border-color: rgba(203, 213, 225, 0.58) !important;
@@ -2261,7 +1743,7 @@ select,
 /* 5.6 ВКЛАДКА 3: ПРОФІЛЬ ДУЕЛЯНТА (#profile-ov / .prof-modal та .lb-inspect-ov) */
 #profile-ov .prof-id-card,
 .lb-inspect-ov .prof-hero-row {
-  border-radius: 16px !important;
+  border-radius: 3px;
   border: 1px solid var(--pb-border, rgba(235, 185, 70, 0.42)) !important;
   box-shadow: 0 0 16px rgba(235, 185, 70, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
@@ -2286,7 +1768,7 @@ select,
 #profile-ov .hist-empty {
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  border-radius: 14px !important;
+  border-radius: 3px;
 }
 #profile-ov .prof-wardrobe-drawer {
   padding: 12px !important;
@@ -2320,12 +1802,12 @@ select,
 #profile-ov .prof-act-btn.is-customize {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.2) 0%, rgba(235, 185, 70, 0.1) 100%) !important;
   border: 1px solid rgba(235, 185, 70, 0.65) !important;
-  color: #fef08a !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  color: #ffe4aa !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #profile-ov .prof-act-btn.is-customize.is-open {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.34) 0%, rgba(180, 115, 24, 0.42) 100%) !important;
-  border-color: #fde047 !important;
+  border-color: #edc77e !important;
   color: #fffbeb !important;
 }
 #profile-ov .prof-act-btn.is-market {
@@ -2337,7 +1819,7 @@ select,
 
 #profile-ov .prof-stat-tile,
 .lb-inspect-ov .dock-stat {
-  border-radius: 13px !important;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
   box-shadow: none !important;
@@ -2351,6 +1833,8 @@ select,
 
 /* Вкладки гардероба, фільтри та відкриті/заблоковані предмети у Профілі */
 #profile-ov .pw-tab {
+  border-radius: 2px;
+  min-height: 40px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
   color: #b8a682 !important;
@@ -2358,8 +1842,8 @@ select,
 #profile-ov .pw-tab.act {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  color: #fef08a !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  color: #ffe4aa !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #profile-ov .pw-flt {
   background: rgba(255, 255, 255, 0.03) !important;
@@ -2411,9 +1895,13 @@ select,
   background: rgba(255, 255, 255, 0.018) !important;
   border-color: rgba(255, 255, 255, 0.05) !important;
   box-shadow: none !important;
-  opacity: 0.58;
+  opacity: 0.84;
 }
 
+.cx-tips summary {cursor:pointer;min-height:40px;padding:11px 0 5px;color:#f4cb80;font:700 13px var(--ol-type)}
+.cx-tips summary:hover {color:#fff2c8}
+.cx-tips[open] summary {border-bottom:1px solid #906d43}
+.cx-tips[open] .cx-tac {margin-top:7px}
 /* 5.7 ВКЛАДКА 4: КОДЕКС (#codex-ov) */
 #codex-ov .cx-search-inp {
   background: rgba(255, 255, 255, 0.04) !important;
@@ -2425,6 +1913,8 @@ select,
   box-shadow: 0 0 12px rgba(235, 185, 70, 0.18) !important;
 }
 #codex-ov .cx-tab {
+  border-radius: 2px;
+  min-height: 40px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
   color: #cbbda2 !important;
@@ -2438,10 +1928,12 @@ select,
 #codex-ov .cx-tab.act {
   background: linear-gradient(155deg, rgba(235, 185, 70, 0.18) 0%, rgba(235, 185, 70, 0.09) 100%) !important;
   border-color: rgba(235, 185, 70, 0.65) !important;
-  color: #fef08a !important;
-  box-shadow: 0 0 14px rgba(235, 185, 70, 0.18) !important;
+  color: #ffe4aa !important;
+  box-shadow: inset 0 -2px #c28c48 !important;
 }
 #codex-ov .cx-rpill {
+  border-radius: 2px;
+  min-height: 40px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid color-mix(in srgb, var(--rc, #94a3b8) 42%, rgba(255, 255, 255, 0.08)) !important;
   transition: transform 0.14s var(--co-ease-out), opacity 0.14s ease !important;
@@ -2465,7 +1957,7 @@ select,
 #codex-ov .cx-stat-pill.hi {
   background: rgba(235, 185, 70, 0.12) !important;
   border-color: rgba(235, 185, 70, 0.42) !important;
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 #codex-ov .cx-stat-pill.fp {
   background: rgba(45, 212, 191, 0.12) !important;
@@ -2475,7 +1967,7 @@ select,
 #codex-ov .cx-top-btn {
   background: rgba(16, 18, 24, 0.88) !important;
   border: 1px solid rgba(235, 185, 70, 0.55) !important;
-  color: #fde047 !important;
+  color: #edc77e !important;
   box-shadow: 0 0 14px rgba(235, 185, 70, 0.22) !important;
   transition: transform 0.18s var(--co-ease-out), opacity 0.18s ease !important;
 }
@@ -2496,6 +1988,8 @@ select,
   border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
 }
 #glory-ov .gl-league-chip {
+  border-radius: 2px;
+  min-height: 40px;
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
   opacity: 0.58;
@@ -2516,7 +2010,7 @@ select,
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 #glory-ov .glory-track-fill {
-  background: linear-gradient(90deg, #14b8a6 0%, #2dd4bf 32%, #ebb946 72%, #fde047 100%) !important;
+  background: linear-gradient(90deg, #14b8a6 0%, #2dd4bf 32%, #ebb946 72%, #edc77e 100%) !important;
   box-shadow: 0 0 14px rgba(235, 185, 70, 0.52), 0 0 8px rgba(45, 212, 191, 0.42) !important;
   transition: none !important;
 }
@@ -2529,14 +2023,14 @@ select,
 #glory-ov .glory-node.reached .gn-milestone-tag {
   background: rgba(235, 185, 70, 0.14) !important;
   border-color: rgba(235, 185, 70, 0.58) !important;
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 #glory-ov .gn-dot {
   background: #101218 !important;
   border: 2px solid rgba(255, 255, 255, 0.2) !important;
 }
 #glory-ov .glory-node.reached .gn-dot {
-  border-color: #fde047 !important;
+  border-color: #edc77e !important;
   box-shadow: 0 0 12px rgba(235, 185, 70, 0.65) !important;
 }
 
@@ -2576,14 +2070,14 @@ select,
   filter: none;
 }
 #glory-ov .gn-btn.claim {
-  background: linear-gradient(135deg, #fde047 0%, #ebb946 58%, #d97706 100%) !important;
+  background: linear-gradient(135deg, #edc77e 0%, #ebb946 58%, #d97706 100%) !important;
   color: #160d02 !important;
   box-shadow: 0 0 14px rgba(235, 185, 70, 0.42) !important;
 }
 #glory-ov .gn-btn.equip {
   background: rgba(235, 185, 70, 0.14) !important;
   border: 1px solid rgba(235, 185, 70, 0.62) !important;
-  color: #fef08a !important;
+  color: #ffe4aa !important;
 }
 #glory-ov .gn-btn.equipped {
   background: rgba(45, 212, 191, 0.14) !important;
@@ -2617,7 +2111,7 @@ body.gfx-no-glow #glory-ov .glory-modal,
 body.gfx-no-glow #codex-ov {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: linear-gradient(165deg, rgba(14, 16, 22, 0.96) 0%, rgba(10, 12, 16, 0.98) 100%) !important;
+  background: #0e1219 !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72) !important;
 }
 
@@ -2733,7 +2227,7 @@ body.gfx-no-glow #codex-ov * {
   #settings-ov .set-modal,
   #leaderboard-ov .lb-modal {
     max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    border-radius: 18px !important;
+    border-radius: 3px;
   }
   #settings-ov .set-tabs {
     padding: 8px 10px;
@@ -2925,7 +2419,7 @@ body.gfx-no-glow #codex-ov * {
 /* Єдиний flex-scroll layout та sticky-шапки для #settings-ov, #leaderboard-ov, #glory-ov */
 #settings-ov .set-modal,
 #leaderboard-ov .lb-modal {
-  display: flex !important;
+  display: flex;
   flex-direction: column !important;
   max-height: min(88dvh, 760px);
   overflow: hidden !important;
@@ -2938,6 +2432,17 @@ body.gfx-no-glow #codex-ov * {
   flex-shrink: 0;
 }
 
+@media (min-width: 840px) and (min-height: 460px) {
+  #settings-ov .set-modal {
+    display:grid; grid-template-columns: 180px minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr); max-width: 900px; height:min(88dvh,760px);
+  }
+  #settings-ov .set-head {grid-column:1/-1}
+  #settings-ov .set-tabs {display:flex; flex-direction:column; border-right:1px solid #bc8d5244; padding:16px 10px; overflow-y:auto}
+  #settings-ov .set-tab {flex:0 0 48px; justify-content:flex-start; gap:10px; padding:0 15px; font-size:15px}
+  #settings-ov .set-tab.act {box-shadow:inset 3px 0 #d8a94e !important}
+  #settings-ov .co-tab-glider {display:none}
+}
 #settings-ov .set-body {
   flex: 1 1 auto;
   min-height: 0;

@@ -581,15 +581,10 @@
   position: relative !important;
   display: flex;
   flex-direction: column;
-  border-radius: 22px !important;
-  background: linear-gradient(165deg, rgba(17, 24, 39, 0.92) 0%, rgba(9, 13, 22, 0.96) 100%) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(212, 175, 55, 0.25) !important;
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.78),
-    inset 0 0 24px rgba(129, 140, 248, 0.06),
-    inset 0 0 18px rgba(212, 175, 55, 0.06) !important;
+  border-radius: 3px;
+  background: var(--ol-stone);
+  box-shadow:var(--ol-inset);
+  border:1px solid var(--ol-bronze);
   transform: scale(0.95) translate3d(0, 10px, 0);
   opacity: 0;
   transition: transform 220ms var(--rk-ease), opacity 220ms ease;
@@ -954,6 +949,7 @@
   color: #d4af37;
 }
 .db-tray-hint {
+  min-height:16px;
   font-size: 11px;
   color: #94a3b8;
 }
@@ -1064,6 +1060,7 @@
 }
 
 /* Lock internal .card proportions identically to Codex/Battle 78x114 layout across breakpoints */
+.db-flight .db-card-stage > .card,
 #deckbuilder-ov .db-card-stage > .card {
   width: 78px !important;
   height: 114px !important;
@@ -1247,7 +1244,7 @@
   flex: none;
   margin: 0 16px 6px;
   padding: 7px 10px;
-  border-radius: 12px;
+  border-radius:2px;
   background: rgba(17, 24, 39, 0.85);
   border: 1px solid rgba(212, 175, 55, 0.25);
   display: flex;
@@ -1369,7 +1366,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius:2px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(9, 13, 22, 0.82);
   color: #f3ead6;
@@ -1385,9 +1382,9 @@
 .db-act-btn.is-disabled,
 .db-act-btn:disabled { opacity: 0.45; }
 .db-act-btn.is-auto {
-  background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(96, 165, 250, 0.48);
-  color: #dbeafe;
+  background:var(--ol-rail);
+  border-color:var(--ol-bronze);
+  color:var(--ol-paper);
 }
 .db-act-btn.is-clear {
   background: rgba(239, 68, 68, 0.15);
@@ -1395,7 +1392,7 @@
   color: #fecaca;
 }
 .db-act-btn.is-save {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28) 0%, rgba(180, 138, 40, 0.38) 100%);
+  background: var(--ol-enamel);
   border-color: rgba(212, 175, 55, 0.78);
   color: #fef08a;
   box-shadow: 0 0 14px rgba(212, 175, 55, 0.18);
@@ -1420,7 +1417,7 @@
 .db-tab {
   min-height: 36px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius:2px;
   background: rgba(17, 24, 39, 0.8);
   border: 1px solid rgba(212, 175, 55, 0.2);
   color: #cbd5e1;
@@ -1472,7 +1469,7 @@
   flex: none;
   min-height: 32px;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius:2px;
   background: rgba(17, 24, 39, 0.85);
   border: 1px solid color-mix(in srgb, var(--rc, #94a3b8) 44%, rgba(255, 255, 255, 0.1));
   color: #cbd5e1;
@@ -1510,7 +1507,7 @@
   width: 100%;
   min-height: 36px;
   padding: 6px 10px 6px 30px;
-  border-radius: 10px;
+  border-radius:2px;
   background: rgba(9, 13, 22, 0.88);
   border: 1px solid rgba(212, 175, 55, 0.28);
   color: #f8fafc;
@@ -2810,4 +2807,46 @@ body.gfx-no-cine #elo-ladder-ov .elo-lb-modal {
     min-height: 54px;
     padding: 8px 4px;
   }
+}
+
+/* Майстерня колод */
+.db-flight {
+  position:fixed;top:0;left:0;z-index:3000;width:78px;height:114px;pointer-events:none;
+  box-shadow:0 12px 24px #03070bc4;transform-origin:50% 78%;
+}
+.db-flight * {pointer-events:none}
+.db-card-tile {cursor:grab;user-select:none;-webkit-touch-callout:none}
+.db-grip {display:none}
+.db-grabbing .db-tray-slot:not(.db-allow) {opacity:.38}
+.db-tray-slot.db-allow {outline:2px solid #ffe39c;outline-offset:1px}
+.db-tray-slot.db-over {outline:3px solid #90ffd9;transform:translateY(-5px)}
+@media(pointer:coarse),(max-width:830px){
+  .db-grip {display:grid;place-items:end center;position:absolute;bottom:-13px;left:0;width:100%;height:40px;z-index:3;touch-action:none}
+  .db-grip svg.ui-svg {width:26px;height:12px;color:#f3cf85;background:#080c14;pointer-events:none}
+  .db-catalog {row-gap:25px;padding-bottom:20px}
+  .db-tab,.db-rar-pill {min-height:40px}
+}
+@media(min-width:1020px) and (min-height:650px) {
+  .db-modal {
+    display:grid;width:min(1320px,97vw);height:min(91dvh,910px);
+    grid-template-columns:44% 56%;grid-template-rows:auto auto 1fr auto auto;
+    grid-template-areas:"head head" "tray filters" "tray library" "hud library" "note library";
+    padding:6px;overflow:hidden;
+  }
+  .db-head {grid-area:head;background:var(--ol-rail);padding:10px 22px}
+  .db-tray-wrap {grid-area:tray;justify-content:center;padding:10px 22px;gap:10px;background:radial-gradient(ellipse at center,#48332750,transparent)}
+  .db-tray {max-width:min(44vw,57dvh,492px);gap:10px}
+  .db-tray-lbl {font-size:15px;color:var(--ol-paper)}
+  .db-hud {grid-area:hud;background:#060d15;gap:12px;padding:12px}
+  .db-budget {flex-basis:100%}
+  .db-slots {width:100%;justify-content:space-between}
+  .db-controls {grid-area:filters;padding:12px 16px 8px;border-left:1px solid #735738}
+  .db-catalog-wrap {grid-area:library;min-height:0;overflow-y:auto;scrollbar-width:thin;border-left:1px solid #735738;background:#070e17}
+  .db-catalog {max-width:660px;gap:18px 12px;padding:10px 6px}
+  .db-foot-note {grid-area:note;padding:8px 20px 16px;color:#d4c195}
+  .db-filter-row {flex-wrap:wrap}
+  .db-rar-pills {flex:1 0 100%}
+  .db-search-wrap {width:100%;max-width:none;flex:1}
+  .db-tab,.db-rar-pill {min-height:40px}
+  .db-rar-pill {padding:5px 8px}
 }
