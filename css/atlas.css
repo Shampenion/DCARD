@@ -16,15 +16,17 @@
 }
 #at-style {min-width:112px}
 .at-land,.at-paint {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;display:block}
-.at-land {background:#091a25}
-.at-land::after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#070c180d 25%,#07102242 80%,#05081491)}
+.at-sky {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+[data-atlas="1"] :is(.at-paint,.at-sky) {filter:brightness(.68) saturate(1.35) hue-rotate(16deg)}
+[data-atlas="2"] :is(.at-paint,.at-sky) {filter:sepia(.85) contrast(.94)}
+[data-atlas] .cf-viewport::after {content:"";pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse,transparent 42%,#05081466)}
 [data-atlas] .cf-cam-controls {top:calc(80px + env(safe-area-inset-top))}
 [data-atlas] .cf-cam-btn {width:44px;height:44px}
 [data-atlas] .cf-ow-node {scale:var(--at-pin);transform-origin:top left;min-width:44px;min-height:44px;justify-content:center}
 [data-atlas] .cf-ow-node.is-locked:not(:hover,:focus-visible,.is-selected) .cf-nd-label {visibility:hidden}
 [data-atlas] .cf-ow-node.is-locked .cf-nd-frame {scale:.76;opacity:1;background:#131b2c;border:2px solid #ebd4a1}
 [data-atlas] .cf-ow-node.is-locked .cf-nd-lock {color:#fae1a8}
-[data-atlas] .cf-nd-label {font-size:12px;max-width:130px;background:#090f19ef}
+[data-atlas] .cf-ow-node .cf-nd-label {position:absolute;top:calc(100% - 6px);margin:0;font-size:12px;max-width:130px;background:#090f19ef}
 [data-atlas] .cf-ht-bob {scale:var(--at-pin);transform-origin:bottom}
 [data-atlas] .cf-ht-crown {display:none}
 [data-atlas] .cf-ht-disc {width:44px;height:44px}

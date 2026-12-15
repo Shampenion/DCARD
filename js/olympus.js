@@ -2,10 +2,52 @@
   "use strict";
   const crest = '<svg class="ui-svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M24 0l7 12-5-2v15l9-5 2-11 6 15-4-1-13 8v9l-2 7-2-7v-9L9 23l-4 1 6-15 2 11 9 5V10l-5 2z"/></svg>';
   const cog = '<svg class="ui-svg" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="16" cy="16" r="10" stroke-width="4"/><circle cx="16" cy="16" r="4" stroke-width="2"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4" stroke-width="5"/></g></svg>';
-  const leaf = '<svg class="ui-svg" viewBox="0 0 40 50" aria-hidden="true"><path fill="currentColor" d="M37 48Q5 37 9 8q-1 28 28 40M10 18Q3 11 12 1l-2 17M13 27Q2 26 1 15q10 5 12 12M17 34Q13 23 24 16q1 11-7 18M25 41Q11 44 6 32q11 1 19 9M26 41q-5-9 5-15 1 9-5 15"/></svg>';
+  const ring = '<svg class="ol-ring ui-svg" viewBox="0 0 48 48" aria-hidden="true"><use href="#ol-ring"/></svg>';
   const seal = '<svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>';
   function choices(key, values, selected) {
-    return '<span class="ol-count">'+values.map(n => '<button aria-label="'+n+' гравці" data-'+key+'count="'+n+'" aria-pressed="'+(n===selected)+'" class="'+(n===selected?'act':'')+'">'+n+'</button>').join("")+'</span>';
+    const label = key === 'p' ? 'Гравців у швидкому бою' : 'Гравців у турнірі';
+    return '<span class="ol-count" role="group" aria-label="'+label+'">'+values.map(n => '<button aria-label="'+n+' гравці" data-'+key+'count="'+n+'" aria-pressed="'+(n===selected)+'" class="'+(n===selected?'act':'')+'">'+n+'</button>').join("")+'</span>';
+  }
+  // Keep the original header and its routes. Only a section opened from home owns the bar.
+  const sections = {
+    "btn-campaign-open": ["campaign-ov", () => closeCampaignMap()],
+    "btn-ranked-deck": ["deckbuilder-ov", () => DCARD_RANKED.closeDeckBuilder(true)],
+    "btn-market-open": ["market-ov", () => DCARD_MARKET.closeMarketModal()],
+    "card-codex": ["codex-ov", () => document.getElementById("cx-close").click()]
+  };
+  function markSection(id) {
+    const root = document.getElementById("bento-root");
+    if (id) document.body.dataset.hall = id;
+    else delete document.body.dataset.hall;
+    for (const button of root.querySelectorAll(".ol-header nav button")) {
+      if (id ? button.id === id : button.hasAttribute("data-home")) button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    }
+  }
+  function navigate(id, action) {
+    const current = document.body.dataset.hall;
+    if (current && current === id) return;
+    if (current) {
+      const [overlay, close] = sections[current];
+      close();
+      if (document.getElementById(overlay).classList.contains("open")) return;
+    }
+    markSection(sections[id] ? id : "");
+    action?.();
+    if (sections[id]) {
+      const panel = document.getElementById(sections[id][0]);
+      if (!panel.classList.contains("open")) markSection("");
+      else document.getElementById(id)?.focus({preventScroll:true});
+    }
+  }
+  const watchSections = new MutationObserver(() => {
+    const id = document.body.dataset.hall;
+    if (!id || document.getElementById(sections[id][0]).classList.contains("open")) return;
+    markSection("");
+    if (document.activeElement === document.body) document.getElementById(id)?.focus({preventScroll:true});
+  });
+  for (const [overlay] of Object.values(sections)) {
+    watchSections.observe(document.getElementById(overlay), {attributes:true,attributeFilter:["class"]});
   }
   let lastFan = [];
   function dealFan() {
@@ -30,6 +72,13 @@
           <circle cx="200" cy="200" r="184" stroke-dasharray="1 11.043" stroke-width="9"/>
           <circle cx="200" cy="200" r="171"/><circle cx="200" cy="200" r="158" stroke-dasharray="80 19.27"/>
           <path d="M200 2l12 30-12 16-12-16zM200 352l12 16-12 30-12-30zM2 200l30-12 16 12-16 12zM352 200l16-12 30 12-30 12z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="ol-table" aria-hidden="true">
+        <svg preserveAspectRatio="none" viewBox="0 0 400 400" fill="none" stroke="currentColor">
+          <circle cx="200" cy="200" r="191" stroke-width="5" stroke-dasharray="1 5"/>
+          <circle cx="200" cy="200" r="182"/><circle cx="200" cy="200" r="140"/>
+          <use href="#ol-ring" width="400" height="400"/>
         </svg>
       </div>
       <div class="ol-fan" aria-label="Артефакти">
@@ -65,21 +114,24 @@
       <footer class="ol-foot">
         <div><button id="card-leaderboard">${UI_IC.trophy} Зала слави</button>
         <button id="ol-ratings">${UI_IC.crown} Рейтинг</button></div>
-        <button class="ol-play" ${resume?'id="btn-resume"':'aria-controls="ol-modes" aria-expanded="false"'}>${leaf}${resume?'Продовжити':'До бою'}${leaf}</button>
+        <button class="ol-play" ${resume?'id="btn-resume"':'aria-controls="ol-modes" aria-expanded="false"'}>${ring}<span>${resume?'Продовжити':'До бою'}</span></button>
       </footer>
-      <aside id="ol-modes" hidden aria-label="Вибір режиму">
+      <aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Вибір режиму">
         <div class="ol-heading">Обери режим<button aria-label="Закрити" data-close>×</button></div>
         <small>Проти ботів · кількість гравців</small>
-        <div><button id="btn-quick-fight">${UI_IC.swords} Швидкий бій</button>${choices('p',[2,3,4],players)}</div>
-        <div><button id="btn-tour-start">${UI_IC.crown} Турнір</button>${choices('t',[3,4],tour)}</div>
-        <div><button id="btn-moirai-open">${UI_IC.thread || crest} Вибір Мойр</button><span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
-          <button data-step="-1" aria-label="Менше гравців">−</button>
-          <span class="ol-party" aria-live="polite">${draft}</span>
-          <button data-step="1" aria-label="Більше гравців">+</button>
-        </span></div>
-        <small>Інші режими</small>
-        <div><button id="btn-online-open">${UI_IC.globe} Онлайн-лобі</button></div>
-        <div><button id="btn-ranked-play">${crest} Рейтинговий бій</button></div>
+        <div class="ol-paths">
+          <section><button id="btn-quick-fight"><i>${UI_IC.swords}</i>Швидкий бій</button>${choices('p',[2,3,4],players)}</section>
+          <section><button id="btn-tour-start"><i>${UI_IC.crown}</i>Турнір</button>${choices('t',[3,4],tour)}</section>
+          <section><button id="btn-moirai-open"><i>${UI_IC.thread || crest}</i>Вибір Мойр</button><span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
+              <button data-step="-1" aria-label="Менше гравців">−</button>
+              <span class="ol-party" aria-live="polite">${draft}</span>
+              <button data-step="1" aria-label="Більше гравців">+</button>
+            </span></section>
+        </div>
+        <div>
+          <button id="btn-online-open">${UI_IC.globe} Онлайн-лобі</button>
+          <button id="btn-ranked-play">${crest} Рейтинговий бій</button>
+        </div>
       </aside>`;
     root.querySelector("strong").textContent = name;
     const plate=root.querySelector("#btn-open-profile");
@@ -90,12 +142,13 @@
     }
     const fan = root.querySelector(".ol-fan");
     const caption=root.querySelector(".ol-caption");
-    caption.onclick=()=>openCodex(caption.textContent);
+    caption.onclick=()=>navigate("card-codex",()=>openCodex(caption.textContent));
     fan.onclick = e => {
       const relic = e.target.closest(".ol-relic");
       if (!relic) return;
       for (const el of fan.children) el.setAttribute("aria-pressed", String(el === relic));
-      root.querySelector(".ol-caption").textContent = relic.getAttribute("aria-label");
+      caption.textContent = relic.getAttribute("aria-label");
+      DCARD_RELICS.play(relic);
     };
     if (result) {
       const status = document.createElement("output");
@@ -105,15 +158,25 @@
     const play = root.querySelector(".ol-play"), panel = root.querySelector("aside");
     function toggle(open) {
       panel.hidden = !open;
-      fan.inert = open;
+      for (const el of root.children) if (el !== panel) el.inert = open;
       play.setAttribute("aria-expanded", String(open));
-      (open ? panel.querySelector("#btn-quick-fight") : play).focus();
+      if (open) panel.scrollTop = 0;
+      (open ? panel.querySelector("#btn-quick-fight") : play).focus({preventScroll:true});
     }
     if (!resume) play.onclick = () => toggle(panel.hidden);
     root.querySelector("[data-close]").onclick = () => toggle(false);
-    root.querySelector("[data-home]").onclick = () => toggle(false);
+    root.querySelector("[data-home]").onclick = () => navigate("", () => toggle(false));
     root.onkeydown = e => {
-      if (e.key === "Escape" && !panel.hidden) {
+      if (panel.hidden) return;
+      if (e.key === "Tab") {
+        const buttons = panel.querySelectorAll("button:enabled");
+        const first = buttons[0], last = buttons[buttons.length-1];
+        if (e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+      if (e.key === "Escape") {
         e.stopPropagation();
         toggle(false);
       }
@@ -131,15 +194,16 @@
     if (button.matches(".ol-relic")) snd("relicTone",{index:Array.from(button.parentNode.children).indexOf(button)});
     if (button.closest("#ol-modes") && button.id) {
       e.currentTarget.querySelector("aside").hidden = true;
-      e.currentTarget.querySelector(".ol-fan").inert = false;
+      for (const el of e.currentTarget.children) el.inert = false;
       e.currentTarget.querySelector(".ol-play").setAttribute("aria-expanded","false");
     }
   }
   function bind(root, actions, choices) {
     for (const [id,action] of Object.entries(actions)) {
       const button=root.querySelector("#"+id);
-      if (button) button.onclick=action;
+      if (button) button.onclick = button.closest(".ol-header") ? () => navigate(id,action) : action;
     }
+    if (document.body.dataset.hall) markSection(document.body.dataset.hall);
     const party=root.querySelector(".ol-party");
     const steps=root.querySelectorAll("[data-step]");
     function updateParty(delta) {

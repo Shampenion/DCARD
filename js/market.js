@@ -2976,7 +2976,7 @@
         <div class="mkt-top-left">
           <div class="mkt-top-ico">${marketEmblemSvg("mkt-hdr-svg")}</div>
           <div>
-            <div class="mkt-top-title">АГОРА ОЛІМПУ</div>
+            <div class="mkt-top-title">Агора Олімпу</div>
             <div class="mkt-top-sub">Ринок артефактів</div>
           </div>
         </div>
@@ -3099,21 +3099,33 @@
           <span>Оновлення через <b id="mkt-daily-cd">${getCountdownToMidnight()}</b></span>
         </div>
       </div>
-      <div class="mkt-daily-grid">
-        ${slots.map(s => {
+      <div class="agora">
+        <div class="agora-list" role="group" aria-label="Предмети вітрини">
+          ${slots.map(({item,rarityKey,price},index) => {
+            const r = RARITY_BY_KEY[rarityKey] || RARITIES[0];
+            return `<button type="button" data-display="${index}" aria-label="${esc(item.name)} · ${isOwned(item.id) ? "У колекції" : price+" жет."}" aria-pressed="${index === 0}" style="--rc:${r.color};--rb:${r.bright}">
+              <span class="agora-mini">${renderItemPreviewHtml(item,"sm")}</span>
+              <span class="agora-label"><small>${CAT_LABELS[item.type]}</small>${esc(item.name)}</span>
+              <span class="agora-price">${isOwned(item.id) ? "Є" : tokenSvg(r.key,"xs")+price}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="mkt-daily-grid" aria-live="polite">
+        ${slots.map((s,index) => {
           const it = s.item;
           const r = RARITY_BY_KEY[s.rarityKey] || RARITIES[0];
           const owned = isOwned(it.id);
           const bal = tk[r.key] || 0;
           const canBuy = !owned && bal >= s.price;
           return `
-            <div class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
+            <div ${index ? "hidden" : ""} class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
               <div class="mkt-dc-top">
                 <span class="mkt-dc-rar">${r.name}</span>
                 <span class="mkt-dc-cat">${CAT_LABELS[it.type] || ""}</span>
               </div>
               <div class="mkt-dc-preview">
                 ${renderItemPreviewHtml(it, "lg")}
+                ${it.type === "profileBanner" ? `<div class="agora-player">${window.uniquifySvgIds(AV_SVG[PROFILE.crest] || AV_SVG[0])}<strong>${esc(PROFILE.name || "ТИ")}</strong></div>` : ""}
               </div>
               <div class="mkt-dc-name">${esc(it.name)}</div>
               <div class="mkt-dc-desc">${esc(it.desc)}</div>
@@ -3132,6 +3144,7 @@
             </div>
           `;
         }).join("")}
+        </div>
       </div>
     `;
   }
@@ -3241,6 +3254,14 @@
   }
 
   function bindMarketEvents(ov) {
+    const displays = ov.querySelectorAll("[data-display]");
+    const items = ov.querySelectorAll(".mkt-daily-card");
+    displays.forEach((button,index) => {
+      button.onclick = () => {
+        displays.forEach((entry,i) => entry.setAttribute("aria-pressed",String(i === index)));
+        items.forEach((item,i) => item.hidden = i !== index);
+      };
+    });
     const closeBtn = document.getElementById("btn-mkt-close");
     if (closeBtn) closeBtn.onclick = closeMarketModal;
 

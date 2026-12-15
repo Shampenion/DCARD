@@ -3687,7 +3687,7 @@ function renderCampaignMap(isChapterSwitch = false) {
     return `<span class="cf-mote ${ch === 2 ? "is-frost-mote" : ""}" style="left:${mx}px;top:${my}px;width:${msz}px;height:${msz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
   }).join("");
 
-  const routesLayerHtml = DCARD_ATLAS.route(nodes,cleared,dims);
+  const routesLayerHtml = DCARD_ATLAS.route(nodes,cleared,dims,ch);
   const anyChestReady = (meta.chests || []).some(c => totalStars >= c.req && !chestsClaimed.includes(c.id));
 
   ov.innerHTML = `
@@ -5876,7 +5876,11 @@ function renderCodex(filter = CX_CAT) {
   CX_CAT = filter;
   const grid = $("cx-grid");
   if (!grid) return;
+  const folio = $("cx-folio");
+  folio.hidden = true;
+  folio.replaceChildren();
   grid.innerHTML = "";
+  grid.scrollTop = 0;
   const q = (CX_QUERY || "").trim().toLowerCase();
 
   const isMd = filter === "arenas" || filter === "rules";
@@ -5885,6 +5889,9 @@ function renderCodex(filter = CX_CAT) {
 
   const rBar = $("cx-rarity-bar");
   const isCardTab = !isMd;
+  $("cx-section-picker").value = filter;
+  $("cx-rarity-picker").value = CX_RARITY;
+  $("cx-rarity-picker").hidden = isMd;
   if (rBar) rBar.style.display = isCardTab ? "flex" : "none";
 
   if (filter === "arenas") { renderCodexArenas(grid, q); return; }
@@ -5952,8 +5959,26 @@ function renderCodex(filter = CX_CAT) {
     const tacArr = CODEX_TACTICS[c.t];
     const tacTxt = Array.isArray(tacArr) ? (tacArr[c.r] || tacArr[0]) : "";
 
-    const row = document.createElement("div");
+    const row = document.createElement("button");
+    row.type = "button";
     row.className = "cx-item";
+    row.setAttribute("aria-label",cardName(c));
+    row.setAttribute("aria-pressed","false");
+    row.onclick = () => inspect(row);
+    row.dataset.entry = CODEX_ENTRIES.indexOf(it);
+    row.tabIndex = -1;
+    row.onkeydown = event => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? "nextElementSibling" : "previousElementSibling";
+      const next = row[step];
+      const target = next?.matches(".cx-sec-hdr") ? next[step] : next;
+      if (target?.matches(".cx-item")) {
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:"nearest"});
+        inspect(target);
+      }
+    };
     row.style.setProperty("--rc", col);
 
     const card = document.createElement("div");
@@ -5978,11 +6003,43 @@ function renderCodex(filter = CX_CAT) {
       <div class="cx-desc">${descHtml}</div>
       ${tacTxt ? `<details class="cx-tips" ${q&&items.length===1?"open":""}><summary>Тактика</summary><div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div></details>` : ""}
     `;
-    row.append(card, meta);
+    const description = document.createElement("template");
+    description.content.append(meta);
+    row.append(card, description);
     grid.appendChild(row);
   });
 
   CUR_ARENA = savedArena;
+  // The large reading pane reuses the exact face and description from the filtered list.
+  function inspect(row) {
+    const old = grid.querySelector('[aria-pressed="true"]');
+    if (old) {
+      old.setAttribute("aria-pressed","false");
+      old.tabIndex = -1;
+    }
+    row.tabIndex = 0;
+    row.setAttribute("aria-pressed","true");
+    folio.hidden = false;
+    folio.style.setProperty("--rc",row.style.getPropertyValue("--rc"));
+    folio.innerHTML = `<button class="cx-showpiece" type="button" aria-label="Повторити анімацію карти">
+      ${window.uniquifySvgIds(row.firstElementChild.outerHTML)}
+      <span>Повторити рух</span>
+    </button>`;
+    folio.append(row.querySelector("template").content.cloneNode(true));
+    const entry = CODEX_ENTRIES[row.dataset.entry];
+    const preview = folio.querySelector(".cx-showpiece");
+    {
+      const healing = entry.cat === "heal";
+      const caption = entry.cat === "spec" ? "Дія" : entry.t === "p" ? "Отруєння" : entry.t === "g" ? "Відновлення" : healing ? "Лікування" : "Удар";
+      preview.querySelector(":scope > span").textContent = caption + " · показати";
+      preview.setAttribute("aria-label",caption + " · показати анімацію");
+      preview.onclick = () => DCARD_RITES.preview(preview,entry,healing);
+    }
+    folio.scrollTop = 0;
+    DCARD_RELICS.play(folio);
+  }
+  const first = grid.querySelector(".cx-item");
+  if (first) inspect(first);
 }
 
 function openCodex(query = "") {
@@ -6006,6 +6063,17 @@ function openCodex(query = "") {
 }
 
 (function initCodexEvents() {
+  function compactPicker(id, label, selector, key) {
+    const select = document.createElement("select");
+    select.id = id;
+    select.setAttribute("aria-label",label);
+    const options = document.querySelectorAll(selector);
+    for (const button of options) select.add(new Option(button.textContent.trim(),button.dataset[key]));
+    select.onchange = () => options[select.selectedIndex].click();
+    document.querySelector("#codex-ov .cx-toolbar").append(select);
+  }
+  compactPicker("cx-section-picker","Розділ Кодексу","#cx-tabs .cx-tab","cat");
+  compactPicker("cx-rarity-picker","Рідкість","#cx-rarity-bar .cx-rpill","r");
   const closeBtn = $("cx-close");
   if (closeBtn) closeBtn.onclick = () => {
     const ov = $("codex-ov");
@@ -8105,6 +8173,7 @@ async function fight(a, d, pl) {
   if (shown[defIdx]) return true;
   shown[defIdx] = true;
   await ultFx(type, { reactive: true, actorIdx: defIdx });
+  if (myGame === gameId) DCARD_RITES.impact(defIdx,pl[defIdx]);
   return myGame === gameId;
  };
  const applyAriadneCut = async (defIdx, incomingDmg, logEv = false) => {
@@ -8401,6 +8470,7 @@ async function fight(a, d, pl) {
  shown[act] = true;
  await ultFx(c.t, { reactive: false, actorIdx: act });
  if (myGame !== gameId) return;
+ DCARD_RITES.impact(act,c);
  }
  // МІМІКРІЯ (c): копіює карту опонента з коефіцієнтом 125%
  if (c.t === "c") {
@@ -9023,7 +9093,9 @@ async function fight(a, d, pl) {
   if (!(await triggerReactiveUlt(def, "m"))) return;
  }
  const victim = opp.t === "m" ? act : def;
- await orb(act, victim, "#8bd35a");
+ await DCARD_RITES.cast(act, victim, c);
+ if (myGame !== gameId) return;
+ DCARD_RITES.impact(victim,c);
  addFx(victim, c, half, act);
  ev.push(opp.t === "m" ? `${P[def].name} дзеркалить отруту в ${P[act].name}!` : `${P[act].name} отруює ${P[def].name}${half ? " (слабше)" : ""}`);
  if (victim === def && hermesResP === "consolation") await applyHermesConsolation(def);
@@ -9034,6 +9106,7 @@ async function fight(a, d, pl) {
  P[act].healedCardThisRound = true;
  P[act].healsPlayedCount = (P[act].healsPlayedCount || 0) + 1;
  addFx(act, c);
+ DCARD_RITES.impact(act,c,true);
  if (P[act].fx.length) {
   const lastFxG = P[act].fx[P[act].fx.length - 1];
   if (P[act].fortuneBonus > 0) {
@@ -9196,12 +9269,12 @@ async function fight(a, d, pl) {
      strippedAny = true;
      pop(def, "ЩИТ РОЗІРВАНО!", "#38bdf8");
     }
-    P[def].hp -= b1; hit(def, b1); totalDealt += b1;
+    P[def].hp -= b1; hit(def, b1, c); totalDealt += b1;
     upd();
    },
    () => {
     if (P[def].hp <= 0) return;
-    P[def].hp -= b2; hit(def, b2); totalDealt += b2;
+    P[def].hp -= b2; hit(def, b2, c); totalDealt += b2;
     const cDur = 2 + durBonus();
     P[def].fx.push({ t: "bld", v: 6, left: cDur });
     pop(def, `КРОВОТЕЧА −6×${cDur}`, "#e11d48");
@@ -9209,7 +9282,7 @@ async function fight(a, d, pl) {
    },
    () => {
     if (P[def].hp <= 0) return;
-    P[def].hp -= b3; hit(def, b3); totalDealt += b3;
+    P[def].hp -= b3; hit(def, b3, c); totalDealt += b3;
     pop(def, `ЧИСТИЙ УКУС −${b3}`, "#fde047");
     upd();
    }
@@ -9316,12 +9389,12 @@ async function fight(a, d, pl) {
  const mainIceRes = charonExec ? { taken: dmg, reflected: 0, abort: false } : await consumeIceArmor(def, dmg);
  if (mainIceRes.abort) return;
  dmg = mainIceRes.taken;
- const orbCol = c.t === "e" ? sc : c.t === "o" ? "#38bdf8" : c.t === "a" ? "#f97316" : c.t === "u" ? "#ef4444" : c.t === "f" ? "#fb923c" : c.t === "z" ? "#facc15" : c.t === "x" ? "#f43f5e" : "#6fe0cf";
  const strike = () => {
+  if (myGame !== gameId) return;
   const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
   if (STAT[sIdxD]) { STAT[sIdxD].dmg += dmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, dmg); }
   if ((P[act].tourIdx ?? act) === 0 && dmg > PROFILE.bestHit) { PROFILE.bestHit = dmg; saveProfile(); }
-  P[def].hp -= dmg; hit(def, dmg);
+  P[def].hp -= dmg; hit(def, dmg, c);
  };
  if (c.t === "o") await mjolFx(act, def, strike);
  else if (c.t === "e" && suit === "spade") await spikeFx(act, def, strike);
@@ -9368,12 +9441,11 @@ async function fight(a, d, pl) {
    if (myGame !== gameId || !P[act] || !P[def]) return;
    if (hi > 0 && (P[def].hp <= 0 || !P[def].alive)) break;
    const hv = hits[hi];
-   strikeArrow(act, def, "#e2e8f0");
-   await orb(act, def, "#e2e8f0");
+   await DCARD_RITES.cast(act,def,c,false,[],hi > 0);
    if (myGame !== gameId || !P[act] || !P[def]) return;
    P[def].hp -= hv;
    totalDealt += hv;
-   hit(def, hv);
+   hit(def, hv, c);
    if (hi === 0 && hits.length > 1 && P[def].hp <= 0) {
     resolveDeathOrSave(def, ev);
    }
@@ -9546,7 +9618,12 @@ async function fight(a, d, pl) {
  else if (c.t === "d" && c.r === 2) await tridentVortexFx(act, def, strike);
  else if (c.t === "d" && c.r === 3) await aresSickleFx(act, def, strike);
  else if (c.t === "d" && c.r === 4) await titanSwordFx(act, def, strike);
- else { strikeArrow(act, def, c._colHex ? "#fb7185" : orbCol); await orb(act, def, c._colHex ? "#fb7185" : orbCol); strike(); }
+ else {
+  await DCARD_RITES.cast(act,def,c);
+  if (myGame !== gameId) return;
+  strike();
+ }
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name} (${c._colHex ? "" + cardName(c) : cardName(c)}) −${dmg}${half ? " (лід)" : ""} → ${P[def].name}`);
  if (hasRelic(act, "blade_nosferatu") && dmg > 0 && P[act].alive) {
    const nosfH = Math.max(1, Math.round(dmg * 0.15));
@@ -9888,6 +9965,13 @@ async function fight(a, d, pl) {
  const hadDragonBlood = !c._colHex && (P[act].dragonBloodActive || 0) > 0 && HEAL_CARDS.includes(c.t) && c.t !== "ф" && c.t !== "g";
  let dragonEchoBase = 0;
  let dragonEchoShield = 0;
+ const restoreCardHp = amount => {
+  if (myGame !== gameId) return 0;
+  const before = P[act].hp;
+  P[act].hp = Math.min(P[act].maxHp || 100, before + amount);
+  if (P[act].hp > before) DCARD_RITES.impact(act,c,true);
+  return P[act].hp - before;
+ };
  const applyDisorientHeal = (pIdx, baseHv) => {
  P[pIdx].healedInMatch = true;
  P[pIdx].healedCardThisRound = true;
@@ -9922,7 +10006,7 @@ async function fight(a, d, pl) {
  let hv = val(c, P[act].hp) + (noDebuff ? 5 : 0);
  hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(hv * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
  await asclepiusFx(act, noDebuff, () => {
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+ restoreCardHp(hv);
  pop(act, noDebuff ? `+${hv} HP` : `+${hv} HP`, noDebuff ? "#fde047" : "#4ade80");
  upd();
  });
@@ -9931,7 +10015,7 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "T" && P[act].alive) {
  let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
  await turtleFx(act, () => {
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+ restoreCardHp(hv);
  P[act].shellDef = 1;
  pop(act, `+${hv} HP`, "#4ade80");
  pop(act, "${UI_IC.shield} −25% ШКОДИ", "#38bdf8");
@@ -9944,7 +10028,7 @@ async function fight(a, d, pl) {
   const regV = healAmt(8, c);
   const dDur = 2 + durBonus();
   await dionysusVineFx(act, def, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].fx.push({ t: "g", v: regV, left: dDur });
    if (P[def].alive) {
     P[def].atkDebuff = (P[def].atkDebuff || 0) + 5;
@@ -9961,7 +10045,7 @@ async function fight(a, d, pl) {
  const regV = healAmt(10, c);
  const bDur = 2 + durBonus();
  await hebeCupFx(act, () => {
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+ restoreCardHp(hv);
  P[act].fx.push({ t: "g", v: regV, left: bDur });
  pop(act, `+${hv} HP`, "#4ade80");
  pop(act, `+${regV}×${bDur}`, "#fde047");
@@ -9977,7 +10061,7 @@ async function fight(a, d, pl) {
  const pickIdx = atkPos >= 0 ? atkCards[atkPos] : -1;
  if (pickIdx >= 0) P[act].hand[pickIdx].b = (P[act].hand[pickIdx].b || 0) + 8;
  await titanBloodFx(act, pickIdx, () => {
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+ restoreCardHp(hv);
  pop(act, `+${hv} HP`, "#4ade80");
  upd();
  });
@@ -9997,7 +10081,7 @@ async function fight(a, d, pl) {
  recordHeal(act, sunH, true);
  P[act].lastRoundAction = { kind: "heal", val: sunH };
  if (hadDragonBlood) dragonEchoBase = sunH;
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + sunH);
+ restoreCardHp(sunH);
  pop(act, `+${sunH} HP`, "#4ade80"); burst(act, "#4ade80"); snd("heal");
  upd();
  });
@@ -10006,14 +10090,14 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "t" && P[act].alive) {
  await thornFx(act);
  const thH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(30 * (wk ? .7 : 1)), c), act === steps[1].act));
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + thH); P[act].thorn = 2;
+ restoreCardHp(thH); P[act].thorn = 2;
  pop(act, `+${thH}`, "#4ade80"); pop(act, "ШИПИ 35%", "#fb7185"); snd("heal"); upd();
  ev.push(`${P[act].name}: Шип рози +30 HP, бар'єр шипів`);
  }
  if (c.t === "e" && P[act].alive) {
  if (suit === "heart") {
  const prH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(30 * (wk ? .7 : 1)), c), act === steps[1].act));
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + prH);
+ restoreCardHp(prH);
  const C = seatC(act); sparkBurst(C.x, C.y, ["#e11d48", "#4ade80", "#fb7185"], 20, 80);
  pop(act, `+${prH} HP`, "#4ade80"); burst(act, "#e11d48"); snd("heal");
  if (P[def].alive) { await orb(act, def, "#e11d48"); P[def].weak = true; pop(def, "ВЗЯТКА −30%", "#fb7185"); burst(def, "#e11d48"); }
@@ -10035,7 +10119,7 @@ async function fight(a, d, pl) {
  await bloodFx(act);
  bell();
  const blH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(30, c), act === steps[1].act)), blReg = applyRelicHealBonus(act, healAmt(10, c), false);
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + blH);
+ restoreCardHp(blH);
  P[act].fx.push({ t: "g", v: blReg, left: 999, blad: true });
  pop(act, `+${blH}`, "#ef4444"); snd("heal");
  ev.push(`${P[act].name}: Блад +${blH} HP, далі +${blReg} щокола до кінця гри`);
@@ -10047,7 +10131,7 @@ async function fight(a, d, pl) {
  if (wk) hv = Math.round(hv * .7);
  hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(hv, c), act === steps[1].act));
  await waveSurfFx(act, isTide, () => {
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+ restoreCardHp(hv);
  pop(act, isTide ? `+${hv} ПРИПЛИВ!` : `+${hv} HP`, isTide ? "#38bdf8" : "#4ade80");
  burst(act, "#38bdf8");
  upd();
@@ -10060,7 +10144,7 @@ async function fight(a, d, pl) {
   let rawV = val(c, P[act].hp) + (isFirstHeal ? 6 : 0);
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await springKeyFx(act, isFirstHeal, hv, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, isFirstHeal ? `+${hv} HP (+6 ПЕРШИЙ!)` : `+${hv} HP`, isFirstHeal ? "#7dd3fc" : "#4ade80");
    upd();
   });
@@ -10071,7 +10155,7 @@ async function fight(a, d, pl) {
   let rawV = val(c, P[act].hp) + (isBehind ? 7 : 0);
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await zephyrWingsFx(act, isBehind, hv, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, isBehind ? `+${hv} HP (ЗЕФІР +7!)` : `+${hv} HP`, isBehind ? "#bae6fd" : "#4ade80");
    upd();
   });
@@ -10083,7 +10167,7 @@ async function fight(a, d, pl) {
   let rawV = val(c, P[act].hp) + copyBonus;
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await nyxMirrorFx(act, copyBonus, hv, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, copyBonus > 0 ? `+${hv} HP (КОПІЯ +${copyBonus})` : `+${hv} HP`, copyBonus > 0 ? "#e879f9" : "#4ade80");
    upd();
   });
@@ -10094,7 +10178,7 @@ async function fight(a, d, pl) {
   const regV = healAmt(6, c);
   const hDur = 2 + durBonus();
   await hestiaSparkFx(act, hv, regV, hDur, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].fx.push({ t: "g", v: regV, left: hDur, hestia: true });
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, `ВОГНИЩЕ +${regV}×${hDur}`, "#fbbf24");
@@ -10107,7 +10191,7 @@ async function fight(a, d, pl) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   let cleansed = null;
   await persephoneFlowerFx(act, canCleanse && hasAnyDebuff(P[act]), () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    if (canCleanse) cleansed = cleanseOneDebuff(act, fz);
    pop(act, `+${hv} HP`, "#4ade80");
    if (cleansed) pop(act, "ЗНЯТО ДЕБАФ!", "#e879f9");
@@ -10120,7 +10204,7 @@ async function fight(a, d, pl) {
   let rawV = val(c, P[act].hp) + (hasEcho ? 8 : 0);
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await arcadiaEchoFx(act, hasEcho, hv, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, hasEcho ? `+${hv} HP (ЕХО +8!)` : `+${hv} HP`, hasEcho ? "#d8b4fe" : "#4ade80");
    upd();
   });
@@ -10130,7 +10214,7 @@ async function fight(a, d, pl) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   const drainDmg = Math.max(1, Math.round(8 * mimicMult));
   await sacrificialCupFx(act, def, hv, drainDmg, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    if (P[def] && P[def].alive) {
     P[def].fx.push({ t: "sc", v: drainDmg, left: 1, src: act });
     pop(def, `ЖЕРТВА −${drainDmg}`, "#f43f5e");
@@ -10146,7 +10230,7 @@ async function fight(a, d, pl) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await salamanderBloodFx(act, wasBurning, hv, () => {
    if (wasBurning) P[act].fx = P[act].fx.filter(f => f.t !== "b");
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].burnImmune = Math.max(P[act].burnImmune || 0, 2);
    pop(act, wasBurning ? `+${hv} HP (ПОЛУМ'Я ЗГАШЕНО!)` : `+${hv} HP`, wasBurning ? "#fde047" : "#4ade80");
    pop(act, "ІМУНІТЕТ ДО ГОРІННЯ (2)", "#fb923c");
@@ -10160,7 +10244,7 @@ async function fight(a, d, pl) {
   const tDur = 3 + durBonus();
   const grantRoot = !P[act].lifeRootUsed;
   await treeOfLifeFx(act, hv, regV, tDur, grantRoot, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].fx.push({ t: "g", v: regV, left: tDur });
    if (grantRoot) P[act].lifeRoot = 1;
    pop(act, `+${hv} HP`, "#4ade80");
@@ -10174,33 +10258,35 @@ async function fight(a, d, pl) {
   const tookPrev = (P[act].lastRoundDmgTaken || 0) > 0;
   let rawV = val(c, P[act].hp) + (tookPrev ? 4 : 0);
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
-  await healArtifactFx(act, "б", "#34d399", "#fde047", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    pop(act, tookPrev ? `+${hv} HP (ПОДОРОЖНИК!)` : `+${hv} HP`, tookPrev ? "#fde047" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Подорожник +${hv} HP${tookPrev ? " (бонус після шкоди минулого кола!)" : ""}`);
  }
  if (!c._colHex && c.t === "г" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   const shGain = Math.round(4 * mimicMult);
   dragonEchoShield = shGain;
-  await healArtifactFx(act, "г", "#38bdf8", "#4ade80", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    P[act].tempShield = (P[act].tempShield || 0) + shGain;
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, `+${shGain} ЩИТ (1 ХІД)`, "#38bdf8");
    snd("shield");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Бинт легіонера +${hv} HP та +${shGain} тимчасового щита на 1 хід`);
  }
  if (!c._colHex && c.t === "д" && P[act].alive) {
   const hasReg = (P[act].fx || []).some(f => f.t === "g");
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   const delAmt = Math.round(5 * mimicMult);
-  await healArtifactFx(act, "д", "#10b981", "#a7f3d0", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    pop(act, `+${hv} HP`, "#4ade80");
    if (!hasReg) {
     P[act].delayedHeal = (P[act].delayedHeal || 0) + delAmt;
@@ -10208,29 +10294,32 @@ async function fight(a, d, pl) {
    }
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Фляга мандрівника +${hv} HP${!hasReg ? ` та відкладене зцілення +${delAmt} HP на початку наступного кола` : ""}`);
  }
  if (!c._colHex && c.t === "ж" && P[act].alive) {
   const priorHeals = P[act].healsPlayedCount || 0;
   let rawV = val(c, P[act].hp) + priorHeals * 2;
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
-  await healArtifactFx(act, "ж", "#f59e0b", "#4ade80", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    pop(act, priorHeals > 0 ? `+${hv} HP (+${priorHeals * 2})` : `+${hv} HP`, priorHeals > 0 ? "#fde047" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Медовий пряник +${hv} HP${priorHeals > 0 ? ` (+${priorHeals * 2} за ${priorHeals} зіграних хілів)` : ""}`);
  }
  if (!c._colHex && c.t === "з" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   let reducedCnt = 0;
-  await healArtifactFx(act, "з", "#38bdf8", "#6ee7b7", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    reducedCnt = shortenNegativeEffects(act);
    pop(act, `+${hv} HP`, "#4ade80");
    if (reducedCnt > 0) pop(act, `ДЕБАФИ −1 КОЛО`, "#7dd3fc");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Джерельна роса +${hv} HP${reducedCnt > 0 ? ` та скорочує всі дебафи на 1 коло (${reducedCnt})` : ""}`);
  }
  if (!c._colHex && c.t === "и" && P[act].alive) {
@@ -10238,25 +10327,27 @@ async function fight(a, d, pl) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   const shGain = Math.round((hadShield ? 14 : 7) * mimicMult);
   dragonEchoShield = shGain;
-  await healArtifactFx(act, "и", "#38bdf8", "#fde047", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    P[act].relicShield = (P[act].relicShield || 0) + shGain;
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, hadShield ? `+${shGain} ЩИТ (×2!)` : `+${shGain} ЩИТ`, "#38bdf8");
    snd("shield");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Амулет Скарабея +${hv} HP та +${shGain} щита${hadShield ? " (подвоєно поверх щита!)" : ""}`);
  }
  if (!c._colHex && c.t === "й" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
-  await healArtifactFx(act, "й", "#2dd4bf", "#4ade80", () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+  await healArtifactFx(act, c, () => {
+   restoreCardHp(hv);
    P[act].forestMossPending = 1;
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, "ЛІСОВИЙ СПОКІЙ (+11)", "#2dd4bf");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Лісовий мох +${hv} HP та «Лісовий спокій» (+11 HP наприкінці кола без отриманої шкоди)`);
  }
  if (!c._colHex && c.t === "л" && P[act].alive) {
@@ -10264,7 +10355,7 @@ async function fight(a, d, pl) {
   let rawV = val(c, P[act].hp) + (lowHp ? 10 : 0);
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(rawV * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await valkyrieKissFx(act, lowHp, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, lowHp ? `+${hv} HP (ВАЛЬКІРІЯ!)` : `+${hv} HP`, lowHp ? "#fde047" : "#4ade80");
    if (lowHp) {
     P[act].valkyrieBuff = (P[act].valkyrieBuff || 0) + 5;
@@ -10291,7 +10382,7 @@ async function fight(a, d, pl) {
    upMsg = `«${oldNm}» → ${R[tc.r].n} (${cardName(tc)})`;
   }
   await fernUpgradeFx(act, upIdx, newCol, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, `+${hv} HP`, "#4ade80");
    if (upIdx >= 0) pop(act, `РІДКІСТЬ +1!`, newCol);
    upd();
@@ -10301,7 +10392,7 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "п" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await golemHeartFx(act, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].stoneSkinRounds = Math.max(P[act].stoneSkinRounds || 0, 2);
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, "КАМ'ЯНА ШКІРА −5 (2)", "#f97316");
@@ -10313,7 +10404,7 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "ф" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await dragonBloodCastFx(act, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].dragonBloodActive = 1;
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, "ДРАКОНЯЧА КРОВ ×1.5!", "#f43f5e");
@@ -10332,7 +10423,7 @@ async function fight(a, d, pl) {
    P[act].hand[weakAtkIdx].b = (P[act].hand[weakAtkIdx].b || 0) + 10;
   }
   await perunBlessingFx(act, weakAtkIdx, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, `+${hv} HP`, "#4ade80");
    if (weakAtkIdx >= 0) pop(act, "+10 БЛИСКАВКА!", "#fde047");
    upd();
@@ -10344,7 +10435,7 @@ async function fight(a, d, pl) {
   const newMaxHp = (P[act].maxHp || 100) + 15;
   await idunnApplesFx(act, newMaxHp, () => {
    P[act].maxHp = (P[act].maxHp || 100) + 15;
-   P[act].hp = Math.min(P[act].maxHp, P[act].hp + hv);
+   restoreCardHp(hv);
    pop(act, `MAX HP +15 (→${P[act].maxHp})`, "#fde047");
    pop(act, `+${hv} HP`, "#4ade80");
    upd();
@@ -10369,7 +10460,7 @@ async function fight(a, d, pl) {
    for (let t = 0; t < debuffCnt; t++) {
     P[act].fx.push({ t: "g", v: regV, left: pDur });
    }
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].relicShield = (P[act].relicShield || 0) + shGain;
    pop(act, `+${hv} HP · +${shGain} ЩИТ`, "#fde047");
    if (debuffCnt > 0) pop(act, `ТРАНСМУТАЦІЯ: +${regV * debuffCnt}×${pDur}`, "#4ade80");
@@ -10380,7 +10471,7 @@ async function fight(a, d, pl) {
  if (!c._colHex && c.t === "щ" && P[act].alive) {
   let hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(val(c, P[act].hp) * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act));
   await eternalYouthFx(act, () => {
-   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
+   restoreCardHp(hv);
    P[act].eternalYouthBonus = 1;
    pop(act, `+${hv} HP`, "#4ade80");
    pop(act, "ВІЧНА МОЛОДІСТЬ +25%!", "#6ee7b7");
@@ -10394,9 +10485,10 @@ async function fight(a, d, pl) {
  if (wk) hv = Math.round(hv * .7);
  if (half && c.t === "v") hv = Math.round(hv / 2);
  hv = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(hv, c), act === steps[1].act));
- P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + hv);
- pop(act, "+" + hv, "#4ade80");
- burst(act, "#4ade80");
+ await DCARD_RITES.cast(act,act,c,true);
+ if (myGame !== gameId) return;
+ const gained = restoreCardHp(hv);
+ pop(act, gained ? "+" + gained + " HP" : "HP повні", "#4ade80");
  snd("heal");
  ev.push(`${P[act].name} +${hv} HP`);
  }

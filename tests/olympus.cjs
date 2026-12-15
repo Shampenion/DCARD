@@ -265,8 +265,20 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
   },150);
   setTimeout(()=>{
     if(mode.startsWith("map")){
-      const pic=q(".at-land img");
-      if(pic) check(pic.complete&&pic.naturalWidth>0,"map image");
+      const pic=q(".at-land canvas");
+      const sky=q(".cf-viewport > .at-sky");
+      const bounds=sky.getBoundingClientRect();
+      check(bounds.left<=0 && bounds.right>=innerWidth && bounds.top<=0 && bounds.bottom>=innerHeight,"full bleed background");
+      const chapter=Number(mode[3])||1;
+      const nodes=getCampaignNodes(chapter);
+      check(pic?.width===2000 && nodes.every(n=>pic.getContext("2d").getImageData(n.x,n.y,1,1).data[3]===255),"painted nodes");
+      for(const path of document.querySelectorAll(".cf-routes-svg g path:first-child")){
+        const points=path.getAttribute("d").slice(1).split("L").map(pair=>pair.split(" ").map(Number));
+        const aligned=points.every(([x,y],i)=>!i||x===points[i-1][0]||y===points[i-1][1]);
+        check(aligned===(chapter===1),"chapter route shape");
+        const matches=([x,y])=>nodes.find(n=>n.x===x&&n.y===y);
+        check(matches(points[0])?.next.includes(matches(points.at(-1))?.id),"connected levels");
+      }
       if(mode.includes("select"))check(!!q(".cf-duel-card"),"select level");
     }
     if(mode==="duel")check(turn>1||P.some(p=>p.hand.length<(CUR_ARENA.id==="pantheon"?12:10)),"no card played");

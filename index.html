@@ -14,12 +14,17 @@
   <link rel="stylesheet" href="css/market.css?v=109">
   <link rel="stylesheet" href="css/cyber-olympus.css?v=723">
   <link rel="stylesheet" href="css/ranked.css?v=5">
-  <link rel="stylesheet" href="css/olympus.css?v=6">
-  <link rel="stylesheet" href="css/atlas.css?v=2">
+  <link rel="stylesheet" href="css/olympus.css?v=7">
+  <link rel="stylesheet" href="css/atlas.css?v=4">
   <link rel="stylesheet" href="css/sanctuary.css?v=8">
+  <link rel="stylesheet" href="css/halls.css?v=3">
+  <link rel="stylesheet" href="css/relics.css?v=3">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="ol-ring" viewBox="0 0 48 48">
+    <path d="M12 39a19 19 0 1 1 24 0M17 36l-3 8m11-8-3 9m11-9-3 8" fill="none" stroke="currentColor" stroke-width="var(--engraving,4)"/>
+  </symbol>
   <symbol id="dcard-mark" viewBox="0 0 72 64">
     <path d="M3 24 21 15 32 55 15 51Z M69 24 51 15 40 55 57 51Z" fill="#813513" stroke="#e2a44b" stroke-width="3"/>
     <path fill="#ffc868" d="m9 27 7-4 4 19zm54 0-7-4-4 19z"/>
@@ -40,7 +45,7 @@
 <div class="ol-lintel"></div>
 <div id="topbar">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <div class="brand"><svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>DCARD</div>
+    <div class="brand"><svg class="ol-ring ui-svg" viewBox="0 0 48 48" aria-hidden="true"><use href="#ol-ring"/></svg>DCARD</div>
     <div id="arena-pill" title=""></div>
     <div id="round-pill" title="Поточний раунд бою" aria-live="polite"></div>
   </div>
@@ -339,7 +344,7 @@
 <div id="codex-ov" aria-hidden="true">
   <div class="cx-head">
     <div class="cx-head-left">
-      <div class="cx-title">КОДЕКС DCARD</div>
+      <div class="cx-title">Кодекс артефактів</div>
       <div class="cx-sub">Енциклопедія карт, арен та бойових правил</div>
     </div>
     <div class="cx-head-right">
@@ -372,7 +377,10 @@
       <div class="cx-count" id="cx-count"></div>
     </div>
   </div>
-  <div class="cx-grid" id="cx-grid"></div>
+  <div id="cx-shelves">
+    <div class="cx-grid" id="cx-grid"></div>
+    <aside id="cx-folio" aria-label="Обраний артефакт" hidden></aside>
+  </div>
   <button type="button" class="cx-top-btn" id="cx-top-btn" title="Догори">↑</button>
 </div>
 
@@ -531,21 +539,24 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js?v=75"></script>
-<script src="js/data.js?v=114"></script>
-<script src="js/market.js?v=115"></script>
+<script src="js/data.js?v=116"></script>
+<script src="js/market.js?v=117"></script>
 <script src="js/perf.js?v=109"></script>
 <script src="js/icons.js?v=106"></script>
 <script src="js/sound-engine.js?v=2"></script>
 <script src="js/audio.js?v=102"></script>
 <script src="js/sanctuary.js?v=5"></script>
+<script src="js/relics.js?v=4"></script>
+<script src="js/signatures.js?v=1"></script>
+<script src="js/rites.js?v=3"></script>
 <script src="js/arena-art.js?v=2"></script>
-<script src="js/fx.js?v=122"></script>
+<script src="js/fx.js?v=127"></script>
 <script src="js/cloud.js?v=114"></script>
 <script src="js/net.js?v=109"></script>
-<script src="js/olympus.js?v=10"></script>
-<script src="js/atlas.js?v=1"></script>
-<script src="js/engine.js?v=138"></script>
-<script src="js/ranked.js?v=4"></script>
+<script src="js/olympus.js?v=12"></script>
+<script src="js/atlas.js?v=3"></script>
+<script src="js/engine.js?v=143"></script>
+<script src="js/ranked.js?v=6"></script>
 <script src="js/draft.js?v=96"></script>
 <script src="js/ui-fx.js?v=111" defer></script>
 </body>

@@ -820,7 +820,7 @@ function ultFx(type, opts = {}) {
     <span class="ult-halo" aria-hidden="true"></span>
     <span class="ult-ring" aria-hidden="true"></span>
     <div class="ult-ico">
-     ${SVG_IC[type] || ""}
+     ${iconFor({t:type, r:CODEX_ENTRIES.find(entry=>entry.t===type)?.r ?? 4})}
      <span class="ult-sheen" aria-hidden="true"></span>
     </div>
     <div class="ult-sparks" aria-hidden="true">${sparksHtml}</div>
@@ -2644,23 +2644,146 @@ function shake(e) {
  ], { duration: 360 });
 }
 
-function pop(i, t, col) {
- const el = $("p" + i);
- if (!el) return;
- const s = document.createElement("span");
- s.className = "pop";
- s.textContent = t;
- s.style.color = col;
- el.appendChild(s);
- if (s.animate) {
- s.animate([
- { transform: "translate(-50%,0) scale(.6)", opacity: 0 },
- { transform: "translate(-50%,-16px) scale(1.3)", opacity: 1, offset: .25 },
- { transform: "translate(-50%,-52px) scale(1)", opacity: 0 }
- ], { duration: 1150 }).onfinish = () => s.remove();
- } else {
- setTimeout(() => s.remove(), 1100);
+function classifyPopKind(t, col, kindHint) {
+ if (kindHint) return kindHint;
+ const s = String(t || "").trim();
+ const up = s.toUpperCase();
+ const c = String(col || "").toLowerCase();
+ if (/ПІДПАЛ|ГОРІНН|ВОГНИЩ|ПОЛУМ|ПОПІЛ|КУЗН|КАРА ВОГН|МАГМА/.test(up) || ((c === "#f97316" || c === "#fb923c") && !s.startsWith("−") && !s.startsWith("-"))) {
+  return "fire";
  }
+ if (/ЗАМОРОЖ|МОРОЗ|ЛЬОД|КРИГ|БОРЕЙ|ПІСОК ЧАСУ|ВИКРИВЛЕННЯ ЧАСУ|СКАМ'ЯН|ЗАБЛОКОВ|БЛОК СПЕЦ|ЗАМКНЕН/.test(up)) {
+  return "frost";
+ }
+ if (/ЩИТ|БЛОК!|ВІДБИТТ|УХИЛЕН|ПАНЦИР|БРОН|КАМ'ЯНА ШКІР|НИТЬ|ІМУНІТЕТ|БАР'ЄР|ЗАХИСТ|КОНТРАТАК/.test(up)) {
+  return "guard";
+ }
+ if (/ОТРУ|ПРОКЛЯТ|УПОВІЛЬН|ДЕЗОРІЄНТ|СПАЛЕНО|ВТРАТА|ВИКРАД|ПРОМАХ|СЛАБК|ЛАБІРИНТ/.test(up)) {
+  return "poison";
+ }
+ if ((s.startsWith("+") && (/HP|^\+\d+$/.test(up) || /РЕГЕН|МОХ|ТІНЬ|ДУБЛЬ|НОСФЕРАТУ|ОЧИЩ/.test(up))) || /РЕГЕН|ВІДНОВЛЕН|ОЧИЩЕН|МОХ|КОРІННЯ|РІВНОВАГ/.test(up)) {
+  return "heal";
+ }
+ if (s.startsWith("−") || s.startsWith("-") || /КРИТ|ВІДДАЧА|КРОВОТЕЧ|ПРОБИВ|ВИБУВ|СТРАТ|ДЕТОНАЦ|ГНІВ|ВІДПЛАТ|ЗАСІДК|ІСКРА|УКУС|ЖЕРТВ|РОЗБИТТ|РОЗКОЛ|ПОЖИРАН|ТРЯСК|ДЗИНЬ|ДОЛЯ/.test(up)) {
+  return "damage";
+ }
+ return "buff";
+}
+
+function pop(i, t, col, kindHint) {
+ if (!$("p" + i)) return;
+ const layer = getVfxLayer();
+ const point = seatC(i);
+ const str = String(t ?? "");
+ const up = str.toUpperCase();
+ const kind = classifyPopKind(str, col, kindHint);
+ const isNumeric = /^[−\-+]\d+(?:\s*HP)?$/i.test(str.trim());
+ const numMatch = str.match(/[−\-](\d+)/);
+ const isHeavy = kind === "damage" && ((numMatch && Number(numMatch[1]) >= 25) || /КРИТ|СТРАТ|ВИБУВ|ПРОБИВ/.test(up));
+
+ const label = document.createElement("span");
+ label.className = "pop rite-result";
+ label.dataset.seat = i;
+ label.dataset.kind = kind;
+ if (isNumeric) label.dataset.numeric = "1";
+ if (isHeavy) label.dataset.heavy = "1";
+ label.textContent = str;
+ label.style.setProperty("--pop-c", col || "#f3ead6");
+
+ const taken = new Set([...layer.querySelectorAll(".rite-result")].filter(n=>n.dataset.seat===String(i)).map(n=>Number(n.dataset.line)));
+ let line = 0;
+ while (taken.has(line)) line++;
+ label.dataset.line = line;
+ layer.append(MatchCleanup.trackVfx(label));
+
+ const half = label.offsetWidth/2;
+ const x = point.x + (point.x > innerWidth*.54 || (i===1 && P.length===2) ? -1 : 1)*(51+half);
+ const top = $("topbar").getBoundingClientRect().bottom + 6;
+ const bottom = ($("hand").getBoundingClientRect().top || innerHeight) - label.offsetHeight - 6;
+ const y = point.y - 17 + (point.y < innerHeight/2 ? 1 : -1)*line*34;
+ label.style.left = Math.max(half+6,Math.min(innerWidth-half-6,x))+"px";
+ label.style.top = Math.max(top,Math.min(bottom,y))+"px";
+
+ const remove = () => {MatchCleanup.untrackVfx(label);label.remove()};
+ if (!label.animate) { MatchCleanup.setTimeout(remove,1050); return; }
+ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || SETTINGS.vfxLevel==="minimal";
+ if (calm) {
+  const anim = label.animate([
+   {opacity:0},
+   {opacity:.9,offset:.15},
+   {opacity:.9,offset:.75},
+   {opacity:0}
+  ],{duration:1050});
+  anim.finished.then(remove,remove);
+  return;
+ }
+
+ let frames, timing;
+ if (kind === "damage") {
+  frames = [
+   {transform:"translate3d(0,6px,0) scale(1.62)",opacity:0},
+   {transform:"translate3d(-4px,-2px,0) scale(.92)",opacity:.94,offset:.07},
+   {transform:"translate3d(3px,-5px,0) scale(1.06)",opacity:.92,offset:.14},
+   {transform:"translate3d(0,-8px,0) scale(1)",opacity:.88,offset:.24},
+   {transform:"translate3d(0,-16px,0) scale(1)",opacity:.80,offset:.68},
+   {transform:"translate3d(0,-34px,0) scale(.94)",opacity:0}
+  ];
+  timing = {duration:isHeavy ? 1320 : 1180, easing:"linear"};
+ } else if (kind === "heal") {
+  frames = [
+   {transform:"translate3d(0,14px,0) scale(.84)",opacity:0},
+   {transform:"translate3d(0,2px,0) scale(1.02)",opacity:.84,offset:.28},
+   {transform:"translate3d(0,-10px,0) scale(1.04)",opacity:.88,offset:.58},
+   {transform:"translate3d(0,-32px,0) scale(.98)",opacity:0}
+  ];
+  timing = {duration:1420, easing:"cubic-bezier(.22,.61,.36,1)"};
+ } else if (kind === "fire") {
+  frames = [
+   {transform:"translate3d(0,10px,0) scale(.82,1.18)",opacity:0},
+   {transform:"translate3d(4px,0,0) scale(1.08,.96)",opacity:.90,offset:.15},
+   {transform:"translate3d(-4px,-11px,0) scale(.98,1.05)",opacity:.86,offset:.38},
+   {transform:"translate3d(3px,-22px,0) scale(1.03,1.02)",opacity:.76,offset:.66},
+   {transform:"translate3d(-2px,-40px,0) scale(.92,1.14)",opacity:0}
+  ];
+  timing = {duration:1320, easing:"ease-out"};
+ } else if (kind === "frost") {
+  frames = [
+   {transform:"translate3d(0,0,0) scale(1.36,.74)",opacity:0},
+   {transform:"translate3d(0,0,0) scale(.98,1.03)",opacity:.90,offset:.12},
+   {transform:"translate3d(0,0,0) scale(1,1)",opacity:.88,offset:.22},
+   {transform:"translate3d(0,-2px,0) scale(1,1)",opacity:.84,offset:.74},
+   {transform:"translate3d(0,8px,0) scale(1.12,.88)",opacity:0}
+  ];
+  timing = {duration:1280, easing:"ease-out"};
+ } else if (kind === "poison") {
+  frames = [
+   {transform:"translate3d(-16px,4px,0) skewX(10deg) scale(.86)",opacity:0},
+   {transform:"translate3d(4px,-4px,0) skewX(-5deg) scale(1.03)",opacity:.86,offset:.22},
+   {transform:"translate3d(-3px,-12px,0) skewX(4deg) scale(1)",opacity:.82,offset:.56},
+   {transform:"translate3d(10px,-24px,0) skewX(-6deg) scale(.92)",opacity:0}
+  ];
+  timing = {duration:1360, easing:"ease-in-out"};
+ } else if (kind === "guard") {
+  frames = [
+   {transform:"translate3d(0,0,0) scale(.42,1.12)",opacity:0},
+   {transform:"translate3d(0,-3px,0) scale(1.08,.97)",opacity:.92,offset:.16},
+   {transform:"translate3d(0,-5px,0) scale(1,1)",opacity:.88,offset:.30},
+   {transform:"translate3d(0,-10px,0) scale(1,1)",opacity:.82,offset:.74},
+   {transform:"translate3d(0,-18px,0) scale(1.16,.86)",opacity:0}
+  ];
+  timing = {duration:1220, easing:"cubic-bezier(.2,.8,.3,1)"};
+ } else {
+  frames = [
+   {transform:"translate3d(0,8px,0) scale(.72)",opacity:0},
+   {transform:"translate3d(0,-4px,0) scale(1.07)",opacity:.90,offset:.20},
+   {transform:"translate3d(0,-14px,0) scale(1.01)",opacity:.84,offset:.68},
+   {transform:"translate3d(0,-28px,0) scale(1.08)",opacity:0}
+  ];
+  timing = {duration:1260, easing:"ease-out"};
+ }
+
+ const anim = label.animate(frames, timing);
+ anim.finished.then(remove,remove);
 }
 
 function burst(i, col) {
@@ -2885,7 +3008,11 @@ function dizzy(i) {
 }
 const STICK_SVG = `<svg viewBox="0 0 40 40"><path d="M20 2V32" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="34" r="4.5" fill="#fff7d6"/></svg>`;
 
+let _lastCrackAt = 0;
 function crackTable() {
+ const now = performance.now();
+ if (now - _lastCrackAt < 300) return;
+ _lastCrackAt = now;
  const target = $("tbl") || $("world") || $("stage");
  const st = target.getBoundingClientRect();
  const d = document.createElement("div");
@@ -3002,19 +3129,86 @@ function legendFx(c) {
  bigImpact(40);
  return d.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .82 }, { opacity: 0 }], 1500).finished.then(() => d.remove()).catch(() => d.remove());
 }
+let _lastBigImpact = { t: 0, v: 0, anims: [] };
 function bigImpact(v) {
  HS += Math.min(180, 55 + v * 2);
- if (!SETTINGS.shake || matchMedia("(prefers-reduced-motion: reduce)").matches || SETTINGS.vfxLevel !== "full") return;
- const amp = Math.min(8, v / 6);
- const animation = $("stage").animate?.([0,-1,.6,-.3,.1,0].map(k => ({
-   transform: "translate3d("+k*amp+"px,"+(-k*amp*.55)+"px,0)"
- })), {duration:290,easing:"ease-out"});
- if (animation) {
-   const release = MatchCleanup.onDestroy(() => animation.cancel());
-   animation.finished.then(release,release);
+ if (!SETTINGS.shake || matchMedia("(prefers-reduced-motion: reduce)").matches || SETTINGS.vfxLevel === "minimal") return;
+ const now = performance.now();
+ if (now - _lastBigImpact.t < 100 && v <= _lastBigImpact.v) return;
+ _lastBigImpact.anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+ _lastBigImpact.anims = [];
+ _lastBigImpact.t = now;
+ _lastBigImpact.v = v;
+
+ const lvl = SETTINGS.vfxLevel === "full" ? 1 : 0.6;
+ const amp = Math.min(16, 4.5 + v * 0.28) * lvl;
+ const rot = Math.min(0.65, 0.16 + v * 0.012) * lvl;
+ const punch = 1 + Math.min(0.022, v * 0.00055) * lvl;
+ const dur = Math.min(460, 300 + v * 4);
+ const steps = [0, -1, 0.85, -0.65, 0.45, -0.25, 0.12, 0];
+
+ const registerAnim = (anim) => {
+  if (!anim) return;
+  _lastBigImpact.anims.push(anim);
+  const release = MatchCleanup.onDestroy(() => { try { anim.cancel(); } catch (e) {} });
+  anim.finished.then(release, release);
+ };
+
+ const stage = $("stage");
+ if (stage && stage.animate) {
+  registerAnim(stage.animate(steps.map((k, idx) => {
+   const s = idx === 1 ? punch : (idx === 2 ? 1 + (punch - 1) * 0.45 : 1);
+   return {
+    transform: `translate3d(${(k * amp).toFixed(2)}px,${(-k * amp * 0.58).toFixed(2)}px,0) rotate(${(k * rot).toFixed(3)}deg) scale(${s.toFixed(4)})`
+   };
+  }), { duration: dur, easing: "ease-out" }));
+ }
+
+ const tbl = $("table");
+ if (tbl && tbl.animate) {
+  const tAmp = amp * 0.45;
+  registerAnim(tbl.animate([0, -0.8, 0.55, -0.3, 0].map(k => ({
+   transform: `translate3d(${(-k * tAmp).toFixed(2)}px,${(k * tAmp * 0.4).toFixed(2)}px,0)`
+  })), { duration: 240, easing: "ease-out" }));
  }
 }
-function hit(y, v) {
+
+function hitSeatRecoil(y, v) {
+ const seat = $("p" + y);
+ if (!seat || !seat.animate) return;
+ for (const prev of seat.getAnimations()) {
+  if (prev.id === "dc-recoil") prev.cancel();
+ }
+ if (SETTINGS.shake) {
+  const lvl = SETTINGS.vfxLevel === "full" ? 1 : 0.65;
+  const amp = Math.min(13, 3.5 + v * 0.24) * lvl;
+  const dur = Math.min(400, 250 + v * 3.5);
+  const b = "translate(-50%, -50%) ";
+  const rec = seat.animate([
+   { transform: b + "translate3d(0,0,0) scale(1,1)" },
+   { transform: b + `translate3d(${(-amp).toFixed(1)}px,${(amp * 0.35).toFixed(1)}px,0) scale(0.93,1.05)`, offset: 0.16 },
+   { transform: b + `translate3d(${(amp * 0.72).toFixed(1)}px,${(-amp * 0.25).toFixed(1)}px,0) scale(1.04,0.97)`, offset: 0.38 },
+   { transform: b + `translate3d(${(-amp * 0.38).toFixed(1)}px,0,0) scale(0.985,1.015)`, offset: 0.64 },
+   { transform: b + "translate3d(0,0,0) scale(1,1)" }
+  ], { id: "dc-recoil", duration: dur, easing: "ease-out" });
+  const rel = MatchCleanup.onDestroy(() => { try { rec.cancel(); } catch (e) {} });
+  rec.finished.then(rel, rel);
+ }
+ const inner = seat.querySelector(".pl-inner") || seat;
+ if (inner && inner.animate) {
+  for (const prev of inner.getAnimations()) {
+   if (prev.id === "dc-hitflash") prev.cancel();
+  }
+  const fl = inner.animate([
+   { filter: "brightness(1.75) saturate(1.35)" },
+   { filter: "brightness(1) saturate(1)" }
+  ], { id: "dc-hitflash", duration: 240, easing: "ease-out" });
+  const relF = MatchCleanup.onDestroy(() => { try { fl.cancel(); } catch (e) {} });
+  fl.finished.then(relF, relF);
+ }
+}
+
+function hit(y, v, card) {
  if (v > 0) {
  SESSION_PREV_DMG[y] = true;
  if (P[y]) {
@@ -3022,23 +3216,65 @@ function hit(y, v) {
   P[y].curRoundDmgTaken = (P[y].curRoundDmgTaken || 0) + v;
  }
  }
- if (v >= 30) bigImpact(v);
  const calm = SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
- if (!calm) ghostFlash(y, v);
- pop(y, "−" + v, "#ff6b6b");
- if (!calm) burst(y, "#ff5555");
- if (!calm && typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : (CUR_ARENA ? CUR_ARENA.col : "#e2b86b"), v >= 25);
+ if (v > 0 && !calm) {
+  hitSeatRecoil(y, v);
+  if (v >= 22) {
+   bigImpact(v);
+  } else if (SETTINGS.shake) {
+   const lvl = SETTINGS.vfxLevel === "full" ? 1 : 0.65;
+   const amp = Math.min(5.5, 2 + v * 0.18) * lvl;
+   const stage = $("stage");
+   if (stage && stage.animate) {
+    const stAnim = stage.animate([
+     { transform: "translate3d(0,0,0) scale(1)" },
+     { transform: `translate3d(${(-amp).toFixed(2)}px,${(amp * 0.45).toFixed(2)}px,0) scale(1.007)`, offset: 0.25 },
+     { transform: `translate3d(${(amp * 0.55).toFixed(2)}px,${(-amp * 0.25).toFixed(2)}px,0) scale(1)`, offset: 0.6 },
+     { transform: "translate3d(0,0,0) scale(1)" }
+    ], { duration: 220, easing: "ease-out" });
+    const relS = MatchCleanup.onDestroy(() => { try { stAnim.cancel(); } catch (e) {} });
+    stAnim.finished.then(relS, relS);
+   }
+   const tbl = $("table");
+   if (tbl && tbl.animate) {
+    const tAmp = amp * 0.5;
+    const tbAnim = tbl.animate([
+     { transform: "translate3d(0,0,0)" },
+     { transform: `translate3d(${(tAmp).toFixed(2)}px,${(-tAmp * 0.35).toFixed(2)}px,0)`, offset: 0.3 },
+     { transform: "translate3d(0,0,0)" }
+    ], { duration: 190, easing: "ease-out" });
+    const relT = MatchCleanup.onDestroy(() => { try { tbAnim.cancel(); } catch (e) {} });
+    tbAnim.finished.then(relT, relT);
+   }
+  }
+  if (v >= 35 && SETTINGS.vfxLevel === "full") crackTable();
+  ghostFlash(y, v);
+  const accentCol = (card && window.DCARD_RITES && typeof window.DCARD_RITES.color === "function")
+   ? window.DCARD_RITES.color(card, false)
+   : "#ff5555";
+  if (card) DCARD_RITES.impact(y, card);
+  const C = seatC(y);
+  ring(C.x, C.y, accentCol, Math.min(176, 76 + v * 2.4));
+  sparkBurst(
+   C.x,
+   C.y,
+   [accentCol, "#ff5555", "#fff7d6"],
+   Math.min(26, Math.max(8, Math.round(6 + v * 0.48))),
+   Math.min(132, 62 + v * 1.8)
+  );
+  if (v >= 24) shock(C.x, C.y, accentCol, Math.min(165, 92 + v * 1.8));
+  if (!card) burst(y, "#ff5555");
+  if (typeof tablePulseFx === "function") tablePulseFx(v >= 25 ? "#fb7185" : accentCol, v >= 22);
+  if ($("fl") && $("fl").animate) {
+   const peakOp = y === 0 ? Math.min(0.72, 0.34 + v * 0.011) : Math.min(0.42, 0.18 + v * 0.007);
+   const flDur = y === 0 ? Math.min(600, 420 + v * 4) : Math.min(440, 320 + v * 3);
+   $("fl").animate([{ opacity: peakOp }, { opacity: 0 }], { duration: flDur });
+  }
+ }
+ pop(y, "−" + v, "#ff6b6b", "damage");
  snd("damage", { intensity: v, isSelf: y === 0 });
- if (!calm && $("fl").animate) $("fl").animate([{ opacity: y === 0 ? .42 : .18 }, { opacity: 0 }], { duration: y === 0 ? 550 : 380 });
  if (v >= 22 && typeof window.triggerBotCombatEmote === "function") {
    window.triggerBotCombatEmote(y, v);
- }
- if (v >= 25) {
- const b = document.createElement("div");
- b.className = "big";
- b.textContent = "−" + v;
- document.body.appendChild(b);
- if (b.animate) b.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.5)", opacity: 1, offset: .25 }, { transform: "translate(-50%,-62%) scale(1)", opacity: 0 }], { duration: 1050, easing: "ease-out" }).onfinish = () => b.remove(); else setTimeout(() => b.remove(), 900);
  }
 }
 
@@ -3064,7 +3300,7 @@ function throwCard(p, c, slot, hid) {
  const tilt = slot ? 6 : -6, col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
  const myGame = gameId;
  w.style.transform="translate(-50%,-50%) rotate("+tilt+"deg)";
- const land = () => { if (myGame !== gameId || !w.isConnected) return; w.classList.add("landed"); impact(w, col, !"dphg".includes(c.t)); };
+ const land = () => { if (myGame !== gameId || !w.isConnected) return; w.classList.add("landed"); if (!hid) DCARD_RELICS.play(e,true); impact(w, col, !"dphg".includes(c.t)); };
  if (w.animate && SETTINGS.vfxLevel !== "minimal" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
  const flip = slot ? 1 : -1;
  const count = hid ? 0 : (c.r||0);
@@ -3150,6 +3386,7 @@ async function reveal(p, c) {
  old.replaceWith(face);
  slot.e = face;
  if (animate) {
+   DCARD_RELICS.play(face,true);
    face.animate?.([{transform:"perspective(500px) translateY(-6px) rotateY(90deg)"},{transform:"perspective(500px) rotateY(0)"}],{duration:180,easing:"ease-out"});
    await sl(180);
    if (myGame !== gameId) return;
@@ -3532,7 +3769,7 @@ async function twinBladeFx(act, def, dmg) {
 }
 async function sisyphusFx(act, def, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const rk = fxBox(SVG_IC.S, 68, A.x, A.y);
+ const rk = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#74615b" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-37 -8L-13 -37 19 -32 38 -4 24 27 -7 37 -34 18ZM-37 -8L-11 5 14 -13 19 -32M-11 5L-7 37M14 -13L24 27M-13 -37L-8 -21 -15 -12"/></svg>', 68, A.x, A.y);
  rk.style.zIndex = 72;
  snd("throw");
  await an(rk, [
@@ -3553,7 +3790,7 @@ async function sisyphusFx(act, def, onHit) {
 
 async function scorpionFx(act, def, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const st = fxBox(SVG_IC.P, 76, A.x, A.y);
+ const st = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#e4bd45" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-42 9Q-28 -39 3 -22L37 22Q11 10 -2 -7Q-18 -18 -42 9ZM27 14Q14 33 27 34Q39 32 27 14"/></svg>', 76, A.x, A.y);
  st.style.zIndex = 72;
  st.style.filter = "drop-shadow(0 0 12px #4ade80)";
  snd("slice");
@@ -3624,9 +3861,7 @@ async function turtleFx(act, onHeal) {
 
 async function furyWhipFx(act, def, boosted, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const whipHtml = boosted
- ? SVG_IC.W.replace(/#c084fc|#9461c9|#7e22ce|#fde047/g, "#ef4444")
- : SVG_IC.W;
+ const whipHtml = `<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="${boosted ? "#ef4444" : "#c084fc"}" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-47 31C-4 -45 43 -39 19 -12S-4 34 46 -15Q-6 48 5 10T-47 31"/></svg>`;
  const wh = fxBox(whipHtml, 88, A.x, A.y);
  wh.style.zIndex = 73;
  wh.style.filter = boosted ? "drop-shadow(0 0 16px #ef4444)" : "drop-shadow(0 0 12px #c084fc)";
@@ -3648,7 +3883,7 @@ async function furyWhipFx(act, def, boosted, onHit) {
 
 async function heliosChariotFx(act, def, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const ch = fxBox(SVG_IC.G, 92, A.x, A.y);
+ const ch = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ffb128" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-42 5L-6 -16 -19 -19 28 -39 17 -15 38 -21 7 19 7 7 -43 33 -12 4ZM-24 -23L-38 -19"/></svg>', 92, A.x, A.y);
  ch.style.zIndex = 73;
  ch.style.filter = "drop-shadow(0 0 18px #f97316)";
  const stop = trail(ch, "#fb923c");
@@ -3707,7 +3942,7 @@ async function achillesSpearFx(act, def, isCrit, onHit) {
 
 async function erebusCurseFx(act, def, onHit) {
  const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const wv = fxBox(SVG_IC.E, 84, A.x, A.y);
+ const wv = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#9d50ff" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-46 -34Q3 -8 31 -28L16 -7 46 2Q8 8 3 36L-9 14 -42 21 -14 -1Z"/></svg>', 84, A.x, A.y);
  wv.style.zIndex = 73;
  wv.style.filter = "drop-shadow(0 0 18px #9333ea)";
  snd("poison");
@@ -4541,7 +4776,7 @@ async function boreasBladeFx(act, def, isBonus, finalDmg, onHit) {
   const A = seatC(act), D = seatC(def);
   const dx = D.x - A.x, dy = D.y - A.y;
   const ang = Math.atan2(dy, dx) * 180 / Math.PI + 45;
-  const bl = fxBox(SVG_IC["ζ"], isBonus ? 96 : 82, A.x, A.y);
+  const bl = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#75d9ff" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-44 19Q-6 -46 42 -20L18 -16 29 -5Q-12 -9 -44 19ZM-28 23L2 8 -6 20Z"/></svg>', isBonus ? 96 : 82, A.x, A.y);
   bl.style.zIndex = 74;
   bl.style.filter = "drop-shadow(0 0 14px #38bdf8) drop-shadow(0 0 24px #bae6fd)";
   const stop = trail(bl, "#7dd3fc");
@@ -4590,7 +4825,7 @@ async function apolloArrowFx(act, def, ignoredDebuff, onHit) {
   beam.style.cssText = `position:fixed;left:${A.x}px;top:${A.y - 3}px;width:${dist}px;height:6px;transform-origin:0 50%;transform:rotate(${ang}deg) scaleX(0);border-radius:99px;z-index:73;pointer-events:none;background:linear-gradient(90deg,rgba(45,212,191,0.1),#2dd4bf 35%,#fde047 75%,#ffffff);box-shadow:0 0 16px #fde047,0 0 26px #2dd4bf`;
   document.body.appendChild(beam);
 
-  const arrow = fxBox(SVG_IC["η"], 84, A.x, A.y);
+  const arrow = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ffdd58" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-39 23L-27 21 12 -18 4 -21 40 -40 21 -5 18 -13 -21 27 -23 39 -40 40Z"/></svg>', 84, A.x, A.y);
   arrow.style.zIndex = 75;
   arrow.style.filter = "drop-shadow(0 0 14px #fde047) drop-shadow(0 0 22px #2dd4bf)";
   const rot = ang + 45;
@@ -4733,7 +4968,7 @@ async function aresWrathFx(act, def, isEnraged, finalDmg, onHit) {
    ], { duration: 680 });
   }
 
-  const sw = fxBox(SVG_IC["κ"], isEnraged ? 124 : 104, D.x - 58, D.y - 68);
+  const sw = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ff704b" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-38 36L15 -32 41 -42 32 -16 -27 31ZM-39 10L-11 40 -6 30Z"/></svg>', isEnraged ? 124 : 104, D.x - 58, D.y - 68);
   sw.style.zIndex = 75;
   sw.style.filter = isEnraged
    ? "drop-shadow(0 0 22px #ef4444) drop-shadow(0 0 38px #991b1b)"
@@ -4778,7 +5013,7 @@ async function aresWrathFx(act, def, isEnraged, finalDmg, onHit) {
 async function typhonHammerFx(act, def, willShatter, onHit, onShatter) {
  try {
   const D = seatC(def);
-  const hm = fxBox(SVG_IC["λ"], 124, D.x, D.y - 120);
+  const hm = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#8ebaff" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-37 -39H38L29 -13 10 -11 2 36 -8 36 -12 -11 -31 -16ZM-22 -9L-31 14 -23 9 -29 32 -11 2Z"/></svg>', 124, D.x, D.y - 120);
   hm.style.zIndex = 75;
   hm.style.filter = "drop-shadow(0 0 20px #ea580c) drop-shadow(0 0 36px #dc2626)";
   snd("whoosh");
@@ -4821,7 +5056,7 @@ async function gorgonStrikeFx(act, def, onHit, onRecoil) {
  try {
   const A = seatC(act), D = seatC(def);
   const dx = D.x - A.x, dy = D.y - A.y;
-  const fg = fxBox(SVG_IC["μ"], 88, A.x, A.y);
+  const fg = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#bbf64f" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-37 -32Q-13 -7 17 -13L31 -25Q31 16 -37 -32M-40 -9Q-10 27 40 -3Q12 41 -40 -9M-31 16Q0 41 21 20Q21 48 -31 16"/></svg>', 88, A.x, A.y);
   fg.style.zIndex = 74;
   fg.style.filter = "drop-shadow(0 0 14px #f43f5e) drop-shadow(0 0 20px #84cc16)";
   const stop = trail(fg, "#e11d48");
@@ -4868,7 +5103,7 @@ async function gorgonStrikeFx(act, def, onHit, onRecoil) {
 async function fireWrathFx(act, def, isBonus, onHit) {
  try {
   const D = seatC(def);
-  const met = fxBox(SVG_IC["ν"], isBonus ? 124 : 104, D.x + 110, D.y - 180);
+  const met = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ff6b24" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-29 -7L-5 -42 0 -19 40 -44 30 -10 45 -19 10 26Q-43 43 -29 -7ZM-27 3L-11 -12 9 -7 14 11 -2 26 -19 22Z"/></svg>', isBonus ? 124 : 104, D.x + 110, D.y - 180);
   met.style.zIndex = 75;
   met.style.filter = "drop-shadow(0 0 22px #f97316) drop-shadow(0 0 38px #ef4444)";
   const stop = trail(met, "#f97316");
@@ -4984,7 +5219,7 @@ async function charonWrathFx(act, def, isExec, onHit, onSteal) {
    { transform: "scale(1.28) rotate(520deg)", opacity: 0 }
   ], 680, { easing: "ease-out" });
 
-  const oar = fxBox(SVG_IC["ω"], 118, D.x - 110, D.y - 40);
+  const oar = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#9eded7" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-40 39L-27 3 32 -36 40 -30 -5 18ZM-39 13L-8 -12 -22 -17Z"/></svg>', 118, D.x - 110, D.y - 40);
   oar.style.zIndex = 75;
   oar.style.filter = "drop-shadow(0 0 20px #fde047) drop-shadow(0 0 32px #000000)";
   snd("slice");
@@ -5974,55 +6209,25 @@ async function daedalusMazeFx(act, def, onHit) {
  sparkBurst(D.x, D.y, ["#fde047", "#f59e0b", "#ef4444"], 22, 105);
 }
 
-// 9. Пандора (Є): скринька в центрі арени випускає 3 різнобарвні сфери хаосу у ціль
+// Візуалізуємо три вже обрані ефекти, без повторного жеребкування.
 async function pandoraBoxFx(act, def, effects, onHit) {
- const D = seatC(def);
- const cx = innerWidth / 2, cy = innerHeight * 0.48;
- const box = document.createElement("div");
- box.style.cssText = `position:fixed;left:${cx - 46}px;top:${cy - 46}px;width:92px;height:92px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 22px #c084fc)`;
- box.innerHTML = SVG_IC["Є"];
- document.body.appendChild(box);
+ const myGame = gameId;
  snd("swap");
- if (box.animate) box.animate([
-  { transform: "scale(0.3)", opacity: 0 },
-  { transform: "scale(1.22)", opacity: 1, offset: 0.35 },
-  { transform: "scale(1.06)", opacity: 1, offset: 0.85 },
-  { transform: "scale(0.6)", opacity: 0 }
- ], { duration: 1050, easing: "cubic-bezier(.2,.85,.3,1)" });
- await sl(260);
+ await DCARD_RITES.cast(act,def,{t:"Є",r:4},false,effects);
+ if (myGame !== gameId) return;
+ onHit();
+ const D = seatC(def);
  const colMap = { poison: "#a3e635", burn: "#fb923c", freeze: "#38bdf8", vamp: "#f43f5e", purge: "#c084fc" };
  const cols = (effects && effects.length ? effects : ["poison", "burn", "purge"]).map(e => colMap[e] || "#c084fc");
- const flights = cols.map((col, idx) => {
-  const sp = document.createElement("div");
-  sp.style.cssText = `position:fixed;left:${cx - 11}px;top:${cy - 11}px;width:22px;height:22px;border-radius:50%;z-index:74;pointer-events:none;background:radial-gradient(circle,#fff 0%,${col} 55%,transparent 100%);box-shadow:0 0 18px ${col}`;
-  document.body.appendChild(sp);
-  const arcX = (idx - 1) * 76, arcY = -65 - (idx % 2) * 35;
-  return new Promise(res => {
-   setTimeout(() => {
-    snd("throw");
-    if (sp.animate) {
-     sp.animate([
-      { transform: "translate(0,0) scale(0.5)", opacity: 0.9 },
-      { transform: `translate(${(D.x - cx) * 0.5 + arcX}px,${(D.y - cy) * 0.5 + arcY}px) scale(1.3)`, opacity: 1, offset: 0.5 },
-      { transform: `translate(${D.x - cx}px,${D.y - cy}px) scale(1.1)`, opacity: 1 }
-     ], { duration: 420, easing: "cubic-bezier(.3,.65,.4,1)" }).onfinish = () => {
-      sp.remove();
-      ring(D.x, D.y, col, 130 + idx * 32);
-      sparkBurst(D.x, D.y, [col, "#ffffff", "#fde047"], 14, 95);
-      res();
-     };
-    } else { sp.remove(); res(); }
-   }, idx * 140);
-  });
+ cols.forEach((col, idx) => {
+  ring(D.x, D.y, col, 124 + idx * 30);
  });
- await Promise.all(flights);
- onHit();
+ sparkBurst(D.x, D.y, [...cols, "#ffffff", "#fde047"], 26, 128);
  snd("thunder");
  crackTable();
- bigImpact(40);
- shake($("p" + def));
+ bigImpact(38);
  await sl(200);
- box.remove();
+ if (myGame !== gameId) return;
 }
 
 // 10. Геліос (Ґ): сліпучий сонячний промінь зверху на ціль
@@ -6204,22 +6409,14 @@ async function cerberusMawFx(act, def, onBite1, onBite2, onBite3) {
 
 // ===== БОЙОВІ АНІМАЦІЇ 15 НОВИХ КАРТ ЛІКУВАННЯ (V91) =====
 
-async function healArtifactFx(act, cardCode, col1, col2, onHeal) {
- const C = seatC(act);
- const ic = fxBox(SVG_IC[cardCode] || SVG_IC.h, 78, C.x, C.y - 30);
- ic.style.zIndex = 73;
- ic.style.filter = `drop-shadow(0 0 16px ${col1})`;
+async function healArtifactFx(act, entry, onHeal) {
+ const myGame = gameId;
  snd("heal");
- await an(ic, [
-  { transform: "translateY(12px) scale(0.65)", opacity: 0 },
-  { transform: "translateY(-8px) scale(1.18)", opacity: 1, offset: 0.45 },
-  { transform: "translateY(-22px) scale(1.05)", opacity: 0 }
- ], 440, { easing: "ease-out" });
- ic.remove();
- if (onHeal) onHeal();
- ring(C.x, C.y, col1, 138);
- sparkBurst(C.x, C.y, [col1, col2 || "#4ade80", "#ffffff"], 20, 92);
+ await DCARD_RITES.cast(act,act,entry,true);
+ if (myGame !== gameId) return;
+ onHeal();
  await sl(240);
+ if (myGame !== gameId) return;
 }
 
 async function fernUpgradeFx(act, upgradedIdx, newCol, onHeal) {
@@ -6666,33 +6863,18 @@ async function poseidonWaveFx(act, def, onHit) {
 
 // 9. Вітер Борея (Ю): морозний північний вихор із крижаними стрічками
 async function boreasWindFx(act, def, onHit) {
- const A = seatC(act), D = seatC(def);
- const dx = D.x - A.x, dy = D.y - A.y;
- const ang = Math.atan2(dy, dx) * 180 / Math.PI;
- const gust = document.createElement("div");
- gust.style.cssText = `position:fixed;left:${A.x - 56}px;top:${A.y - 36}px;width:112px;height:72px;z-index:75;pointer-events:none;filter:drop-shadow(0 0 14px #7dd3fc)`;
- gust.innerHTML = `<svg viewBox="0 0 112 72" width="112" height="72" style="overflow:visible">
-  <path d="M6 22 Q46 8 92 20 Q106 24 98 12" fill="none" stroke="#e0f2fe" stroke-width="3.6" stroke-linecap="round"/>
-  <path d="M14 38 Q56 30 104 38 Q112 42 102 52" fill="none" stroke="#7dd3fc" stroke-width="4.2" stroke-linecap="round"/>
-  <path d="M8 54 Q46 64 84 54" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
- </svg>`;
- document.body.appendChild(gust);
- const stop = trail(gust, "#bae6fd");
+ const myGame = gameId;
  snd("wind");
- await an(gust, [
-  { transform: `translate(0,0) rotate(${ang}deg) scale(0.65)`, opacity: 0 },
-  { transform: `translate(${dx * 0.5}px,${dy * 0.5}px) rotate(${ang}deg) scale(1.18)`, opacity: 1, offset: 0.45 },
-  { transform: `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(1.28)`, opacity: 0.9 }
- ], 320, { easing: "ease-out" });
- stop();
- gust.remove();
- if (onHit) onHit();
+ await DCARD_RITES.cast(act,def,{t:"Ю",r:0});
+ if (myGame !== gameId) return;
+ onHit();
+ const D = seatC(def);
+ ring(D.x, D.y, "#bae6fd", 145);
+ frostShards(D.x, D.y, 16, 110);
+ sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#38bdf8"], 18, 105);
  snd("ice");
- shake($("p" + def));
- ring(D.x, D.y, "#bae6fd", 150);
- frostShards(D.x, D.y, 18, 115);
- sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#38bdf8"], 20, 110);
  await sl(220);
+ if (myGame !== gameId) return;
 }
 
 // 10. Серце Голема (п): магматичне кам'яне серце + базальтовий щит навколо медальйона

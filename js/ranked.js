@@ -1021,6 +1021,7 @@
   // =========================================================================
   let _dbOpen = false;
   let _dbDraft = [];
+  let suspendedDeck = null;
   let _dbCat = "all";
   let _dbRar = "all";
   let _dbQuery = "";
@@ -1047,7 +1048,7 @@
         const cur = document.getElementById("db-feedback");
         if (cur) {
           cur.classList.remove("is-err", "is-ok");
-          cur.textContent = "Перетягни карту або натисни на неї";
+          cur.textContent = "Натисни або перетягни карту";
         }
       }, 2800);
     }
@@ -1734,6 +1735,10 @@
       return true;
     });
 
+    const order = document.getElementById("db-order").value;
+    if (order === "name") filtered.sort((a,b) => a.name.localeCompare(b.name,"uk"));
+    if (order === "power") filtered.sort((a,b) => b.cost-a.cost);
+    grid.parentElement.scrollTop = 0;
     if (!filtered.length) {
       grid.innerHTML = '<div class="db-empty">За цим фільтром карт не знайдено. Спробуй змінити рідкість або пошуковий запит.</div>';
       const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
@@ -1832,8 +1837,8 @@
               '<div class="db-title-wrap">' +
                 '<span class="db-title-ic">' + deckScrollSvg(22) + '</span>' +
                 '<div class="db-title-txt">' +
-                  '<h2 id="db-title" class="db-title">КОЛОДА ДЛЯ РЕЙТИНГУ</h2>' +
-                  '<div class="db-sub">10 карт · до 25 балів сили</div>' +
+                  '<h2 id="db-title" class="db-title">Майстерня колоди</h2>' +
+                  '<div class="db-sub">Рейтинг · 10 карт · до 25 балів сили</div>' +
                 '</div>' +
               '</div>' +
               '<button type="button" class="db-close" id="db-close" aria-label="Закрити">' + closeIconSvg(16) + '</button>' +
@@ -1860,8 +1865,8 @@
 
         '<div class="db-tray-wrap" id="db-tray-wrap">' +
           '<div class="db-tray-head">' +
-            '<span class="db-tray-lbl">МОЯ КОЛОДА</span>' +
-            '<span class="db-tray-hint" id="db-feedback">Перетягни карту або натисни на неї</span>' +
+            '<span class="db-tray-lbl">Моя колода</span>' +
+            '<span class="db-tray-hint" id="db-feedback">Натисни або перетягни карту</span>' +
           '</div>' +
           '<div class="db-tray" id="db-tray"></div>' +
         '</div>' +
@@ -1897,10 +1902,14 @@
           '</div>' +
           '<div class="db-filter-row">' +
             '<div class="db-rar-pills" id="db-rar-pills">' + rarBtns.join("") + '</div>' +
+            '<select id="db-rarity-picker" aria-label="Рідкість"><option value="all">Усі рідкості</option>' +
+              RARITY_META.map(r=>'<option value="'+r.r+'">'+esc(r.name)+'</option>').join("")+'</select>' +
             '<div class="db-search-wrap">' +
               '<span class="db-search-ic" aria-hidden="true">' + searchIconSvg(14) + '</span>' +
-              '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти..." autocomplete="off">' +
+              '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти…" aria-label="Пошук карти" autocomplete="off">' +
             '</div>' +
+            '<select id="db-order" aria-label="Сортування карт">' +
+              '<option value="base">Звичайний порядок</option><option value="power">Спочатку дорожчі</option><option value="name">За назвою</option></select>' +
           '</div>' +
         '</div>' +
 
@@ -2102,7 +2111,13 @@
     }
 
     // Фільтри рідкості
+    document.getElementById("db-order").onchange = () => {
+      closeCardPopover();
+      renderDbCatalog();
+    };
     const rarPills = document.getElementById("db-rar-pills");
+    const picker = document.getElementById("db-rarity-picker");
+    picker.onchange = () => rarPills.children[picker.selectedIndex].click();
     if (rarPills) {
       rarPills.addEventListener("click", function (e) {
         const pill = e.target.closest(".db-rar-pill");
@@ -2112,6 +2127,7 @@
         closeCardPopover();
         playSnd("click");
         _dbRar = val;
+        picker.value = val;
         rarPills.querySelectorAll(".db-rar-pill").forEach(function (el) {
           el.classList.toggle("is-active", el === pill);
         });
@@ -2137,7 +2153,10 @@
     if (_rkSetupOpen) closeSetupModal();
 
     _dbReturnToSetup = !!(opts && opts.returnToSetup);
-    _dbDraft = getDeckCards();
+    const saved = getDeckCards();
+    _dbDraft = !_dbReturnToSetup && suspendedDeck?.saved === JSON.stringify(saved)
+      ? suspendedDeck.draft : saved;
+    suspendedDeck = null;
     _dbCat = "all";
     _dbRar = "all";
     _dbQuery = "";
@@ -2157,7 +2176,8 @@
     playSnd("click");
   }
 
-  function closeDeckBuilder() {
+  function closeDeckBuilder(suspend = false) {
+    if (suspend === true && _dbOpen) suspendedDeck = {draft:_dbDraft, saved:JSON.stringify(getDeckCards())};
     const ov = document.getElementById("deckbuilder-ov");
     if (!ov) return;
     closeCardInfoModal();
