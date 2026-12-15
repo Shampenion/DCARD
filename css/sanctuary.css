@@ -23,16 +23,27 @@
   .ol-life::before,.ol-life::after {transition:none}
 }
 
-/* Декорації сцени розташовані поза перспективою столу. */
+/* Декорації переднього плану (2.5D-куліси), узгоджені з панорамою #arena-bg. */
 #sn-scene {
   position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;
-  color:var(--sn-tint);opacity:.9;
-  background:radial-gradient(ellipse 24% 21% at 8% 63%,color-mix(in srgb,var(--sn-tint) 22%,transparent),transparent),
-             radial-gradient(ellipse 21% 19% at 91% 67%,color-mix(in srgb,var(--sn-tint) 17%,transparent),transparent);
-  mask-image:linear-gradient(transparent,#000 20% 80%,transparent);
+  color:var(--sn-tint);opacity:.82;
+  background:radial-gradient(ellipse 22% 20% at 7% 62%,color-mix(in srgb,var(--sn-tint) 16%,transparent),transparent),
+             radial-gradient(ellipse 20% 18% at 93% 64%,color-mix(in srgb,var(--sn-tint) 14%,transparent),transparent);
+  mask-image:linear-gradient(transparent,#000 18% 82%,transparent);
 }
-#sn-scene > svg.ui-svg {width:clamp(0px,calc(50vw - 32dvh),36vw);height:100%;filter:none;mask-image:linear-gradient(90deg,black 48%,transparent)}
+#sn-scene > svg.ui-svg {width:clamp(0px,calc(44vw - 32dvh),21vw);height:100%;filter:none;mask-image:linear-gradient(90deg,black 34%,transparent)}
 #sn-scene > svg:last-child {transform:scaleX(-1)}
+body.arena-eclipse.phase-day #sn-scene,
+body.arena-eclipse.phase-day #sn-seal {color:#fde047 !important}
+body.arena-eclipse.phase-night #sn-scene,
+body.arena-eclipse.phase-night #sn-seal {color:#c4b5fd !important}
+body.arena-astral #sn-scene,
+body.arena-astral #sn-seal {color:var(--ast-c,#c084fc) !important}
+/* Не заглушуємо соковиті кольори панорам арен сторонніми плямами та важкою чорною віньєткою у бою */
+body.in-active-match #hud-ambient-bg .co-nebula {opacity:0;display:none}
+body.in-active-match #hud-ambient-bg .co-vignette {
+  background:radial-gradient(ellipse 78% 72% at 50% 48%, transparent 48%, rgba(2, 4, 10, 0.42) 100%);
+}
 #sn-seal {position:absolute;inset:0;color:var(--sn-tint);opacity:.78;pointer-events:none}
 #sn-seal > svg.ui-svg {width:100%;height:100%;filter:none}
 @keyframes sn-flame {to{transform:scale(.88,1.12) skewX(3deg);opacity:.78}}
@@ -102,6 +113,6 @@
   .sn-track::after {transition:transform .1s}
 }
 @media(max-width:759px) {
-  #sn-scene > svg.ui-svg {width:26vw;opacity:.44}
-  #sn-scene {mask-image:linear-gradient(transparent,#000 15%,transparent 36% 64%,#000 87%,transparent)}
+  #sn-scene > svg.ui-svg {width:17vw;opacity:.38}
+  #sn-scene {mask-image:linear-gradient(transparent,#000 16%,transparent 36% 64%,#000 86%,transparent)}
 }

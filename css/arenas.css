@@ -35,6 +35,43 @@ body.arena-mirror #arena-bg .ar-mirror {
  transition: opacity 0.9s ease, visibility 0s;
 }
 
+/* Повноекранні векторні панорами арен (без спотворення пропорцій, 60 FPS) */
+#arena-bg .ar-art {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ display: block;
+ pointer-events: none;
+ opacity: 0.96;
+}
+#arena-bg .ar-scrim {
+ position: absolute;
+ inset: 0;
+ pointer-events: none;
+ background:
+  linear-gradient(180deg, rgba(4, 7, 14, 0.5) 0%, rgba(4, 7, 14, 0.06) 19%, rgba(4, 7, 14, 0.06) 72%, rgba(4, 7, 14, 0.62) 100%),
+  radial-gradient(ellipse 46% 42% at 50% 47%, rgba(4, 7, 14, 0.24) 0%, rgba(4, 7, 14, 0.04) 58%, rgba(3, 5, 11, 0.34) 100%);
+}
+@keyframes arFlameFlicker {
+ 0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
+ 50% { transform: scaleY(1.09) scaleX(0.94); opacity: 1; }
+}
+@keyframes arAuroraWave {
+ 0%, 100% { transform: translate3d(-1.5%, 0, 0) scaleY(1); opacity: 0.88; }
+ 50% { transform: translate3d(1.5%, -1%, 0) scaleY(1.06); opacity: 1; }
+}
+#arena-bg .ar-flame-flicker {
+ transform-box: fill-box;
+ transform-origin: 50% 100%;
+ animation: arFlameFlicker 1.35s ease-in-out infinite alternate;
+}
+#arena-bg .ar-aurora-wave {
+ transform-box: fill-box;
+ transform-origin: 50% 25%;
+ animation: arAuroraWave 11s ease-in-out infinite;
+}
+
 /* --- 1. КЛАСИЧНА АРЕНА (Античне святилище, тепле світло факелів, золоті пилинки, темно-смарагдовий сланець) --- */
 body.arena-classic {
  background-color: #05070a;
@@ -53,7 +90,7 @@ body.arena-classic {
  inset: 0;
  width: 100%;
  height: 100%;
- opacity: 0.42;
+ opacity: 0.96;
 }
 .ar-classic .classic-rays {
  position: absolute;
@@ -184,7 +221,7 @@ body.arena-colosseum {
  position: absolute;
  inset: 0;
  width: 100%; height: 100%;
- opacity: 0.56;
+ opacity: 0.96;
 }
 @keyframes petalDrift {
  0% { transform: translate3d(0, -8vh, 0) rotate(0deg) scale(0.85); opacity: 0; }
@@ -505,7 +542,7 @@ body.arena-forge {
  position: absolute;
  inset: 0;
  width: 100%; height: 100%;
- opacity: 0.52;
+ opacity: 0.96;
 }
 .ar-forge .forge-smoke {
  position: absolute;
@@ -699,7 +736,7 @@ body.arena-pantheon {
  position: absolute;
  inset: 0;
  width: 100%; height: 100%;
- opacity: 0.68;
+ opacity: 0.96;
 }
 .ar-pantheon .pantheon-rays {
  position: absolute;
@@ -788,14 +825,23 @@ body.arena-astral.ast-r4 { --ast-c: #e0b02c; }
  inset: -12%;
  background:
   conic-gradient(from 45deg at 50% 50%,
-   rgba(62, 155, 95, 0.13),
-   rgba(59, 130, 196, 0.15),
-   rgba(148, 97, 201, 0.17),
-   rgba(196, 69, 63, 0.14),
-   rgba(224, 176, 44, 0.14),
-   rgba(62, 155, 95, 0.13));
+   rgba(62, 155, 95, 0.12),
+   rgba(59, 130, 196, 0.14),
+   rgba(148, 97, 201, 0.16),
+   rgba(196, 69, 63, 0.13),
+   rgba(224, 176, 44, 0.13),
+   rgba(62, 155, 95, 0.12));
  will-change: transform;
  animation: runeSlowSpin 56s linear infinite;
+}
+.ar-astral .astral-res-glow {
+ position: absolute;
+ inset: 0;
+ pointer-events: none;
+ background:
+  radial-gradient(ellipse 68% 54% at 50% 42%, color-mix(in srgb, var(--ast-c, #c084fc) 26%, transparent) 0%, transparent 66%),
+  radial-gradient(circle at 50% 14%, color-mix(in srgb, var(--ast-c, #c084fc) 22%, transparent) 0%, transparent 40%);
+ transition: background 0.7s ease;
 }
 @keyframes astralStarBlink {
  0%, 100% { opacity: 0.28; transform: scale(0.78); }
@@ -1512,7 +1558,8 @@ body.perf-no-blur #arena-announce.is-in .aa-title {
 
 @media (prefers-reduced-motion: reduce) {
  .ar-cmote, .ar-snow, .ar-qmark, .ar-firefly, .ar-sbubble, .ar-petal, .ar-mshard, .ar-ember, .ar-sindust, .ar-star, .ar-feather, .ar-panspark, .ar-ast-star,
- .ar-forest .forest-mist, .ar-swamp .swamp-mist, .ar-frost .frost-aurora, .ar-astral .astral-nebula {
+ .ar-forest .forest-mist, .ar-swamp .swamp-mist, .ar-frost .frost-aurora, .ar-astral .astral-nebula,
+ #arena-bg .ar-flame-flicker, #arena-bg .ar-aurora-wave {
   animation: none !important;
  }
 }

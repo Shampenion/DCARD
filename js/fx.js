@@ -59,29 +59,11 @@ function initArenaBg() {
  if (!bg || bg.dataset.ready) return;
  bg.dataset.ready = "1";
 
- // 1. Класична арена: антична колонада святилища та золоті пилинки у променях світла
- const classicSvg = `<svg class="classic-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
-  <defs>
-   <linearGradient id="clsColG" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#0b181f" stop-opacity="0.92"/>
-    <stop offset="48%" stop-color="#193038" stop-opacity="0.72"/>
-    <stop offset="100%" stop-color="#060c11" stop-opacity="0.95"/>
-   </linearGradient>
-  </defs>
-  <g fill="url(#clsColG)" stroke="#d4a24a" stroke-opacity="0.24" stroke-width="1.2">
-   <rect x="44" y="78" width="44" height="546" rx="3"/>
-   <path d="M54 88 V614 M66 88 V614 M78 88 V614" stroke="#e2b86b" stroke-opacity="0.12" stroke-width="1"/>
-   <rect x="30" y="60" width="72" height="20" rx="3"/><rect x="30" y="620" width="72" height="24" rx="3"/>
-   <rect x="136" y="120" width="32" height="504" rx="3" opacity="0.62"/>
-   <rect x="126" y="106" width="52" height="15" rx="2" opacity="0.62"/>
-   <rect x="1112" y="78" width="44" height="546" rx="3"/>
-   <path d="M1122 88 V614 M1134 88 V614 M1146 88 V614" stroke="#e2b86b" stroke-opacity="0.12" stroke-width="1"/>
-   <rect x="1098" y="60" width="72" height="20" rx="3"/><rect x="1098" y="620" width="72" height="24" rx="3"/>
-   <rect x="1032" y="120" width="32" height="504" rx="3" opacity="0.62"/>
-   <rect x="1022" y="106" width="52" height="15" rx="2" opacity="0.62"/>
-  </g>
-  <path d="M0 700 L0 606 L1200 606 L1200 700 Z" fill="#05090d" opacity="0.88"/>
- </svg>`;
+ const art = id => (window.DCARD_ARENA_ART && typeof window.DCARD_ARENA_ART.getScene === "function")
+  ? window.DCARD_ARENA_ART.getScene(id)
+  : "";
+
+ // 1. Класична арена: золоті пилинки у променях святилища
  let cmoteHtml = "";
  for (let i = 0; i < 18; i++) {
   const left = (4 + Math.random() * 92).toFixed(1);
@@ -94,7 +76,7 @@ function initArenaBg() {
   cmoteHtml += `<span class="ar-cmote" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
  }
 
- // 2. Вічні мерзлоти: північне сяйво, засніжені хребти й кристали снігу
+ // 2. Вічні мерзлоти: кристали снігу
  let snowHtml = "";
  const flakeSvg = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/></g></svg>`;
  for (let i = 0; i < 26; i++) {
@@ -106,17 +88,8 @@ function initArenaBg() {
   const op = (0.3 + Math.random() * 0.48).toFixed(2);
   snowHtml += `<span class="ar-snow" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}">${flakeSvg}</span>`;
  }
- const tundraSvg = `<svg class="tundra-horizon" viewBox="0 0 1200 320" preserveAspectRatio="none">
-  <defs>
-   <linearGradient id="tunPk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d4d70" stop-opacity="0.72"/><stop offset="100%" stop-color="#061422" stop-opacity="0.96"/></linearGradient>
-  </defs>
-  <path d="M0 320 L0 195 L110 122 L230 174 L380 82 L530 162 L690 92 L860 168 L1040 104 L1200 176 L1200 320 Z" fill="url(#tunPk)"/>
-  <path d="M110 122 L144 152 M380 82 L426 128 M690 92 L734 134 M1040 104 L1082 142" stroke="#bae6fd" stroke-opacity="0.22" stroke-width="2" fill="none"/>
-  <path d="M0 320 L0 232 Q190 198 370 236 T780 226 T1200 236 L1200 320 Z" fill="#0d2940" opacity="0.9"/>
-  <path d="M0 320 L0 268 Q300 246 600 270 T1200 260 L1200 320 Z" fill="#071828"/>
- </svg>`;
 
- // 3. Таємний ліс: античні кипариси, оливковий гай, місячні промені та витончені знаки ?
+ // 3. Таємний ліс: витончені знаки ? у тумані
  let qHtml = "";
  for (let i = 0; i < 14; i++) {
   const left = (4 + Math.random() * 92).toFixed(1);
@@ -127,21 +100,8 @@ function initArenaBg() {
   const op = (0.14 + Math.random() * 0.22).toFixed(2);
   qHtml += `<span class="ar-qmark" style="left:${left}%;top:${top}%;font-size:${size}px;--dur:${dur}s;--del:${del}s;--op:${op}">?</span>`;
  }
- const forestSvg = `<svg class="forest-silhouette" viewBox="0 0 1200 360" preserveAspectRatio="none">
-  <g fill="#051c1c">
-   <path d="M84 360 C78 260 94 140 108 82 C122 140 136 260 130 360 Z"/>
-   <path d="M158 360 C152 275 166 175 178 124 C190 175 204 275 198 360 Z" opacity="0.82"/>
-   <path d="M276 360 C272 252 288 126 304 68 C320 126 334 252 330 360 Z"/>
-   <path d="M876 360 C870 250 886 122 902 66 C918 122 932 250 928 360 Z"/>
-   <path d="M998 360 C992 272 1006 168 1020 118 C1034 168 1046 272 1040 360 Z" opacity="0.82"/>
-   <path d="M1088 360 C1082 258 1098 142 1112 86 C1126 142 1140 258 1134 360 Z"/>
-   <path d="M204 360 V272 A38 38 0 0 1 280 272 V360 H264 V274 A22 22 0 0 0 220 274 V360 Z" fill="#072726" stroke="#2dd4bf" stroke-opacity="0.16" stroke-width="1"/>
-   <path d="M926 360 V276 A36 36 0 0 1 998 276 V360 H982 V278 A20 20 0 0 0 942 278 V360 Z" fill="#072726" stroke="#2dd4bf" stroke-opacity="0.16" stroke-width="1"/>
-  </g>
-  <path d="M0 360 L0 310 Q280 286 580 314 T1200 304 L1200 360 Z" fill="#031212"/>
- </svg>`;
 
- // 4. Болото Гідри: затоплені руїни, очерет, туман, світлячки й бульбашки
+ // 4. Болото Гідри: світлячки й бульбашки
  let fireflyHtml = "";
  for (let i = 0; i < 20; i++) {
   const left = (4 + Math.random() * 92).toFixed(1);
@@ -162,20 +122,8 @@ function initArenaBg() {
   const del = (-Math.random() * 6).toFixed(2);
   sbubHtml += `<span class="ar-sbubble" style="left:${left}%;bottom:${bottom}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
  }
- const swampSvg = `<svg class="swamp-horizon" viewBox="0 0 1200 320" preserveAspectRatio="none">
-  <g fill="#071f13" stroke="#84cc16" stroke-opacity="0.14" stroke-width="1">
-   <path d="M164 320 L170 198 L206 208 L200 320 Z"/>
-   <path d="M1006 320 L1012 184 L1046 174 L1042 320 Z"/>
-  </g>
-  <path d="M0 320 L0 232 Q220 206 460 238 T920 224 T1200 236 L1200 320 Z" fill="#051c11"/>
-  <path d="M0 320 L0 268 Q300 248 620 272 T1200 262 L1200 320 Z" fill="#03120a"/>
-  <g stroke="#0d3a23" stroke-width="3.5" fill="none" stroke-linecap="round">
-   <path d="M88 320 Q80 238 62 174 M104 320 Q112 248 130 192 M118 320 Q126 264 144 222"/>
-   <path d="M1062 320 Q1052 234 1032 172 M1082 320 Q1092 248 1114 188 M1098 320 Q1106 264 1128 218"/>
-  </g>
- </svg>`;
 
- // 5. Кривавий Колізей: канельовані колони з жаровнями, арки амфітеатру й пелюстки
+ // 5. Кривавий Колізей: багряні пелюстки
  let petalHtml = "";
  for (let i = 0; i < 22; i++) {
   const left = (Math.random() * 102 - 1).toFixed(1);
@@ -185,39 +133,8 @@ function initArenaBg() {
   const op = (0.36 + Math.random() * 0.44).toFixed(2);
   petalHtml += `<span class="ar-petal" style="left:${left}%;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
  }
- const colosseumSvg = `<svg class="colosseum-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
-  <defs>
-   <linearGradient id="colGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#19050a" stop-opacity="0.95"/>
-    <stop offset="48%" stop-color="#3a1019" stop-opacity="0.82"/>
-    <stop offset="100%" stop-color="#110306" stop-opacity="0.96"/>
-   </linearGradient>
-   <radialGradient id="colFire" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde68a" stop-opacity="0.85"/><stop offset="50%" stop-color="#ea580c" stop-opacity="0.38"/><stop offset="100%" stop-color="#ea580c" stop-opacity="0"/></radialGradient>
-  </defs>
-  <g fill="url(#colGrad)" stroke="#9f1239" stroke-opacity="0.45" stroke-width="1.3">
-   <rect x="42" y="80" width="46" height="540" rx="4"/>
-   <path d="M54 92 V608 M65 92 V608 M76 92 V608" stroke="#fda4af" stroke-opacity="0.14" stroke-width="1"/>
-   <rect x="28" y="62" width="74" height="20" rx="3"/><rect x="28" y="616" width="74" height="24" rx="3"/>
-   <rect x="134" y="122" width="36" height="498" rx="4" opacity="0.72"/>
-   <rect x="124" y="108" width="56" height="16" rx="3" opacity="0.72"/>
-   <rect x="1112" y="80" width="46" height="540" rx="4"/>
-   <path d="M1124 92 V608 M1135 92 V608 M1146 92 V608" stroke="#fda4af" stroke-opacity="0.14" stroke-width="1"/>
-   <rect x="1098" y="62" width="74" height="20" rx="3"/><rect x="1098" y="616" width="74" height="24" rx="3"/>
-   <rect x="1030" y="122" width="36" height="498" rx="4" opacity="0.72"/>
-   <rect x="1020" y="108" width="56" height="16" rx="3" opacity="0.72"/>
-  </g>
-  <circle cx="152" cy="100" r="34" fill="url(#colFire)"/>
-  <circle cx="1048" cy="100" r="34" fill="url(#colFire)"/>
-  <path d="M0 700 L0 564 L1200 564 L1200 700 Z" fill="#100306"/>
-  <g fill="#070103" stroke="#9f1239" stroke-opacity="0.52" stroke-width="1.2">
-   <path d="M180 700 V616 A45 45 0 0 1 270 616 V700 Z"/>
-   <path d="M350 700 V616 A45 45 0 0 1 440 616 V700 Z"/>
-   <path d="M760 700 V616 A45 45 0 0 1 850 616 V700 Z"/>
-   <path d="M930 700 V616 A45 45 0 0 1 1020 616 V700 Z"/>
-  </g>
- </svg>`;
 
- // 6. Дзеркальна арена: індигові промені й кришталеві рунічні уламки
+ // 6. Дзеркальна арена: кришталеві рунічні уламки
  const shardShapes = ["12,2 28,8 22,30 4,22", "16,2 30,14 18,32 4,18", "8,4 28,4 24,28 6,24", "16,2 28,24 6,28"];
  const runeGlyphs = ["M12 11l4 5-4 5M16 11l-4 5 4 5", "M11 16h10M16 11v10", "M12 12l8 8M20 12l-8 8", "M16 10l5 11H11z"];
  let mshardHtml = "";
@@ -237,18 +154,7 @@ function initArenaBg() {
   mshardHtml += `<span class="ar-mshard" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px;--r0:${r0}deg;--r1:${r1}deg;--op:${op}"><svg viewBox="0 0 32 32" width="100%" height="100%"><polygon points="${poly}" fill="rgba(203,213,225,0.14)" stroke="#e2e8f0" stroke-width="1.1"/><line x1="8" y1="8" x2="22" y2="22" stroke="rgba(255,255,255,0.52)" stroke-width="0.9"/><path d="${rg}" fill="none" stroke="#93c5fd" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/></svg></span>`;
  }
 
- // 7. Кузня Гефеста: монументальні бронзові стовпи, ланцюги та висхідні іскри
- const forgeSvg = `<svg class="forge-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
-  <g fill="#140906" stroke="#c2410c" stroke-opacity="0.32" stroke-width="1.4">
-   <rect x="34" y="0" width="56" height="700"/>
-   <rect x="1110" y="0" width="56" height="700"/>
-   <path d="M90 120 L190 0 M1110 120 L1010 0" stroke="#ea580c" stroke-opacity="0.22" stroke-width="3"/>
-  </g>
-  <g fill="none" stroke="#9a3412" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="10 7">
-   <line x1="158" y1="0" x2="158" y2="280"/>
-   <line x1="1042" y1="0" x2="1042" y2="280"/>
-  </g>
- </svg>`;
+ // 7. Кузня Гефеста: висхідні іскри
  let emberHtml = "";
  for (let i = 0; i < 26; i++) {
   const left = (2 + Math.random() * 96).toFixed(1);
@@ -260,13 +166,7 @@ function initArenaBg() {
   emberHtml += `<span class="ar-ember" style="left:${left}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
  }
 
- // 8. Храм Світил: колонада святилища, золоті пилинки (День) і сузір'я (Ніч)
- const eclipseSvg = `<svg class="eclipse-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
-  <g fill="#0c0814" fill-opacity="0.65" stroke="#d4a24a" stroke-opacity="0.22" stroke-width="1.2">
-   <rect x="46" y="76" width="40" height="548" rx="3"/><rect x="34" y="60" width="64" height="18" rx="3"/>
-   <rect x="1114" y="76" width="40" height="548" rx="3"/><rect x="1102" y="60" width="64" height="18" rx="3"/>
-  </g>
- </svg>`;
+ // 8. Храм Світил: золоті пилинки (День) і сузір'я (Ніч)
  let sunDustHtml = "";
  for (let i = 0; i < 20; i++) {
   const left = (4 + Math.random() * 92).toFixed(1);
@@ -301,28 +201,7 @@ function initArenaBg() {
   astStarHtml += `<span class="ar-ast-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--sc:${sc}"></span>`;
  }
 
- // 10. Пантеон Титанів: канельовані золоті колони Парфенону та небесне пір'я
- const pantheonSvg = `<svg class="pantheon-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
-  <defs>
-   <linearGradient id="panColG" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#b45309" stop-opacity="0.34"/>
-    <stop offset="48%" stop-color="#fde68a" stop-opacity="0.44"/>
-    <stop offset="100%" stop-color="#451a03" stop-opacity="0.56"/>
-   </linearGradient>
-  </defs>
-  <g fill="url(#panColG)" stroke="#f5c451" stroke-width="1.1" stroke-opacity="0.42">
-   <rect x="46" y="70" width="44" height="552" rx="4"/>
-   <path d="M58 84 V608 M68 84 V608 M78 84 V608" stroke="#fef3c7" stroke-opacity="0.18" stroke-width="1"/>
-   <rect x="32" y="54" width="72" height="18" rx="4"/><rect x="32" y="618" width="72" height="22" rx="4"/>
-   <rect x="136" y="112" width="32" height="508" rx="4" opacity="0.62"/>
-   <rect x="126" y="98" width="52" height="15" rx="3" opacity="0.62"/>
-   <rect x="1110" y="70" width="44" height="552" rx="4"/>
-   <path d="M1122 84 V608 M1132 84 V608 M1142 84 V608" stroke="#fef3c7" stroke-opacity="0.18" stroke-width="1"/>
-   <rect x="1096" y="54" width="72" height="18" rx="4"/><rect x="1096" y="618" width="72" height="22" rx="4"/>
-   <rect x="1032" y="112" width="32" height="508" rx="4" opacity="0.62"/>
-   <rect x="1022" y="98" width="52" height="15" rx="3" opacity="0.62"/>
-  </g>
- </svg>`;
+ // 10. Пантеон Титанів: небесне пір'я та золоті іскри
  let featherHtml = "";
  for (let i = 0; i < 20; i++) {
   const left = (3 + Math.random() * 94).toFixed(1);
@@ -333,21 +212,21 @@ function initArenaBg() {
   const drift = ((Math.random() - 0.5) * 88).toFixed(0);
   const isFeather = i % 2 === 0;
   featherHtml += isFeather
-   ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fde68a" opacity="0.72"/></svg></span>`
+   ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fde68a" opacity="0.78"/></svg></span>`
    : `<span class="ar-panspark" style="left:${left}%;top:${top}%;width:${(sz * 0.42).toFixed(1)}px;height:${(sz * 0.42).toFixed(1)}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"></span>`;
  }
 
  bg.innerHTML = `
- <div class="ar-layer ar-classic">${classicSvg}<div class="classic-rays"></div>${cmoteHtml}</div>
- <div class="ar-layer ar-frost"><div class="frost-aurora"></div>${tundraSvg}${snowHtml}</div>
- <div class="ar-layer ar-forest"><div class="forest-rays"></div>${forestSvg}<div class="forest-mist"></div>${qHtml}</div>
- <div class="ar-layer ar-swamp">${swampSvg}<div class="swamp-mist"></div>${fireflyHtml}${sbubHtml}</div>
- <div class="ar-layer ar-colosseum">${colosseumSvg}${petalHtml}</div>
- <div class="ar-layer ar-mirror"><div class="mirror-beams"></div>${mshardHtml}</div>
- <div class="ar-layer ar-forge">${forgeSvg}<div class="forge-smoke"></div>${emberHtml}</div>
- <div class="ar-layer ar-eclipse">${eclipseSvg}<div class="ec-day"><div class="sun-rays"></div>${sunDustHtml}</div><div class="ec-night"><div class="night-mist"></div>${starHtml}</div></div>
- <div class="ar-layer ar-pantheon">${pantheonSvg}<div class="pantheon-rays"></div><div class="pantheon-clouds"></div>${featherHtml}</div>
- <div class="ar-layer ar-astral"><div class="astral-nebula"></div>${astStarHtml}</div>
+ <div class="ar-layer ar-classic">${art("classic")}<div class="classic-rays"></div><div class="ar-scrim"></div>${cmoteHtml}</div>
+ <div class="ar-layer ar-frost">${art("permafrost")}<div class="frost-aurora"></div><div class="ar-scrim"></div>${snowHtml}</div>
+ <div class="ar-layer ar-forest">${art("forest")}<div class="forest-rays"></div><div class="forest-mist"></div><div class="ar-scrim"></div>${qHtml}</div>
+ <div class="ar-layer ar-swamp">${art("swamp")}<div class="swamp-mist"></div><div class="ar-scrim"></div>${fireflyHtml}${sbubHtml}</div>
+ <div class="ar-layer ar-colosseum">${art("colosseum")}<div class="ar-scrim"></div>${petalHtml}</div>
+ <div class="ar-layer ar-mirror">${art("mirror")}<div class="mirror-beams"></div><div class="ar-scrim"></div>${mshardHtml}</div>
+ <div class="ar-layer ar-forge">${art("forge")}<div class="forge-smoke"></div><div class="ar-scrim"></div>${emberHtml}</div>
+ <div class="ar-layer ar-eclipse"><div class="ec-day">${art("eclipse-day")}<div class="sun-rays"></div><div class="ar-scrim"></div>${sunDustHtml}</div><div class="ec-night">${art("eclipse-night")}<div class="night-mist"></div><div class="ar-scrim"></div>${starHtml}</div></div>
+ <div class="ar-layer ar-pantheon">${art("pantheon")}<div class="pantheon-rays"></div><div class="pantheon-clouds"></div><div class="ar-scrim"></div>${featherHtml}</div>
+ <div class="ar-layer ar-astral">${art("astral")}<div class="astral-nebula"></div><div class="astral-res-glow"></div><div class="ar-scrim"></div>${astStarHtml}</div>
  `;
 }
 

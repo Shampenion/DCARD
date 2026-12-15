@@ -2,61 +2,76 @@
 (function(){
   "use strict";
   const repeat = (count, draw) => Array.from({length:count}, (_,i)=>draw(i)).join("");
-  const spike = (x,y,w,h) => `<path d="M${x-w} ${y}l${w} -${h} ${w} ${h}Z"/>`;
-  const pillar = `<path d="M0 388V124L78 96l-14 26v266ZM0 98l92-27-8 21L0 116ZM0 390h86l12 28H0Z"/>
-    <path fill="currentColor" opacity=".24" d="M57 129l7-8v257h-7zm-19 5 5-2v246h-5zm-20 7 4-1v238h-4z"/>`;
-  const fire = `<path d="M99 361h66l-12 22h-42zm22 21h22l9 70h-40z"/>
-    <g class="sn-flame"><path fill="currentColor" d="M115 359q-23-16 4-45l4 18q20-22 9-48 47 45 17 75Z"/>
-    <path fill="#fff0b2" d="M128 359q-11-10 10-33-5 13 4 16l-4 17Z"/></g>`;
-  const rim = `<path d="M0 407l60-11 87 34 19 15 51 9 43 46H0Z"/>`;
-  const tree = `<path d="M0 0h125L74 41 52 104l74-20 64-47-27 44-53 26-69 32-7 86 49 135 82 69-76-22 3 45H0Z"/>
-    <path fill="none" stroke="currentColor" opacity=".35" stroke-width="4" d="M68 40L32 132l-5 105 43 115-57-40m30-189 62-23"/>`;
-  const distant = `<path opacity=".36" d="M0 325l75-80 61 77 35-35 30 13 70-78 44 66 85 68v144H0Z"/>`;
-  const temple = `<path d="M34 345h201v17H34zm6-116 94-50 96 50v9H40Z"/>`+
-    repeat(6,i=>`<path d="M${52+i*30} 242h16v102H${52+i*30}z"/>`);
-  const shard = `<path d="M35 436L19 178l27-69 32 121 26 75 61-73 22 58-62 154Z"/>
-    <path fill="currentColor" opacity=".32" d="M46 110l6 154 38 131-10-160zm119 124-44 153 65-96Z"/>
-    <path stroke="currentColor" fill="none" d="M44 114l57 202 64-81 20 56"/>`;
-  const pines = repeat(8,i=>`<path transform="translate(${i*39} ${152+i*24}) scale(${1-i*.085})" d="M0 0 18 55 10 52 35 98 18 91 49 143 28 131 59 193 26 184 31 345-32 345-24 179-53 197-27 133-43 140-14 92-31 102-9 51-16 58Z"/>`);
+  // Передні декоративні куліси сцен — додають 2.5D-глибину по краях столу, не перекриваючи панораму #arena-bg.
   const scenes = {
-    classic:["#f0b358",distant+pillar+fire+rim],
-    permafrost:["#92e3ff",distant+shard+spike(31,479,48,201)+rim],
-    forest:["#89cc87",'<g opacity=".56">'+pines+'</g>'+tree+rim+
-      repeat(9,i=>`<ellipse cx="${38+i*17}" cy="${124-i*9}" rx="10" ry="32" transform="rotate(30 ${38+i*17} ${124-i*9})"/>`)],
-    swamp:["#b4df65",tree+rim+repeat(4,i=>`<g transform="translate(${75+i*37} ${390+i*15}) scale(${1-i*.15})"><path fill="currentColor" d="M-25 0q12-37 48-9L31 0Z"/><path d="M-3 1h10l7 54h-21Z"/></g>`)],
-    colosseum:["#ed7e58",repeat(4,i=>`<path fill-rule="evenodd" d="M${i*72} 192h74v194H${i*72}zm12 150h48v-75a24 24 0 0 0-48 0Z"/>`)+
-      '<path fill="#8e2724" d="M40 0h69v218l-35-28-34 28Z"/><path fill="currentColor" d="M69 1h10v157l-5 12-5-12Z"/>'+rim],
-    mirror:["#abcfff",repeat(3,i=>`<g transform="translate(${35+i*81} 245) rotate(${-22+i*8}) scale(${1-i*.16})"><path stroke="currentColor" d="M0-182 47-111 24 98 0 145-29 79-42-120Z"/><path fill="currentColor" opacity=".3" d="M-34-63l69-43-3 29-60 44zm7 45 56-37-2 9-54 39Z"/></g>`)+rim],
-    forge:["#ff913b",distant+repeat(8,i=>`<rect x="54" y="${i*31-10}" width="${i%2?10:28}" height="42" rx="8" fill="none" stroke="#080912" stroke-width="9"/>`)+
-      '<path d="M0 209l62 28 58-31-8 88-41 27-11 88L0 431Z"/><path fill="currentColor" d="M0 322l42-5 40 54 48-2 30 72-41-58-47 9-44-57Z"/>'+fire+rim],
-    eclipse:["#e1a7ff",distant+'<circle cx="162" cy="153" r="61" stroke="currentColor" stroke-width="4"/><circle cx="162" cy="153" r="77" stroke="currentColor" fill="none" stroke-dasharray="2 11" stroke-width="10"/>'+pillar+rim],
-    pantheon:["#ffe5a0",temple+rim+'<path fill="currentColor" opacity=".32" d="M0 388q40-125 120-47 101-14 110 39l105 12L0 410Z"/>'],
-    astral:["#91c9ff",'<path fill="none" stroke="currentColor" d="M20 253l63-116 63 150 62-85 40 74"/>'+
-      [[20,253],[83,137],[146,287],[208,202],[248,276]].map(([x,y])=>`<path transform="translate(${x} ${y})" fill="currentColor" d="M0-15 4-4 13 0 4 4 0 15-4 4-13 0-4-4Z"/>`).join("")+rim]
+    classic: ["#f0b358", `<g opacity=".82">
+      <path d="M0 490V78l52-18v430ZM0 56l72-20-6 18L0 74Z" fill="#07121b"/>
+      <path d="M49 62v420" stroke="currentColor" stroke-width="2.2" opacity=".68"/>
+      <path d="M22 76v400 M36 70v406" stroke="currentColor" stroke-width="1" opacity=".24"/>
+      <path d="M62 436h44l-8 16H70zm14 16h16l5 48H71z" fill="#0a1620"/>
+      <g class="sn-flame"><path fill="currentColor" d="M72 434q-15-14 3-36l4 13q13-16 6-34 31 32 10 57Z"/>
+      <path fill="#fff4c4" d="M81 434q-7-8 7-24-3 9 3 11l-3 13Z"/></g></g>`],
+    permafrost: ["#7dd3fc", `<g opacity=".84">
+      <polygon points="0,500 0,132 48,54 96,178 124,380 86,500" fill="#06192c"/>
+      <polygon points="48,54 96,178 66,470 42,216" fill="currentColor" opacity=".28"/>
+      <polyline points="48,54 96,178 124,380" fill="none" stroke="#e0f2fe" stroke-width="1.8" opacity=".66"/>
+      <polygon points="88,500 108,320 144,244 168,358 148,500" fill="#0a2742"/>
+      <polygon points="144,244 168,358 136,480" fill="currentColor" opacity=".24"/></g>`],
+    forest: ["#5eead4", `<g opacity=".84">
+      <path d="M0 0h160Q96 58 46 86L0 124Z" fill="#031213"/>
+      <path d="M0 500V128q32 24 46 112t38 260Z" fill="#031415"/>
+      <path d="M64 46q-8 66 8 132 M114 28q10 58-6 112" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".52"/>
+      <circle cx="72" cy="178" r="3.4" fill="currentColor" opacity=".82"/>
+      <circle cx="108" cy="140" r="2.8" fill="currentColor" opacity=".76"/>
+      <path d="M12 500q20-84 52-136M28 500q30-62 72-96" fill="none" stroke="currentColor" stroke-width="2" opacity=".36"/></g>`],
+    swamp: ["#a3e635", `<g opacity=".86">
+      <path d="M0 500V110l44 58-16 54 58 40-36 32 14 206Z" fill="#031109"/>
+      <path d="M0 110l44 58-16 54 58 40" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".46"/>
+      <g transform="translate(88 430)"><path d="M-28 0q12-34 54-10l6 10Z" fill="#134224" stroke="currentColor" stroke-width="1.4"/>
+      <ellipse cx="2" cy="0" rx="22" ry="4" fill="currentColor" opacity=".58"/>
+      <path d="M-4 2h10l6 68H-10Z" fill="#071e11"/></g>
+      <g transform="translate(142 464) scale(.66)"><path d="M-24 0q12-32 48-8l6 8Z" fill="#134224" stroke="currentColor" stroke-width="1.4"/>
+      <path d="M-4 2h8l5 52H-9Z" fill="#071e11"/></g></g>`],
+    colosseum: ["#fb7185", `<g opacity=".86">
+      <path d="M0 500V92h64v408Z" fill="#140307"/>
+      <path d="M62 92v408" stroke="#fb923c" stroke-width="2.2" opacity=".62"/>
+      <path d="M68 0h58v176l-29-24-29 24Z" fill="#7f1d1d" stroke="#fbbf24" stroke-width="1.4" opacity=".88"/>
+      <path d="M97 22l6 22-6 78-6-78Z" fill="#fde047" opacity=".78"/>
+      <g class="sn-flame" transform="translate(10 66)"><path fill="#f97316" d="M68 370q-14-14 3-34l4 12q12-16 5-32 28 28 9 54Z"/>
+      <path fill="#fef08a" d="M77 370q-6-8 6-22-2 8 3 10l-3 12Z"/></g></g>`],
+    mirror: ["#cbd5e1", `<g opacity=".84">
+      <g transform="translate(46 250) rotate(-14)">
+        <polygon points="0,-168 42,-88 24,110 0,158 -30,86 -38,-96" fill="#0b1533" stroke="currentColor" stroke-width="1.8"/>
+        <polygon points="0,-168 42,-88 0,-18" fill="#ffffff" opacity=".28"/>
+        <path d="M-26-48l56-34-4 24-50 36Z" fill="#93c5fd" opacity=".26"/>
+      </g>
+      <g transform="translate(122 362) rotate(12) scale(.56)">
+        <polygon points="0,-120 34,-40 16,96 0,126 -24,78 -28,-48" fill="#0f1c42" stroke="#93c5fd" stroke-width="1.6"/>
+        <polygon points="0,-120 34,-40 0,0" fill="#ffffff" opacity=".32"/>
+      </g></g>`],
+    forge: ["#fb923c", `<g opacity=".88">
+      <path d="M0 500V148l56 26 42-22-14 114-26 24 14 210Z" fill="#120402"/>
+      <path d="M12 296l34 22-16 56 32 42-18 58" fill="none" stroke="currentColor" stroke-width="3" opacity=".82"/>
+      <path d="M14 298l32 20-16 56 32 42" fill="none" stroke="#fef08a" stroke-width="1.2" opacity=".9"/>
+      ${repeat(7, i => `<rect x="86" y="${i * 34 - 8}" width="${i % 2 ? 9 : 22}" height="38" rx="6" fill="none" stroke="#180603" stroke-width="6"/>
+        <rect x="86" y="${i * 34 - 8}" width="${i % 2 ? 9 : 22}" height="38" rx="6" fill="none" stroke="currentColor" stroke-opacity=".54" stroke-width="1.3"/>`)}
+    </g>`],
+    eclipse: ["#fde047", `<g opacity=".84">
+      <path d="M0 500V72l52-14v442Z" fill="#0d0818"/>
+      <path d="M50 62v438" stroke="currentColor" stroke-width="2.2" opacity=".68"/>
+      <circle cx="118" cy="142" r="44" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".52"/>
+      <circle cx="118" cy="142" r="58" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 10" opacity=".46"/>
+      <path d="M118 82v120 M58 142h120" stroke="currentColor" stroke-width="1" opacity=".28"/></g>`],
+    pantheon: ["#fde68a", `<g opacity=".86">
+      <path d="M0 500V68l56-16v448Z" fill="#2c1806"/>
+      <path d="M54 56v444" stroke="currentColor" stroke-width="2.4" opacity=".76"/>
+      <path d="M20 72v412 M36 66v418" stroke="#fffbeb" stroke-width="1.2" opacity=".28"/>
+      <path d="M0 440q46-72 114-26 56-10 74 34l38 14V500H0Z" fill="currentColor" opacity=".26"/></g>`],
+    astral: ["#c084fc", `<g opacity=".86">
+      <path fill="none" stroke="currentColor" stroke-width="1.4" opacity=".56" d="M24 238l54-106 44 138 48-76"/>
+      ${[[24, 238], [78, 132], [122, 270], [170, 194]].map(([x, y]) => `<path transform="translate(${x} ${y})" fill="currentColor" d="M0-11 3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/>`).join("")}
+      <polygon points="0,420 56,374 88,414 48,468 0,486" fill="#0d0826" stroke="currentColor" stroke-opacity=".48" stroke-width="1.4"/></g>`]
   };
-  // Скелі, місячне світло й нічне місто на різних планах.
-  function horizon(id,right){
-    const night=id==="astral" || id==="eclipse" || id==="mirror";
-    const cities=["classic","colosseum","pantheon","forge"].includes(id);
-    const woods=id==="swamp" || id==="forest";
-    const seed=right?29:7;
-    const sky=repeat(night?72:27,i=>{
-      const v=(i*i*17+seed*37*i+seed)%361;
-      return '<circle cx="'+v+'" cy="'+(54+(i*73+seed*13)%242)+'" r="'+(.47+(i%3)*.48)+'" fill="currentColor" opacity="'+(.18+(i%6)*.095)+'"/>';
-    });
-    const hills=repeat(3,j=>{
-      const d=repeat(19,i=>"L"+i*22+" "+(228+j*54+Math.sin(i*.48+seed+j)*25+(i*seed*13+j*27)%41));
-      return '<path opacity="'+(.2+j*.22)+'" d="M0 500'+d+'V500Z"/>';
-    });
-    const town=repeat(22,i=>{
-      const x=i*16, y=302+Math.cos(i*.38+seed)*23+(i*19+seed)%38;
-      return `<g transform="translate(${x} ${y})"><path d="M-4 32V3L9-6 20 2V39Z"/><path d="M-5 3L9-7 21 3H-5" fill="currentColor" opacity=".18"/>
-         <path fill="currentColor" opacity="${.25+i%5*.14}" d="M2 7h2v4H2zm9 0h2v4h-2zm-4 8h2v4H7z"/></g>`;
-    });
-    const depth=woods?'<g opacity=".46" transform="translate(120 73) scale(.69)">'+pines+'</g>':cities?town:"";
-    const mist=repeat(5,i=>`<path d="M0 ${126+i*37}l${150+i*23} -10 -42 5 71 -3 -83 11Z" fill="currentColor" opacity=".055"/>`);
-    return sky+mist+hills+depth;
-  }
   function drawArena(id) {
     const scene=document.getElementById("sn-scene");
     if (!scene) return;
@@ -70,11 +85,9 @@
     scene.dataset.scene=id;
     document.getElementById("stage").style.setProperty("--sn-tint",color);
     const wing=right=>{
-      const shapes=right&&id==="eclipse"?distant+temple+rim:art;
-      const pose=right?"translate(-14 80) scale(.81)":"translate(0 20) scale(.9)";
-      return `<svg class="ui-svg" viewBox="0 0 360 500" preserveAspectRatio="none" aria-hidden="true">
-        <g fill="#0b1120">${horizon(id,right)}</g>
-        <g fill="#040813" transform="${pose}">${shapes}</g></svg>`;
+      const pose=right?"translate(-6 14) scale(.94)":"translate(0 0)";
+      return `<svg class="ui-svg" viewBox="0 0 260 500" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+        <g transform="${pose}">${art}</g></svg>`;
     };
     scene.innerHTML=wing(false)+wing(true);
     const seal=document.getElementById("sn-seal");
