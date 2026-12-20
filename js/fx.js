@@ -829,7 +829,10 @@ function ultFx(type, opts = {}) {
   </div>
  `;
 
- snd(data.s);
+ if ("smwiecNΣΛΠΞΥ".includes(type)) snd("cardMotif",{card:{t:type}});
+ else if (type==="f") snd("anvil");
+ else if (type==="Ψ") snd("wind");
+ else snd(data.s);
  const layer = window.getVfxLayer ? getVfxLayer() : document.body;
  layer.appendChild(d);
  if (window.MatchCleanup) MatchCleanup.trackVfx(d);
@@ -967,7 +970,6 @@ async function thunderboltFx(act, def, onStrike, willStun) {
  const flash = _vfxTrack(document.createElement("div"));
  flash.style.cssText = `position:fixed;left:${d.x}px;top:${d.y}px;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;pointer-events:none;z-index:76;background:radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(254,240,138,0.72) 38%, transparent 74%);opacity:0;will-change:transform,opacity;`;
 
- snd("thunder");
  if (flash.animate) {
   flash.animate([
    { opacity: 0, transform: "scale(0.35)" },
@@ -1551,6 +1553,7 @@ async function fafnirFx(act, def, isAmbush, onHit) {
 }
 
 async function shackleFx(act, def, onHit) {
+ const myGame = gameId;
  const A = seatC(act), D = seatC(def);
  const dx = D.x - A.x, dy = D.y - A.y, ang = Math.atan2(dy, dx) * 180 / Math.PI;
  const dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
@@ -1564,9 +1567,10 @@ async function shackleFx(act, def, onHit) {
  const chain = document.createElement("div");
  chain.style.cssText = `position:fixed;left:${sx}px;top:${sy - 13}px;width:${clen}px;height:26px;z-index:71;pointer-events:none;transform-origin:0 50%;transform:rotate(${ang}deg);clip-path:inset(-24px 100% -24px -24px);filter:drop-shadow(0 0 8px #00f5d4) drop-shadow(0 0 16px #14b8a6)`;
  chain.innerHTML = `<svg viewBox="0 0 ${clen} 26" width="${clen}" height="26" style="overflow:visible"><g fill="rgba(45,212,191,0.16)" stroke="#5eead4" stroke-width="2.4">${links}</g></svg>`;
- document.body.appendChild(chain);
- snd("whoosh");
+ getVfxLayer().appendChild(MatchCleanup.trackVfx(chain));
+ snd("forgeChain");
  await an(chain, [{ clipPath: "inset(-24px 100% -24px -24px)" }, { clipPath: "inset(-24px -24px -24px -24px)" }], 380, { easing: "cubic-bezier(.3,.7,.3,1)" });
+ if (myGame !== gameId) return;
 
  onHit();
  snd("shield");
@@ -1585,28 +1589,35 @@ async function shackleFx(act, def, onHit) {
  <circle cx="50" cy="67" r="6.5" fill="rgba(4,47,46,0.85)" stroke="#ccfbf1" stroke-width="2.2"/>
  <path d="M46.5 72 H53.5 L55.5 86 H44.5 Z" fill="rgba(4,47,46,0.85)" stroke="#ccfbf1" stroke-width="2"/>
  </svg>`;
- document.body.append(chains, lock);
+ getVfxLayer().append(MatchCleanup.trackVfx(chains), MatchCleanup.trackVfx(lock));
  const shackleArc = lock.querySelector("#shackleArc");
  await Promise.all([
  an(chains, [{ transform: "scale(1.45)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 210, { easing: "ease-out" }),
  an(lock, [{ transform: "scale(1.35)", opacity: 0 }, { transform: "scale(1)", opacity: 0.95 }], 210, { easing: "cubic-bezier(.2,1.4,.4,1)" })
  ]);
- snd("stun");
+ if (myGame !== gameId) return;
  if (shackleArc && shackleArc.animate) {
  await shackleArc.animate([{ transform: "translateY(-18px)" }, { transform: "translateY(0px)" }], { duration: 110, fill: "forwards", easing: "cubic-bezier(.9,0,.1,1)" }).finished.catch(() => {});
+ if (myGame !== gameId) return;
  }
+ snd("forgeStrike",{material:"guard",pitch:1.36});
  shake($("p" + def));
  shock(D.x, D.y, "#2dd4bf", 180);
  ring(D.x, D.y, "#ccfbf1", 125);
  sparkBurst(D.x, D.y, ["#ccfbf1", "#5eead4", "#2dd4bf", "#0d9488"], 26, 120);
  pop(def, "ЗАМКНЕНО!", "#5eead4");
  await sl(300);
+ if (myGame !== gameId) return;
  await Promise.all([
  an(chain, [{ opacity: 1 }, { opacity: 0 }], 260),
  an(chains, [{ opacity: 1 }, { opacity: 0, transform: "scale(.92)" }], 260),
  an(lock, [{ opacity: 0.95, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.18)" }], 260)
  ]);
- chain.remove(); chains.remove(); lock.remove();
+ if (myGame !== gameId) return;
+ for (const node of [chain,chains,lock]) {
+   MatchCleanup.untrackVfx(node);
+   node.remove();
+ }
 }
 
 async function burnHealCardFx(act, c) {
@@ -1633,7 +1644,7 @@ async function burnHealCardFx(act, c) {
  <path d="M32 148 C26 118 36 88 50 64 C50 82 60 84 62 56 C72 78 78 104 72 122 C82 108 88 94 86 80 C94 104 92 130 84 148 Z" fill="#ccfbf1" opacity=".7"/>
  </svg>`;
  document.body.appendChild(fl);
- snd("thunder"); snd("shatter");
+ snd("forgeChain"); snd("shatter");
  const anims = [
  an(fl, [
  { transform: "scale(.4, .2) translateY(40px)", opacity: 0 },
@@ -3089,7 +3100,7 @@ async function drumFx(a, d, onHit) {
  notes(px, py, "#fecaca", 3);
  crackTable();
  squash(d); ring(px, D.t + 10, "#f87171", 140); burst(d, "#fef3c7"); burst(d, "#f87171");
- snd("thunder"); pop(d, "ТРЯСК!", "#fca5a5"); dizzy(d);
+ snd("thud"); pop(d, "ТРЯСК!", "#fca5a5"); dizzy(d);
  await sl(450);
 }
 function bloodFx(i) {
@@ -3208,7 +3219,7 @@ function hitSeatRecoil(y, v) {
  }
 }
 
-function hit(y, v, card) {
+function hit(y, v, card, beat = 0, soundCard = card) {
  if (v > 0) {
  SESSION_PREV_DMG[y] = true;
  if (P[y]) {
@@ -3272,7 +3283,8 @@ function hit(y, v, card) {
   }
  }
  pop(y, "−" + v, "#ff6b6b", "damage");
- snd("damage", { intensity: v, isSelf: y === 0 });
+ if (soundCard && v > 0) snd("cardMotif",{card:soundCard,beat,power:v});
+ else snd(v > 0 ? "damage" : "shield", { intensity: v, isSelf: y === 0 });
  if (v >= 22 && typeof window.triggerBotCombatEmote === "function") {
    window.triggerBotCombatEmote(y, v);
  }
@@ -3402,7 +3414,7 @@ function addFx(i, c, half, casterIdx = -1) {
  P[i].fx.push({ t: c.t, v: c.t === "p" ? (half ? 8 : 15) : regVal, left: DUR[c.r] + durBonus() + extraDur, uncurable: isBasilisk });
  pop(i, c.t === "p" ? (isBasilisk ? "ОТРУТА ВАСИЛІСКА!" : "ОТРУЄНИЙ") : "ВІДНОВЛЕННЯ", c.t === "p" ? "#8bd35a" : "#4ade80");
  burst(i, c.t === "p" ? "#8bd35a" : "#4ade80");
- snd(c.t === "p" ? "poison" : "heal");
+ snd("cardMotif",{card:c,heal:c.t==="g"});
  upd();
 }
 
@@ -3483,7 +3495,7 @@ async function mjolFx(a, d, onHit) {
   if (window.FrameLimiter) FrameLimiter.animate(step);
   else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
- onHit(); snd("thunder");
+ onHit();
  const fl = document.createElement("div");
  fl.style.cssText = "position:fixed;inset:0;z-index:75;pointer-events:none;background:radial-gradient(circle,#fff 0,#e0f2fe 40%,#7dd3fc 100%)";
  const jit = n => (Math.random() - .5) * n;
@@ -3595,7 +3607,7 @@ function needlesFx(f, t) {
 
 async function burnFx(i) {
  const pl = $("p" + i);
- pop(i, "ГОРІННЯ", "#f97316"); snd("thunder");
+ pop(i, "ГОРІННЯ", "#f97316"); snd("forgeFlame");
  if (pl && pl.animate) await pl.animate([
  { transform: "translate(-50%, -50%) scale(1)" },
  { transform: "translate(-50%, -50%) scale(.93)", offset: .5 },
@@ -3707,7 +3719,7 @@ function ashFx(i, name) {
  }
  if (dm && p.alive) {
  p.hp -= dm;
- if (bn) await burnFx(i); else { pop(i, "ОТРУТА", "#8bd35a"); burst(i, "#8bd35a"); burst(i, "#4d7c0f"); } hit(i, dm);
+ if (bn) await burnFx(i); else { pop(i, "ОТРУТА", "#8bd35a"); burst(i, "#8bd35a"); burst(i, "#4d7c0f"); snd("poison"); } hit(i, dm);
  ev.push(`${p.name} −${dm} (${bn ? "горіння/отрута" : "отрута"})`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
  upd(); await sl(650);
@@ -3819,7 +3831,7 @@ async function asclepiusFx(act, boosted, onHeal) {
  const fl = fxBox(SVG_IC.F, 76, C.x, C.y - 34);
  fl.style.zIndex = 73;
  fl.style.filter = boosted ? "drop-shadow(0 0 16px #fde047)" : "drop-shadow(0 0 12px #4ade80)";
- snd("heal");
+ snd("water");
  await an(fl, [
  { transform: "rotate(0deg) scale(0.8)", opacity: 0 },
  { transform: "rotate(-35deg) scale(1.15)", opacity: 1, offset: 0.4 },
@@ -3887,7 +3899,7 @@ async function heliosChariotFx(act, def, onHit) {
  ch.style.zIndex = 73;
  ch.style.filter = "drop-shadow(0 0 18px #f97316)";
  const stop = trail(ch, "#fb923c");
- snd("thunder");
+ snd("whoosh");
  await an(ch, [
  { transform: "translate(0,0) scale(0.75)", opacity: 0.85 },
  { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 20}px) scale(1.25)`, opacity: 1, offset: 0.5 },
@@ -3921,7 +3933,7 @@ async function achillesSpearFx(act, def, isCrit, onHit) {
  onHit();
  shake($("p" + def));
  if (isCrit) {
- snd("thunder");
+ snd("clang");
  pop(def, "КРИТ!", "#ffffff");
  shock(D.x, D.y, "#ffffff", 200);
  sparkBurst(D.x, D.y, ["#ffffff", "#fde047", "#ef4444"], 28, 140);
@@ -3963,7 +3975,7 @@ async function hebeCupFx(act, onHeal) {
  const cup = fxBox(SVG_IC.B, 82, C.x, C.y - 36);
  cup.style.zIndex = 73;
  cup.style.filter = "drop-shadow(0 0 16px #fde047)";
- snd("heal");
+ snd("water");
  await an(cup, [
  { transform: "rotate(0deg) scale(0.75)", opacity: 0 },
  { transform: "rotate(32deg) scale(1.2)", opacity: 1, offset: 0.45 },
@@ -3981,7 +3993,7 @@ async function titanBloodFx(act, boostedCardIdx, onHeal) {
  const dr = fxBox(SVG_IC.K, 80, C.x, C.y);
  dr.style.zIndex = 73;
  dr.style.filter = "drop-shadow(0 0 16px #ef4444)";
- snd("heal");
+ snd("bloom");
  await an(dr, [
  { transform: "scale(0.6)", opacity: 0 },
  { transform: "scale(1.25)", opacity: 1, offset: 0.5 },
@@ -4156,7 +4168,7 @@ async function chaosBladeFx(act, def, finalDmg, onHit) {
  ], { duration: 350 });
  }
  } else if (isCrit) {
- snd("thunder"); snd("shatter");
+ snd("shatter");
  shock(D.x, D.y, "#fbbf24", 210);
  starburst(D.x, D.y, "#fde047", 150);
  sparkBurst(D.x, D.y, ["#fde047", "#fbbf24", "#e9d5ff", "#9461c9"], 28, 135);
@@ -4298,7 +4310,7 @@ async function titanSwordFx(act, def, onHit) {
  ], 340, { easing: "cubic-bezier(.75,0,1,1)" });
 
  onHit();
- snd("thunder"); snd("shatter");
+ snd("shatter");
  crackTable();
  shake($("p" + def));
  shock(D.x, D.y, "#fde047", 230);
@@ -4990,7 +5002,7 @@ async function aresWrathFx(act, def, isEnraged, finalDmg, onHit) {
    { transform: "rotate(42deg) scaleX(1.55)", opacity: 0 }
   ], 380).then(() => cut.remove());
 
-  snd("slice"); snd("thunder");
+  snd("slice");
   onHit();
   crackTable();
   shake($("p" + def));
@@ -5024,7 +5036,7 @@ async function typhonHammerFx(act, def, willShatter, onHit, onShatter) {
    { transform: "translateY(112px) rotate(28deg) scale(1.18)", opacity: 1 }
   ], 300, { easing: "cubic-bezier(.75,0,1,1)" });
 
-  snd("thud"); snd("thunder");
+  snd("thud");
   onHit();
   crackTable();
   squash(def);
@@ -5034,7 +5046,7 @@ async function typhonHammerFx(act, def, willShatter, onHit, onShatter) {
 
   if (willShatter) {
    await sl(180);
-   snd("shatter"); snd("thunder");
+   snd("shatter");
    if (onShatter) onShatter();
    shock(D.x, D.y, "#ef4444", 240);
    ring(D.x, D.y, "#fde047", 185);
@@ -5101,22 +5113,25 @@ async function gorgonStrikeFx(act, def, onHit, onRecoil) {
 }
 
 async function fireWrathFx(act, def, isBonus, onHit) {
+ const myGame = gameId;
+ let applied = false;
  try {
   const D = seatC(def);
   const met = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ff6b24" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-29 -7L-5 -42 0 -19 40 -44 30 -10 45 -19 10 26Q-43 43 -29 -7ZM-27 3L-11 -12 9 -7 14 11 -2 26 -19 22Z"/></svg>', isBonus ? 124 : 104, D.x + 110, D.y - 180);
   met.style.zIndex = 75;
   met.style.filter = "drop-shadow(0 0 22px #f97316) drop-shadow(0 0 38px #ef4444)";
   const stop = trail(met, "#f97316");
-  snd("whoosh"); snd("thunder");
+  snd("whoosh");
 
   await an(met, [
    { transform: "translate(60px,-110px) rotate(135deg) scale(0.75)", opacity: 0 },
    { transform: "translate(-110px,180px) rotate(135deg) scale(1.3)", opacity: 1 }
   ], 270, { easing: "cubic-bezier(.7,0,1,1)" });
   stop(); met.remove();
-
+  if (myGame !== gameId) return;
+  applied = true;
   onHit();
-  snd("thunder");
+  snd("forgeFlame");
   crackTable();
   shake($("p" + def));
   shock(D.x, D.y, "#f97316", isBonus ? 235 : 185);
@@ -5125,9 +5140,10 @@ async function fireWrathFx(act, def, isBonus, onHit) {
   sparkBurst(D.x, D.y, ["#ffffff", "#fef08a", "#fb923c", "#dc2626"], isBonus ? 36 : 24, isBonus ? 160 : 120);
   if (isBonus) pop(def, "+8 КАРА ВОГНЮ!", "#fde047");
   await sl(260);
+  if (myGame !== gameId) return;
  } catch (err) {
   console.error("fireWrathFx error:", err);
-  onHit();
+  if (!applied && myGame === gameId) onHit();
  }
 }
 
@@ -5137,7 +5153,7 @@ async function zeusHandFx(act, def, isBoosted, strippedColors, onHit) {
   const vg = document.createElement("div");
   vg.style.cssText = `position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;background:radial-gradient(circle at ${D.x}px ${D.y}px, rgba(250,204,21,0.22) 0, rgba(15,23,42,0.72) 48%, rgba(2,4,12,0.92) 88%)`;
   document.body.appendChild(vg);
-  snd("thunder");
+  snd("wind");
   await an(vg, [{ opacity: 0 }, { opacity: 1 }], 220);
 
   const jit = k => (Math.random() - 0.5) * k;
@@ -5160,7 +5176,7 @@ async function zeusHandFx(act, def, isBoosted, strippedColors, onHit) {
   document.body.append(fl, bolt);
 
   onHit();
-  snd("thunder"); snd("shatter");
+  snd("shatter");
   crackTable();
   bigImpact(isBoosted ? 60 : 45);
   shake($("p" + def));
@@ -5309,7 +5325,6 @@ async function springKeyFx(act, isBonus, hv, onHeal) {
 
   await sl(260);
   onHeal();
-  snd("heal");
   shock(C.x, C.y, isBonus ? "#e2e8f0" : "#38bdf8", isBonus ? 175 : 135);
   if (isBonus) {
    ring(C.x, C.y, "#f8fafc", 150);
@@ -5375,7 +5390,6 @@ async function zephyrWingsFx(act, isBonus, hv, onHeal) {
 
   await sl(260);
   onHeal();
-  snd("heal");
   shock(C.x, C.y, isBonus ? "#e0f2fe" : "#7dd3fc", isBonus ? 185 : 135);
   sparkBurst(C.x, C.y, ["#ffffff", "#bae6fd", "#38bdf8", "#4ade80"], isBonus ? 26 : 16, isBonus ? 120 : 88);
   if (pl && pl.animate) {
@@ -5425,7 +5439,6 @@ async function nyxMirrorFx(act, copyBonus, hv, onHeal) {
 
   await sl(270);
   onHeal();
-  snd("heal");
   shock(C.x, C.y, "#c084fc", copyBonus > 0 ? 185 : 145);
   ring(C.x, C.y, "#f5d0fe", copyBonus > 0 ? 155 : 115);
   sparkBurst(C.x, C.y, ["#ffffff", "#f5d0fe", "#c084fc", "#4ade80"], copyBonus > 0 ? 26 : 16, 110);
@@ -5449,7 +5462,6 @@ async function hestiaSparkFx(act, hv, regV, hDur, onApply) {
  const nodes = [];
  try {
   const C = seatC(act), pl = $("p" + act);
-  snd("heal");
   if (_isReducedMotion()) {
    onApply();
    burst(act, "#fbbf24");
@@ -5525,7 +5537,6 @@ async function persephoneFlowerFx(act, willCleanse, onApply) {
 
   await sl(270);
   onApply();
-  snd("heal");
   if (willCleanse) {
    snd("shatter");
    shock(C.x, C.y, "#fde047", 180);
@@ -5574,7 +5585,6 @@ async function arcadiaEchoFx(act, hasEcho, hv, onHeal) {
   notes(C.x, C.y - 12, hasEcho ? "#fde047" : "#d8b4fe", hasEcho ? 6 : 3);
   await sl(240);
   onHeal();
-  snd("heal");
   sparkBurst(C.x, C.y, hasEcho ? ["#fde047", "#e9d5ff", "#a855f7", "#4ade80"] : ["#e9d5ff", "#a855f7", "#4ade80"], hasEcho ? 24 : 15, 105);
   if (pl && pl.animate) {
    pl.animate([
@@ -5596,7 +5606,6 @@ async function sacrificialCupFx(act, def, hv, drainDmg, onApply) {
  const nodes = [];
  try {
   const A = seatC(act), D = P[def] && P[def].alive ? seatC(def) : null, pa = $("p" + act);
-  snd("heal");
   if (_isReducedMotion()) {
    onApply();
    burst(act, "#e11d48");
@@ -5676,7 +5685,7 @@ async function salamanderBloodFx(act, wasBurning, hv, onApply) {
  const nodes = [];
  try {
   const C = seatC(act), pl = $("p" + act);
-  snd("thunder");
+  snd("whoosh");
   if (_isReducedMotion()) {
    onApply();
    burst(act, "#fb923c");
@@ -5694,7 +5703,6 @@ async function salamanderBloodFx(act, wasBurning, hv, onApply) {
 
   await sl(250);
   onApply();
-  snd("heal");
   snd("shield");
   shock(C.x, C.y, "#f97316", wasBurning ? 200 : 155);
   ring(C.x, C.y, "#fde047", wasBurning ? 165 : 130);
@@ -5754,7 +5762,6 @@ async function treeOfLifeFx(act, hv, regV, tDur, grantRoot, onApply) {
 
   await sl(380);
   onApply();
-  snd("heal");
   shock(C.x, C.y, "#fde047", 230);
   ring(C.x, C.y, "#4ade80", 175);
   starburst(C.x, C.y, "#fef08a", 160);
@@ -5932,7 +5939,7 @@ async function hadesScepterFx(act, def, willRecoilHeal, onStrike, onRecoil) {
  el.style.left = `${mx}px`;
  el.style.top = `${my}px`;
  document.body.appendChild(el);
- snd("thunder");
+ snd("wind");
  await sl(300);
  const arc = document.createElementNS("http://www.w3.org/2000/svg", "svg");
  arc.setAttribute("class", "fx-ariadne-svg");
@@ -5995,7 +6002,7 @@ async function phoenixAshFx(act, def, empowered, onHit) {
   wings.style.cssText = `position:fixed;left:${D.x}px;top:${D.y}px;width:210px;height:130px;margin:-65px 0 0 -105px;z-index:72;pointer-events:none;filter:drop-shadow(0 0 18px #f97316)`;
   wings.innerHTML = `<svg viewBox="0 0 210 130"><path d="M105 92C72 62 34 48 6 18C26 42 44 68 58 92C40 78 24 72 10 68C38 96 72 106 105 112C138 106 172 96 200 68C186 72 170 78 152 92C166 68 184 42 204 18C176 48 138 62 105 92Z" fill="#f97316" stroke="#fef08a" stroke-width="2.5" stroke-linejoin="round"/><path d="M105 96C80 74 52 60 28 38C46 66 74 88 105 104C136 88 164 66 182 38C158 60 130 74 105 96Z" fill="#fde047" opacity="0.82"/></svg>`;
   document.body.appendChild(wings);
-  snd("thunder");
+  snd("wind");
   if (wings.animate) wings.animate([
    { transform: `translate(${(A.x - D.x) * 0.65}px,${(A.y - D.y) * 0.65}px) scale(0.35)`, opacity: 0 },
    { transform: "translate(0,0) scale(1.18)", opacity: 1, offset: 0.55 },
@@ -6119,7 +6126,7 @@ async function minosJudgeFx(act, def, bonus, onHit) {
  el.style.cssText = `position:fixed;left:${D.x - 56}px;top:${D.y - 120}px;width:112px;height:112px;z-index:73;pointer-events:none;transform-origin:82% 84%;filter:drop-shadow(0 0 18px #dc2626)`;
  el.innerHTML = `<svg viewBox="0 0 80 80"><path d="M52 72L28 34" stroke="#78350f" stroke-width="7" stroke-linecap="round"/><rect x="10" y="14" width="44" height="24" rx="4" transform="rotate(-30 32 26)" fill="#991b1b" stroke="#fde047" stroke-width="3"/><path d="M16 28L46 12" stroke="#fecaca" stroke-width="2.2" stroke-linecap="round"/></svg>`;
  document.body.appendChild(el);
- snd("thunder");
+ snd("anvil");
  if (el.animate) await el.animate([
   { transform: "translateY(-65px) rotate(-52deg) scale(0.8)", opacity: 0 },
   { transform: "translateY(-15px) rotate(-32deg) scale(1.12)", opacity: 1, offset: 0.4 },
@@ -6146,7 +6153,7 @@ async function troyAshFx(act, def, bonus, onHit) {
  const swirl = document.createElement("div");
  swirl.style.cssText = `position:fixed;left:${D.x - 75}px;top:${D.y - 75}px;width:150px;height:150px;border-radius:50%;z-index:71;pointer-events:none;background:radial-gradient(circle,rgba(249,115,22,0.58) 0%,rgba(71,85,105,0.55) 48%,transparent 74%);border:2.5px dashed rgba(251,146,60,0.85)`;
  document.body.appendChild(swirl);
- snd("thunder");
+ snd("wind");
  if (swirl.animate) swirl.animate([
   { transform: "scale(0.3) rotate(0deg)", opacity: 0 },
   { transform: "scale(1.15) rotate(220deg)", opacity: 1, offset: 0.55 },
@@ -6223,7 +6230,6 @@ async function pandoraBoxFx(act, def, effects, onHit) {
   ring(D.x, D.y, col, 124 + idx * 30);
  });
  sparkBurst(D.x, D.y, [...cols, "#ffffff", "#fde047"], 26, 128);
- snd("thunder");
  crackTable();
  bigImpact(38);
  await sl(200);
@@ -6237,7 +6243,7 @@ async function heliosBeamFx(act, def, stacks, onHit) {
  const beam = document.createElement("div");
  beam.style.cssText = `position:fixed;left:${D.x - beamW / 2}px;top:0;width:${beamW}px;height:${D.y + 30}px;z-index:74;pointer-events:none;background:linear-gradient(90deg,rgba(234,88,12,0) 0%,rgba(251,146,60,0.82) 22%,#fffbeb 50%,rgba(251,146,60,0.82) 78%,rgba(234,88,12,0) 100%);box-shadow:0 0 36px #fde047,0 0 64px #f97316;transform-origin:50% 0%`;
  document.body.appendChild(beam);
- snd("thunder");
+ snd("whoosh");
  if (beam.animate) await beam.animate([
   { transform: "scaleY(0) scaleX(0.4)", opacity: 0.3 },
   { transform: "scaleY(1) scaleX(1.15)", opacity: 1, offset: 0.35 },
@@ -6366,7 +6372,7 @@ async function sirenSongFx(act, def, stolenCard, onApply) {
   sparkBurst(A.x, A.y, ["#2dd4bf", "#c084fc", "#fde047"], 22, 100);
  } else {
   if (onApply) onApply();
-  snd("thunder");
+  snd("water");
   shock(D.x, D.y, "#2dd4bf", 185);
   ring(D.x, D.y, "#c084fc", 145);
   sparkBurst(D.x, D.y, ["#2dd4bf", "#c084fc", "#f43f5e", "#ffffff"], 26, 120);
@@ -6411,7 +6417,6 @@ async function cerberusMawFx(act, def, onBite1, onBite2, onBite3) {
 
 async function healArtifactFx(act, entry, onHeal) {
  const myGame = gameId;
- snd("heal");
  await DCARD_RITES.cast(act,act,entry,true);
  if (myGame !== gameId) return;
  onHeal();
@@ -6424,7 +6429,7 @@ async function fernUpgradeFx(act, upgradedIdx, newCol, onHeal) {
  const ic = fxBox(SVG_IC["м"], 84, C.x, C.y - 32);
  ic.style.zIndex = 73;
  ic.style.filter = "drop-shadow(0 0 18px #f472b6)";
- snd("heal");
+ snd("bloom");
  await an(ic, [
   { transform: "scale(0.55) rotate(-18deg)", opacity: 0 },
   { transform: "scale(1.22) rotate(8deg)", opacity: 1, offset: 0.48 },
@@ -6466,7 +6471,7 @@ async function perunBlessingFx(act, boostedIdx, onHeal) {
  const ic = fxBox(SVG_IC["ц"], 86, C.x, C.y - 30);
  ic.style.zIndex = 73;
  ic.style.filter = "drop-shadow(0 0 20px #facc15)";
- snd("thunder");
+ snd("wind");
  await an(ic, [
   { transform: "scale(0.5) rotate(-14deg)", opacity: 0 },
   { transform: "scale(1.25) rotate(6deg)", opacity: 1, offset: 0.45 },
@@ -6517,7 +6522,6 @@ async function idunnApplesFx(act, newMaxHp, onHeal) {
  const ic = fxBox(SVG_IC["ч"], 94, C.x, C.y - 32);
  ic.style.zIndex = 74;
  ic.style.filter = "drop-shadow(0 0 22px #fde047)";
- snd("heal");
  await an(ic, [
   { transform: "translateY(14px) scale(0.5)", opacity: 0 },
   { transform: "translateY(-10px) scale(1.26)", opacity: 1, offset: 0.48 },
@@ -6545,7 +6549,6 @@ async function philosopherStoneFx(act, transmutedCount, onHeal) {
  ], { duration: 640, easing: "ease-in-out" }).finished.catch(() => {});
  circle.remove();
  if (onHeal) onHeal();
- snd("heal");
  shock(C.x, C.y, "#f43f5e", 185);
  ring(C.x, C.y, "#4ade80", 155);
  sparkBurst(C.x, C.y, ["#f43f5e", "#fde047", "#4ade80", "#38bdf8"], 28 + Math.min(16, (transmutedCount || 0) * 5), 118);
@@ -6557,7 +6560,7 @@ async function eternalYouthFx(act, onHeal) {
  const beam = document.createElement("div");
  beam.style.cssText = `position:fixed;left:${C.x - 36}px;top:0;width:72px;height:${C.y + 42}px;z-index:73;pointer-events:none;background:linear-gradient(90deg,rgba(45,212,191,0) 0%,rgba(110,231,183,0.72) 28%,#fffbeb 50%,rgba(253,224,71,0.72) 72%,rgba(45,212,191,0) 100%);box-shadow:0 0 34px #6ee7b7,0 0 58px #fde047;transform-origin:50% 100%`;
  document.body.appendChild(beam);
- snd("heal");
+ snd("water");
  if (beam.animate) await beam.animate([
   { transform: "scaleY(0.1) scaleX(0.4)", opacity: 0 },
   { transform: "scaleY(1) scaleX(1.15)", opacity: 1, offset: 0.45 },
@@ -6600,7 +6603,6 @@ async function agneyastraFx(act, def, onHit) {
  stop();
  arrow.remove();
  if (onHit) onHit();
- snd("thunder"); snd("hit", 32);
  shake($("p" + def));
  const nova = document.createElement("div");
  nova.style.cssText = `position:fixed;left:${D.x - 90}px;top:${D.y - 90}px;width:180px;height:180px;z-index:74;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fffbeb 0%,#fde047 22%,#f97316 52%,rgba(220,38,38,0) 76%);filter:drop-shadow(0 0 24px #f97316)`;
@@ -6872,7 +6874,6 @@ async function boreasWindFx(act, def, onHit) {
  ring(D.x, D.y, "#bae6fd", 145);
  frostShards(D.x, D.y, 16, 110);
  sparkBurst(D.x, D.y, ["#ffffff", "#e0f2fe", "#7dd3fc", "#38bdf8"], 18, 105);
- snd("ice");
  await sl(220);
  if (myGame !== gameId) return;
 }
@@ -6902,7 +6903,6 @@ async function golemHeartFx(act, onHeal) {
  ]);
  core.remove(); plates.remove();
  if (onHeal) onHeal();
- snd("heal");
  shock(C.x, C.y, "#f97316", 170);
  ring(C.x, C.y, "#fde047", 140);
  sparkBurst(C.x, C.y, ["#f97316", "#fde047", "#94a3b8", "#4ade80"], 26, 115);
@@ -6919,7 +6919,6 @@ async function dragonBloodCastFx(act, onHeal) {
  aura.style.cssText = `position:fixed;left:${C.x - 74}px;top:${C.y - 74}px;width:148px;height:148px;z-index:73;pointer-events:none;filter:drop-shadow(0 0 18px #f43f5e)`;
  aura.innerHTML = `<svg viewBox="0 0 148 148" width="148" height="148"><circle cx="74" cy="74" r="62" fill="none" stroke="#e11d48" stroke-width="4.5" stroke-dasharray="36 18 14 18"/><circle cx="74" cy="74" r="46" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="24 14"/></svg>`;
  document.body.appendChild(aura);
- snd("heal");
  await Promise.all([
   an(ic, [
    { transform: "translateY(16px) scale(0.55)", opacity: 0 },
@@ -6934,7 +6933,7 @@ async function dragonBloodCastFx(act, onHeal) {
  ]);
  ic.remove(); aura.remove();
  if (onHeal) onHeal();
- snd("thunder");
+ snd("forgeFlame");
  shock(C.x, C.y, "#e11d48", 185);
  ring(C.x, C.y, "#fde047", 150);
  sparkBurst(C.x, C.y, ["#f43f5e", "#fde047", "#f97316", "#4ade80"], 30, 125);
@@ -6961,7 +6960,6 @@ async function valkyrieKissFx(act, isLowHp, onHeal) {
  ], isLowHp ? 640 : 520, { easing: "ease-out" });
  wings.remove();
  if (onHeal) onHeal();
- snd("heal");
  shock(C.x, C.y, isLowHp ? "#fde047" : "#c084fc", isLowHp ? 195 : 155);
  ring(C.x, C.y, "#4ade80", 145);
  if (isLowHp) starburst(C.x, C.y, "#fde047", 150);

@@ -6,7 +6,6 @@
     !matchMedia("(prefers-reduced-motion: reduce)").matches && !!Element.prototype.animate;
   const svg = body => `<svg width="100%" height="100%" viewBox="-50 -50 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
   const transform = (x,y,angle=0,scale=1) => `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${angle}deg) scale(${scale})`;
-  const sparks = (count,body) => Array.from({length:count},(_,i)=>`<g transform="rotate(${i*360/count})">${body}</g>`).join("");
   const full = () => SETTINGS.vfxLevel === "full";
   const school = c => c._colHex ? "shade" : DCARD_RELICS.school(c);
   function scene(parent, target, size, live) {
@@ -17,7 +16,8 @@
       node.innerHTML = html;
       parent.append(node);
       if (live) MatchCleanup.trackVfx(node);
-      const anim = node.animate(frames, {duration, delay, fill:"both", easing:"linear"});
+      node.style.opacity = "0";
+      const anim = node.animate(frames, {duration, delay, fill:"forwards", easing:"linear"});
       function dispose() {
         if (live) MatchCleanup.untrackVfx(node);
         node.remove();
@@ -67,37 +67,139 @@
     const color=bolt?"#7bdfff":bow?"#ffa955":c.t==="Д"?"#c3ffeb":"#fbebba";
     const delay=bow?165:bolt?90:32;
     const at=(d,s=1)=>transform(dx+Math.cos(angle*Math.PI/180)*d,dy+Math.sin(angle*Math.PI/180)*d,angle,s);
+    const distance=Math.hypot(dx,dy);
+    const width=Math.min(size*(bolt ? .52:.79), Math.max(42,distance*(bolt ? .36:.56)));
     if(bow||bolt){
       const limb=bow?"M-9 -45C-12 -27 22 -26 17 0C22 26 -12 27 -9 45":"M-9 -45L10 -32 17 0 10 32 -9 45M-37 0H26";
-      draw(svg(`<path d="${limb}" stroke="#613931" stroke-width="8"/><path d="${limb}" stroke="${color}" stroke-width="4"/><path d="M-9 -44L-30 0 -9 44" stroke="#fff7d3" stroke-width="2"/>`),size*.79,[
+      draw(svg(`<path d="${limb}" stroke="#613931" stroke-width="8"/><path d="${limb}" stroke="${color}" stroke-width="4"/>`),size*.79,[
         {transform:at(0,.7),opacity:0},{transform:at(0),opacity:1,offset:.32},
         {transform:at(0),opacity:1,offset:.54},{transform:at(-size*.07,.87),opacity:0}
       ],delay*1.85);
+      // Anchor both ends to the limbs as the string draws and snaps back.
+      const string = stretch => at(-.09*size*.79*(1-stretch))+" scaleX("+stretch+")";
+      draw(svg('<path d="M-9 -44L-42 0 -9 44" stroke="#fff7d3" stroke-width="2.2" vector-effect="non-scaling-stroke"/>'),size*.79,[
+        {transform:string(.05),opacity:0},
+        {transform:string(.42),opacity:1,offset:.32},
+        {transform:string(1),opacity:1,offset:.54},
+        {transform:string(.08),opacity:1,offset:.74},
+        {transform:string(.18),opacity:0}
+      ],delay*1.85);
+
     }
     const arrow=svg(`<path d="M-48 -7L-29 -7 -19 0 -29 7H-48L-41 0Z" fill="${color}" stroke="#fff"/>
       <path d="M-41 0H35" stroke="#392340" stroke-width="6"/><path d="M-41 0H35" stroke="#fff6d2" stroke-width="3"/>
       <path d="M48 0L23 -10 29 0 23 10Z" fill="${color}" stroke="white" stroke-width="2"/><path d="M28 0H45" stroke="#8c5851" stroke-width="2"/>`);
-    const width=size*(bolt?.52:.82);
-    const duration=bolt?215:276;
-    const end=at(Math.hypot(dx,dy)-width*.42);
-    draw(svg(`<path d="M-50 0L45 -4 48 0 45 4Z" fill="${color}"/><path d="M-36 -8H38M-28 9H20" stroke="#fff"/>`),size,[
-      {transform:at(-width*.36),opacity:0},{transform:at(Math.hypot(dx,dy)*.54-width*.6),opacity:.95,offset:.65},{transform:end,opacity:0}
+    const duration=bolt?225:309;
+    const end=at(distance-width*.46);
+    const trailWidth=Math.min(size*.78,distance*.58);
+    draw(svg(`<path d="M-50 0L45 -4 48 0 45 4Z" fill="${color}"/><path d="M-36 -8H38M-28 9H20" stroke="#fff"/>`),trailWidth,[
+      {transform:at(-width*.36),opacity:0},{transform:at(distance*.52-width*.6),opacity:.95,offset:.65},{transform:at(distance-width*.85),opacity:0}
     ],duration,delay);
     return draw(arrow,width,[
-      {transform:at(width*.25,.85),opacity:0},{transform:at(0),opacity:1,offset:delay/(delay+duration),easing:"cubic-bezier(.36,0,.66,1)"},
+      {transform:at(width*.41-size*.08,.85),opacity:0},{transform:at(width*.41-size*.33),opacity:1,offset:delay/(delay+duration),easing:"cubic-bezier(.36,0,.66,1)"},
       {transform:end,opacity:1}
     ],duration+delay);
   }
+  const weapons = {
+    sword: '<path d="M0 -49L8 -34 5 18 -5 18 -8 -34Z" fill="#acd3e7" stroke="#fff"/><path d="M0 -48L0 18 -5 18 -7 -34Z" fill="#fbffff"/><path d="M0 -39V12" stroke="#375577" stroke-width="2"/>',
+    axe: '<path d="M-5 -40Q18 -31 35 -45Q47 -21 31 -5Q18 -20 -5 -16Z" fill="#8facbf" stroke="#ffc974" stroke-width="3"/><path d="M35 -45Q47 -21 31 -5" stroke="white" stroke-width="5"/>',
+    hammer: '<path d="M-36 -42H36L42 -35V-18L35 -11H-35L-42 -18V-35Z" fill="#4d5260" stroke="#ffd585" stroke-width="3"/><path d="M-32 -40V-12M32 -40V-12M0 -39L13 -26 0 -13 -13 -26Z" stroke="#ffb64a" stroke-width="4"/>',
+    club: '<path d="M-6 21L-15 -37 -9 -46H9L15 -37 6 21Z" fill="#894122" stroke="#f2b568" stroke-width="3"/><path d="M-13 -29H13M-11 -15H11" stroke="#eed59d" stroke-width="6"/>',
+    mace: '<path d="M0 -49L8 -39 24 -41 21 -28 32 -19 18 -11 16 3 0 -5 -16 3 -18 -11 -32 -19 -21 -28 -24 -41 -8 -39Z" fill="#646579" stroke="#ffcd70" stroke-width="3"/><circle cy="-23" r="14" fill="#a36b2a" stroke="#fff3be"/>',
+    shield: '<circle r="44" fill="#75381c" stroke="#ffdc8c" stroke-width="5"/><circle r="36" fill="#1a4a49" stroke="#de953d" stroke-width="3"/><path d="M-24 21L0 -26 24 21" stroke="#ffcf62" stroke-width="10"/><path d="M-38 0Q-33 -34 0 -38" stroke="#fff2cd" stroke-width="4"/>',
+    fist: '<rect x="-41" y="-20" width="82" height="42" rx="12" fill="#b67129" stroke="#ffe399" stroke-width="4"/>'+[-27,-9,9,27].map(x=>`<circle cx="${x}" r="7" fill="#392718" stroke="#ffe39d"/>`).join("")
+  };
+  const grip = '<path d="M0 17V43" stroke="#7b3628" stroke-width="9"/><path d="M-20 21L-16 15H16L20 21 0 19Z" fill="#ffcf67" stroke="#fff0ae"/><circle cy="42" r="5" fill="#f5b63e"/>';
+  const melee = {Y:"sword",J:"sword",M:"axe",X:"hammer",γ:"hammer",I:"club",V:"mace",Г:"shield",O:"fist"};
+  function swing({draw,size},c,dx,dy,second) {
+    const kind = melee[c.t] || "sword";
+    const side = second || c.t==="J" ? -1 : 1;
+    const bash = kind==="shield" || kind==="fist";
+    const heavy = !bash && kind!=="sword";
+    const duration = c.t==="Y" ? 247 : heavy ? 455 : 332;
+    const width = size * (c.t==="J" ? .83 : bash ? .92 : 1.29);
+    const body = bash ? weapons[kind] : heavy
+      ? '<path d="M0 43V-36" stroke="#79492e" stroke-width="9"/><path d="M-2 40V-35" stroke="#ffca78" stroke-width="2"/>'+weapons[kind]
+      : grip+weapons.sword;
+    const angle = bash ? 0 : heavy ? 8 : 48;
+    const point = (x,y,rotation,scale) => transform(x*side,y,rotation*side,scale);
+    // Place the striking surface at the target, accounting for the handle.
+    const hitX = kind==="axe" ? -.24 : heavy ? -.04 : -.2;
+    const hitY = heavy ? .26 : .19;
+    const end = bash ? transform(0,0,0,1.06) : point(width*hitX,width*hitY,angle,1);
+    const distance = Math.hypot(dx,dy) || 1;
+    const thrust = (d,scale) => transform(dx/distance*d,dy/distance*d,0,scale);
+    const windup = bash ? thrust(size*.56,.72)+" scaleX(.65)"
+      : heavy ? point(-size*.15,-size*.43,-36,1.06)
+      : point(-size*.54,-size*.26,-84,1.11);
+    const recovery = bash ? thrust(size*.32,.7)
+      : heavy ? point(width*hitX,-size*.08,-10,.85)
+      : point(size*.08,size*.28,angle+35,.85);
+    if(!bash && !heavy) {
+      const trail = svg('<path d="M-48 -43Q10 -47 48 44Q-6 -20 -48 -43" fill="#ffe192" stroke="#fff"/><path d="M-40 -48Q26 -32 45 27" stroke="#ffa342" stroke-width="2"/>');
+      draw(trail,width,[
+        {transform:point(-size*.28,-size*.15,-23,.3)+" scaleX("+side+")",opacity:0},
+        {transform:point(0,0,0,1)+" scaleX("+side+")",opacity:1,offset:.42},
+        {transform:point(size*.13,size*.13,4,1.14)+" scaleX("+side+")",opacity:0}
+      ],270,duration-114);
+    }
+    draw(svg(body),width,[
+      {transform:end,opacity:1},
+      {transform:recovery,opacity:0}
+    ],158,duration);
+    return draw(svg(body),width,[
+      {transform:transform(dx,dy,-65*side,.28),opacity:0},
+      {transform:bash ? thrust(size*.34,.85) : point(-size*.43+dx*.25*side,dy*.25-size*.19,-55,.9),opacity:1,offset:.43},
+      {transform:windup,opacity:1,offset:.68,easing:"cubic-bezier(.55,0,.92,.5)"},
+      {transform:end,opacity:1}
+    ],duration);
+  }
+  function restore({draw,size},c,dx,dy) {
+    const [mode,count,,path] = DCARD_SIG(c);
+    const color = ink(c,true);
+    const petals = full() ? Math.min(count+1,6) : 2;
+    const wrap = "ги".includes(c.t);
+    const liquid = mode==="rise" || "д45з".includes(c.t);
+    const part = svg(`<path d="${path}" stroke="#fff6d7" stroke-width="2" fill="${color}" fill-opacity=".76"/>`);
+    const jobs = [];
+    for(let i=0;i<petals;i++){
+      const angle = i*360/petals;
+      const rad = angle*Math.PI/180;
+      const side = Math.cos(rad)*size;
+      const rise = Math.sin(rad)*size;
+      const from = transform(dx,dy,angle,.17);
+      const mid = wrap ? transform(side*.38,rise*.18,angle+90,1)
+        : liquid ? transform(side*.28,-size*.52,0,.84)
+        : transform(side*.42,rise*.39,angle-50,1);
+      jobs.push(draw(part,size*.58,[
+        {transform:from,opacity:0},
+        {transform:mid,opacity:1,offset:.55},
+        {transform:transform(0,0,wrap?angle+210:angle,.53),opacity:.92}
+      ],420-22*i,22*i));
+    }
+    return Promise.all(jobs);
+  }
   function travel(ctx,c,dx,dy,heal,effects,second){
+    if(heal && DCARD_SIG(c)) return restore(ctx,c,dx,dy);
+    if(!c._colHex && (melee[c.t] || c.t==="d" && c.r===1)) return swing(ctx,c,dx,dy,second);
     if(!heal && c.t==="Є")return pandora(ctx,c,dx,dy,effects);
     const {draw,size}=ctx;
-    const angle=Math.atan2(-dy,-dx)*180/Math.PI;
+    const angle=heal ? 0 : Math.atan2(-dy,-dx)*180/Math.PI;
     if(!heal && "URДη".includes(c.t))return shot(ctx,c,dx,dy,angle);
     const kind=school(c), color=ink(c,heal);
     const stone="ПαSD".includes(c.t)||c.t==="d"&&c.r===0;
     const point="БQδLЇZy".includes(c.t);
-    const [mode,,path]=DCARD_SIG(c)||[];
-    const glyph=heal||c.t==="p"?"M-19 0Q-14 -28 18 0Q-14 28 -19 0Z":
+    const [mode,,,path]=DCARD_SIG(c)||[];
+    const venom = [
+      "M-32 0Q-10 -27 24 0Q-10 27 -32 0ZM-20 0H18",
+      "M-33 0Q15 -33 23 0Q15 33 -33 0M3 -8Q14 -10 15 0",
+      "M-42 -8Q-26 7 -12 -6T28 0L13 12Q-12 -6 -25 9Z",
+      "M-42 0L-13 -4Q16 -30 31 0Q16 30 -13 4ZM-3 0H16",
+      "M-46 5Q-22 -28 0 -10L17 -18 41 -4 12 0 36 8 12 16 -7 4Q-26 -6 -46 5Z"
+    ];
+    const glyph=c.t==="p"?venom[c.r]:
+      c.t==="β"?"M-38 -19Q30 -42 41 19L10 3 -2 16Z":
+      c.t==="ε"?"M-46 -3H46L-36 4ZM-15 -14V14M0 -15V15M15 -14V14":
       stone?"M-24 7L-17 -15 4 -23 22 -8 18 13 -2 23Z M-17 -15L9 -5 18 13M9 -5L4 -23":
       point?"M-46 -2H17L11 -10 46 0 11 10 17 2H-46Z":
       c.t==="Ю"?"M-45 -12Q24 -33 36 -13C48 7 16 6 26 -7M-32 6Q51 2 24 21Q9 27 13 14M-39 23L4 19":
@@ -107,20 +209,20 @@
       mode==="bite"?"M-28 -32Q2 -38 40 -4L-16 -20ZM-28 32Q2 38 40 4L-16 20Z":
       mode==="cut"?"M-39 -30Q30 -43 43 32Q14 -22 -39 -30Z":
       mode==="spin"||mode==="bind"?path:"M-48 0L7 -7 45 0 7 7ZM-29 -13H4M-31 12H-6";
-    const n=heal||c.t==="p"||c.t==="Ю"?3:1;
+    const n=c.t==="p"?[3,1,2,1,4][c.r]:c.t==="Ю"?3:1;
     const duration=heal?360:stone?432:point?290:370;
-    const tilt=stone?330:mode==="spin"?160:mode==="cut"?90:0;
+    const tilt=heal ? 15 : stone?330:mode==="spin"?160:mode==="cut"?90:0;
     const jobs=[];
     for(let i=0;i<n;i++){
       const bend=(i-(n-1)/2)*size*.35+(mode==="cut"?(second?-.32:.32)*size:0);
-      const arc=stone?-size*.65:heal?-size*.24:0;
+      const arc=stone || c.t==="β" || c.t==="δ" ? -size*.65 : c.t==="p" ? -size*.18*(c.r+1) : 0;
       const rad=angle*Math.PI/180;
       const shape=svg(`<path d="${glyph}" fill="${c.t==="Ю"?"none":stone?"#6a5754":color}" fill-opacity=".86" stroke="${c.t==="Ю"?color:"#ffffec"}" stroke-width="${c.t==="Ю"?4:2}"/>`);
-      jobs.push(draw(shape,size*(heal||c.t==="p"?.48:stone?.58:.82),[
+      jobs.push(draw(shape,size*(c.t==="p" ? .48 : stone ? .58 : .82),[
         {transform:transform(dx,dy,angle-tilt,.32),opacity:0},
         {transform:transform(dx*.9,dy*.9,angle-tilt,.83),opacity:1,offset:.21},
         {transform:transform(dx*.55-Math.sin(rad)*bend,dy*.55+arc+Math.cos(rad)*bend,angle-tilt*.45,1.14),opacity:1,offset:.62},
-        {transform:transform(0,0,angle,heal?.36:.91),opacity:.9}
+        {transform:transform(0,0,angle,.91),opacity:.9}
       ],duration-i*42,i*42));
     }
     return Promise.all(jobs);
@@ -143,42 +245,64 @@
   function contact({draw,size},c,heal){
     const sig=DCARD_SIG(c);
     if(!sig)return;
-    const [mode,count,path]=sig;
+    const [mode,count,duration,path]=sig;
     const color=ink(c,heal);
-    const shape=sparks(count,`<path d="${path}"/>`);
-    const emblem=svg(`<g stroke="${color}" fill="${color}" fill-opacity=".23" stroke-width="4">${shape}</g><g stroke="#fffde6" stroke-width="1.25">${shape}</g>`);
-    const duration=heal?730:mode==="cut"?410:mode==="spin"?720:560;
-    const frames=scores[mode].map(([x,y,r,s],i)=>({
-      transform:transform(size*x/100,size*y/100,r,s),
-      opacity:i===2?0:i===1?1:.36,offset:i===0?0:i===1?(heal?.42:.25):1
-    }));
-    draw(emblem,size,frames,duration);
-    if(mode==="echo"||mode==="pulse")draw(emblem,size*.77,frames,duration,110);
-    if (!heal) {
-      draw(svg(`<circle cx="0" cy="0" r="36" stroke="${color}" stroke-width="5" fill="none"/>`),size*.88,[
-        {transform:transform(0,0,0,.32),opacity:.92},
-        {transform:transform(0,0,0,1.38),opacity:0}
-      ],260);
-      if (!full()) {
-        draw(svg('<path d="M-40 3 -8 -3 -16 -18 -2 -8 3 -34 7 -8 27 -15 12 -1 40 2 8 5 2 31 -3 6Z" fill="#fff9d5"/>'),size*.64,[
-          {transform:transform(0,0,12,.38),opacity:.95},
-          {transform:transform(0,0,18,1.08),opacity:0}
-        ],165);
+    // Stagger the individual parts without extending the turn or adding timers.
+    const pieces = full() ? Math.min(count,4) : 1;
+    const stagger = Math.min(65,duration*.32/pieces);
+    for(let group=0;group<pieces;group++){
+      let shape="";
+      for(let i=group;i<count;i+=pieces){
+        shape+=`<path transform="rotate(${i*360/count})" d="${path}"/>`;
       }
+      const emblem=svg(`<g stroke="${color}" fill="${color}" fill-opacity=".27" stroke-width="4">${shape}</g><g stroke="#fffde6" stroke-width="1.25">${shape}</g>`);
+      const frames=scores[mode].map(([x,y,r,s],i)=>({
+        transform:transform(size*x/100,size*y/100,r,s),
+        opacity:i===2?0:i===1?1:group?0:.36,offset:i===0?0:i===1?(heal ? .42:.25):1
+      }));
+      draw(emblem,size,frames,duration-group*stagger,group*stagger);
+      if(mode==="echo"||mode==="pulse")draw(emblem,size*.77,frames,duration,110+group*stagger);
     }
     if (!full()) return;
-    if (heal) { 
-      const cross=svg('<path d="M-9 -33H9V-9H33V9H9V33H-9V9H-33V-9H-9Z" fill="#49f8ab" stroke="#effff9" stroke-width="5"/>');
-      for(let i=-1;i<=1;i++) draw(cross,size*.21,[
-        {transform:transform(i*size*.23,size*.25,0,.6),opacity:0},
-        {transform:transform(i*size*.27,0,0,1),opacity:1,offset:.35},
-        {transform:transform(i*size*.29,-size*.39,0,.8),opacity:0}
-      ],510,Math.abs(i)*92);
-    } else {
-      draw(svg('<path d="M-48 4 -9 -4 -20 -22 -3 -10 4 -42 9 -9 33 -18 15 -1 48 2 9 6 3 38 -4 7Z" fill="#fff9d5"/>'),size*.92,[
-        {transform:transform(0,0,18,.36),opacity:1},
-        {transform:transform(0,0,25,1.22),opacity:0}
-      ],210);
+    const kind = school(c);
+    if (kind === "storm" || kind === "frost") {
+      const lightning = kind === "storm";
+      const trace = lightning
+        ? "M-17 -49L-8 -28 -16 -21 5 0 -5 9 18 45M-8 -28L8 -32 18 -24 26 -26M5 0L24 -6 33 6"
+        : "M0 0L-10 -18 0 -46 9 -20ZM0 -46V0M-10 -18L0 -11 9 -20";
+      for(let i=0;i<(lightning?2:6);i++){
+        const angle = lightning ? i*32-16 : i*60;
+        draw(svg(`<path d="${trace}" stroke="#54cfff" stroke-width="5" fill="#97eaff" fill-opacity=".3"/><path d="${trace}" stroke="white" stroke-width="2"/>`),size,[
+          {transform:transform(0,0,angle,.18),opacity:0},
+          {transform:transform(0,0,angle,1.08),opacity:1,offset:.23},
+          {transform:transform(0,0,angle,lightning?.96:1.26),opacity:0}
+        ],lightning?170:420,i*(lightning?87:19));
+      }
+      return;
+    }
+    const liquid = c.t==="p" || kind==="vial" || kind==="tide";
+    const ember = kind==="fire";
+    const green = heal && kind==="leaf";
+    const shape = liquid ? "M0 -38Q-37 14 0 21Q37 14 0 -38Z" :
+      ember ? "M0 40Q-40 8 -13 -18L-9 -6 6 -46Q37 21 0 40Z" :
+      green ? "M-31 31Q-39 -20 32 -35Q32 26 -31 31L13 -17Z" :
+      heal ? "M0 -44L7 -8 36 0 7 8 0 44 -7 8 -36 0 -7 -8Z" :
+      kind==="stone" ? "M-28 -8L-10 -34 28 -17 32 9 0 30 -23 17Z" :
+      "M-3 -42L6 16 0 47 -5 14Z";
+    const part=svg(`<path d="${shape}" fill="${color}" stroke="#fff4d2" stroke-width="3"/>`);
+    const number = Math.min(6,count+2);
+    for(let i=0;i<number;i++){
+      const angle = i*360/number + duration%45;
+      const x = size*.5*Math.cos(angle*Math.PI/180);
+      const y = size*.5*Math.sin(angle*Math.PI/180);
+      const rise = heal || ember || c.t==="p";
+      const start = rise ? transform(x*.7,size*.2,0,.2) : transform(0,0,angle,.2);
+      const peak = rise ? transform(x,0,green?angle:0,1) : transform(x*.64,y*.64,angle+90,1);
+      const end = rise ? transform(x*.8,-size*.53,green?angle+65:0,.4)
+        : transform(x*1.35,y*1.35+(kind==="stone"?size*.33:0),angle+90,.45);
+      draw(part,size*(ember?.26:liquid?.16:.14),[
+        {transform:start,opacity:0},{transform:peak,opacity:1,offset:.32},{transform:end,opacity:0}
+      ],rise?490:310,i*(rise?39:9));
     }
   }
   function cast(act,def,c,heal=false,effects=[],second=false) {
@@ -192,15 +316,25 @@
     if (enabled() && c && document.getElementById("p"+index)) contact(battleScene(index),c,heal);
   }
   function preview(button,c,heal) {
-    if (!enabled()) return;
+    const sound = beat => snd("cardMotif",{card:c,heal,beat,preview:true,power:!heal && c.cat==="dmg" && c.t!=="p"?18:0});
+    if (!enabled()) {
+      sound(0);
+      return;
+    }
     for (const node of button.querySelectorAll(".rite-vfx")) node.getAnimations().forEach(a=>a.cancel());
     const token = Symbol();
     button.previewToken = token;
     const size = button.clientWidth;
     const ctx = scene(button,{x:size*.5,y:size*.6},size*.96,false);
-    travel(ctx,c,-size*.25,size*.56,heal,["poison","burn","freeze"],false).then(()=>{
-      if (button.isConnected && token===button.previewToken) contact(ctx,c,heal);
-    });
+    function show(second){
+      travel(ctx,c,-size*.25,size*.56,heal,["poison","burn","freeze"],second).then(()=>{
+        if(!button.isConnected || token!==button.previewToken) return;
+        sound(second?1:0);
+        contact(ctx,c,heal);
+        if(c.t==="Y" && !second) show(true);
+      });
+    }
+    show(false);
   }
   window.DCARD_RITES = {cast,impact,preview,color:(c,heal=false)=>ink(c,heal)};
 })();

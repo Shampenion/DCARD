@@ -1,0 +1,45 @@
+/* Координати індикатора відносно вкладок, включно з перенесеними рядами. */
+.ol-header nav, .db-cat-tabs, .db-rar-pills, .cx-rarity-bar,
+.prof-wardrobe-tabs, .prof-wardrobe-filters {position:relative}
+.co-tab-glider {top:0;bottom:auto}
+.ol-header nav:has(.co-tab-glider) [aria-current] {box-shadow:none}
+body:is(.gfx-no-particles,.perf-vfx-reduced) .co-tab-glider {transition:none!important}
+
+@keyframes dc-detail-in {
+  from {opacity:.42; translate:0 6px}
+}
+@keyframes dc-press {
+  to {scale:.96}
+}
+@keyframes dc-select {
+  from {scale:.95}
+  65% {scale:1.025}
+}
+@keyframes dc-icon {
+  50% {translate:0 -2px; scale:1.07}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.gfx-no-particles,.perf-vfx-reduced)
+  :is(.cx-md-detail-inner,.cx-tips[open] > :not(summary),.db-info-body,
+      #cx-folio .cx-meta,.agora .mkt-daily-grid,.lb-list,
+      #pause-ov.open .set-switch,#confirm-exit-ov.open button) {
+    animation:dc-detail-in 190ms cubic-bezier(.2,.76,.3,1) backwards;
+  }
+  body:not(.gfx-no-particles,.perf-vfx-reduced)
+  :is(.set-seg-btn,.set-preset-btn,.ol-count button).act {
+    animation:dc-select 180ms ease-out;
+  }
+  body:not(.gfx-no-particles,.perf-vfx-reduced)
+  :is(.ol-home,.set-modal,.prof-modal,.net-modal,.lb-modal,.glory-modal,
+      #codex-ov,#deckbuilder-ov,#market-ov,#pause-ov,#confirm-exit-ov)
+  button:enabled:active:not(.db-card-tile,.db-tray-slot,.ol-relic) {
+    animation:dc-press 85ms ease-out forwards;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    body:not(.gfx-no-particles,.perf-vfx-reduced)
+    :is(.ol-header,.ol-foot,.set-tabs,.net-tabs,.mkt-tabs,.cx-tabs,.prof-modal)
+    button:enabled:is(:hover,:focus-visible) > svg {
+      animation:dc-icon 240ms ease-in-out;
+    }
+  }
+}

@@ -8310,7 +8310,7 @@ async function fight(a, d, pl) {
     if (STAT[sIdxD]) { STAT[sIdxD].dmg += counterDmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, counterDmg); }
     if ((P[defIdx].tourIdx ?? defIdx) === 0 && counterDmg > PROFILE.bestHit) { PROFILE.bestHit = counterDmg; saveProfile(); }
     P[actIdx].hp -= counterDmg;
-    hit(actIdx, counterDmg);
+    hit(actIdx, counterDmg, null, 0, {t:"Ξ"});
    });
    ev.push(`${P[defIdx].name}: Тінь Гермеса — примарне ухилення (65%)! Атака промахується, контратака −${counterDmg} HP по ${P[actIdx].name}!`);
    if (P[actIdx].hp <= 0) resolveDeathOrSave(actIdx, ev);
@@ -8365,7 +8365,7 @@ async function fight(a, d, pl) {
   if (reflected <= 0 || !P[actIdx] || !P[actIdx].alive) return;
   await iceReflectFx(defIdx, actIdx, reflected);
   P[actIdx].hp -= reflected;
-  hit(actIdx, reflected);
+  hit(actIdx, reflected, null, 0, {t:"i"});
   pop(actIdx, `−${reflected} КРИГА!`, "#38bdf8");
   ev.push(`${P[defIdx].name}: Крижаний панцир відбиває 60% шкоди (−${reflected} HP кригою) у ${P[actIdx].name}!`);
   if (P[actIdx].hp <= 0) resolveDeathOrSave(actIdx, ev);
@@ -8877,7 +8877,7 @@ async function fight(a, d, pl) {
     if (STAT[sIdxD]) { STAT[sIdxD].dmg += kDmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, kDmg); }
     if ((P[act].tourIdx ?? act) === 0 && kDmg > PROFILE.bestHit) { PROFILE.bestHit = kDmg; saveProfile(); }
     P[def].hp -= kDmg;
-    hit(def, kDmg);
+    hit(def, kDmg, null, 0, c);
     applyTimeWarp(def, `${P[act].name}: Кайдани Кроноса (−${kDmg} HP) сковують ${P[def].name}`);
    });
    if (iceRes.reflected > 0) await triggerIceReflect(act, def, iceRes.reflected);
@@ -9005,7 +9005,7 @@ async function fight(a, d, pl) {
      if (STAT[sIdxD]) { STAT[sIdxD].dmg += hDmg; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, hDmg); }
      if ((P[act].tourIdx ?? act) === 0 && hDmg > PROFILE.bestHit) { PROFILE.bestHit = hDmg; saveProfile(); }
      P[def].hp -= hDmg;
-     hit(def, hDmg);
+     hit(def, hDmg, null, 0, c);
     },
     () => {
      if (P[act].hp > 0 && P[act].hp <= 35) {
@@ -9274,7 +9274,7 @@ async function fight(a, d, pl) {
    },
    () => {
     if (P[def].hp <= 0) return;
-    P[def].hp -= b2; hit(def, b2, c); totalDealt += b2;
+    P[def].hp -= b2; hit(def, b2, c, 1); totalDealt += b2;
     const cDur = 2 + durBonus();
     P[def].fx.push({ t: "bld", v: 6, left: cDur });
     pop(def, `КРОВОТЕЧА −6×${cDur}`, "#e11d48");
@@ -9282,7 +9282,7 @@ async function fight(a, d, pl) {
    },
    () => {
     if (P[def].hp <= 0) return;
-    P[def].hp -= b3; hit(def, b3, c); totalDealt += b3;
+    P[def].hp -= b3; hit(def, b3, c, 2); totalDealt += b3;
     pop(def, `ЧИСТИЙ УКУС −${b3}`, "#fde047");
     upd();
    }
@@ -9370,7 +9370,7 @@ async function fight(a, d, pl) {
  triggerSnowShieldFx(def);
  await aegisCounterFx(def, act, true, () => {
   P[act].hp -= counter;
-  hit(act, counter);
+  hit(act, counter, null, 0, opp);
  });
  if (myGame !== gameId) return;
  ev.push(`${P[def].name} блокує та б’є у відповідь −${counter}`);
@@ -9381,7 +9381,7 @@ async function fight(a, d, pl) {
  pop(def, "ВІДБИТТЯ!", "#e879f9");
  burst(def, "#e879f9");
  P[act].hp -= dmg;
- hit(act, dmg);
+ hit(act, dmg, null, 0, opp);
  });
  ev.push(`${P[def].name} дзеркалить −${dmg} назад у ${P[act].name}!`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
@@ -9445,7 +9445,7 @@ async function fight(a, d, pl) {
    if (myGame !== gameId || !P[act] || !P[def]) return;
    P[def].hp -= hv;
    totalDealt += hv;
-   hit(def, hv, c);
+   hit(def, hv, c, hi);
    if (hi === 0 && hits.length > 1 && P[def].hp <= 0) {
     resolveDeathOrSave(def, ev);
    }
@@ -9670,7 +9670,7 @@ async function fight(a, d, pl) {
    } else {
     const fDur = 2 + durBonus();
     P[def].fx.push({ t: "b", v: 7, left: fDur, wait: 0 });
-    pop(def, `ГОРІННЯ −7×${fDur}`, "#fb923c"); burst(def, "#ea580c"); burst(def, "#fde047"); snd("thunder");
+    pop(def, `ГОРІННЯ −7×${fDur}`, "#fb923c"); burst(def, "#ea580c"); burst(def, "#fde047"); snd("forgeFlame");
     ev.push(`${P[act].name}: кузня Гефеста підпалює ${P[def].name} (−7 HP × ${fDur} раунди)!`);
    }
   }
@@ -9688,7 +9688,7 @@ async function fight(a, d, pl) {
    ev.push(`${P[def].name}: Кров Саламандри блокує «Горіння»!`);
   } else {
    P[def].fx.push({ t: "b", v: 15, left: 1, wait: 1 }); // шкода — наприкінці НАСТУПНОГО кола
-   pop(def, "ПІДПАЛЕНО", "#f97316"); burst(def, "#ea580c"); burst(def, "#fde047"); snd("thunder"); upd();
+   pop(def, "ПІДПАЛЕНО", "#f97316"); burst(def, "#ea580c"); burst(def, "#fde047"); snd("forgeFlame"); upd();
   }
  }
  if (c.t === "P" && P[def].hp > 0) {
@@ -9969,6 +9969,7 @@ async function fight(a, d, pl) {
   if (myGame !== gameId) return 0;
   const before = P[act].hp;
   P[act].hp = Math.min(P[act].maxHp || 100, before + amount);
+  snd("cardMotif",{card:c,heal:P[act].hp>before});
   if (P[act].hp > before) DCARD_RITES.impact(act,c,true);
   return P[act].hp - before;
  };
@@ -10082,7 +10083,7 @@ async function fight(a, d, pl) {
  P[act].lastRoundAction = { kind: "heal", val: sunH };
  if (hadDragonBlood) dragonEchoBase = sunH;
  restoreCardHp(sunH);
- pop(act, `+${sunH} HP`, "#4ade80"); burst(act, "#4ade80"); snd("heal");
+ pop(act, `+${sunH} HP`, "#4ade80"); burst(act, "#4ade80");
  upd();
  });
  ev.push(`${P[act].name}: Благословення Ра +${P[act].lastRoundAction ? P[act].lastRoundAction.val : healAmt(40)} HP, усі негативні ефекти спалено`);
@@ -10091,7 +10092,7 @@ async function fight(a, d, pl) {
  await thornFx(act);
  const thH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(30 * (wk ? .7 : 1)), c), act === steps[1].act));
  restoreCardHp(thH); P[act].thorn = 2;
- pop(act, `+${thH}`, "#4ade80"); pop(act, "ШИПИ 35%", "#fb7185"); snd("heal"); upd();
+ pop(act, `+${thH}`, "#4ade80"); pop(act, "ШИПИ 35%", "#fb7185"); upd();
  ev.push(`${P[act].name}: Шип рози +30 HP, бар'єр шипів`);
  }
  if (c.t === "e" && P[act].alive) {
@@ -10099,7 +10100,7 @@ async function fight(a, d, pl) {
  const prH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(30 * (wk ? .7 : 1)), c), act === steps[1].act));
  restoreCardHp(prH);
  const C = seatC(act); sparkBurst(C.x, C.y, ["#e11d48", "#4ade80", "#fb7185"], 20, 80);
- pop(act, `+${prH} HP`, "#4ade80"); burst(act, "#e11d48"); snd("heal");
+ pop(act, `+${prH} HP`, "#4ade80"); burst(act, "#e11d48");
  if (P[def].alive) { await orb(act, def, "#e11d48"); P[def].weak = true; pop(def, "ВЗЯТКА −30%", "#fb7185"); burst(def, "#e11d48"); }
  }
  if (suit === "diamond") {
@@ -10121,7 +10122,7 @@ async function fight(a, d, pl) {
  const blH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(30, c), act === steps[1].act)), blReg = applyRelicHealBonus(act, healAmt(10, c), false);
  restoreCardHp(blH);
  P[act].fx.push({ t: "g", v: blReg, left: 999, blad: true });
- pop(act, `+${blH}`, "#ef4444"); snd("heal");
+ pop(act, `+${blH}`, "#ef4444");
  ev.push(`${P[act].name}: Блад +${blH} HP, далі +${blReg} щокола до кінця гри`);
  }
  if (!c._colHex && c.t === "H" && P[act].hp > 0) {
@@ -10489,7 +10490,6 @@ async function fight(a, d, pl) {
  if (myGame !== gameId) return;
  const gained = restoreCardHp(hv);
  pop(act, gained ? "+" + gained + " HP" : "HP повні", "#4ade80");
- snd("heal");
  ev.push(`${P[act].name} +${hv} HP`);
  }
 

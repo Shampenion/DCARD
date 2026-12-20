@@ -1,0 +1,73 @@
+:root {
+  --forge-rock: repeating-linear-gradient(116deg,#fbdcaa04 0 1px,transparent 1px 7px),linear-gradient(155deg,#302923,#101316 52%,#211b18);
+  --forge-frame: inset 0 0 0 2px #311d13,inset 0 0 0 3px #ad7544,inset 0 5px 9px #0009,0 4px 8px #0009;
+  --forge-button: linear-gradient(180deg,#59422c 0,#292622 10%,#111416 77%,#30261f 91%,#0c0908 92%);
+}
+.ol-home #ol-modes:not([hidden]), #profile-ov .prof-modal, #settings-ov .set-modal {
+  background:var(--forge-rock);border:3px ridge #dca056;border-radius:14px;
+  box-shadow:var(--forge-frame),0 0 0 150vmax #030508dd;
+}
+.ol-home #ol-modes:not([hidden]) {animation:none;padding:18px;width:min(910px,calc(100% - 2 * var(--edge)))}
+#ol-modes .ol-heading {justify-content:center;text-transform:uppercase;letter-spacing:.055em;text-shadow:0 3px 2px #000}
+#ol-modes .ol-heading::before,#ol-modes .ol-heading::after {
+  content:"";width:13%;height:3px;background:linear-gradient(90deg,transparent,#ffce7e,transparent)
+}
+#ol-modes [data-close] {position:absolute;right:14px;height:44px;top:12px}
+#ol-modes small {text-align:center;margin:3px 0 12px}
+#ol-modes .ol-paths {gap:6px}
+#ol-modes .ol-paths section {
+  padding:0 0 10px;overflow:hidden;border:3px ridge #c49658;border-radius:48% 48% 6px 6px / 31% 31% 6px 6px;
+  background:var(--forge-rock);box-shadow:var(--forge-frame);min-width:0;
+}
+
+
+#ol-modes .ol-paths section>button {
+  padding:0 0 9px;gap:9px;color:#ffe9ba;font:700 clamp(16px,1.5vw,23px) var(--ol-type);
+  text-transform:uppercase;text-shadow:0 2px 3px black;
+  box-shadow:inset 0 -1px #996c40;margin-bottom:9px
+}
+#ol-modes .ol-paths i {
+  margin:22px 0 8px;width:clamp(74px,8vw,108px);color:var(--metal);
+  background:radial-gradient(circle,color-mix(in srgb,var(--metal) 18%,#0c1217),#0c1217 70%);
+  border:2px solid var(--metal);box-shadow:inset 0 0 0 5px #090e12,inset 0 0 0 6px #967342;
+}
+#ol-modes .ol-paths i svg {color:inherit;width:54%;height:54%}
+#ol-modes .ol-count>*,#ol-modes [data-close],#ol-modes>div:last-child button,
+.ol-home .ol-foot>div button,#profile-ov .prof-act-btn,#codex-ov .cx-tab,.ol-home #btn-open-glory {
+  background:var(--forge-button);border:2px outset #b48753;color:#ffe4b7;border-radius:8px;
+  box-shadow:inset 0 1px #ffecbd55,inset 0 0 0 2px #0e0906,0 3px 4px #0008;
+  text-shadow:0 2px 2px #000;min-height:42px;
+}
+#ol-modes .ol-count :is(.act,.ol-party),#codex-ov .cx-tab.act,#codex-ov .cx-tab.is-active {
+  color:white;border-color:var(--metal,#ffcd7b);background:#10171b;
+  box-shadow:inset 0 0 14px var(--metal,#bd782c),0 0 6px var(--metal,#ac722c)
+}
+#ol-modes .act::after {display:none}
+#ol-modes>div:last-child button {font-size:clamp(16px,1.6vw,22px);min-height:52px;border:3px ridge #ddaa69}
+.ol-home .ol-foot .ol-play {
+  background:linear-gradient(#965221,#632409 65%,#311509);border:3px ridge #ffce80;box-shadow:var(--forge-frame);color:#fff1c9
+}
+#profile-ov .prof-stat-tile,#codex-ov .cx-head,.ol-home .ol-header {
+  background:var(--forge-rock);border-bottom:2px ridge #af7c45;color:#ffe2ae
+}
+#profile-ov .prof-head-clean {background:linear-gradient(90deg,#402b19,#141518);border-bottom:2px ridge #d09b56}
+#codex-ov.open {background:radial-gradient(ellipse at top,#322619,#0d1013 64%)}
+#ol-modes button:enabled:active,#profile-ov .prof-act-btn:active,#codex-ov .cx-tab:active {transform:translateY(2px)}
+.ol-medal .ol-life {border:2px ridge #bb884e;background-color:#1f1714}
+@media(max-width:720px){
+  .ol-home #ol-modes:not([hidden]) {width:min(460px,calc(100% - 16px));padding:10px}
+  #ol-modes .ol-heading {font-size:19px;min-height:40px}
+  #ol-modes .ol-heading::before,#ol-modes .ol-heading::after {display:none}
+  #ol-modes .ol-paths section {border-radius:9px;padding:0 4px 0 0}
+  #ol-modes .ol-paths section>button {margin:0;gap:5px;padding:0;font-size:clamp(13px,3.65vw,16px);box-shadow:none}
+  #ol-modes .ol-paths i {width:46px;margin:8px 2px;box-shadow:none}
+  #ol-modes .ol-count>* {width:40px;height:42px}
+}
+@media(min-width:721px) and (max-height:640px){
+  .ol-home #ol-modes:not([hidden]) {width:min(740px,96vw);padding:10px}
+  #ol-modes .ol-paths i {width:56px;margin:6px 0}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #ol-modes .ol-paths i {transition:transform .24s}
+  #ol-modes .ol-paths button:hover i {transform:scale(1.035)}
+}

@@ -28,6 +28,33 @@
   };
   // Each centre has its own material and silhouette. The battle effects reuse these parts.
   const originals = {
+    ξ: `<g stroke-linejoin="round">
+      <path d="M2 18L11 6 10 14 21 1 16 14 32 6 25 15 37 13 26 24 17 26 12 35 1 30 6 24Z" fill="#c37032" stroke="#ffde86" stroke-width="1.4"/>
+      <path d="M7 23L17 17 24 17 15 24ZM4 27L14 31" fill="#fff4b7" stroke="#ffe09b"/>
+      <path d="M35 0L23 13 29 12 14 30 20 19 15 20Z" fill="#5ee5ff" stroke="#edffff" stroke-width="1.2"/>
+      <path d="M21 20L30 23 27 26 35 29M17 16L10 11 6 13 1 9" fill="none" stroke="#85ecff" stroke-width="1.5"/>
+    </g>`,
+    Ψ: `<path d="M17 15H20V34L18 37 16 34Z" fill="#965bd3" stroke="#f9d59c"/>
+      <path d="M3 1L8 14 18 22 29 14 34 1 26 7 25 12 18 15 11 12 10 7Z" fill="#513080" stroke="#d7aeff" stroke-width="1.6"/>
+      <path d="M18 -3L12 8 18 16 24 8Z" fill="#dd285e" stroke="#fff0bb"/>
+      <path d="M18 -1L14 8 18 6 22 8Z" fill="#ffc6bf"/>
+      <path d="M12 21H24M15 25L21 23M15 30L21 28" stroke="#ffcf67" stroke-width="1.8"/>`,
+    Ω: `<path d="M1 36L13 29 15 22 6 16 4 9 16 17 18 4 20 17 31 10 29 17 21 23 22 29 35 36 23 34 19 31 18 37 15 31 9 35Z" fill="#bc7431" stroke="#ffdb81" stroke-linejoin="round"/>
+      <path d="M16 17C4 21 -4 14 3 7Q5 2 11 5Q18 -7 25 4C36 1 41 18 27 18L32 11 21 15 18 6Z" fill="#208c6d" stroke="#8afec4" stroke-width="1.2"/>
+      <path d="M7 8L11 12M25 8L21 12M14 24L18 20 22 24 18 28Z" fill="#fff7b2" stroke="#ffcc56"/>
+      <circle cx="18" cy="3" r="3.5" fill="#ffdf82" stroke="#fff"/>`,
+    G: `<path d="M-2 9L13 13 17 22 3 19 8 17Z" fill="#ff782d" stroke="#ffcf6e"/>
+      <circle cx="24" cy="11" r="7" fill="#ffac32" stroke="#fffbbe" stroke-width="1.5"/>
+      <path d="M24 1V-3M33 6L37 2M15 6L12 2M35 11H39" stroke="#ffcf52" stroke-width="2"/>
+      <path d="M5 15L28 18 37 13 29 27H10Z" fill="#963d21" stroke="#ffe791" stroke-width="1.6"/>
+      <path d="M13 18L26 21 20 24Z" fill="#fff1a8"/>
+      <circle cx="13" cy="27" r="8" fill="#542533" stroke="#ffb442" stroke-width="2.4"/>
+      <path d="M13 20V34M6 27H20M8 22L18 32M8 32L18 22" stroke="#ffdb66"/><circle cx="13" cy="27" r="2.6" fill="white"/>`,
+    h4: `<path d="M12 9L5 14 2 24 8 21 6 31 12 29 18 37 24 29 30 31 28 21 34 24 31 14 24 9Z" fill="#b85b1e" stroke="#ffdc79" stroke-width="1.3"/>
+      <path d="M11 7Q18 0 25 7L23 18 18 25 13 18Z" fill="#fff2c3" stroke="#e79837"/>
+      <path d="M13 11L16 14M23 11L20 14M16 19H20" stroke="#553129" stroke-width="2"/>
+      <g fill="none" stroke="#ffbd41" stroke-width="3.6"><path d="M15 6C2 -8 -5 14 6 13Q11 12 7 7M21 6C34 -8 41 14 30 13Q25 12 29 7"/></g>
+      <path d="M9 18L13 23M27 18L23 23M13 26L18 31 23 26" fill="none" stroke="#fff19f" stroke-width="2"/>`,
     U: `<g transform="rotate(-40 18 18)" stroke-linejoin="round">
       <path d="M10 -2L6 18 10 38" fill="none" stroke="#ffedcc" stroke-width=".85"/>
       <path d="M9 -2C21 -2 26 7 27 15V21C26 29 21 38 9 38L14 34C20 32 22 26 23 20V16Q22 6 14 2Z" fill="#9c552a" stroke="#f9c36a" stroke-width="1.4"/>
@@ -88,7 +115,7 @@
     const family = variants[t]?.[r] || byKey.get(t);
     if (!svg || !family) return svg;
     const [,tint,edge] = families[family];
-    const motif = originals[t] || svg
+    const motif = originals[t+r] || originals[t] || svg
       .replace(/^<svg[^>]*>|<\/svg>$/g,"")
       .replace(/<animate(?:Transform)?\b[^>]*\/>/g,"");
     // The SVG cache assigns fresh gradient ids to each instance.

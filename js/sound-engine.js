@@ -359,7 +359,184 @@
 
   // ---------- РЕЦЕПТИ ФОЛІ-СИНТЕЗУ (Foley Recipes) ----------
 
+  const samples = {};
+  let loading;
+  function loadSamples() {
+    if (!loading) {
+      loading=Promise.all(Object.entries(global.DCARD_FOLEY || {}).map(async ([name,data])=>{
+        try {
+          const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
+          samples[name]=await ctx.decodeAudioData(bytes.buffer);
+        } catch {
+          console.warn("Не вдалося декодувати запис",name);
+        }
+      }));
+    }
+    return loading;
+  }
+
+  // Матеріал, основна частота, інтервал між акцентами в мілісекундах.
+  const motifs = {
+    d0:["rock",178,54], d1:["blade",1540,31], d2:["wave",370,52], d3:["blade",1120,86], d4:["blade",840,125],
+    h0:["leaf",392,73], h1:["water",330,89], h2:["light",440,94], h3:["water",523,67], h4:["choir",392,120],
+    p0:["poison",240,51], p1:["poison",192,92], p2:["poison",278,68], p3:["poison",165,110], p4:["poison",130,47],
+    g0:["leaf",330,100], g1:["water",392,112], g2:["light",523,118], g3:["choir",440,108], g4:["light",659,94],
+    s:["shield",352,55], v:["blood",148,84], f:["fire",230,47], m:["mirror",740,73], z:["storm",125,39],
+    x:["void",135,120], u:["blood",104,65], w:["mirror",392,113], k:["shield",702,81], b:["drum",160,99],
+    r:["blood",174,156], i:["ice",925,94], o:["storm",93,70], a:["fire",160,73], t:["leaf",587,42],
+    e:["spin",523,48], n:["light",587,82], q:["rock",220,96], y:["ice",1700,33], j:["fang",220,52],
+    l:["lock",1040,55], c:["mirror",622,95], H:["wave",294,97], D:["rock",132,62], A:["void",187,93],
+    C:["blade",1210,44], S:["rock",98,130], P:["poison",347,36], F:["water",659,56], T:["shield",244,97],
+    W:["snap",940,28], G:["fire",320,66], L:["dart",860,57], E:["void",233,144], B:["light",494,71],
+    K:["blood",204,134], N:["mirror",494,140], I:["wood",218,54], J:["blade",1650,42], M:["blade",914,67],
+    O:["drum",210,40], Q:["dart",985,42], R:["dart",632,37], U:["dart",780,78], V:["rock",123,75],
+    X:["shield",190,67], Y:["blade",1440,56], Z:["blade",1040,32],
+    1:["leaf",494,48], 2:["wood",392,80], 3:["leaf",440,95], 4:["water",294,79], 5:["water",494,64],
+    6:["light",330,53], 7:["wave",207,68], 8:["leaf",349,122], 9:["rock",84,48], 0:["spin",784,65],
+    α:["rock",201,41], β:["snap",670,39], γ:["drum",136,75], δ:["dart",1180,32], ε:["blade",1270,71],
+    ζ:["ice",1220,60], η:["dart",1320,94], θ:["void",311,62], ι:["wave",247,46], κ:["blade",980,106],
+    λ:["storm",78,98], μ:["rock",156,95], ν:["fire",112,39], ξ:["storm",154,54], ω:["void",98,156],
+    π:["leaf",294,68], ρ:["leaf",523,116], σ:["wood",330,106], τ:["water",587,103], υ:["wind",440,74],
+    φ:["mirror",659,112], χ:["fire",392,80], ψ:["leaf",659,83], Γ:["choir",523,146], Δ:["blood",247,110],
+    Φ:["fire",294,113], Ω:["choir",330,157], Σ:["mirror",988,53], Θ:["lock",740,132], Λ:["light",740,70],
+    Ψ:["void",164,59], Π:["spin",440,83], Б:["dart",702,63], Д:["dart",1046,75], Г:["shield",294,43],
+    П:["rock",255,48], Ц:["fang",167,97], Ж:["fire",440,36], Ш:["wave",162,127], Ю:["ice",770,115],
+    Ф:["fire",264,98], Й:["poison",132,86], И:["shield",466,90], Ч:["wood",294,42], Щ:["drum",94,141],
+    Я:["fire",137,122], Ї:["dart",920,85], Л:["spin",294,104], Є:["spin",370,33], Ґ:["light",784,44],
+    Ξ:["wind",294,42], Υ:["choir",370,126], Χ:["fang",130,70],
+    б:["leaf",370,64], г:["wind",349,53], д:["water",262,61], ж:["wood",440,75], з:["water",784,83],
+    и:["shield",523,63], й:["leaf",262,124], л:["choir",494,86], м:["leaf",740,102], п:["rock",196,125],
+    ф:["blood",220,92], ц:["storm",196,76], ч:["leaf",784,124], ш:["spin",587,97], щ:["water",698,140]
+  };
+
+  // Основний запис, опорна висота, другий шар і його відносна гучність.
+  const layers = {
+    blade:["sword-clash",1250,"slash",.47], ice:["ice-crack",1180,"glass",.31],
+    storm:["thunder",125,"heavy",.38], fire:["flame",240,"air",.37],
+    shield:["heavy",390,"steel",.46], lock:["links",950,"ring",.72],
+    dart:["pierce",900,"arrow",.61], snap:["slash",820,"punch",.65],
+    wood:["body",335,"bolt",.4], rock:["stone",160,"body",.68],
+    drum:["pipe",140,"punch",.48], fang:["beast",170,"body",.77],
+    void:["roar",180,"air",.58], blood:["body",190,"pour",.54],
+    water:["splash",485,"drop",.65], wave:["pour",265,"air",.53],
+    poison:["drop",220,"pour",.38], leaf:["chimes",480,"air",.36],
+    wind:["air",365,"slash",.32], mirror:["glass",685,"chimes",.49],
+    spin:["links",500,"chimes",.61], light:["harp",540,"chimes",.46],
+    choir:["chimes",420,"harp",.71]
+  };
+  const cues = {
+    forgeChain:["links",1.32],forgeFlame:["flame",1.12],forgeStrike:["ring",.85],
+    shatter:["glass",1.16],slice:["slash",1.28],shield:["steel",.91],
+    poison:["drop",.72],wind:["air",.95],whoosh:["slash",.88],thud:["body",.88],
+    bloom:["chimes",1.17],water:["splash",1.03],ice:["ice-crack",1.14],
+    hit:["punch",1],damage:["body",1],anvil:["heavy",.98],clang:["steel",1.19],
+    thunder:["thunder",1.1],heal:["harp",1.19],stun:["pipe",.94],bell:["chimes",1.26]
+  };
+
+  function clip(name,rate,volume,delay=0) {
+    const buffer=samples[name];
+    if (!buffer) return;
+    const source=ctx.createBufferSource(), gain=ctx.createGain();
+    source.buffer=buffer;
+    source.playbackRate.value=rate;
+    gain.gain.value=volume;
+    source.connect(gain).connect(dryBus);
+    source.start(ctx.currentTime+delay);
+  }
+
+  function playMotif({card,beat=0,heal=false,power=0,preview=false}) {
+    const key=card.t;
+    const [kind,base,ms]=motifs[key+(card.r??0)] || motifs[key] || ["drum",165,75];
+    const [main,root,accent,mix]=layers[kind];
+    const gap=ms/1000;
+    const rate=Math.pow(base/root,.36)*(beat===1 ? .81 : beat===2 ? .72 : 1);
+    if (card._colHex) {
+      clip("air",.77,.39);
+      clip("body",.85,.55,.03);
+      return;
+    }
+    const attack=power>0;
+    const level=attack ? .43+.003*Math.min(power,40) : .39;
+    const material=key==="R" ? "bolt" : key==="k" ? "pipe" : main;
+    clip(material,rate,level);
+    clip(accent,Math.sqrt(rate),level*mix,gap);
+    if (key==="d" && card.r===2) clip("steel",1.12,.24);
+    if (key==="Ш" || key==="7") clip("splash",.74,.28,gap);
+    if (key==="ζ") clip("sword-clash",1.13,.29);
+    if (key==="Ю") clip("air",.89,.32);
+    if (key==="i" || key==="o" || key==="λ") clip("steel",.76,.25);
+    if (key==="G" || key==="Ф") clip("slash",.83,.18,gap);
+    if (key==="ф") clip("roar",1.12,.23);
+    if (key==="Ω") clip("pour",.87,.16,gap);
+    if (attack && !["body","punch","pierce"].includes(material) && accent!=="body")
+      clip("punch",beat ? .82:1.04,.23);
+    if (heal && main!=="harp" && accent!=="harp")
+      clip("harp",1.04+.16*rate,.24,gap+.045);
+    if (kind==="poison") clip("drop",rate*.64,.29,gap*2);
+    if (kind==="storm") clip("ice-crack",1.58,.19);
+    if (key==="Θ" || key==="l") clip("heavy",1.2,.28,preview ? .35:.12);
+    if (key==="Υ" || key==="Γ") clip("harp",.83,.17,.23);
+    if (key==="ц" || key==="ξ") clip("thunder",.74,.19,.22);
+    if (key==="Y" && preview && !beat && (matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        (typeof SETTINGS!=="undefined" && SETTINGS.vfxLevel==="minimal"))) {
+      clip("sword-clash",rate*.81,level,.25);
+      clip("slash",.87,.23,.25+gap);
+    }
+  }
   const RECIPES = {
+    cardMotif: playMotif,
+    forgeChain() {
+      for (const [i,freq] of [1520,2120,1490,1860,1120,2250].entries()) {
+        const delay = i*.059;
+        playNoise({color:"white",filter:"highpass",f1:3200,attack:.002,dur:.031,delay,vol:.056});
+        playFilteredTone({type:"triangle",f1:freq,f2:freq*.95,filter:"bandpass",
+          cutoff1:freq,q:1.5,attack:.002,dur:.104,delay,vol:.088,reverb:.14});
+      }
+    },
+    forgeFlame() {
+      playNoise({color:"brown",filter:"lowpass",f1:920,f2:90,attack:.025,dur:.59,vol:.32});
+      playNoise({color:"pink",filter:"bandpass",f1:1900,f2:410,q:.8,attack:.014,dur:.34,vol:.18});
+      for(const delay of [.038,.096,.21,.245,.34]){
+        playNoise({color:"white",filter:"highpass",f1:2300,attack:.001,dur:.024,delay,vol:.061});
+      }
+    },
+    forgeStrike({material, pitch = 1}) {
+      if (material === "steel" && samples["sword-clash"]) {
+        const source = ctx.createBufferSource();
+        const level = ctx.createGain();
+        source.buffer = samples["sword-clash"];
+        source.playbackRate.value = pitch;
+        level.gain.value = .36;
+        source.connect(level).connect(dryBus);
+        source.start();
+        return;
+      }
+      const [base, end, length, color, ratio] = {
+        steel:[1380,1100,.34,"white",1.49],
+        guard:[440,305,.39,"pink",2.65],
+        stone:[147,48,.25,"brown",1.72],
+        dart:[870,210,.14,"pink",1.31],
+        fang:[320,78,.18,"brown",1.21],
+        fire:[210,65,.32,"pink",1.4],
+        leaf:[520,660,.29,"pink",1.5],
+        vial:[760,1030,.24,"white",1.33],
+        tide:[380,550,.36,"pink",1.5],
+        shade:[290,140,.4,"brown",1.07],
+        venom:[260,93,.23,"pink",1.09],
+        wing:[442,884,.5,"pink",1.25],
+        sun:[523,784,.48,"white",1.5],
+        song:[587,698,.42,"pink",1.33],
+        orbit:[622,415,.39,"pink",1.5]
+      }[material] || [660,880,.32,"pink",1.5];
+      const rising = end > base;
+      playNoise({color,filter:"bandpass",f1:base*3*pitch,f2:end*2,q:1.3,
+        attack:.004,dur:length*.6,vol:rising?.045:.12});
+      for (const partial of [1,ratio]) {
+        playFilteredTone({type:"sine",f1:base*pitch*partial,f2:end*pitch*partial,
+          filter:"lowpass",cutoff1:4600,attack:rising?.025:.003,dur:length,
+          delay:partial===1?0:rising?.075:.009,vol:.09/partial,reverb:.21});
+      }
+    },
     // 1. Наведення на карту: легкий шовковистий шелест картону
     cardHover() {
       if (!canPlayThrottled("cardHover", 48)) return;
@@ -1114,6 +1291,7 @@
       try { c.resume(); } catch (e) {}
     }
     unlocked = true;
+    loadSamples();
     return true;
   }
 
@@ -1213,6 +1391,20 @@
       const c = ensureContext();
       if (!c) return;
       const fn = RECIPES[name];
+      const cue = Object.prototype.hasOwnProperty.call(cues,name) ? cues[name] : null;
+      if (cue || name==="cardMotif") {
+        const match=typeof gameId==="undefined"?null:gameId;
+        const playRecorded=()=>{
+          if (!isAudible() || (match!==null && match!==gameId)) return;
+          if (cue) {
+            if (samples[cue[0]]) clip(cue[0],cue[1],.28);
+            else if (fn) fn(opts||{});
+          } else if (Object.keys(samples).length) playMotif(opts);
+          else RECIPES.forgeStrike({material:opts.heal?"leaf":"stone"});
+        };
+        loadSamples().then(playRecorded);
+        return;
+      }
       if (typeof fn === "function") {
         fn(opts || {});
       }

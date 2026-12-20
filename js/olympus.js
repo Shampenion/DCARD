@@ -156,7 +156,14 @@
       root.append(status);
     }
     const play = root.querySelector(".ol-play"), panel = root.querySelector("aside");
+    let entrance;
     function toggle(open) {
+      entrance?.revert();
+      if (open && window.gsap && SETTINGS.vfxLevel==="full" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        entrance = gsap.from(panel.querySelectorAll(".ol-paths section"),{
+          y:14, duration:.27, stagger:.055, ease:"power2.out",clearProps:"transform"
+        });
+      }
       panel.hidden = !open;
       for (const el of root.children) if (el !== panel) el.inert = open;
       play.setAttribute("aria-expanded", String(open));
