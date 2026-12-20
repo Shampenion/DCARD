@@ -1,6 +1,21 @@
 # Звук
 
-Усі 25 записів для `js/foley-bank.js` мають ліцензію [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Банк містить обрізані фрагменти в моно, 44,1 кГц, MP3, з фільтрацією низьких частот, корекцією рівня та затуханням. Змінюються швидкість, гучність і час початку окремих шарів. Для запуску з диска фрагменти вбудовані у скрипт. Два вихідні файли нижче збережені окремо.
+Усі 39 записів для `js/foley-bank.js` та `js/foley-extra.js` мають ліцензію [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Банк містить обрізані фрагменти в моно, 44,1 кГц, MP3, з фільтрацією низьких частот, корекцією рівня та затуханням. Змінюються швидкість, гучність і час початку окремих шарів. Для запуску з диска фрагменти вбудовані у скрипт. Два вихідні файли нижче збережені окремо.
+
+- `click` — [Button Click](https://freesound.org/people/Texmo1/sounds/818496/) від Texmo1, [MP3](https://cdn.freesound.org/previews/818/818496_13773756-hq.mp3). Freesound.
+- `horn` — [war horn.wav](https://freesound.org/people/adharca/sounds/539956/) від adharca, [MP3](https://cdn.freesound.org/previews/539/539956_4366671-hq.mp3). Freesound.
+- `cards` — [Card Shuffle Mechanism](https://freesound.org/people/jackyyang09/sounds/671917/) від jackyyang09, [MP3](https://cdn.freesound.org/previews/671/671917_6935003-hq.mp3). Freesound.
+- `embers` — [Fireplace Fire Crackling](https://freesound.org/people/RyanKingArt/sounds/717579/) від RyanKingArt, [MP3](https://cdn.freesound.org/previews/717/717579_11069322-hq.mp3). Freesound.
+- `crowd` — [AF Crowd Cheer Loop.wav](https://freesound.org/people/mglennsound/sounds/678545/) від mglennsound, [MP3](https://cdn.freesound.org/previews/678/678545_14787385-hq.mp3). Freesound.
+- `hide` — [Leather - Fraternal pats, brotherhood](https://freesound.org/people/Vrymaa/sounds/734550/) від Vrymaa, [MP3](https://cdn.freesound.org/previews/734/734550_13973196-hq.mp3). Freesound.
+- `hiss` — [angry snake hiss pass long&lt;CsG&gt;.mp3](https://freesound.org/people/csaszi/sounds/252768/) від csaszi, [MP3](https://cdn.freesound.org/previews/252/252768_1147184-hq.mp3). Freesound.
+- `spell` — [Magic Spell](https://freesound.org/people/qubodup/sounds/442774/) від qubodup, [MP3](https://cdn.freesound.org/previews/442/442774_71257-hq.mp3). Freesound.
+- `wood` — [Wood Hit](https://freesound.org/people/alegemaate/sounds/364691/) від alegemaate, [MP3](https://cdn.freesound.org/previews/364/364691_2531187-hq.mp3). Freesound.
+- `coin` — [coin-000](https://freesound.org/people/ilyaShevelev/sounds/847330/) від ilyaShevelev, [MP3](https://cdn.freesound.org/previews/847/847330_18549149-hq.mp3). Freesound.
+- `snare` — [Clicky Snare Drum Hit](https://freesound.org/people/TheEndOfACycle/sounds/669855/) від TheEndOfACycle, [MP3](https://cdn.freesound.org/previews/669/669855_3130497-hq.mp3). Freesound.
+- `whip` — [S23-26 Whip crack.wav](https://freesound.org/people/craigsmith/sounds/675833/) від craigsmith, [MP3](https://cdn.freesound.org/previews/675/675833_2524442-hq.mp3). Freesound.
+- `gate` — [Gate opening](https://freesound.org/people/VaruVara/sounds/740350/) від VaruVara, [MP3](https://cdn.freesound.org/previews/740/740350_16002397-hq.mp3). Freesound.
+- `heart` — [heartbeat-80bpm.wav](https://freesound.org/people/loudernoises/sounds/332820/) від loudernoises, [MP3](https://cdn.freesound.org/previews/332/332820_5859881-hq.mp3). Freesound.
 
 - `air` — [red whoosh gladiator 04.wav](https://freesound.org/people/martian/sounds/178886) від martian, [MP3](https://cdn.freesound.org/previews/178/178886_84709-hq.mp3). Openverse / Freesound.
 - `arrow` — [FX_bow&arrow.wav](https://freesound.org/people/Lydmakeren/sounds/511490) від Lydmakeren, [MP3](https://cdn.freesound.org/previews/511/511490_11157357-hq.mp3). Openverse / Freesound.

@@ -403,6 +403,7 @@
     П:["rock",255,48], Ц:["fang",167,97], Ж:["fire",440,36], Ш:["wave",162,127], Ю:["ice",770,115],
     Ф:["fire",264,98], Й:["poison",132,86], И:["shield",466,90], Ч:["wood",294,42], Щ:["drum",94,141],
     Я:["fire",137,122], Ї:["dart",920,85], Л:["spin",294,104], Є:["spin",370,33], Ґ:["light",784,44],
+    Н:["dart",1046,46], е:["mirror",880,90], А:["shield",175,65], Т:["spin",620,88],
     Ξ:["wind",294,42], Υ:["choir",370,126], Χ:["fang",130,70],
     б:["leaf",370,64], г:["wind",349,53], д:["water",262,61], ж:["wood",440,75], з:["water",784,83],
     и:["shield",523,63], й:["leaf",262,124], л:["choir",494,86], м:["leaf",740,102], п:["rock",196,125],
@@ -415,11 +416,11 @@
     storm:["thunder",125,"heavy",.38], fire:["flame",240,"air",.37],
     shield:["heavy",390,"steel",.46], lock:["links",950,"ring",.72],
     dart:["pierce",900,"arrow",.61], snap:["slash",820,"punch",.65],
-    wood:["body",335,"bolt",.4], rock:["stone",160,"body",.68],
-    drum:["pipe",140,"punch",.48], fang:["beast",170,"body",.77],
-    void:["roar",180,"air",.58], blood:["body",190,"pour",.54],
+    wood:["wood",335,"hide",.56], rock:["stone",160,"body",.68],
+    drum:["snare",140,"pipe",.56], fang:["beast",170,"body",.77],
+    void:["roar",180,"air",.58], blood:["heart",190,"hide",.54],
     water:["splash",485,"drop",.65], wave:["pour",265,"air",.53],
-    poison:["drop",220,"pour",.38], leaf:["chimes",480,"air",.36],
+    poison:["hiss",220,"pierce",.52], leaf:["chimes",480,"hide",.36],
     wind:["air",365,"slash",.32], mirror:["glass",685,"chimes",.49],
     spin:["links",500,"chimes",.61], light:["harp",540,"chimes",.46],
     choir:["chimes",420,"harp",.71]
@@ -427,11 +428,90 @@
   const cues = {
     forgeChain:["links",1.32],forgeFlame:["flame",1.12],forgeStrike:["ring",.85],
     shatter:["glass",1.16],slice:["slash",1.28],shield:["steel",.91],
-    poison:["drop",.72],wind:["air",.95],whoosh:["slash",.88],thud:["body",.88],
+    poison:["hiss",1.22],wind:["air",.95],whoosh:["slash",.88],thud:["body",.88],
     bloom:["chimes",1.17],water:["splash",1.03],ice:["ice-crack",1.14],
     hit:["punch",1],damage:["body",1],anvil:["heavy",.98],clang:["steel",1.19],
-    thunder:["thunder",1.1],heal:["harp",1.19],stun:["pipe",.94],bell:["chimes",1.26]
+    thunder:["thunder",1.1],heal:["harp",1.19],stun:["pipe",.94],bell:["chimes",1.26],
+    cardMove:["hide",1.16,.13],cardShuffle:["cards",1.04],
+    throw:["hide",1.29,.18],swap:["cards",1.65,.16],
+    turnChange:["hide",.98,.11],coins:["coin",1.05,.16],wheelTick:["click",1.05,.075],
+    draftIntro:["horn",1.36],draftDeal:["cards",1.43],draftPick:["click",.92],
+    draftPass:["hide",1.32],draftBurn:["embers",1.58],draftDone:["chimes",1.28],
+    win:["crowd",1.06,.19],tartarus:["pipe",.69,.12],lose:["snare",.68,.11],
+    matchStart:["horn",1.04,.18]
   };
+  // Одне коротке приглушене торкання на дію, включно з клавіатурою.
+  const menuCues = {
+    uiClick:["click",.88,.095], uiTab:["hide",1.16,.086],
+    uiBack:["hide",.96,.07], uiPlay:["hide",.84,.115],
+    relicTone:["hide",1.06,.08]
+  };
+  let lastMenuSound=-Infinity;
+  function menuFeedback(cue) {
+    const now=performance.now();
+    if (now-lastMenuSound<120) return;
+    lastMenuSound=now;
+    const [name,rate,volume]=cue;
+    loadSamples().then(()=>{
+      if (!isAudible() || !samples[name] || now!==lastMenuSound || performance.now()-now>250) return;
+      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), level=ctx.createGain();
+      const start=ctx.currentTime;
+      source.buffer=samples[name];
+      source.playbackRate.value=rate;
+      filter.type="lowpass";
+      filter.frequency.value=1450;
+      filter.Q.value=-3;
+      level.gain.setValueAtTime(0,start);
+      level.gain.linearRampToValueAtTime(volume,start+.012);
+      level.gain.setValueAtTime(volume,start+.052);
+      level.gain.exponentialRampToValueAtTime(.0001,start+.15);
+      source.connect(filter).connect(level).connect(dryBus);
+      source.start(start);
+      source.stop(start+.16);
+    });
+  }
+  const arenas = {
+    classic:["wood",.85,"snare"],permafrost:["ice-crack",.8,"air"],
+    forest:["wood",.73,"chimes"],swamp:["hiss",.8,"beast"],
+    colosseum:["crowd",1,"snare"],mirror:["glass",.82,"spell"],
+    forge:["heavy",.89,"embers"],eclipse:["roar",.75,"chimes"],
+    pantheon:["thunder",1.06,"harp"],astral:["spell",.92,"chimes"]
+  };
+  const dryReplacements = {
+    d2:["steel","pierce"],g1:["chimes","spell"],h1:["wood","chimes"],h3:["harp","spell"],
+    "4":["wood","hide"],"5":["glass","chimes"],F:["spell","chimes"],ι:["slash","whip"],
+    W:["whip","hide"],G:["embers","wood"],Ч:["wood","click"],"0":["coin","ring"],
+    θ:["spell","heart"],μ:["stone","hiss"],q:["hiss","stone"],j:["roar","pierce"],
+    Ц:["beast","punch"],β:["whip","pierce"],Л:["stone","click"],Π:["coin","wood"],
+    Λ:["harp","cards"],Ξ:["air","hide"],e:["cards","coin"],Я:["embers","stone"],
+    S:["stone","stone"],J:["slash","pierce"],I:["wood","body"],O:["punch","hide"],
+    u:["heart","beast"],r:["heart","spell"],Ψ:["spell","heart"],ω:["air","heart"],
+    "6":["hide","click"],г:["cards","hide"],п:["heart","stone"],ш:["spell","coin"]
+  };
+
+  // Одна карта: короткий шелест краю і приглушений дотик до дерева.
+  function cardContact(landing) {
+    const now=ctx.currentTime;
+    function layer(name,offset,rate,volume,cutoff,length) {
+      if (!samples[name]) return;
+      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), level=ctx.createGain();
+      source.buffer=samples[name];
+      source.playbackRate.value=rate;
+      filter.type="lowpass";
+      filter.frequency.value=cutoff;
+      filter.Q.value=-4;
+      level.gain.setValueAtTime(0,now);
+      level.gain.linearRampToValueAtTime(volume,now+.005);
+      level.gain.setValueAtTime(volume,now+.024);
+      level.gain.exponentialRampToValueAtTime(.0001,now+length);
+      source.connect(filter).connect(level).connect(dryBus);
+      source.start(now,offset);
+      source.stop(now+length);
+    }
+    if (landing) layer("cards",.12,.92,.105,3200,.115);
+    else layer("cards",.31,1.1,.075,3200,.115);
+    if (landing) layer("wood",0,.72,.115,980,.14);
+  }
 
   function clip(name,rate,volume,delay=0) {
     const buffer=samples[name];
@@ -439,15 +519,20 @@
     const source=ctx.createBufferSource(), gain=ctx.createGain();
     source.buffer=buffer;
     source.playbackRate.value=rate;
-    gain.gain.value=volume;
+    gain.gain.value=volume*.8;
     source.connect(gain).connect(dryBus);
+    if (delay && global.MatchCleanup && document.body.classList.contains("in-active-match")) {
+      const release=MatchCleanup.onDestroy(()=>source.stop());
+      source.onended=release;
+    }
     source.start(ctx.currentTime+delay);
   }
 
   function playMotif({card,beat=0,heal=false,power=0,preview=false}) {
     const key=card.t;
     const [kind,base,ms]=motifs[key+(card.r??0)] || motifs[key] || ["drum",165,75];
-    const [main,root,accent,mix]=layers[kind];
+    const [primary,root,secondary,mix]=layers[kind];
+    const [main,accent]=dryReplacements[key+(card.r??0)] || dryReplacements[key] || [primary,secondary];
     const gap=ms/1000;
     const rate=Math.pow(base/root,.36)*(beat===1 ? .81 : beat===2 ? .72 : 1);
     if (card._colHex) {
@@ -459,20 +544,28 @@
     const level=attack ? .43+.003*Math.min(power,40) : .39;
     const material=key==="R" ? "bolt" : key==="k" ? "pipe" : main;
     clip(material,rate,level);
-    clip(accent,Math.sqrt(rate),level*mix,gap);
-    if (key==="d" && card.r===2) clip("steel",1.12,.24);
+    if (key==="Н") clip("steel",1.32,.19);
+    if (key==="е") clip("splash",1.2,.23,gap);
+    if (key==="А") clip("stone",.74,.42);
+    if (key==="Т") clip("heavy",.84,.32);
+    if (key==="S") clip("stone",1.46,.085,gap);
+    else clip(accent,Math.sqrt(rate),level*mix,gap);
     if (key==="Ш" || key==="7") clip("splash",.74,.28,gap);
     if (key==="ζ") clip("sword-clash",1.13,.29);
     if (key==="Ю") clip("air",.89,.32);
     if (key==="i" || key==="o" || key==="λ") clip("steel",.76,.25);
     if (key==="G" || key==="Ф") clip("slash",.83,.18,gap);
     if (key==="ф") clip("roar",1.12,.23);
-    if (key==="Ω") clip("pour",.87,.16,gap);
+    if (key==="Ω") clip("spell",.87,.16,gap);
+    if (key==="G") {clip("wood",.85,.25);clip("wood",1.25,.23,.16);clip("flame",1.18,.3);}
+    if (key==="h" && card.r===4) clip("spell",1.21,.28,.09);
+    if (key==="Ч") clip("wood",1.34,.23,.13);
+    if (key==="b") {clip("snare",1.1,.24,.13);clip("snare",.83,.31,.255);}
     if (attack && !["body","punch","pierce"].includes(material) && accent!=="body")
       clip("punch",beat ? .82:1.04,.23);
     if (heal && main!=="harp" && accent!=="harp")
       clip("harp",1.04+.16*rate,.24,gap+.045);
-    if (kind==="poison") clip("drop",rate*.64,.29,gap*2);
+    if (kind==="poison") clip("hiss",rate*.78,.19,gap*2);
     if (kind==="storm") clip("ice-crack",1.58,.19);
     if (key==="Θ" || key==="l") clip("heavy",1.2,.28,preview ? .35:.12);
     if (key==="Υ" || key==="Γ") clip("harp",.83,.17,.23);
@@ -1347,32 +1440,13 @@
   function bindUIEvents() {
     if (uiBound || typeof document === "undefined") return;
     uiBound = true;
-    let lastHoveredBtn = null;
-
-    document.addEventListener("pointerover", (ev) => {
-      if (ev.pointerType === "touch") return;
-      const btn = findInteractiveButton(ev.target);
-      if (!btn || btn === lastHoveredBtn) return;
-      lastHoveredBtn = btn;
-      if (unlocked && isAudible()) {
-        SoundEngine.play("uiHover");
-      }
-    }, true);
-
-    document.addEventListener("pointerout", (ev) => {
-      if (!lastHoveredBtn) return;
-      const rel = ev.relatedTarget;
-      if (!rel || !lastHoveredBtn.contains(rel)) {
-        lastHoveredBtn = null;
-      }
-    }, true);
-
-    document.addEventListener("pointerdown", (ev) => {
+    document.addEventListener("click", (ev) => {
       const btn = findInteractiveButton(ev.target);
       if (!btn) return;
       unlock();
       if (isAudible()) {
-        SoundEngine.play("uiClick");
+        SoundEngine.play(btn.matches("[role=tab],nav button,[data-stab],[data-cat],[data-mtab],[data-ntab],[data-pwtab]") ?
+          "uiTab" : btn.matches('[id*="close"],[class*="close"],[data-home]') ? "uiBack" : "uiClick");
       }
     }, true);
   }
@@ -1387,18 +1461,34 @@
         unlock();
         return;
       }
-      if (!isAudible()) return;
+      if (name==="uiHover" || name==="cardHover" || name==="cardPickup" || !isAudible()) return;
       const c = ensureContext();
       if (!c) return;
+      if (Object.prototype.hasOwnProperty.call(menuCues,name)) return menuFeedback(menuCues[name]);
+      if (name==="throw" || name==="swap") {
+        if (performance.now()-lastMenuSound<120) return;
+        if (!document.body.classList.contains("in-active-match") || document.body.classList.contains("settings-open"))
+          return menuFeedback(menuCues.uiTab);
+      }
       const fn = RECIPES[name];
       const cue = Object.prototype.hasOwnProperty.call(cues,name) ? cues[name] : null;
-      if (cue || name==="cardMotif") {
+      const contact=name==="cardSlam" || name==="cardFlip";
+      if (cue || contact || name==="cardMotif") {
+        if (name==="cardMove" && !canPlayThrottled(name,105)) return;
         const match=typeof gameId==="undefined"?null:gameId;
         const playRecorded=()=>{
           if (!isAudible() || (match!==null && match!==gameId)) return;
+          if (contact) return cardContact(name==="cardSlam");
           if (cue) {
-            if (samples[cue[0]]) clip(cue[0],cue[1],.28);
+            if (samples[cue[0]]) clip(cue[0],cue[1],cue[2]??.28);
             else if (fn) fn(opts||{});
+            if (name==="matchStart") {
+              const [intro,pitch,tail]=arenas[opts?.arena] || arenas.classic;
+              clip(intro,pitch,.22,.13);
+              clip(tail,1,.15,.51);
+            }
+            if (name==="win") clip("horn",1.24,.16,.13);
+            if (name==="coins") clip("coin",1.23,.09,.12);
           } else if (Object.keys(samples).length) playMotif(opts);
           else RECIPES.forgeStrike({material:opts.heal?"leaf":"stone"});
         };

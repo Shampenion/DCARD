@@ -21,6 +21,10 @@
     sun: ["И0u9ЄҐnш", "#ffd580", "M0 16 9 18 0 20Z M2 7 10 13 3 11Z M2 29 10 23 3 25Z", "rotateY(-120deg) scale(.4)", "rotateY(28deg) scale(1.16)", "rotateY(-9deg)"]
   };
   const byKey = new Map();
+  byKey.set("Н", "steel");
+  byKey.set("е", "tide");
+  byKey.set("А", "fire");
+  byKey.set("Т", "sun");
   for (const [family,[keys]] of Object.entries(families)) for (const key of keys) byKey.set(key,family);
   const variants = {
     d:["stone","steel","tide","steel","storm"], h:["leaf","vial","sun","vial","wing"],
@@ -29,10 +33,11 @@
   // Each centre has its own material and silhouette. The battle effects reuse these parts.
   const originals = {
     ξ: `<g stroke-linejoin="round">
-      <path d="M2 18L11 6 10 14 21 1 16 14 32 6 25 15 37 13 26 24 17 26 12 35 1 30 6 24Z" fill="#c37032" stroke="#ffde86" stroke-width="1.4"/>
-      <path d="M7 23L17 17 24 17 15 24ZM4 27L14 31" fill="#fff4b7" stroke="#ffe09b"/>
-      <path d="M35 0L23 13 29 12 14 30 20 19 15 20Z" fill="#5ee5ff" stroke="#edffff" stroke-width="1.2"/>
-      <path d="M21 20L30 23 27 26 35 29M17 16L10 11 6 13 1 9" fill="none" stroke="#85ecff" stroke-width="1.5"/>
+      <path d="M-3 20L6 17Q9 16 13 19L18 21H25Q28 21 27 24L18 26 26 25 35 18Q39 16 39 20L28 31 15 33 7 36Z" fill="#cf782c" stroke="#ffe494" stroke-width="1.4"/>
+      <path d="M6 18Q9 17 13 20L18 22H26L17 25 10 23ZM15 29L27 27 38 19 27 30 15 32Z" fill="#fff0a8"/>
+      <path d="M-3 19L2 16 13 34 7 38Z" fill="#6540a1" stroke="#ffd45d" stroke-width="1.6"/>
+      <path d="M21 -2H33L22 8H29L13 20 18 11H11Z" fill="#59dfff" stroke="#e6ffff" stroke-width="1.6"/>
+      <path d="M11 5L5 2 6 7 0 6M31 12L36 8 35 13 40 11" stroke="#65dbff" stroke-width="1.6" fill="none"/>
     </g>`,
     Ψ: `<path d="M17 15H20V34L18 37 16 34Z" fill="#965bd3" stroke="#f9d59c"/>
       <path d="M3 1L8 14 18 22 29 14 34 1 26 7 25 12 18 15 11 12 10 7Z" fill="#513080" stroke="#d7aeff" stroke-width="1.6"/>
@@ -43,18 +48,25 @@
       <path d="M16 17C4 21 -4 14 3 7Q5 2 11 5Q18 -7 25 4C36 1 41 18 27 18L32 11 21 15 18 6Z" fill="#208c6d" stroke="#8afec4" stroke-width="1.2"/>
       <path d="M7 8L11 12M25 8L21 12M14 24L18 20 22 24 18 28Z" fill="#fff7b2" stroke="#ffcc56"/>
       <circle cx="18" cy="3" r="3.5" fill="#ffdf82" stroke="#fff"/>`,
-    G: `<path d="M-2 9L13 13 17 22 3 19 8 17Z" fill="#ff782d" stroke="#ffcf6e"/>
-      <circle cx="24" cy="11" r="7" fill="#ffac32" stroke="#fffbbe" stroke-width="1.5"/>
-      <path d="M24 1V-3M33 6L37 2M15 6L12 2M35 11H39" stroke="#ffcf52" stroke-width="2"/>
-      <path d="M5 15L28 18 37 13 29 27H10Z" fill="#963d21" stroke="#ffe791" stroke-width="1.6"/>
-      <path d="M13 18L26 21 20 24Z" fill="#fff1a8"/>
-      <circle cx="13" cy="27" r="8" fill="#542533" stroke="#ffb442" stroke-width="2.4"/>
-      <path d="M13 20V34M6 27H20M8 22L18 32M8 32L18 22" stroke="#ffdb66"/><circle cx="13" cy="27" r="2.6" fill="white"/>`,
-    h4: `<path d="M12 9L5 14 2 24 8 21 6 31 12 29 18 37 24 29 30 31 28 21 34 24 31 14 24 9Z" fill="#b85b1e" stroke="#ffdc79" stroke-width="1.3"/>
-      <path d="M11 7Q18 0 25 7L23 18 18 25 13 18Z" fill="#fff2c3" stroke="#e79837"/>
-      <path d="M13 11L16 14M23 11L20 14M16 19H20" stroke="#553129" stroke-width="2"/>
-      <g fill="none" stroke="#ffbd41" stroke-width="3.6"><path d="M15 6C2 -8 -5 14 6 13Q11 12 7 7M21 6C34 -8 41 14 30 13Q25 12 29 7"/></g>
-      <path d="M9 18L13 23M27 18L23 23M13 26L18 31 23 26" fill="none" stroke="#fff19f" stroke-width="2"/>`,
+    G: `<g stroke-linejoin="round">
+      <path d="M13 21L-5 7 10 10 5 3 24 14ZM10 26L-4 19 12 20Z" fill="#ff6730" stroke="#ffbe47" stroke-width="1.4"/>
+      <path d="M14 19Q12 7 25 5L27 -1 30 5 39 13 36 17 27 14 25 24H15Z" fill="#ffa632" stroke="#fff0ad" stroke-width="1.6"/>
+      <path d="M8 13Q10 3 23 2L16 9 18 9 12 16Z" fill="#fff3af"/>
+      <path d="M26 7L32 10 28 11Z" fill="#5f261f"/>
+      <path d="M26 20L38 18 32 25H21" fill="#c34a1f" stroke="#ffe181" stroke-width="1.5"/>
+      <circle cx="15" cy="24" r="11" fill="#772b19" stroke="#ffaf27" stroke-width="3"/>
+      <path d="M15 14V34M5 24H25M8 17L22 31M8 31L22 17" stroke="#ffb838" stroke-width="1.7"/>
+      <circle cx="15" cy="24" r="5" fill="#ffac28" stroke="#fff5aa" stroke-width="1.4"/>
+    </g>`,
+    h4: `<g stroke-linejoin="round">
+      <path d="M3 12Q-1 22 6 23Q4 30 12 30L18 37 24 30Q32 30 30 23Q37 22 33 12Z" fill="#c17421" stroke="#ffdf75" stroke-width="1.5"/>
+      <path d="M7 18Q4 25 12 24L18 32 24 24Q32 25 29 18L18 21Z" fill="#ffcb48"/>
+      <path d="M9 8L18 3 27 8 25 18 21 26 18 28 15 26 11 18Z" fill="#382444" stroke="#ffe193" stroke-width="1.4"/>
+      <path d="M12 13L16 15 16 17 13 16ZM24 13L20 15 20 17 23 16ZM15 22H21L18 25Z" fill="#fff3b9"/>
+      <path d="M18 3L21 8 18 13 15 8Z" fill="#ffcb49"/>
+      <path d="M13 9C5 -8 -9 8 0 16Q6 21 8 14Q8 10 4 11M23 9C31 -8 45 8 36 16Q30 21 28 14Q28 10 32 11" fill="none" stroke="#ffc54f" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M12 7Q6 -2 0 5M24 7Q30 -2 36 5" fill="none" stroke="#fff8c4" stroke-width="1.7"/>
+    </g>`,
     U: `<g transform="rotate(-40 18 18)" stroke-linejoin="round">
       <path d="M10 -2L6 18 10 38" fill="none" stroke="#ffedcc" stroke-width=".85"/>
       <path d="M9 -2C21 -2 26 7 27 15V21C26 29 21 38 9 38L14 34C20 32 22 26 23 20V16Q22 6 14 2Z" fill="#9c552a" stroke="#f9c36a" stroke-width="1.4"/>
@@ -124,7 +136,7 @@
     const sparks = Array.from({length:points},(_,i)=>
       `<path transform="rotate(${code%60+i*360/points} 18 18)" d="M18 -4 19 0 18 2 17 0Z"/>`).join("");
     return `<svg class="relic-glyph" viewBox="-8 -5 52 46" aria-hidden="true" data-school="${family}" data-phase="${code%11}" style="--tint:${tint}">
-      <g class="rg-etch" fill="${tint}">
+      <g class="rg-etch" fill="${tint}"${t==="G" || t==="ξ" || t==="h" && r===4 ? ' display="none"' : ""}>
         <path d="${edge}" transform="translate(-7 0)"/>
         <path d="${edge}" transform="translate(43 0) scale(-1 1)"/>
       </g>

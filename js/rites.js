@@ -158,7 +158,10 @@
     const [mode,count,,path] = DCARD_SIG(c);
     const color = ink(c,true);
     const petals = full() ? Math.min(count+1,6) : 2;
-    const wrap = "ги".includes(c.t);
+    const wrap = "гиΛ".includes(c.t);
+    const wings = "υл".includes(c.t);
+    const root = "πρσбймψΩ".includes(c.t) || c.t==="h" && c.r===0;
+    const pulse = "Kфпr".includes(c.t);
     const liquid = mode==="rise" || "д45з".includes(c.t);
     const part = svg(`<path d="${path}" stroke="#fff6d7" stroke-width="2" fill="${color}" fill-opacity=".76"/>`);
     const jobs = [];
@@ -167,19 +170,57 @@
       const rad = angle*Math.PI/180;
       const side = Math.cos(rad)*size;
       const rise = Math.sin(rad)*size;
-      const from = transform(dx,dy,angle,.17);
-      const mid = wrap ? transform(side*.38,rise*.18,angle+90,1)
+      const sign=i%2?1:-1;
+      const from = root ? transform(side*.29,size*.46,0,.05)
+        : wings ? transform(sign*size*.54,-size*.13,sign*85,.32)
+        : pulse ? transform(0,0,0,1.46) : transform(dx,dy,angle,.17);
+      const mid = wings ? transform(sign*size*.28,-size*.23,-sign*24,.94)
+        : root ? transform(side*.29,rise*.2,-sign*23,.87)
+        : pulse ? transform(0,0,0,.36)
+        : wrap ? transform(side*.38,rise*.18,angle+90,1)
         : liquid ? transform(side*.28,-size*.52,0,.84)
         : transform(side*.42,rise*.39,angle-50,1);
       jobs.push(draw(part,size*.58,[
         {transform:from,opacity:0},
         {transform:mid,opacity:1,offset:.55},
-        {transform:transform(0,0,wrap?angle+210:angle,.53),opacity:.92}
+        {transform:transform(0,0,wrap?angle+210:wings||pulse?0:angle,pulse?1:.53),opacity:.92}
       ],420-22*i,22*i));
     }
     return Promise.all(jobs);
   }
+  function solarCharge({draw,size},dx,dy){
+    const side=dx>0?-1:1;
+    const poses=[[0,0,.5],[.24,-.09,.83],[.57,.38,1],[.83,.8,1.13],[1,1,.98]];
+    function roll(mark,width,offset,spin){
+      return draw(svg(mark),size*width,poses.map(([time,d,scale])=>({
+        offset:time,opacity:time===0?0:1,
+        transform:transform(dx*(1-d)+size*offset*side*scale,dy*(1-d)-Math.sin(d*Math.PI)*size*.45,spin*d*side,scale)+" scaleX("+side+")"
+      })),460);
+    }
+    const wheel='<circle r="36" fill="#6d2414" stroke="#ff9b29" stroke-width="9"/><path d="M-36 0H36M0 -36V36M-25 -25L25 25M25 -25L-25 25" stroke="#ffdc5d" stroke-width="5"/><circle r="16" fill="#fff2a5"/>';
+    const horse='<path d="M-46 5L-18 8Q-12 -21 12 -29L19 -41 24 -27 44 -7 38 1 23 -4 20 13 43 9 35 34 30 16 8 27H-27Z" fill="#e77a20" stroke="#fff3ae" stroke-width="4"/><path d="M6 -29L-25 -24 -12 -20 -42 -11 -17 -9 -34 0 -17 2ZM20 -19L30 -15 23 -13Z" fill="#ffdf65"/>';
+    if(full()) roll('<path d="M41 28L-47 8 -22 25 -43 28 32 40Z" fill="#ff6330" stroke="#ffbb36" stroke-width="3"/>',1.04,-.49,0);
+    return Promise.all([roll(horse,.86,0,0),roll(wheel,.55,-.29,515)]);
+  }
+  function fleece({draw,size},dx,dy) {
+    const jobs=[];
+    for(const side of [-1,1]){
+      const curl=svg('<path d="M0 -18C48 -66 53 18 19 6C6 1 21 -22 27 -9" stroke="#dd8521" stroke-width="12"/><path d="M0 -21C48 -69 53 15 19 3C6 -2 21 -25 27 -12" stroke="#ffed9d" stroke-width="6"/>');
+      jobs.push(draw(curl,size,[
+        {transform:transform(dx,dy,side*110,.2)+" scaleX("+side+")",opacity:0},
+        {transform:transform(side*size*.22,-size*.23,side*53,.94)+" scaleX("+side+")",opacity:1,offset:.55},
+        {transform:transform(0,0,0,1)+" scaleX("+side+")",opacity:1}
+      ],420));
+    }
+    jobs.push(draw(svg('<path d="M0 45Q-49 1 0 -23Q49 1 0 45" fill="#ffbc46" stroke="#fff6aa" stroke-width="5"/><path d="M0 -14V34M-16 12H16" stroke="#fff" stroke-width="7"/>'),size*.73,[
+      {transform:transform(0,size*.24,0,.2),opacity:0},
+      {transform:transform(0,0),opacity:1}
+    ],215,205));
+    return Promise.all(jobs);
+  }
   function travel(ctx,c,dx,dy,heal,effects,second){
+    if (!c._colHex && c.t==="G") return solarCharge(ctx,dx,dy);
+    if (heal && c.t==="h" && c.r===4) return fleece(ctx,dx,dy);
     if(heal && DCARD_SIG(c)) return restore(ctx,c,dx,dy);
     if(!c._colHex && (melee[c.t] || c.t==="d" && c.r===1)) return swing(ctx,c,dx,dy,second);
     if(!heal && c.t==="Є")return pandora(ctx,c,dx,dy,effects);
@@ -187,6 +228,35 @@
     const angle=heal ? 0 : Math.atan2(-dy,-dx)*180/Math.PI;
     if(!heal && "URДη".includes(c.t))return shot(ctx,c,dx,dy,angle);
     const kind=school(c), color=ink(c,heal);
+    if(!c._colHex && "ξz".includes(c.t)){
+      const bolt=svg('<path d="M6 -50L-22 3 -5 0 -11 49 25 -12 5 -8 19 -50Z" fill="#8debff" stroke="#fff" stroke-width="3"/>');
+      if(full()) for(const side of [-1,1]){
+        draw(svg('<path d="M-40 5L-14 -7 -19 6 34 -9" stroke="#fff8b8" stroke-width="5"/>'),size*.54,[
+          {transform:transform(side*size*.53,-size*.41,90,.36),opacity:0},
+          {transform:transform(side*size*.26,-size*.36,0,.9),opacity:1},
+          {transform:transform(0,-size*.39,0,.18),opacity:0}
+        ],238);
+      }
+      return draw(bolt,size,[
+        {transform:transform(0,-size*.53,14,.12),opacity:0},
+        {transform:transform(0,-size*.58,0,.49),opacity:1,offset:.68},
+        {transform:transform(0,-size*.21,0,1.18),opacity:1}
+      ],344);
+    }
+    if(!c._colHex && "smiΣ".includes(c.t)){
+      const jobs=[];
+      for(const side of [-1,1]){
+        const shape=svg(`<path d="M0 -39L36 -27Q36 19 0 42Z" fill="${color}" fill-opacity=".58" stroke="#fff5ce" stroke-width="3"/><path d="M4 -28L23 -22 4 19Z" fill="#ffffff" fill-opacity=".63"/>`);
+        const pos=(x,r,k)=>transform(side*x*size,0,r*side,k)+" scaleX("+side+")";
+        jobs.push(draw(shape,size,[
+          {transform:pos(.63,55,.42),opacity:0},
+          {transform:pos(.07,-8,1),opacity:1,offset:.52},
+          {transform:pos(0,0,.87),opacity:1,offset:.72},
+          {transform:pos(0,0,1.04),opacity:1}
+        ],353));
+      }
+      return Promise.all(jobs);
+    }
     const stone="ПαSD".includes(c.t)||c.t==="d"&&c.r===0;
     const point="БQδLЇZy".includes(c.t);
     const [mode,,,path]=DCARD_SIG(c)||[];
@@ -242,6 +312,69 @@
     sink:[[0,-8,0,1.1],[0,0,0,1],[0,23,-8,.42]],
     echo:[[0,0,0,.14],[0,0,0,.7],[0,0,0,1.4]]
   };
+  // Напрямок, амплітуда і ритм руху окремих частин знака.
+  function motion(c,mode,group,pieces,size,duration,heal) {
+    const key=c.t;
+    const phase=group*2*Math.PI/pieces;
+    const x=Math.cos(phase), y=Math.sin(phase), side=group%2 ? -1:1;
+    const distance=28+duration/42;
+    const turn=duration*.29;
+    const point=(at,dx,dy,deg,scale,alpha=1,stretch=1)=>({
+      offset:at,opacity:alpha,
+      transform:transform(size*dx/100,size*dy/100,deg,scale)+" scaleY("+stretch+")",
+      easing:"cubic-bezier(.2,.65,.35,1)"
+    });
+    const center=(at,scale=1)=>point(at,0,0,0,scale);
+    // Спеціальні рухи для випадків, де однаковий матеріал працює по-різному.
+    if ("ξzц".includes(key)) return [
+      point(0,0,-42,0,.9,0,.06),center(.13,1.12),point(.27,0,0,0,.9,.18),
+      point(.36,0,-3,key==="ξ"?-9:8,1.13),point(1,0,7,0,.82,0,1.24)];
+    if ("sГTиmΣ".includes(key)) return [
+      point(0,side*23,0,side*54,.45,0,.48),center(.24,1.13),
+      point(.37,0,4,0,.88,1,.78),center(.55),point(1,0,-8,0,1.15,0)];
+    if ("HШ".includes(key)) return [
+      point(0,-distance,17,-28,.51,0,.36),point(.34,-10,-12,14,1.11),
+      point(.63,11,1,-5,.96),point(1,distance,16,-23,.85,0,.25)];
+    if ("rKпф".includes(key)) return [
+      point(0,0,0,0,.4,0),center(.17,1.15),center(.31,.87),center(.46,1.07),point(1,0,-14,0,.74,0)];
+    if ("ΓΥb".includes(key)) return [
+      point(0,0,0,0,.14,0,.36),point(.28,0,-3,0,.65,1,.7),
+      point(1,0,key==="b"?0:-20,0,1.42,0,key==="Υ"?.65:1)];
+    if ("GΠ7ιC".includes(key)) return [
+      point(0,0,0,-turn,.24,0),center(.37),point(.64,0,0,turn*.5,.94),
+      point(1,0,0,turn,key==="7"||key==="ι"?.16:1.34,0)];
+    if ("Λг8".includes(key)) return [
+      point(0,side*distance,22,-110,.46,0),point(.32,side*8,12,60,.88),
+      point(.69,0,-3,181,1),point(1,0,-22,226,.58,0)];
+    if ("ЮΞυлФ".includes(key) || key==="h" && c.r===4) return [
+      point(0,0,14,side*40,.35,0,.44),point(.31,side*9,-4,-side*14,1.02),
+      center(.55,.94),point(1,side*16,-38,side*18,1.14,0)];
+    switch(mode){
+      case "burst": return [point(0,0,0,-8,.09,.5),center(.2,.84),
+        point(.52,x*12,y*12,side*13,1.06),point(1,x*distance,y*distance+21,side*distance,.69,0)];
+      case "bite": return [point(0,0,0,0,1.41,0,1.24),center(.23,.59),
+        center(.36,.82),point(.53,0,1,-6,.63),point(1,0,7,side*14,.89,0)];
+      case "cut": return [point(0,-side*distance,-28,-side*51,.61,0,.25),
+        center(.19,1.12),point(.45,side*7,6,side*9,1.02),point(1,side*distance,28,side*32,1.12,0,.28)];
+      case "pierce": return [point(0,-y*distance,x*distance,0,.31,0,.34),
+        point(.17,0,0,0,1.06,1,1.25),center(.36,.91),point(1,y*22,-x*22,0,1.18,0)];
+      case "drop": return [point(0,0,-distance,side*17,.96,0,1.34),
+        point(.23,0,5,0,1.15,1,.69),center(.45),point(1,0,12,side*10,.74,0)];
+      case "grow": return [point(0,0,21,-side*32,.26,0,.32),
+        point(.36,0,4,side*8,.92,1,1.08),center(.61),point(1,x*12,-18+y*9,side*18,1.1,0)];
+      case "bind": return [point(0,x*25,y*25,-side*64,1.38,0),center(.36,.84),
+        center(.57,1.02),point(1,0,0,side*13,.52,0)];
+      case "spin": return [point(0,x*21,y*21,-turn*.6,.45,0),center(.47),
+        point(1,0,-7,turn*.48,1.2,0)];
+      case "rise": return [point(0,x*16,32,side*14,.35,0),
+        point(.29,-x*11,9,-side*18,.76),center(.58),point(1,x*17,-distance,side*17,.79,0)];
+      case "sink": return [point(0,x*15,-14,-side*25,1.24,0),center(.33),
+        point(.6,0,9,side*9,.87),point(1,0,distance,side*28,.55,0,.32)];
+      case "pulse": return [point(0,0,0,0,.32,0),center(.26,1.16),center(.49,.91),
+        point(1,x*7,y*7,side*14,1.21,0)];
+      default: return scores[mode].map(([dx,dy,r,s],i)=>point(i===0?0:i===1?(heal?.42:.25):1,dx,dy,r,s,i===1?1:0));
+    }
+  }
   function contact({draw,size},c,heal){
     const sig=DCARD_SIG(c);
     if(!sig)return;
@@ -256,12 +389,12 @@
         shape+=`<path transform="rotate(${i*360/count})" d="${path}"/>`;
       }
       const emblem=svg(`<g stroke="${color}" fill="${color}" fill-opacity=".27" stroke-width="4">${shape}</g><g stroke="#fffde6" stroke-width="1.25">${shape}</g>`);
-      const frames=scores[mode].map(([x,y,r,s],i)=>({
+      const frames=full() ? motion(c,mode,group,pieces,size,duration,heal) : scores[mode].map(([x,y,r,s],i)=>({
         transform:transform(size*x/100,size*y/100,r,s),
         opacity:i===2?0:i===1?1:group?0:.36,offset:i===0?0:i===1?(heal ? .42:.25):1
       }));
       draw(emblem,size,frames,duration-group*stagger,group*stagger);
-      if(mode==="echo"||mode==="pulse")draw(emblem,size*.77,frames,duration,110+group*stagger);
+      if(mode==="echo" || (mode==="pulse" && group===0 && full()))draw(emblem,size*.77,frames,duration,110+group*stagger);
     }
     if (!full()) return;
     const kind = school(c);
@@ -326,15 +459,16 @@
     button.previewToken = token;
     const size = button.clientWidth;
     const ctx = scene(button,{x:size*.5,y:size*.6},size*.96,false);
-    function show(second){
+    function show(beat){
+      const second=beat>0;
       travel(ctx,c,-size*.25,size*.56,heal,["poison","burn","freeze"],second).then(()=>{
         if(!button.isConnected || token!==button.previewToken) return;
-        sound(second?1:0);
+        sound(beat);
         contact(ctx,c,heal);
-        if(c.t==="Y" && !second) show(true);
+        if((c.t==="Y" && !second) || (c.t==="Χ" && beat<2)) show(beat+1);
       });
     }
-    show(false);
+    show(0);
   }
   window.DCARD_RITES = {cast,impact,preview,color:(c,heal=false)=>ink(c,heal)};
 })();

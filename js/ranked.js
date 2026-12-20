@@ -38,6 +38,7 @@
     e: 5,   // Преферанс
     "Θ": 5, // Кайдани Кроноса (Викривлення часу)
     "Λ": 5, // Нить Аріадни (Перший номер)
+    "Т": 5, // Терези Феміди
     "Ψ": 5, // Скипетр Аїда
     // 4 бали — сильні ультимейти, контроль, баланс
     i: 4,   // Крижаний Щит (Перший номер)
@@ -45,7 +46,6 @@
     f: 4,   // Гефест
     x: 4,   // Танатос
     z: 4,   // Громовиця
-    N: 4,   // Терези Немезиди
     "Π": 4, // Колесо Фортуни
     // 3 бали — ситуативні тактичні спецкарти
     u: 3,   // Хускад
@@ -54,8 +54,8 @@
     "Υ": 3  // Пісня Сирен
   };
 
-  const DEFAULT_SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "N", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ"];
-  const DEFAULT_HEAL_CARDS = "hgrtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшщ";
+  const DEFAULT_SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ", "Т"];
+  const DEFAULT_HEAL_CARDS = "hgrtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшще";
   const FIRST_PRIO_SPECS = new Set(["s", "m", "i", "Ξ", "Λ"]);
 
   const RARITY_META = [
@@ -145,10 +145,15 @@
     return getSpecPool().includes(String(t));
   }
 
+  function isSpecialCard(card) {
+    // Старі збереження можуть містити sp: true для Терезів Немезиди.
+    return card.t !== "N" && !!(card.sp || isSpecialKey(card.t));
+  }
+
   function getCardCategory(card) {
     if (!card) return "dmg";
     const t = String(card.t);
-    if (card.sp || isSpecialKey(t)) return "spec";
+    if (isSpecialCard(card)) return "spec";
     if (getHealCardsStr().includes(t)) return "heal";
     return "dmg";
   }
@@ -450,7 +455,7 @@
   function cardKey(card) {
     if (!card) return "";
     const t = String(card.t);
-    const sp = !!(card.sp || isSpecialKey(t));
+    const sp = isSpecialCard(card);
     if (sp) return "sp:" + t;
     return t + ":" + (Number(card.r) || 0);
   }
@@ -458,7 +463,7 @@
   function normalizeCard(card) {
     if (!card || !card.t) return null;
     const t = String(card.t);
-    const sp = !!(card.sp || isSpecialKey(t));
+    const sp = isSpecialCard(card);
     const r = Math.max(0, Math.min(4, Math.floor(Number(card.r) || 0)));
     return { t: t, r: r, sp: sp };
   }
@@ -466,7 +471,7 @@
   function getCardCost(card) {
     if (!card || !card.t) return 1;
     const t = String(card.t);
-    if (card.sp || isSpecialKey(t)) {
+    if (isSpecialCard(card)) {
       return Object.prototype.hasOwnProperty.call(SPEC_COST, t) ? SPEC_COST[t] : 4;
     }
     const r = Math.max(0, Math.min(4, Math.floor(Number(card.r) || 0)));
@@ -475,8 +480,7 @@
 
   function getMaxCopies(card) {
     if (!card) return MAX_COPIES_NORMAL;
-    const t = String(card.t);
-    if (card.sp || isSpecialKey(t)) return MAX_COPIES_SPECIAL;
+    if (isSpecialCard(card)) return MAX_COPIES_SPECIAL;
     if (Number(card.r) >= 4) return MAX_COPIES_LEGENDARY;
     return MAX_COPIES_NORMAL;
   }
@@ -902,7 +906,11 @@
       if (vals.length === REQ_TOTAL) arr = vals;
     }
     if (!arr || arr.length !== REQ_TOTAL) return null;
-    const norm = arr.map(normalizeCard).filter(Boolean);
+    // Старі колоди з Немезидою в спецслоті зберігають дев’ять базових карт і бюджет.
+    const legacyScales = arr.some(c => c?.t === "N") && !arr.some(c => c && isSpecialKey(c.t));
+    const norm = arr.map(c => legacyScales && c?.t === "N"
+      ? { t: "Π", r: 4, sp: true }
+      : normalizeCard(c)).filter(Boolean);
     if (norm.length !== REQ_TOTAL) return null;
     const check = validateDeck(norm);
     return check.valid ? sortDeckCards(norm) : null;
@@ -1029,6 +1037,7 @@
   let _dbFeedbackTimer = null;
   let _dbCollapseCleanup = null;
   let _dbResizeObserver = null;
+  let _dbCatalogObserver = null;
   let _dbSwapTarget = null;
   let _dbPopoverState = null;
   let _dbInfoOpen = false;
@@ -1714,13 +1723,25 @@
       if (cpEl) {
         cpEl.classList.toggle("is-maxed", isMaxed);
         cpEl.classList.toggle("is-partial", curCopies > 0 && !isMaxed);
-        cpEl.innerHTML = "<span>" + curCopies + "/" + entry.maxCopies + "</span>";
+        const label = curCopies + "/" + entry.maxCopies;
+        if (cpEl.firstElementChild.textContent !== label) cpEl.firstElementChild.textContent = label;
       }
     }
     updateSwapUi();
   }
 
+  function stopCatalogObserver() {
+    _dbCatalogObserver?.disconnect();
+    _dbCatalogObserver = null;
+  }
+
+  function catalogFace(entry, counts) {
+    return renderOriginalDeckCard(entry, { mode: "catalog", curCopies: counts[entry.key] || 0 }) +
+      '<span class="db-grip" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 12"><path d="M4 4h16M4 8h16" stroke="currentColor" stroke-width="2"/></svg></span>';
+  }
+
   function renderDbCatalog() {
+    stopCatalogObserver();
     const grid = document.getElementById("db-catalog");
     if (!grid) return;
 
@@ -1747,6 +1768,8 @@
       return;
     }
 
+    // The buttons keep their aspect ratio, focus and position even without the SVG.
+    const lazy = window.IntersectionObserver && window.matchMedia("(pointer: coarse), (max-width: 830px)").matches;
     const html = [];
     for (let i = 0; i < filtered.length; i++) {
       const it = filtered[i];
@@ -1762,13 +1785,27 @@
         (isSwapSource ? " is-swap-source" : "") + '"' +
         ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '" data-key="' + esc(it.key) + '"' +
         ' style="--rc:' + it.color + '" aria-label="' + esc(it.name) + '">' +
-          renderOriginalDeckCard(it, { mode: "catalog", curCopies: curCopies }) +
-          '<span class="db-grip" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 12"><path d="M4 4h16M4 8h16" stroke="currentColor" stroke-width="2"/></svg></span>' +
+          (lazy ? "" : catalogFace(it, sum.countsByKey)) +
         '</button>'
       );
     }
 
     grid.innerHTML = html.join("");
+    if (lazy) {
+      _dbCatalogObserver = new IntersectionObserver((changes, observer) => {
+        if (observer !== _dbCatalogObserver) return;
+        let counts;
+        for (const {target: tile, isIntersecting} of changes) {
+          if (!isIntersecting) {
+            if (tile.firstChild) tile.replaceChildren();
+          } else if (!tile.firstChild) {
+            counts ??= getDeckSummary(_dbDraft).countsByKey;
+            tile.innerHTML = catalogFace(_catalogMap[tile.dataset.key], counts);
+          }
+        }
+      }, {root: grid.closest(".db-modal"), rootMargin: "480px 0px"});
+      for (const tile of grid.children) _dbCatalogObserver.observe(tile);
+    }
     window.requestAnimationFrame(syncDbCardScales);
   }
 
@@ -2177,6 +2214,7 @@
   }
 
   function closeDeckBuilder(suspend = false) {
+    stopCatalogObserver();
     if (suspend === true && _dbOpen) suspendedDeck = {draft:_dbDraft, saved:JSON.stringify(getDeckCards())};
     const ov = document.getElementById("deckbuilder-ov");
     if (!ov) return;

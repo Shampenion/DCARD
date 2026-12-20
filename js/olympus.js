@@ -197,7 +197,7 @@
     const button = e.target.closest("button");
     if (!button) return;
     musicStart();
-    if (button.matches(".ol-play")) snd("gates");
+    if (button.matches(".ol-play")) snd("uiPlay");
     if (button.matches(".ol-relic")) snd("relicTone",{index:Array.from(button.parentNode.children).indexOf(button)});
     if (button.closest("#ol-modes") && button.id) {
       e.currentTarget.querySelector("aside").hidden = true;

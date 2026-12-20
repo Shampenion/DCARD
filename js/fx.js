@@ -829,7 +829,7 @@ function ultFx(type, opts = {}) {
   </div>
  `;
 
- if ("smwiecNΣΛΠΞΥ".includes(type)) snd("cardMotif",{card:{t:type}});
+ if ("smwiecΣΛΠΞΥ".includes(type)) snd("cardMotif",{card:{t:type}});
  else if (type==="f") snd("anvil");
  else if (type==="Ψ") snd("wind");
  else snd(data.s);
@@ -2084,6 +2084,14 @@ function previewCard(c) {
  if ((P[0].frost || P[0].specFreeze > 0) && isSp(c.t)) return;
  if (c.pz > 0 || c.twLock > 0) return;
  const k = P[0].frost ? .5 : 1;
+ if (c.t === "N") {
+  const average = Math.max(1, Math.round((P[0].hp + P[foe].hp) / 2));
+  for (const i of [0, foe]) {
+   const delta = average - P[i].hp;
+   if (delta) setGhost(i, Math.abs(delta), delta > 0 ? "heal" : "dmg", (delta > 0 ? "+" : "−") + Math.abs(delta));
+  }
+  return;
+ }
  const fgMult = (P[0].forgeBuff > 0 && c.t !== "f") ? 1.25 : 1;
  if (c.t === "C") {
  const minD = dmgAmt(Math.ceil((5 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((35 + (c.b || 0)) * fgMult * k), c);
@@ -2095,8 +2103,16 @@ function previewCard(c) {
  const minD = dmgAmt(Math.ceil((25 + (c.b || 0)) * fgMult * k), c), maxD = dmgAmt(Math.ceil((45 + (c.b || 0)) * fgMult * k), c);
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
- if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐ".includes(c.t)) {
+ if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐНАТ".includes(c.t)) {
  let v = val(c, P[0].hp);
+ if (c.t === "Н" && P[foe].hp > P[0].hp) v += 6;
+ if (c.t === "Т") {
+  if (P[foe].hp <= P[0].hp) v += 15;
+  else if (!P[0].noHeal) {
+   const amount = healAmt(14, c);
+   setGhost(0, amount, P[0].revHeal ? "dmg" : "heal", (P[0].revHeal ? "−" : "+") + amount);
+  }
+ }
  if (c.t === "Ф" && P[0].hp < 40) v += 7;
  if (c.t === "Й") {
   const det = (P[foe].fx || []).filter(f => f.t === "p" || f.t === "bld").reduce((s, f) => s + (f.left || 0) * (f.v || 0) * 2, 0);
@@ -2141,7 +2157,7 @@ function previewCard(c) {
  if (P[foe].shellDef > 0 && v > 0 && c.t !== "ξ" && c.t !== "Χ" && !charonExecPrev) v = Math.round(v * 0.75);
  if (c.t === "λ" && hasAnyDebuff(P[foe])) v += 12;
  if (charonExecPrev) v = Math.max(v, P[foe].hp);
- setGhost(foe, v, "dmg", charonExecPrev ? "СТРАТА" : (c.t === "Χ" ? `−${v} (×3)` : ("−" + v + (v >= P[foe].hp ? " " : ""))));
+ setGhost(foe, v, "dmg", c.t === "А" && CU.d === 0 ? "−" + v + " / −" + (v + dmgAmt(10, c)) : charonExecPrev ? "СТРАТА" : (c.t === "Χ" ? `−${v} (×3)` : ("−" + v + (v >= P[foe].hp ? " " : ""))));
  if (c.t === "x" && v >= P[foe].hp) setGhost(0, healAmt(15, c), "heal", `+${healAmt(15, c)} ЖНИВА`);
  if (c.t === "μ") setGhost(0, 8, "dmg", "−8 ВІДДАЧА");
  }
@@ -2150,7 +2166,7 @@ function previewCard(c) {
  if (P[foe].stoneSkinRounds > 0 && hd > 0) hd = Math.max(0, hd - 5);
  if (P[foe].shellDef > 0 && hd > 0) hd = Math.round(hd * 0.75);
  setGhost(foe, hd, "dmg", `−${hd}` + (hd >= P[foe].hp ? " " : ""));
- } else if ("hHF1234568TBKtnrπρστυφχψΓΔΦΩбгджзийлмпфцчшщ".includes(c.t)) {
+ } else if ("hHF1234568TBKtnrπρστυφχψΓΔΦΩбгджзийлмпфцчшще".includes(c.t)) {
  let v = val(c, P[0].hp);
  if (c.t === "H" && P[0].hp < 40) v += 8;
  if (c.t === "6" && P[0].hp < 30) v += 7;
@@ -2177,6 +2193,10 @@ function previewCard(c) {
    const totH = hv + dbEcho;
    let extraTag = isDis ? " (½)" : "";
    if (dbEcho > 0) extraTag += ` (+${dbEcho} ×1.5)`;
+   if (c.t === "е" && !P[0].noHeal) {
+    const overflow = Math.max(0, P[0].hp + hv - (P[0].maxHp || 100));
+    if (overflow) extraTag += " · +" + Math.min(8, overflow) + " ЩИТ";
+   }
    if (c.t === "г") extraTag += " · +4 ЩИТ";
    if (c.t === "и") {
      const hasSh = ((P[0].relicShield || 0) + (P[0].tempShield || 0) > 0) || P[0].shellDef > 0 || P[0].iceArmor > 0;
@@ -2368,6 +2388,13 @@ function previewCard(c) {
  }
 
  function hideStTip() {
+  if (hoverTarget) {
+   if (!hoverTarget.hasAttribute("title")) hoverTarget.title=hoverTarget.dataset.savedTip;
+   if (hoverTarget.dataset.tipLabel==="auto") hoverTarget.removeAttribute("aria-label");
+   delete hoverTarget.dataset.tipLabel;
+   delete hoverTarget.dataset.savedTip;
+   hoverTarget=null;
+  }
   clearTimeout(touchTimer);
   isTouchOpen = false;
   if (activeEl) {
@@ -2384,8 +2411,7 @@ function previewCard(c) {
 
  function showStTip(el) {
   if (!el || !el.isConnected) return;
-  const cardTip = $("tip");
-  if (cardTip) cardTip.style.display = "none";
+  if (hoverTarget) hideStTip();
 
   const t = ensureStTip();
 
@@ -2399,16 +2425,12 @@ function previewCard(c) {
    }
    const tier = (relic && relic.tier) || (el.classList.contains("tier-gold") ? "gold" : el.classList.contains("tier-silver") ? "silver" : "bronze");
    const col = RELIC_TIER_COL[tier] || "#fbbf24";
-   const iconHtml = relic && relic.icon ? uniqSvgIds(relic.icon) : uniqSvgIds(el.innerHTML || ST_STAR_SVG);
+   const iconHtml = relic?.icon || el.innerHTML || ST_STAR_SVG;
    const title = relic ? relic.name : (el.getAttribute("data-relic-title") || "Дар Вівтаря").split(":")[0];
    const catLabel = relic && relic.tierName ? `Особливий ефект · ${relic.tierName}` : "Особливий ефект";
    const desc = relic ? relic.desc : ((el.getAttribute("data-relic-title") || "").split(":").slice(1).join(":") || "Пасивний ефект реліквії.");
-   t.classList.remove("is-more");
-   t.dataset.cat = "special";
-   t.style.setProperty("--st-c", col);
-   t.innerHTML = `${buildCornersHtml()}<div class="st-tip-body"><div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${iconHtml}</span><span class="st-tip-title">${escTip(title)}</span></div><div class="st-tip-cat">${ST_STAR_SVG}<span>${escTip(catLabel)}</span></div><div class="st-tip-desc">${highlightDesc(desc)}</div></div><span class="st-tip-tail" aria-hidden="true"></span>`;
    setActiveBadge(el);
-   positionAndReveal(t, el);
+   renderInfo(el,"special",col,iconHtml,title,catLabel,highlightDesc(desc));
    return;
   }
 
@@ -2441,14 +2463,104 @@ function previewCard(c) {
   const catLabel = CAT_META[catKey].label;
   const parsed = parseTitleAndIcons(info.t, el);
 
-  t.classList.remove("is-more");
-  t.dataset.cat = catKey;
-  t.style.setProperty("--st-c", col);
-  t.innerHTML = `${buildCornersHtml()}<div class="st-tip-body"><div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${parsed.iconsHtml}</span><span class="st-tip-title">${escTip(parsed.title)}</span></div><div class="st-tip-cat">${ST_STAR_SVG}<span>${escTip(catLabel)}</span></div><div class="st-tip-desc">${highlightDesc(info.d)}</div></div><span class="st-tip-tail" aria-hidden="true"></span>`;
   setActiveBadge(el);
-  positionAndReveal(t, el);
+  renderInfo(el,catKey,col,parsed.iconsHtml,parsed.title,catLabel,highlightDesc(info.d));
  }
 
+ let hoverTarget = null;
+ function renderInfo(el, category, color, icon, title, label, description) {
+  const t=ensureStTip();
+  t.classList.remove("is-more");
+  t.dataset.cat=category;
+  t.style.setProperty("--st-c",color);
+  t.innerHTML=buildCornersHtml()+`
+   <div class="st-tip-body">
+    <div class="st-tip-hdr"><span class="st-tip-ico" aria-hidden="true">${uniqSvgIds(icon || ST_STAR_SVG)}</span>
+     <span class="st-tip-title">${escTip(title)}</span></div>
+    ${label ? `<div class="st-tip-cat">${ST_STAR_SVG}<span>${escTip(label)}</span></div>` : ""}
+    ${description ? `<div class="st-tip-desc">${description}</div>` : ""}
+   </div><span class="st-tip-tail" aria-hidden="true"></span>`;
+  positionAndReveal(t,el);
+ }
+
+ // Опис може містити SVG мастей. Виділяємо числа лише у видимому тексті.
+ function cardDescription(html) {
+  const box=document.createElement("div");
+  box.innerHTML=uniqSvgIds(html);
+  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while (walker.nextNode()) {
+   if (!walker.currentNode.parentElement.closest("svg")) nodes.push(walker.currentNode);
+  }
+  for (const node of nodes) {
+   const parts=document.createDocumentFragment();
+   let start=0;
+   for (const match of node.data.matchAll(NUM_TOKEN_RE)) {
+    const num=document.createElement("span");
+    num.className="st-tip-num";
+    num.textContent=match[0];
+    parts.append(node.data.slice(start,match.index),num);
+    start=match.index+match[0].length;
+   }
+   if (start) {
+    parts.append(node.data.slice(start));
+    node.replaceWith(parts);
+   }
+  }
+  return box.innerHTML;
+ }
+
+ window.showTip=function(c,el) {
+  hideStTip();
+  previewCard(c);
+  const hp=P[0]?.hp ?? 100;
+  const hex=isColosseumHex(c,hp);
+  const special=isSp(c.t);
+  const type=hex ? "Атака Колізею" : special ? "Спецкарта" : c.t==="p" ? "Отрута" :
+    c.t==="g" ? "Відновлення" : HEAL_CARDS.includes(c.t) ? "Лікування" : "Атака";
+  const color=hex ? "#fda4af" : special ? "#ffcf70" : ["#65dfa1","#80bcff","#ce99ff","#ff8591","#ffd572"][c.r];
+  const label=R[c.r].n+" · "+type;
+  let desc=DESC[c.t](c,val(c,hp)).replace(/^(?:Зелена|Синя|Фіолетова|Червона|Легендарна)(?: карта(?: здоров'я| атаки)?)?:\s*/i,"");
+  desc=desc.charAt(0).toUpperCase()+desc.slice(1);
+  if (isFirstPrioritySpec(c.t)) desc=`<div class="st-card-note">${UI_IC.firstPriority} <b>Перший номер</b> — реагує на атаку ще до власного ходу, навіть у захисті.</div>`+desc;
+  if (hex) desc+=`<div class="st-card-note">${UI_IC.blood} <b>Спрага Колізею</b> — за HP &gt; 60 замість лікування карта завдає −${colosseumHexDmg(c,hp)} HP.</div>`;
+  renderInfo(el,"card",color,iconFor(c),cardName(c),label,cardDescription(desc));
+ };
+
+ window.DCARD_bindBattleTips=function() {
+  const selector="#topbar .icon-btn,#round-pill,#arena-pill,#emote-fab,#btn-reforge,#hand .sn-effect .fx-pill,#hand .sn-rank,#hand .card [title]";
+  function enter(event) {
+   if (event.pointerType && event.pointerType!=="mouse") return;
+   const el=event.target.closest?.(selector);
+   if (!el || el===hoverTarget || !el.title) return;
+   const card=el.closest(".card");
+   const title=el.title;
+   if (card?._tipCard) window.showTip(card._tipCard,card);
+   else {
+    hideStTip();
+    const arena=el.id==="arena-pill", forge=el.id==="btn-reforge";
+    const heading=arena ? CUR_ARENA?.name || "Арена" : forge ? "Перековка" : title;
+    const body=arena || forge ? highlightDesc(title.replace(/^Арена «[^»]+»:\s*/,"")) : "";
+    renderInfo(el,"control","#ffcf80",el.querySelector("svg")?.outerHTML,heading,arena?"Правило арени":"",body);
+   }
+   hoverTarget=el;
+   el.dataset.savedTip=title;
+   el.removeAttribute("title");
+   if (!el.hasAttribute("aria-label")) {
+    el.dataset.tipLabel="auto";
+    el.setAttribute("aria-label",title);
+   }
+  }
+  function leave(event) {
+   if (hoverTarget?.contains(event.target) && !hoverTarget.contains(event.relatedTarget)) hideStTip();
+  }
+  MatchCleanup.trackDom(document,"pointerover",enter);
+  MatchCleanup.trackDom(document,"pointerout",leave);
+  MatchCleanup.trackDom(document,"focusin",enter);
+  MatchCleanup.trackDom(document,"focusout",leave);
+  MatchCleanup.trackDom(document,"keydown",event=>{if(event.key==="Escape") hideStTip();});
+  MatchCleanup.onDestroy(hideStTip);
+ };
  window.showStTip = showStTip;
  window.hideStTip = hideStTip;
 
@@ -2492,7 +2604,7 @@ function previewCard(c) {
   }
  }
  document.addEventListener("pointerdown", e => {
-  if (!activeEl) return;
+  if (!activeEl && !hoverTarget && $("st-tip")?.dataset.cat!=="card") return;
   if (e.target && e.target.closest && e.target.closest(".st, .relic-badge, #st-tip")) return;
   hideStTip();
  }, { passive: true });
@@ -2617,28 +2729,8 @@ async function iceFx(a, d) {
  await sl(350);
 }
 
-function showTip(c, e) {
- if (typeof hideStTip === "function") hideStTip();
- let t = $("tip");
- if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.appendChild(t); }
- const r = e.getBoundingClientRect(), v = val(c, P[0] ? P[0].hp : 100);
- previewCard(c);
- const isFp = typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t);
- const fpNote = isFp
-  ? `<div class="tip-fp-badge">${UI_IC.firstPriority} <span><b>ПЕРШИЙ НОМЕР:</b> спрацьовує реактивно на атаку ворога ще до власного ходу, навіть у захисті</span></div>`
-  : "";
- const hexNote = isColosseumHex(c, P[0] ? P[0].hp : 100)
- ? `<br><span style="color:#fda4af">${UI_IC.blood} <b>Спрага Колізею (HP > 60):</b> лікування заблоковане — карта працює як слабка атака на <b>−${colosseumHexDmg(c, P[0].hp)} HP</b>!</span>`
- : "";
- t.innerHTML = `<b style="color:${R[c.r].c}">${cardName(c)}</b> <small>${R[c.r].n}</small>${fpNote}<div class="tip-desc">${DESC[c.t](c, v)}${hexNote}</div>`;
- t.style.display = "block";
- t.style.left = Math.max(124, Math.min(innerWidth - 124, r.left + r.width / 2)) + "px";
- t.style.bottom = (innerHeight - r.top + 14) + "px";
-}
 function hideTip() {
- const t = $("tip");
- if (t) t.style.display = "none";
- if (typeof hideStTip === "function") hideStTip();
+ hideStTip();
 }
 
 function shake(e) {
@@ -3328,11 +3420,11 @@ function throwCard(p, c, slot, hid) {
  const release=MatchCleanup.onDestroy(()=>flight.cancel());
  flight.finished.then(()=>{release();land()},release);
  } else land();
- snd("throw");
  T[p] = { e };
 }
 
 function impact(w, col, sp) {
+ snd("cardSlam");
  if (SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
  const r = w.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
  if (!w.animate) return;
@@ -3351,7 +3443,6 @@ function impact(w, col, sp) {
  }
  if (SETTINGS.shake && SETTINGS.vfxLevel==="full") $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
  if (typeof tablePulseFx === "function") tablePulseFx(col, sp);
- snd("cardSlam", { heavy: !!sp });
 }
 
 function strikeArrow(x, y, col) {
@@ -3831,7 +3922,7 @@ async function asclepiusFx(act, boosted, onHeal) {
  const fl = fxBox(SVG_IC.F, 76, C.x, C.y - 34);
  fl.style.zIndex = 73;
  fl.style.filter = boosted ? "drop-shadow(0 0 16px #fde047)" : "drop-shadow(0 0 12px #4ade80)";
- snd("water");
+ snd("bloom");
  await an(fl, [
  { transform: "rotate(0deg) scale(0.8)", opacity: 0 },
  { transform: "rotate(-35deg) scale(1.15)", opacity: 1, offset: 0.4 },
@@ -3894,24 +3985,19 @@ async function furyWhipFx(act, def, boosted, onHit) {
 }
 
 async function heliosChariotFx(act, def, onHit) {
- const A = seatC(act), D = seatC(def), dx = D.x - A.x, dy = D.y - A.y;
- const ch = fxBox('<svg viewBox="-50 -50 100 100" width="100%" height="100%"><path fill="#ffb128" stroke="#fff4d6" stroke-linejoin="round" stroke-width="2.3" d="M-42 5L-6 -16 -19 -19 28 -39 17 -15 38 -21 7 19 7 7 -43 33 -12 4ZM-24 -23L-38 -19"/></svg>', 92, A.x, A.y);
- ch.style.zIndex = 73;
- ch.style.filter = "drop-shadow(0 0 18px #f97316)";
- const stop = trail(ch, "#fb923c");
+ const myGame=gameId;
+ const D=seatC(def);
  snd("whoosh");
- await an(ch, [
- { transform: "translate(0,0) scale(0.75)", opacity: 0.85 },
- { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 20}px) scale(1.25)`, opacity: 1, offset: 0.5 },
- { transform: `translate(${dx}px,${dy}px) scale(1.35)`, opacity: 1 }
- ], 460, { easing: "cubic-bezier(.4,0,.9,1)" });
- stop(); ch.remove();
+ await DCARD_RITES.cast(act,def,{t:"G",r:3});
+ if (myGame!==gameId) return;
  onHit();
+ if (_isReducedMotion() || SETTINGS.vfxLevel==="minimal") return;
  shake($("p" + def));
  shock(D.x, D.y, "#f97316", 180);
  starburst(D.x, D.y, "#fde047", 130);
  sparkBurst(D.x, D.y, ["#f97316", "#fde047", "#ef4444"], 24, 125);
  await sl(440);
+ if (myGame!==gameId) return;
 }
 
 async function achillesSpearFx(act, def, isCrit, onHit) {
@@ -3975,7 +4061,7 @@ async function hebeCupFx(act, onHeal) {
  const cup = fxBox(SVG_IC.B, 82, C.x, C.y - 36);
  cup.style.zIndex = 73;
  cup.style.filter = "drop-shadow(0 0 16px #fde047)";
- snd("water");
+ snd("bell");
  await an(cup, [
  { transform: "rotate(0deg) scale(0.75)", opacity: 0 },
  { transform: "rotate(32deg) scale(1.2)", opacity: 1, offset: 0.45 },
@@ -4031,9 +4117,11 @@ async function titanBloodFx(act, boostedCardIdx, onHeal) {
 }
 
 async function nemesisScalesFx(act, def, targetHp) {
+ const myGame = gameId;
+ snd("cardMotif", { card: { t: "N", r: 4 } });
  const A = seatC(act), D = seatC(def);
  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- const sc = fxBox(SVG_IC.N, 110, innerWidth / 2, innerHeight / 2);
+ const sc = fxBox(iconFor({ t: "N", r: 4 }), 110, innerWidth / 2, innerHeight / 2);
  sc.style.zIndex = 75;
  sc.style.filter = "drop-shadow(0 0 22px #fbbf24)";
  snd("swap");
@@ -4042,7 +4130,9 @@ async function nemesisScalesFx(act, def, targetHp) {
  lineSvg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
  lineSvg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:74;pointer-events:none";
  lineSvg.innerHTML = `<defs><linearGradient id="nem_link_g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#fbbf24"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><line x1="${A.x}" y1="${A.y}" x2="${D.x}" y2="${D.y}" stroke="url(#nem_link_g)" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 12px #fde047)"/>`;
- document.body.appendChild(lineSvg);
+ getVfxLayer().appendChild(lineSvg);
+ MatchCleanup.trackVfx(lineSvg);
+ MatchCleanup.trackVfx(sc);
 
  if (!reduce && sc.animate) {
  sc.animate([
@@ -4060,7 +4150,7 @@ async function nemesisScalesFx(act, def, targetHp) {
   const step = now => {
    const u = Math.min(1, (now - t0) / dur);
    const ease = 1 - Math.pow(1 - u, 3);
-   if (!P[act] || !P[def]) { res(); return false; }
+   if (myGame !== gameId || !P[act] || !P[def]) { res(); return false; }
    P[act].hp = Math.round(startA + (targetHp - startA) * ease);
    P[def].hp = Math.round(startD + (targetHp - startD) * ease);
    upd();
@@ -4071,6 +4161,11 @@ async function nemesisScalesFx(act, def, targetHp) {
   else { const f = now => { if (step(now) !== false) requestAnimationFrame(f); }; requestAnimationFrame(f); }
  });
  }
+ if (myGame !== gameId) {
+  sc.remove();
+  lineSvg.remove();
+  return;
+ }
  P[act].hp = targetHp;
  P[def].hp = targetHp;
  upd();
@@ -4080,6 +4175,9 @@ async function nemesisScalesFx(act, def, targetHp) {
  pop(act, `РІВНОВАГА ${targetHp} HP`, "#fde047");
  pop(def, `РІВНОВАГА ${targetHp} HP`, "#bae6fd");
  await sl(200);
+ if (myGame !== gameId) return;
+ MatchCleanup.untrackVfx(sc);
+ MatchCleanup.untrackVfx(lineSvg);
  sc.remove();
  lineSvg.remove();
 }
@@ -5970,7 +6068,83 @@ async function hadesScepterFx(act, def, willRecoilHeal, onStrike, onRecoil) {
  el.remove();
 }
 
+async function divineArtifactFx(act, def, card, enhanced, onHit) {
+ const myGame = gameId;
+ const from = seatC(act), to = seatC(def);
+ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || SETTINGS.vfxLevel === "minimal";
+ const spear = card.t === "Н", seal = card.t === "А", cup = card.t === "е";
+ const [contact, duration] = calm ? [100, 190] : spear ? [270, 420] : seal ? [320, 520] : cup ? [380, 600] : [520, 760];
+ const center = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+ const layer = getVfxLayer();
+ const pieces = [];
+ const show = (svg, point, size, frames, delay = 0, length = duration - delay) => {
+  const el = document.createElement("div");
+  el.style.cssText = `position:fixed;pointer-events:none;width:${size}px;height:${size}px;left:${point.x-size/2}px;top:${point.y-size/2}px`;
+  el.innerHTML = svg;
+  layer.appendChild(el);
+  MatchCleanup.trackVfx(el);
+  pieces.push(el);
+  el.animate(frames, { duration: length, delay, fill: "both", easing: "linear" });
+ };
+ const icon = SVG_IC[card.t];
+ const fade = [{opacity:0}, {opacity:1,offset:.35}, {opacity:1,offset:.65}, {opacity:0}];
+ const ring = color => `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="24 4"/></svg>`;
+ const ray = (start, end, color, delay) => {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const angle = Math.atan2(dy, dx);
+  show(`<svg viewBox="0 0 40 40"><path d="M0 20L30 16 40 20 30 24Z" fill="${color}"/></svg>`, start, 64, [
+   {transform:`rotate(${angle}rad) scale(.2)`,opacity:0},
+   {opacity:1,offset:.25},
+   {transform:`translate(${dx}px,${dy}px) rotate(${angle}rad)`,opacity:1}
+  ], delay, contact-delay);
+ };
+ if (calm) show(icon, to, 62, fade);
+ else if (spear) {
+  const dx = from.x - to.x, dy = from.y - to.y;
+  const angle = Math.atan2(-dy, -dx) + Math.PI / 4;
+  show(icon, to, 84, [
+   {transform:`translate(${dx}px,${dy}px) rotate(${angle}rad)`,opacity:0},
+   {transform:`translate(${dx*1.07}px,${dy*1.07}px) rotate(${angle}rad)`,opacity:1,offset:110/duration},
+   {transform:`rotate(${angle}rad)`,opacity:1,offset:contact/duration},
+   {transform:`rotate(${angle}rad) scale(.4)`,opacity:0}
+  ]);
+  ray(from,to,"#75cfff",110);
+  if (enhanced) show(ring("#8deaff"),to,100,fade,195);
+ } else if (seal) {
+  show(ring("#ff604c"),to,94,fade);
+  show(icon,to,88,[{transform:"translateY(-65px) scale(1.6)",opacity:0},
+   {transform:"translateY(-36px) scale(1.3)",opacity:1,offset:.4},
+   {transform:"scale(.9)",opacity:1,offset:contact/duration},{transform:"scale(1.15)",opacity:0}]);
+  if (enhanced) ray({x:to.x+50,y:to.y-36},to,"#89ffc2",140);
+ } else if (cup) {
+  const above = {x:from.x,y:Math.max(40,from.y-80)};
+  show(icon,above,78,[{transform:"translateY(26px)",opacity:0},{transform:"rotate(0deg)",opacity:1,offset:.27},
+   {transform:"rotate(36deg)",opacity:1,offset:.62},{transform:"rotate(36deg)",opacity:0}]);
+  ray(above,from,"#c9adff",160);
+  if (enhanced) show(UI_IC.shield,from,56,fade,contact);
+ } else {
+  const tilt = enhanced ? -12 : 12;
+  show(icon,center,104,[{transform:"scale(.5)",opacity:0},{transform:`rotate(${-tilt}deg)`,opacity:1,offset:.16},
+   {transform:`rotate(${tilt}deg)`,opacity:1,offset:.29},{opacity:1,offset:.62},{opacity:0}]);
+  ray(center,to,"#ffdc70",220);
+  if (enhanced) ray(center,from,"#92ffd3",220);
+ }
+ snd(spear ? "wind" : seal ? "anvil" : cup ? "water" : "wheelTick");
+ await sl(contact);
+ if (myGame !== gameId) return;
+ onHit();
+ if (enhanced) snd(spear ? "clang" : seal ? "forgeFlame" : cup ? "shield" : "heal");
+ if (!calm) sparkBurst(to.x,to.y,spear ? ["#99eaff","#fff"] : seal ? ["#ff513a","#ffa448"] : cup ? ["#cc99ff","#eddaff"] : ["#ffd461","#fff1bb"],enhanced ? 12 : 6,65);
+ await sl(duration-contact);
+ if (myGame !== gameId) return;
+ for (const el of pieces) {
+  MatchCleanup.untrackVfx(el);
+  el.remove();
+ }
+}
+
 async function fortuneWheelFx(act, onApply) {
+ const myGame = gameId;
  const a = seatC(act);
  const el = document.createElement("div");
  el.className = "fx-spec-overlay fx-fortune-wheel";
@@ -5978,14 +6152,18 @@ async function fortuneWheelFx(act, onApply) {
  el.style.left = "50%";
  el.style.top = "48%";
  document.body.appendChild(el);
- [0, 95, 195, 310, 445, 590].forEach(ms => setTimeout(() => snd("wheelTick"), ms));
+ MatchCleanup.trackVfx(el);
+ [0, 95, 195, 310, 445, 590].forEach(ms => MatchCleanup.setTimeout(() => snd("wheelTick"), ms));
  await sl(700);
+ if (myGame !== gameId) return;
  starburst(window.innerWidth / 2, window.innerHeight * 0.48, "#facc15", 130);
  sparkBurst(a.x, a.y, ["#fde047", "#f59e0b", "#fffbeb"], 24, 105);
  burst(act, "#facc15");
  snd("coins");
  if (onApply) onApply();
  await sl(300);
+ if (myGame !== gameId) return;
+ MatchCleanup.untrackVfx(el);
  el.remove();
 }
 
@@ -6372,7 +6550,7 @@ async function sirenSongFx(act, def, stolenCard, onApply) {
   sparkBurst(A.x, A.y, ["#2dd4bf", "#c084fc", "#fde047"], 22, 100);
  } else {
   if (onApply) onApply();
-  snd("water");
+  snd("wind");
   shock(D.x, D.y, "#2dd4bf", 185);
   ring(D.x, D.y, "#c084fc", 145);
   sparkBurst(D.x, D.y, ["#2dd4bf", "#c084fc", "#f43f5e", "#ffffff"], 26, 120);
