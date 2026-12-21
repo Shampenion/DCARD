@@ -118,15 +118,27 @@
       </footer>
       <aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Вибір режиму">
         <div class="ol-heading">Обери режим<button aria-label="Закрити" data-close>×</button></div>
-        <small>Проти ботів · кількість гравців</small>
+        <small>Проти ботів · Обери кількість гравців разом із собою</small>
         <div class="ol-paths">
-          <section><button id="btn-quick-fight"><i>${UI_IC.swords}</i>Швидкий бій</button>${choices('p',[2,3,4],players)}</section>
-          <section><button id="btn-tour-start"><i>${UI_IC.crown}</i>Турнір</button>${choices('t',[3,4],tour)}</section>
-          <section><button id="btn-moirai-open"><i>${UI_IC.thread || crest}</i>Вибір Мойр</button><span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
+          <section>
+            <header><i>${UI_IC.swords}</i><strong>Швидкий бій</strong><span>Одна партія з випадковими картами</span></header>
+            ${choices('p',[2,3,4],players)}
+            <button id="btn-quick-fight">Почати бій</button>
+          </section>
+          <section>
+            <header><i>${UI_IC.crown}</i><strong>Турнір</strong><span>Серія боїв до двох перемог</span></header>
+            ${choices('t',[3,4],tour)}
+            <button id="btn-tour-start">Почати турнір</button>
+          </section>
+          <section>
+            <header><i>${UI_IC.thread || crest}</i><strong>Вибір Мойр</strong><span>Обирай карти перед боєм</span></header>
+            <span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
               <button data-step="-1" aria-label="Менше гравців">−</button>
               <span class="ol-party" aria-live="polite">${draft}</span>
               <button data-step="1" aria-label="Більше гравців">+</button>
-            </span></section>
+            </span>
+            <button id="btn-moirai-open">Обрати карти</button>
+          </section>
         </div>
         <div>
           <button id="btn-online-open">${UI_IC.globe} Онлайн-лобі</button>

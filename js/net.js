@@ -45,6 +45,9 @@
     _createMode: 2,
     _createGameMode: "duel", // "duel" | "tournament" | "draft"
     _createArena: "random",
+    _ownDecks: false,
+    _turnSeconds: 25,
+    _roomTitle: "",
     _createPrivate: false,
     _createRanked: false,
     _createDraft: false,
@@ -115,7 +118,23 @@
     return out;
   }
 
-  function myPlayerPayload(seat, isHost) {
+  const turnSeconds = (meta = NET.roomData?.meta) =>
+    !meta?.ranked && [15, 25, 40].includes(meta?.turnSeconds) ? meta.turnSeconds : 25;
+
+  const deckArena = a => a.id !== "mirror" && a.id !== "pantheon";
+
+  // Тільки ключ і рідкість з каталогу. Бойові модифікатори клієнта не приймаємо.
+  function roomDeck(cards) {
+    if (!Array.isArray(cards) || cards.length !== 10 || !window.DCARD_RANKED) return null;
+    const deck = [];
+    for (const c of cards) {
+      if (!c || !CODEX_ENTRIES.some(e => e.t === c.t && e.r === c.r)) return null;
+      deck.push({ t: c.t, r: c.r });
+    }
+    return DCARD_RANKED.validateDeck(deck).valid ? deck : null;
+  }
+
+  function myPlayerPayload(seat, isHost, deck = null) {
     const nick = (typeof PROFILE !== "undefined" && PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim().slice(0, 14) : "Дуелянт";
     const crestIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.crest) || 0) : 0;
     const bannerIdx = typeof PROFILE !== "undefined" ? (Number(PROFILE.banner) || 0) : 0;
@@ -126,6 +145,7 @@
       : ((typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic");
     return {
       uid: DCARD_FB.uid,
+      ...(deck ? { deck } : {}),
       nick,
       crest: crestIdx,
       avatarId: (typeof PROFILE !== "undefined" && PROFILE.avatarId) || (avObj ? avObj.id : "crown"),
@@ -386,6 +406,10 @@
     const gMeta = GAME_MODE_META[gModeKey];
     const isDraft = gModeKey === "draft";
     const ranked = !!NET._createRanked;
+    const ownDecks = !ranked && !isDraft && NET._ownDecks;
+    const deck = ownDecks && roomDeck(window.DCARD_RANKED?.loadDeck());
+    if (ownDecks && !deck) return showNetError("Спершу збережи колоду у вкладці «Колода».");
+
     const isPrivate = ranked ? false : !!NET._createPrivate;
     const rawMax = Math.max(2, Math.min(6, Number(NET._createMode) || 2));
     const maxP = Math.max(gMeta.minP, rawMax);
@@ -414,6 +438,8 @@
         maxPlayers: maxP,
         gameMode: gModeKey,
         modeLabel,
+        ownDecks,
+        turnSeconds: ranked ? 25 : NET._turnSeconds,
         isDraft,
         ranked,
         arenaId: NET._createArena || "random",
@@ -423,7 +449,7 @@
         lastPing: serverTs()
       },
       seats: {
-        0: myPlayerPayload(0, true)
+        0: myPlayerPayload(0, true, deck)
       }
     };
 
@@ -497,7 +523,9 @@
       }
 
       const seatRef = roomRef.child(`seats/${freeSeat}`);
-      await seatRef.set(myPlayerPayload(freeSeat, false));
+      const deck = data.meta.ownDecks && roomDeck(window.DCARD_RANKED?.loadDeck());
+      if (data.meta.ownDecks && !deck) return showNetError("Для цієї кімнати збережи колоду у вкладці «Колода».");
+      await seatRef.set(myPlayerPayload(freeSeat, false, deck));
       seatRef.onDisconnect().remove();
       enterLobby(code, freeSeat, false);
       if (typeof snd === "function") snd("swap");
@@ -682,6 +710,7 @@
               isSpectator: myMIdx < 0,
               isHost: NET.isHost,
               isDraft: !!data.match.isDraft,
+              ownDecks: !!data.match.ownDecks,
               ranked: !!data.match.ranked,
               gameMode: data.match.gameMode || (data.meta && data.meta.gameMode) || "duel",
               arenaId: data.match.arenaId,
@@ -911,6 +940,28 @@
       return;
     }
 
+    const ownDecks = !!data.meta.ownDecks && !data.meta.ranked && data.meta.gameMode !== "draft";
+    const decks = new Map();
+    if (ownDecks) {
+      const used = new Set();
+      for (const seat of activeSeats.filter(s => !s.isBot)) {
+        const deck = roomDeck(seat.deck);
+        if (!deck) return showNetError("Перевір колоду гравця " + seat.nick + " та попроси його увійти знову.");
+        const spec = deck.find(c => isSp(c.t)).t;
+        if (used.has(spec)) return showNetError("Спецкарта «" + NAMES[spec] + "» повторюється. Зміни колоду в лобі.");
+        used.add(spec);
+        decks.set(seat.uid, deck);
+      }
+      for (const bot of activeSeats.filter(s => s.isBot)) {
+        const deck = DCARD_RANKED.generateBotDeck(1100).filter(c => !isSp(c.t));
+        const spec = CODEX_ENTRIES.find(e => e.cat === "spec" && !used.has(e.t) &&
+          DCARD_RANKED.validateDeck([...deck, {t:e.t,r:e.r}]).valid);
+        if (!spec) return showNetError("Не вдалося підібрати колоду бота. Спробуй ще раз.");
+        used.add(spec.t);
+        decks.set(bot.uid, roomDeck([...deck, {t:spec.t,r:spec.r}]));
+      }
+    }
+
     // Очищаємо старі статуси попереднього матчу
     const seatResetUpdates = {
       "rematch": null,
@@ -935,16 +986,17 @@
       return;
     }
 
+    const arenas = ownDecks ? ARENAS.filter(deckArena) : ARENAS;
     let chosenArena = (data.meta.arenaId && data.meta.arenaId !== "random")
-      ? (ARENAS.find(a => a.id === data.meta.arenaId) || ARENAS[0])
-      : ARENAS[Math.floor(Math.random() * ARENAS.length)];
+      ? (arenas.find(a => a.id === data.meta.arenaId) || arenas[0])
+      : arenas[Math.floor(Math.random() * arenas.length)];
 
     availableSpecs = [...SPEC_POOL].sort(() => Math.random() - 0.5);
     const mirrorMaster = chosenArena.id === "mirror" ? dealPool(0, chosenArena) : null;
 
     const isTournament = data.meta.gameMode === "tournament";
     const playersPayload = activeSeats.map((s, idx) => {
-      const hand = mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(idx, chosenArena);
+      const hand = ownDecks ? decks.get(s.uid) : mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(idx, chosenArena);
       return {
         netSeat: idx,
         globalTourIdx: idx,
@@ -968,6 +1020,7 @@
     const tourId = isTournament ? ("t_" + Date.now() + "_" + Math.floor(Math.random() * 9999)) : null;
     const matchPayload = {
       matchId: "m_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+      ownDecks,
       arenaId: chosenArena.id,
       startPtr: Math.floor(Math.random() * playersPayload.length),
       gameMode: data.meta.gameMode || "duel",
@@ -984,12 +1037,14 @@
     if (isTournament) {
       const tourPayload = {
         tourId,
+        ownDecks,
         target: 2,
         round: 1,
         phase: "playing",
         n: activeSeats.length,
         ranked: !!data.meta.ranked,
         players: activeSeats.map((s, idx) => ({
+          ...(ownDecks ? {deck: decks.get(s.uid)} : {}),
           tourIdx: idx,
           origSeat: s.seat,
           uid: s.uid,
@@ -1122,12 +1177,13 @@
       });
 
       const usedArenas = Array.isArray(cur.usedArenas) ? cur.usedArenas.slice() : [];
-      let pool = ARENAS.filter(a => !usedArenas.includes(a.id));
+      const arenas = cur.ownDecks ? ARENAS.filter(deckArena) : ARENAS;
+      let pool = arenas.filter(a => !usedArenas.includes(a.id));
       if (!pool.length) {
         const lastId = usedArenas[usedArenas.length - 1];
         usedArenas.length = 0;
         if (lastId) usedArenas.push(lastId);
-        pool = ARENAS.filter(a => a.id !== lastId);
+        pool = arenas.filter(a => a.id !== lastId);
       }
       const chosenArena = pool[Math.floor(Math.random() * pool.length)] || ARENAS[0];
       usedArenas.push(chosenArena.id);
@@ -1139,7 +1195,7 @@
 
       const playersPayload = activeIndices.map((gIdx, seatIdx) => {
         const tp = tPlayers[gIdx];
-        const hand = mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(seatIdx, chosenArena);
+        const hand = cur.ownDecks ? roomDeck(tp.deck) : mirrorMaster ? JSON.parse(JSON.stringify(mirrorMaster)) : dealPool(seatIdx, chosenArena);
         if (Array.isArray(relics[gIdx]) && relics[gIdx].includes("alchemical_crucible")) {
           const greens = hand.filter(c => c.r === 0 && !isSp(c.t));
           greens.sort(() => Math.random() - 0.5).slice(0, 2).forEach(c => {
@@ -1169,6 +1225,7 @@
       const nextRound = (Number(cur.round) || 1) + 1;
       const matchPayload = {
         matchId: "m_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+        ownDecks: !!cur.ownDecks,
         arenaId: chosenArena.id,
         startPtr: Math.floor(Math.random() * playersPayload.length),
         gameMode: "tournament",
@@ -1246,7 +1303,8 @@
         }
         finish(null);
       };
-      const timer = window.MatchCleanup ? MatchCleanup.setTimeout(timerFn, 32000) : setTimeout(timerFn, 32000);
+      const timeoutMs = (turnSeconds() + 7) * 1000;
+      const timer = window.MatchCleanup ? MatchCleanup.setTimeout(timerFn, timeoutMs) : setTimeout(timerFn, timeoutMs);
       if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", onVal);
       else ref.on("value", onVal);
     });
@@ -1362,6 +1420,7 @@
     if (!el) return;
     el.textContent = msg;
     el.style.display = "block";
+    el.scrollIntoView({block:"nearest"});
     if (typeof snd === "function") snd("thud");
   }
 
@@ -1474,7 +1533,7 @@
             <div class="nrc-sub">
               <span>Хост: ${esc(m.hostName)}</span>
               <span>· <b>${esc(m.modeLabel || "Дуель")}</b></span>
-              <span>· ${esc(arLabel)}</span>
+              <span>· ${esc(arLabel)} · ${turnSeconds(m)} с${m.ownDecks ? " · Власні колоди" : ""}</span>
             </div>
           </div>
           <div class="nrc-right">
@@ -1490,6 +1549,32 @@
     box.querySelectorAll("[data-join-room]").forEach((btn) => {
       btn.onclick = () => joinRoomByCode(btn.getAttribute("data-join-room"));
     });
+  }
+
+  function editRoomDeck() {
+    const room = NET.roomId;
+    closeNetModal();
+    DCARD_RANKED.openDeckBuilder({ onReturnToRoom: async () => {
+      if (NET.active || NET.roomId !== room) return;
+      const deck = roomDeck(DCARD_RANKED.loadDeck());
+      let notice = "";
+      if (room && deck && NET.roomData?.meta?.ownDecks) {
+        try {
+          await DCARD_FB.db.ref(`rooms/${room}/seats/${NET.myOrigSeat}`).update({deck, ready: !!NET.isHost});
+        } catch (_) {
+          notice = "Не вдалося оновити колоду в кімнаті. Перевір з’єднання.";
+        }
+      }
+      if (NET.active || NET.roomId !== room) return;
+      if (room) openNetModal();
+      else {
+        $("net-ov").classList.add("show");
+        $("net-ov").setAttribute("aria-hidden", "false");
+        NET._tab = "create";
+        renderNetModal();
+      }
+      if (notice) showNetError(notice);
+    }});
   }
 
   function renderLobbyBody() {
@@ -1560,6 +1645,9 @@
     }
 
     const mySeatObj = seatsMap[NET.myOrigSeat];
+    const mySpec = m.ownDecks && roomDeck(mySeatObj?.deck)?.find(c => isSp(c.t))?.t;
+    const duplicate = mySpec && Object.values(seatsMap).some(s =>
+      s.uid !== mySeatObj.uid && Array.isArray(s.deck) && s.deck.some(c => c?.t === mySpec));
     const amReady = isPostMatch
       ? !!(DCARD_FB.uid && votes[DCARD_FB.uid])
       : !!(mySeatObj && mySeatObj.ready);
@@ -1586,12 +1674,18 @@
         <div class="lobby-meta-tags">
           <span>${UI_IC.swords} ${esc(m.modeLabel || "Дуель")}</span>
           <span>${UI_IC.pillar} ${esc(arLabel)}</span>
+          <span>${UI_IC.timer} ${turnSeconds(m)} с на хід</span>
+          ${m.ownDecks ? "<span>Власні колоди</span>" : ""}
           ${m.ranked ? `<span class="lobby-ranked-tag">${UI_IC.trophy} На кубки</span>` : ""}
           <span>${m.isPrivate ? `${UI_IC.lock} Приватна` : `${UI_IC.globe} Відкрита`}</span>
         </div>
       </div>
 
       ${statusBannerHtml}
+      ${m.ownDecks && !matchRunning ? `<div class="net-deck-summary">
+        <span>${duplicate ? "Заміни повторну спецкарту" : "Твоя спецкарта"} · ${mySpec ? esc(NAMES[mySpec]) : "Колоду не обрано"}</span>
+        <button class="lobby-copy-btn" id="net-edit-deck">Змінити колоду</button>
+      </div>` : ""}
       <div class="net-err-box" id="net-err-box" style="display:none"></div>
 
       <div class="lobby-seats-grid">${seatCards.join("")}</div>
@@ -1607,6 +1701,7 @@
       </div>
     `;
 
+    if ($("net-edit-deck")) $("net-edit-deck").onclick = editRoomDeck;
     if ($("btn-copy-code")) {
       $("btn-copy-code").onclick = () => {
         navigator.clipboard?.writeText(m.id).catch(() => {});
@@ -1642,8 +1737,8 @@
           <div class="set-title-wrap">
             <span class="set-ico-box">${UI_IC.globe}</span>
             <div>
-              <div class="set-title">${isLobby ? "ЛОБІ ГРУПИ" : "БРАУЗЕР СЕРВЕРІВ"}</div>
-              <div class="set-sub">${isLobby ? "Постійна кімната · група зберігається між матчами" : "Онлайн-дуелі з друзями в реальному часі"}</div>
+              <div class="set-title">${isLobby ? "ЛОБІ ГРУПИ" : "ОНЛАЙН-БОЇ"}</div>
+              <div class="set-sub">${isLobby ? "Постійна кімната · група зберігається між матчами" : "Приєднайся за кодом або створи кімнату для друзів"}</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="net-close" title="Згорнути (Esc)">${UI_IC.close}</button>
@@ -1651,7 +1746,7 @@
 
         ${!isLobby ? `
           <div class="net-tabs">
-            <button type="button" class="net-tab ${NET._tab === "browse" ? "act" : ""}" data-ntab="browse">${UI_IC.globe} Відкриті сервери</button>
+            <button type="button" class="net-tab ${NET._tab === "browse" ? "act" : ""}" data-ntab="browse">${UI_IC.globe} Знайти кімнату</button>
             <button type="button" class="net-tab ${NET._tab === "create" ? "act" : ""}" data-ntab="create">${UI_IC.swords} Створити кімнату</button>
           </div>
         ` : ""}
@@ -1683,7 +1778,7 @@
     if (NET._tab === "browse") {
       body.innerHTML = `
         <div class="net-code-join-bar">
-          <input type="text" id="net-join-code" class="net-code-inp" maxlength="4" placeholder="КОД (напр. A7K2)" autocomplete="off">
+          <input type="text" id="net-join-code" class="net-code-inp" maxlength="4" aria-label="Код кімнати" placeholder="Код кімнати" autocomplete="off">
           <button type="button" class="showcase-cta-btn gold-cta net-code-btn" id="btn-net-join-code">Увійти за кодом</button>
         </div>
         <div class="net-err-box" id="net-err-box" style="${notice ? "display:block" : "display:none"}">${esc(notice)}</div>
@@ -1711,8 +1806,11 @@
       }
       renderRoomsListOnly();
     } else {
+      const own = NET._ownDecks && !NET._createRanked && NET._createGameMode !== "draft";
+      const arenaPool = own ? ARENAS.filter(deckArena) : ARENAS;
+      if (!arenaPool.some(a => a.id === NET._createArena)) NET._createArena = "random";
       const arenaOpts = `<option value="random">Випадкова арена</option>` +
-        ARENAS.map(a => `<option value="${a.id}" ${NET._createArena === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+        arenaPool.map(a => `<option value="${a.id}" ${NET._createArena === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
       const curGm = GAME_MODE_META[NET._createGameMode] ? NET._createGameMode : "duel";
       if (curGm === "tournament" && NET._createMode < 3) NET._createMode = 3;
       if (NET._createRanked) NET._createPrivate = false;
@@ -1756,7 +1854,7 @@
 
           <div class="net-form-field">
             <label>Назва сервера</label>
-            <input type="text" id="net-room-title" class="net-text-inp" maxlength="26" placeholder="Наприклад: ${esc(GAME_MODE_META[curGm].label)} на Олімпі">
+            <input type="text" id="net-room-title" class="net-text-inp" value="${esc(NET._roomTitle)}" maxlength="26" placeholder="Наприклад: ${esc(GAME_MODE_META[curGm].label)} на Олімпі">
           </div>
 
           <div class="net-form-field">
@@ -1764,6 +1862,21 @@
             <select id="net-arena-sel" class="net-select">${arenaOpts}</select>
           </div>
 
+          <div class="net-form-field">
+            <label for="net-turn">Час на хід</label>
+            <select class="net-select" id="net-turn" ${NET._createRanked ? "disabled" : ""}>
+              ${[15,25,40].map(n => `<option value="${n}" ${n === (NET._createRanked ? 25 : NET._turnSeconds) ? "selected" : ""}>${n} с</option>`).join("")}
+            </select>
+          </div>
+          <div class="net-form-field net-deck-field">
+            <label for="net-deck">Колоди гравців</label>
+            <select class="net-select" id="net-deck" ${NET._createRanked || curGm === "draft" ? "disabled" : ""}>
+              <option value="random">${curGm === "draft" ? "Вибір під час драфту" : "Випадкова роздача"}</option>
+              <option value="saved" ${own ? "selected" : ""}>Власні колоди з майстерні</option>
+            </select>
+            ${own ? '<button class="lobby-copy-btn" id="net-edit-deck">Відкрити майстерню колоди</button>' : ""}
+            <small>${own ? "Кожен грає збереженою колодою до 25 балів. Спецкарти мають бути різними. Дзеркало й Пантеон недоступні." : NET._createRanked ? "Для власних колод і зміни таймера вимкни гру на кубки." : curGm === "draft" ? "Кожен збирає руку перед боєм." : "Обери власні колоди, щоб зіграти картами з майстерні."}</small>
+          </div>
           <div class="set-row net-ranked-row">
             <div class="set-row-info">
               <b>${UI_IC.trophy} Грати на кубки</b>
@@ -1785,6 +1898,14 @@
           </button>
         </div>
       `;
+      if ($("net-edit-deck")) $("net-edit-deck").onclick = editRoomDeck;
+      $("net-room-title").oninput = e => { NET._roomTitle = e.target.value; };
+      $("net-turn").onchange = e => { NET._turnSeconds = Number(e.target.value); };
+      $("net-deck").onchange = e => {
+        NET._ownDecks = e.target.value === "saved";
+        renderNetModal();
+        $("net-deck")?.focus();
+      };
       body.querySelectorAll("[data-gmode]").forEach((btn) => {
         btn.onclick = () => {
           const gm = btn.getAttribute("data-gmode") || "duel";
@@ -1858,6 +1979,7 @@
   }
 
   window.DCARD_NET = {
+    turnSeconds,
     openNetModal,
     openDraftOnlineModal,
     closeNetModal,

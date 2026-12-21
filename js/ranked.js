@@ -38,9 +38,9 @@
     e: 5,   // Преферанс
     "Θ": 5, // Кайдани Кроноса (Викривлення часу)
     "Λ": 5, // Нить Аріадни (Перший номер)
-    "Т": 5, // Терези Феміди
     "Ψ": 5, // Скипетр Аїда
     // 4 бали — сильні ультимейти, контроль, баланс
+    N: 4,   // Терези Немезиди
     i: 4,   // Крижаний Щит (Перший номер)
     "Ξ": 4, // Тінь Гермеса (Перший номер)
     f: 4,   // Гефест
@@ -54,7 +54,7 @@
     "Υ": 3  // Пісня Сирен
   };
 
-  const DEFAULT_SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ", "Т"];
+  const DEFAULT_SPEC_POOL = ["s", "f", "m", "z", "x", "u", "w", "i", "e", "c", "Σ", "Θ", "Λ", "Ψ", "Π", "Ξ", "Υ", "N"];
   const DEFAULT_HEAL_CARDS = "hgrtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшще";
   const FIRST_PRIO_SPECS = new Set(["s", "m", "i", "Ξ", "Λ"]);
 
@@ -146,8 +146,8 @@
   }
 
   function isSpecialCard(card) {
-    // Старі збереження можуть містити sp: true для Терезів Немезиди.
-    return card.t !== "N" && !!(card.sp || isSpecialKey(card.t));
+    // Старі збереження можуть містити sp: true для Терезів Феміди.
+    return card.t !== "Т" && !!(card.sp || isSpecialKey(card.t));
   }
 
   function getCardCategory(card) {
@@ -464,6 +464,7 @@
     if (!card || !card.t) return null;
     const t = String(card.t);
     const sp = isSpecialCard(card);
+    if (t === "u") return { t, r: 4, sp: true };
     const r = Math.max(0, Math.min(4, Math.floor(Number(card.r) || 0)));
     return { t: t, r: r, sp: sp };
   }
@@ -906,11 +907,15 @@
       if (vals.length === REQ_TOTAL) arr = vals;
     }
     if (!arr || arr.length !== REQ_TOTAL) return null;
-    // Старі колоди з Немезидою в спецслоті зберігають дев’ять базових карт і бюджет.
-    const legacyScales = arr.some(c => c?.t === "N") && !arr.some(c => c && isSpecialKey(c.t));
-    const norm = arr.map(c => legacyScales && c?.t === "N"
-      ? { t: "Π", r: 4, sp: true }
-      : normalizeCard(c)).filter(Boolean);
+    // Зберігаємо склад 6+3+1 старих колод. Якщо є обидві карти, міняються лише ролі.
+    const hasNemesis = arr.some(c => c?.t === "N");
+    const hasThemis = arr.some(c => c?.t === "Т");
+    const otherSpec = arr.some(c => c && c.t !== "N" && isSpecialKey(c.t));
+    const norm = arr.map(c => {
+      if (c?.t === "N" && otherSpec && !hasThemis) return normalizeCard({ t: "Т", r: 4 });
+      if (c?.t === "Т" && !otherSpec && !hasNemesis) return normalizeCard({ t: "N", r: 4 });
+      return normalizeCard(c);
+    }).filter(Boolean);
     if (norm.length !== REQ_TOTAL) return null;
     const check = validateDeck(norm);
     return check.valid ? sortDeckCards(norm) : null;
@@ -1034,6 +1039,7 @@
   let _dbRar = "all";
   let _dbQuery = "";
   let _dbReturnToSetup = false;
+  let returnToRoom = null;
   let _dbFeedbackTimer = null;
   let _dbCollapseCleanup = null;
   let _dbResizeObserver = null;
@@ -2189,6 +2195,7 @@
 
     if (_rkSetupOpen) closeSetupModal();
 
+    returnToRoom = opts?.onReturnToRoom || null;
     _dbReturnToSetup = !!(opts && opts.returnToSetup);
     const saved = getDeckCards();
     _dbDraft = !_dbReturnToSetup && suspendedDeck?.saved === JSON.stringify(saved)
@@ -2233,6 +2240,9 @@
     ov.setAttribute("aria-hidden", "true");
     _dbOpen = false;
     _dbReturnToSetup = false;
+    const returnAction = returnToRoom;
+    returnToRoom = null;
+    if (suspend !== true) returnAction?.();
     if (_dbFeedbackTimer) {
       clearTimeout(_dbFeedbackTimer);
       _dbFeedbackTimer = null;

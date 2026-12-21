@@ -533,7 +533,7 @@ function getCardVariants() {
       if (!NAMES[t]) return;
       const already = out.some(v => v.t === t && v.sp);
       if (!already) {
-        const r = (t === "e" || t === "c" || t === "Ψ" || t === "Π" || t === "Т") ? 4 : (t === "Σ" || t === "Θ" || t === "Λ" || t === "Ξ") ? 3 : 2;
+        const r = (t === "e" || t === "c" || t === "Ψ" || t === "Π" || t === "N" || t === "u") ? 4 : (t === "Σ" || t === "Θ" || t === "Λ" || t === "Ξ") ? 3 : 2;
         out.push({ t, r, sp: true, cat: "spec" });
       }
     });
@@ -566,7 +566,7 @@ function buildRankedTempHand(player) {
       }
       const spPool = SPEC_POOL.filter(t => t !== orig.t && t !== "Π" && t !== "w");
       const pickT = spPool.length ? spPool[rnd(spPool.length)] : orig.t;
-      return { t: pickT, r, sp: true };
+      return { t: pickT, r: pickT === "u" ? 4 : r, sp: true };
     }
     const cat = HEAL_CARDS.includes(orig.t) ? "heal" : "dmg";
     let pool = variants.filter(v => !v.sp && v.cat === cat && v.r === r && v.t !== orig.t);
@@ -801,6 +801,10 @@ function applySettings() {
 function openSettings() {
   const ov = $("settings-ov");
   if (!ov) return;
+  if ($("pause-ov")?.classList.contains("open")) {
+    ov.dataset.pauseGame = String(gameId);
+    window.ExitGuard.closePause(false);
+  }
   syncSettingsUI();
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
@@ -814,6 +818,9 @@ function closeSettings() {
   ov.classList.remove("open");
   ov.setAttribute("aria-hidden", "true");
   document.body.classList.remove("settings-open");
+  const returnToPause = ov.dataset.pauseGame === String(gameId);
+  delete ov.dataset.pauseGame;
+  if (returnToPause) window.ExitGuard.openPause();
   snd("throw");
 }
 
@@ -1164,7 +1171,7 @@ function executeReforge(pIdx, cardIdx) {
  if (oldC.r >= 4) {
   newC = Object.assign({}, oldC, { b: (oldC.b || 0) + 8 });
  } else if (oldC.r === 3) {
-  const legPool = isHeal ? ["r", "n", "Ω"] : ["k", "b", "o", "v", "9", "ξ", "ω", "N"];
+  const legPool = isHeal ? ["r", "n", "Ω"] : ["k", "b", "o", "v", "9", "ξ", "ω", "Т"];
   newC = { t: legPool[rnd(legPool.length)], r: 4 };
  } else {
   const nextR = oldC.r + 1;
@@ -1368,7 +1375,7 @@ function buildNine(statusBoost = false) {
  const slots = [...dmg, ...hl];
  const s = slots[rnd(slots.length)];
  const pool = dmg.includes(s)
-  ? (statusBoost ? ["Χ", "Є", "Χ", "Є", "ξ", "ω", "v", "N"] : ["k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ", "N"])
+  ? (statusBoost ? ["Χ", "Є", "Χ", "Є", "ξ", "ω", "v", "Т"] : ["k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ", "Т"])
   : (statusBoost ? ["n", "ш", "n", "ш", "Ω", "r"] : ["r", "n", "Ω", "ч", "ш", "щ"]);
  s.t = pool[rnd(pool.length)]; s.r = 4; s.fixed = true; s.leg = true;
  }
@@ -1438,7 +1445,7 @@ function dealPool(playerIdx, arenaOverride = null) {
 
  // Арена «Пантеон Титанів»: +1 позабюджетна Легендарна атака та +1 позабюджетний Легендарний хіл (12 карт)
  if (ar && ar.id === "pantheon") {
-  const legAtkPool = ["d", "p", "k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ", "N"];
+  const legAtkPool = ["d", "p", "k", "b", "o", "v", "9", "ξ", "ω", "Є", "Ґ", "Χ", "Т"];
   const legHealPool = ["h", "g", "r", "n", "Ω", "ч", "ш", "щ"];
   const availAtk = legAtkPool.filter(t => !h.some(x => x.t === t && x.r === 4));
   const availHeal = legHealPool.filter(t => !h.some(x => x.t === t && x.r === 4));
@@ -1465,10 +1472,10 @@ function dealPool(playerIdx, arenaOverride = null) {
  } else {
   specType = availableSpecs.pop() || SPEC_POOL[rnd(SPEC_POOL.length)];
  }
- const specR = (specType === "e" || specType === "c" || specType === "Ψ" || specType === "Π" || specType === "Т") ? 4 : (specType === "Σ" || specType === "Θ" || specType === "Λ" || specType === "Ξ") ? 3 : rr(2);
+ const specR = (specType === "e" || specType === "c" || specType === "Ψ" || specType === "Π" || specType === "N" || specType === "u") ? 4 : (specType === "Σ" || specType === "Θ" || specType === "Λ" || specType === "Ξ") ? 3 : rr(2);
  h.push({ t: specType, r: specR });
 
- const ord = { N: 0, Н: 0, А: 0, е: 1, d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
+ const ord = { Т: 0, Н: 0, А: 0, е: 1, d: 0, p: 0, I: 0, J: 0, M: 0, O: 0, Q: 0, R: 0, U: 0, V: 0, X: 0, Y: 0, Z: 0, 7: 0, 9: 0, 0: 0, α: 0, β: 0, γ: 0, δ: 0, ε: 0, ζ: 0, η: 0, θ: 0, ι: 0, κ: 0, λ: 0, μ: 0, ν: 0, ξ: 0, ω: 0, Б: 0, Д: 0, Г: 0, П: 0, Ц: 0, Ж: 0, Ш: 0, Ю: 0, Ф: 0, Й: 0, И: 0, Ч: 0, Щ: 0, Я: 0, Ї: 0, Л: 0, Є: 0, Ґ: 0, Χ: 0, k: 0, b: 0, o: 0, a: 0, v: 0, q: 0, y: 0, j: 0, l: 0, D: 0, A: 0, C: 0, S: 0, P: 0, W: 0, G: 0, L: 0, E: 0, h: 1, g: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 8: 1, r: 1, t: 1, n: 1, H: 1, F: 1, T: 1, B: 1, K: 1, π: 1, ρ: 1, σ: 1, τ: 1, υ: 1, φ: 1, χ: 1, ψ: 1, Γ: 1, Δ: 1, Φ: 1, Ω: 1, б: 1, г: 1, д: 1, ж: 1, з: 1, и: 1, й: 1, л: 1, м: 1, п: 1, ф: 1, ц: 1, ч: 1, ш: 1, щ: 1 };
  return h.sort((a, b) => (ord[a.t] !== undefined ? ord[a.t] : 2) - (ord[b.t] !== undefined ? ord[b.t] : 2) || a.r - b.r);
 }
 
@@ -1648,7 +1655,7 @@ function cardEffectMeta(c, hexed = false) {
    Θ: { ic: UI_IC.hourglass, tip: "Блок найсильнішої атаки (−25%) + дебафи +1 раунд" },
    Λ: { ic: UI_IC.thread, tip: "−65% шкоди + очищення (+18 HP) + заміна карти" },
    Ψ: { ic: UI_IC.scepter, tip: "Жертва 15 HP → −38" },
-   Т: { ic: UI_IC.heart, tip: "−30 та +14 HP або −45 за рівності чи переваги" },
+   N: { ic: UI_IC.scale, tip: "Рівновага HP" },
    Π: { ic: UI_IC.wheel, tip: "12 щита · до 3 покращень · +15 до наступної атаки або лікування" },
    Ξ: { ic: UI_IC.wing, tip: "65% ухилення + контратака 20 / +15 HP" },
    Υ: { ic: UI_IC.lyre, tip: "Крадіжка хілу/захисту або −30 шкоди" }
@@ -1656,7 +1663,7 @@ function cardEffectMeta(c, hexed = false) {
   const m = spMap[t] || { ic: UI_IC.sparkle, tip: "Спецефект" };
   return { kind: "spec", ic: m.ic, tip: m.tip };
  }
- if (t === "N") return { kind: "dmg", ic: UI_IC.scale, tip: "Рівновага HP" };
+ if (t === "Т") return { kind: "dmg", ic: UI_IC.heart, tip: "−30 та +14 HP або −45 за рівності чи переваги" };
  if (t === "Н") return { kind: "dmg", ic: UI_IC.bolt, tip: "+6 шкоди, якщо у ворога більше HP" };
  if (t === "А") return { kind: "dmg", ic: UI_IC.fire, tip: "+10 після карти лікування в цій дуелі" };
  if (t === "е") return { kind: "heal", ic: UI_IC.shield, tip: "Перелив · до 8 щита з надлишку лікування" };
@@ -1754,7 +1761,7 @@ function cardEl(c, ownerIdx = 0) {
  const hp = P[ownerIdx] ? P[ownerIdx].hp : 100;
  const hexed = isColosseumHex(c, hp);
  const isAstRes = !!(CUR_ARENA && CUR_ARENA.id === "astral" && c.r === ASTRAL_RARITY);
- e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧN".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшще".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "");
+ e.className = "card r" + c.r + " t" + (hexed ? "d" : "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(c.t) ? "d" : "rtnHFBKT1234568πρστυφχψΓΔΦΩбгджзийлмпфцчшще".includes(c.t) ? "h" : BASE[c.t] || c.t) + ("ukbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (hexed ? " crimson-hex" : "") + (isAstRes ? " astral-res" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "") + (c.b ? " gold" : "") + (c.rarityScale && c.rarityScale > 1 ? " fern-upgraded" : "") + (c.twNerf && c.twNerf < 1 ? " tw-nerfed" : "") + (c._heliosFlash ? " helios-charged" : "");
  if (c._heliosFlash) MatchCleanup.setTimeout(() => { delete c._heliosFlash; }, 950);
  e.style.setProperty("--c", sp ? "#f59e0b" : R[c.r].c);
  e.innerHTML = buildCardInnerHtml(c, hp, hexed, sp);
@@ -1781,7 +1788,7 @@ function hidEl(c, styleOverride = null) {
  const e = document.createElement("div");
  const k = (CUR_ARENA && CUR_ARENA.blindCards)
  ? "q"
- : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧNяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "s");
+ : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "s");
  const backId = (styleOverride && typeof styleOverride === "string") ? styleOverride : getPlayerCardBackId();
  e.className = `card back cback-${backId}`;
  applyCardBackStyle(e, backId);
@@ -2119,7 +2126,7 @@ function buildCampaignPlayerDeck(lvl, chapter = 1) {
   specPool = effectiveLvl <= 4
     ? [{ t: "s", r: 2 }, { t: "m", r: 2 }, { t: "i", r: 2 }, { t: "Υ", r: 2 }]
     : effectiveLvl <= 8
-    ? [{ t: "s", r: 2 }, { t: "m", r: 2 }, { t: "z", r: 2 }, { t: "f", r: 3 }, { t: "u", r: 3 }, { t: "Ξ", r: 3 }, { t: "Υ", r: 3 }]
+    ? [{ t: "s", r: 2 }, { t: "m", r: 2 }, { t: "z", r: 2 }, { t: "f", r: 3 }, { t: "u", r: 4 }, { t: "Ξ", r: 3 }, { t: "Υ", r: 3 }]
     : [{ t: "s", r: 3 }, { t: "m", r: 3 }, { t: "z", r: 3 }, { t: "x", r: 3 }, { t: "Ξ", r: 3 }, { t: "Υ", r: 4 }, { t: "n", r: 4 }];
 
   const pickUnique = (pool, count) => [...pool].sort(() => Math.random() - 0.5).slice(0, count);
@@ -5992,7 +5999,7 @@ function renderCodex(filter = CX_CAT) {
     row.style.setProperty("--rc", col);
 
     const card = document.createElement("div");
-    card.className = "card r" + c.r + " t" + ("kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧN".includes(c.t) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : BASE[c.t] || c.t) + ("kbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "");
+    card.className = "card r" + c.r + " t" + ("kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(c.t) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : BASE[c.t] || c.t) + ("ukbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "");
     card.style.setProperty("--c", col);
     card.innerHTML = buildCardInnerHtml(c, 100, false, sp);
 
@@ -6434,6 +6441,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
        eternalYouthBonus: 0,
        echoUsed: false,
        hand: JSON.parse(JSON.stringify(op.hand || [])),
+       roomDeck: onlineCfg.ownDecks ? op.hand.map(({t,r}) => ({t,r})) : null,
              fx: [],
        alive: true,
        frost: 0,
@@ -7090,7 +7098,7 @@ const DESC = {
  E: (c, v) => `Червона карта: завдає ${v} шкоди та накладає «Зворотне зцілення» ${UI_IC.brokenHeart} на 1 хід — наступний хіл ворога завдасть йому шкоди замість лікування.`,
  B: (c, v) => `Червона карта здоров'я: відновлює +${healAmt(v)} HP одразу та накладає регенерацію +${healAmt(10)} HP щокола протягом ${2 + durBonus()} кіл.`,
  K: (c, v) => `Червона карта здоров'я: відновлює +${healAmt(v)} HP та підсилює 1 випадкову карту атаки в твоїй руці на +8 шкоди.`,
- N: () => `Легендарна карта. Твоє HP і HP суперника стають рівними середньому значенню з округленням до цілого.`,
+ N: () => `Спецкарта. Твоє HP і HP суперника стають рівними середньому значенню з округленням до цілого.`,
  d: (c, v) => `Завдає ${v} прямої шкоди цілі.`,
  p: (c) => `Отрута: −15 HP щокола протягом ${DUR[c.r] + durBonus()} кіл. Ефекти складаються. Щит блокує, Дзеркало повертає.`,
  h: (c, v) => `Одразу відновлює +${healAmt(v)} HP.`,
@@ -7519,7 +7527,7 @@ function patchHandCardInPlace(e, c, hp, isFrozen, hasForge, hasDragon, foe = nul
  if (e._hexFlag !== hexFlag) {
    e._hexFlag = hexFlag;
    e.classList.toggle("crimson-hex", hexed);
-   e.classList.toggle("td", hexed || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧN".includes(c.t));
+   e.classList.toggle("td", hexed || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(c.t));
    e.classList.toggle("th", !hexed && HEAL_CARDS.includes(c.t));
    const fxEl = e.querySelector(".fx-pill");
    if (fxEl) {
@@ -7680,7 +7688,7 @@ function renderHand() {
  }
 
  const isMobile = () => window.innerWidth <= 767;
- const grp = t => "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧN".includes(t) ? 0 : HEAL_CARDS.includes(t) ? 1 : 2;
+ const grp = t => "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(t) ? 0 : HEAL_CARDS.includes(t) ? 1 : 2;
  const frag = document.createDocumentFragment();
 
  handArr.forEach((c, i) => {
@@ -8086,7 +8094,7 @@ function clearTurnTimer() {
 }
 function startTurnTimer(seen) {
  clearTurnTimer();
- TMR_LEFT = TURN_LIMIT;
+ TMR_LEFT = window.NET?.active ? DCARD_NET.turnSeconds() : TURN_LIMIT;
  const el = document.createElement("span");
  el.id = "tmr"; el.className = "tmr";
  el.innerHTML = `${UI_IC.timer} <span class="tmr-sec">${TMR_LEFT}</span>с`;
@@ -11460,7 +11468,7 @@ async function run(myGame) {
    pushLog(`${p.name}: коло #${p.rankedCycle} — ультимативні, міфічні та легендарні карти виснажено (${p.hand.length} карт повертається).`);
   } else if (window.NET && NET.active && window.DCARD_NET) {
    const rKey = `r${p.refillCount}_s${p.netSeat ?? idx}`;
-   p.hand = await DCARD_NET.syncRefillHand(rKey, () => dealPool(idx, CUR_ARENA), myGame);
+   p.hand = await DCARD_NET.syncRefillHand(rKey, () => p.roomDeck ? p.roomDeck.map(c => ({...c})) : dealPool(idx, CUR_ARENA), myGame);
    if (myGame !== gameId) return;
   } else if (CUR_ARENA && CUR_ARENA.id === "mirror") {
    if (!CUR_ARENA._mirrorDecks) CUR_ARENA._mirrorDecks = {};
@@ -11586,7 +11594,7 @@ async function run(myGame) {
  pl[p] = c;
  if ((P[p].tourIdx ?? p) === 0) renderHand();
  throwCard(p, c, k, (P[p].tourIdx ?? p) !== 0);
- seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧNяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
+ seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
  upd();
  await sl(750);
  if (myGame !== gameId) return;
@@ -12800,13 +12808,13 @@ function renderOriginalBattleCardHtml(card) {
     };
     const sp = isSp(c.t);
     const col = sp ? "#f59e0b" : (R[c.r] ? R[c.r].c : "#3fb950");
-    const tCls = "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧN".includes(c.t)
+    const tCls = "kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(c.t)
       ? "d"
       : HEAL_CARDS.includes(c.t)
         ? "h"
         : (BASE[c.t] || c.t);
     const cls = "card r" + c.r + " t" + tCls +
-      ("kbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") +
+      ("ukbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") +
       (c.t === "0" ? " midas-card" : "") +
       (sp ? " spec" : "") +
       (c.t === "i" ? " ice" : "");

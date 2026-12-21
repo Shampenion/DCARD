@@ -723,7 +723,7 @@
             <span class="set-ico-box">${UI_IC.trophy}</span>
             <div>
               <div class="set-title">ЗАЛА СЛАВИ</div>
-              <div class="set-sub">Глобальний рейтинг дуелянтів DCARD · Натисни на гравця для перегляду профілю</div>
+              <div class="set-sub">За кількістю кубків · Обери гравця, щоб відкрити профіль</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="lb-close" title="Закрити (Esc)">${UI_IC.close}</button>
@@ -916,7 +916,6 @@
                   <span class="elo-score-ic">${eloLgScoreSvg}</span>
                   <b>${eloVal} <small>ELO</small></b>
                 </div>
-                <div class="elo-score-lg">${escHtml(eloLg.name)}</div>
               </div>
             </button>
           `;
@@ -971,7 +970,7 @@
             <span class="set-ico-box elo-lb-ico">${eloShieldIconSvg()}</span>
             <div>
               <div class="set-title">РЕЙТИНГ ГРАВЦІВ (ELO)</div>
-              <div class="set-sub">Стартовий рейтинг: 1000 ELO · Натисни на гравця для перегляду профілю</div>
+              <div class="set-sub">Стартовий рейтинг 1000 ELO · Обери гравця, щоб відкрити профіль</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="elo-lb-close" title="Закрити (Esc)">${UI_IC.close}</button>
