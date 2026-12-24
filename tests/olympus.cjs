@@ -154,9 +154,11 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       for(const ar of ARENAS){
         applyArena(ar);
         check(q("#sn-scene").dataset.scene===ar.id && document.querySelectorAll("#sn-scene>svg").length===2, ar.id);
+        check(document.querySelectorAll("#arena-bg .ar-layer").length===1 && !!q("#arena-bg .ar-art"),"single arena "+ar.id);
       }
       check(ARENAS.length===10,"arena count");
       applyArena(null);
+      check(!q("#arena-bg").childElementCount,"arena cleanup");
       check(!q("#sn-scene").childElementCount && !q("#sn-scene").dataset.scene,"scene cleanup");
       return;
     }
@@ -167,6 +169,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       check(q("#cx-search").value===card.getAttribute("aria-label") && !!q(".cx-item .sn-face"),"card lookup");
       click("#cx-close");
       check(q("#codex-ov").getAttribute("aria-hidden")==="true","codex close");
+      check(!q("#cx-grid").childElementCount && !q("#cx-folio").childElementCount,"codex cleanup");
       return;
     }
     if(mode==="fan"||mode==="home"||${concept}){
@@ -268,7 +271,8 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       const pic=q(".at-land canvas");
       const sky=q(".cf-viewport > .at-sky");
       const bounds=sky.getBoundingClientRect();
-      check(bounds.left<=0 && bounds.right>=innerWidth && bounds.top<=0 && bounds.bottom>=innerHeight,"full bleed background");
+      const top=document.body.dataset.hall ? q("#ov").getBoundingClientRect().bottom : 0;
+      check(bounds.left<=0 && bounds.right>=innerWidth && bounds.top<=top && bounds.bottom>=innerHeight,"full bleed background below navigation");
       const chapter=Number(mode[3])||1;
       const nodes=getCampaignNodes(chapter);
       check(pic?.width===2000 && nodes.every(n=>pic.getContext("2d").getImageData(n.x,n.y,1,1).data[3]===255),"painted nodes");
@@ -286,6 +290,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
     if(mode==="draft-six")check(!DraftEngine.isActive()&&P.length===6&&q("#hand .card"),"six player draft");
     if(full)check(ended,"result not reached");
     if(mode==="return")check(q("#ov").style.display!=="none"&&!P.length,"return to menu");
+    if(mode==="return")check(!q("#hand .card,#seats .pl,#arena-bg .ar-layer"),"battle cleanup");
     if(mode==="replay")check(P.length===2&&gameId>1,"replay");
     document.documentElement.setAttribute("data-report",JSON.stringify({checked,errors,mode,turn:typeof turn==="number"?turn:0}));
   },${budget-300});

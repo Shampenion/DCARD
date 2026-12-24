@@ -363,14 +363,26 @@
   let loading;
   function loadSamples() {
     if (!loading) {
-      loading=Promise.all(Object.entries(global.DCARD_FOLEY || {}).map(async ([name,data])=>{
-        try {
-          const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0));
-          samples[name]=await ctx.decodeAudioData(bytes.buffer);
-        } catch {
-          console.warn("Не вдалося декодувати запис",name);
+      const queue = Object.entries(global.DCARD_FOLEY || {}).values();
+      async function decodeNext() {
+        for (const [name, data] of queue) {
+          try {
+            let bytes;
+            if (Uint8Array.fromBase64) {
+              bytes = Uint8Array.fromBase64(data);
+            } else {
+              const raw = atob(data);
+              bytes = new Uint8Array(raw.length);
+              for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            }
+            samples[name] = await ctx.decodeAudioData(bytes.buffer);
+          } catch {
+            console.warn("Не вдалося декодувати запис", name);
+          }
         }
-      }));
+      }
+      // Після першого дотику не запускаємо весь звуковий банк одночасно.
+      loading = Promise.all([decodeNext(), decodeNext(), decodeNext()]);
     }
     return loading;
   }

@@ -145,6 +145,7 @@
       : ((typeof PROFILE !== "undefined" && PROFILE.cardBack) ? PROFILE.cardBack : "classic");
     return {
       uid: DCARD_FB.uid,
+      syncVersion: DCARD_SYNC.version,
       ...(deck ? { deck } : {}),
       nick,
       crest: crestIdx,
@@ -169,7 +170,10 @@
     }
     const leftMap = (data.match.leftUids && typeof data.match.leftUids === "object") ? data.match.leftUids : {};
     const hostUid = data.meta ? data.meta.hostUid : "";
-    const activeHumans = data.match.players.filter(p => p && !p.isBot && p.uid && !leftMap[p.uid]);
+    // onDisconnect видаляє місце навіть тоді, коли клієнт не встиг записати leftUids.
+    const connected = data.seats && new Set(Object.values(data.seats).filter(Boolean).map(s => s.uid));
+    const activeHumans = data.match.players.filter(p => p && !p.isBot && p.uid &&
+      !leftMap[p.uid] && (!connected || connected.has(p.uid)));
     if (!activeHumans.length) return hostUid;
     if (hostUid && activeHumans.some(p => p.uid === hostUid)) return hostUid;
     return activeHumans[0].uid;
@@ -237,6 +241,7 @@
     try {
       const p = myPlayerPayload(seatIdx, NET.isHost);
       await DCARD_FB.db.ref(`rooms/${NET.roomId}/seats/${seatIdx}`).update({
+        syncVersion: p.syncVersion,
         nick: p.nick,
         crest: p.crest,
         avatarId: p.avatarId,
@@ -431,6 +436,7 @@
     const roomObj = {
       meta: {
         id: roomId,
+        syncVersion: DCARD_SYNC.version,
         title: cleanTitle,
         hostUid: DCARD_FB.uid,
         hostName: nick,
@@ -490,6 +496,10 @@
         return;
       }
 
+      if (data.meta.syncVersion !== DCARD_SYNC.version) {
+        showNetError("Версії гри різні. Оновіть гру на обох пристроях і створіть нову кімнату.");
+        return;
+      }
       const maxP = Number(data.meta.maxPlayers) || 2;
       const seatsMap = getSeatsMap(data.seats);
       const humans = Object.values(seatsMap).filter(s => !s.isBot);
@@ -615,6 +625,7 @@
       const data = snap.val();
       if (!data || !data.meta) {
         if (NET.inGroup) {
+          const interrupted = NET.active;
           stopRoomListener();
           stopEmoteListener();
           NET.inLobby = false;
@@ -623,6 +634,12 @@
           NET.active = false;
           NET.roomId = null;
           NET.roomData = null;
+          if (interrupted) {
+            abortMatchToMenu();
+            openNetModal();
+            showNetError("Кімнату закрито. Мережевий матч зупинено.");
+            return;
+          }
           NET._tab = "browse";
           if ($("net-ov") && $("net-ov").classList.contains("show")) {
             renderNetModal("Кімнату було закрито.");
@@ -923,6 +940,10 @@
 
     const maxP = Number(data.meta.maxPlayers) || 2;
     const activeSeats = getSortedSeats(data.seats, maxP);
+    if (activeSeats.some(s => !s.isBot && s.syncVersion !== DCARD_SYNC.version)) {
+      showNetError("Учасники мають різні версії гри. Оновіть гру перед стартом матчу.");
+      return;
+    }
     const minNeed = (data.meta.gameMode === "tournament") ? 3 : 2;
     if (activeSeats.length < minNeed) {
       showNetError(`Потрібно щонайменше ${minNeed} гравці (або додай ботів).`);
@@ -1256,118 +1277,29 @@
     }
   }
 
-  async function publishMove(turnKey, netSeat, cardIdx, cardObj) {
-    if (!NET.active || !NET.roomId) return;
-    const payloadCard = { t: cardObj.t, r: cardObj.r, b: cardObj.b || 0 };
-    if (cardObj.twNerf && cardObj.twNerf !== 1) payloadCard.twNerf = cardObj.twNerf;
-    if (cardObj.rarityScale && cardObj.rarityScale !== 1) payloadCard.rarityScale = cardObj.rarityScale;
-    if (cardObj.heliosStacks) payloadCard.heliosStacks = cardObj.heliosStacks;
-    if (cardObj.sisUp) payloadCard.sisUp = true;
-    await DCARD_FB.db.ref(`rooms/${NET.roomId}/match/moves/${turnKey}_${netSeat}`).set({
-      cardIdx,
-      card: payloadCard,
-      ts: Date.now()
-    });
+  function publishMove(key, seat, choose, myGame) {
+    return DCARD_SYNC.event("moves", key + "_" + seat, myGame, choose, 0, true);
   }
 
-  function awaitMove(turnKey, netSeat, myGame, fallbackFn) {
-    return new Promise((resolve) => {
-      if (!NET.active || !NET.roomId) return resolve(null);
-      const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/moves/${turnKey}_${netSeat}`);
-      let done = false;
-      const finish = (val) => {
-        if (done) return;
-        done = true;
-        if (window.MatchCleanup) MatchCleanup.clearTimeout(timer);
-        else clearTimeout(timer);
-        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", onVal);
-        else ref.off("value", onVal);
-        resolve(val);
-      };
-      const onVal = (snap) => {
-        if (typeof gameId !== "undefined" && myGame !== gameId) return finish(null);
-        const v = snap.val();
-        if (v && typeof v.cardIdx === "number" && v.card) {
-          finish(v);
-        }
-      };
-      const timerFn = () => {
-        if (done) return;
-        if (isMatchAuthority() && typeof fallbackFn === "function") {
-          const fb = fallbackFn();
-          if (fb) {
-            publishMove(turnKey, netSeat, fb.cardIdx, fb.card).catch(() => {});
-            finish(fb);
-            return;
-          }
-        }
-        finish(null);
-      };
-      const timeoutMs = (turnSeconds() + 7) * 1000;
-      const timer = window.MatchCleanup ? MatchCleanup.setTimeout(timerFn, timeoutMs) : setTimeout(timerFn, timeoutMs);
-      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", onVal);
-      else ref.on("value", onVal);
-    });
+  function awaitMove(key, seat, myGame, fallback, botSeat = false) {
+    const { match, seats } = NET.roomData;
+    const uid = match.players[seat]?.uid;
+    const left = match.leftUids?.[uid] || (seats && !Object.values(seats).some(s => s?.uid === uid));
+    const delay = botSeat || left ? 0 : (turnSeconds() + 7) * 1000;
+    return DCARD_SYNC.event("moves", key + "_" + seat, myGame, fallback, delay);
   }
 
-  async function syncRngInt(rngKey, maxVal, myGame) {
-    if (!NET.active || !NET.roomId) return Math.floor(Math.random() * maxVal);
-    const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/rng/${rngKey}`);
-    if (isMatchAuthority()) {
-      const val = Math.floor(Math.random() * maxVal);
-      await ref.set(val);
-      return val;
-    }
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = (v) => {
-        if (done) return;
-        done = true;
-        if (window.MatchCleanup) MatchCleanup.clearTimeout(tm);
-        else clearTimeout(tm);
-        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", cb);
-        else ref.off("value", cb);
-        resolve(v);
-      };
-      const cb = (snap) => {
-        if (typeof gameId !== "undefined" && myGame !== gameId) return finish(0);
-        const v = snap.val();
-        if (typeof v === "number") finish(v);
-      };
-      const tm = window.MatchCleanup ? MatchCleanup.setTimeout(() => finish(0), 12000) : setTimeout(() => finish(0), 12000);
-      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", cb);
-      else ref.on("value", cb);
-    });
+  async function syncRngInt(key, maxVal, myGame) {
+    const value = await DCARD_SYNC.event("rng", key, myGame, () => Math.floor(Math.random() * maxVal));
+    DCARD_SYNC.requireValid(myGame === gameId && Number.isInteger(value) && value >= 0 && value < maxVal);
+    return value;
   }
 
-  async function syncRefillHand(refillKey, dealFn, myGame) {
-    if (!NET.active || !NET.roomId) return dealFn();
-    const ref = DCARD_FB.db.ref(`rooms/${NET.roomId}/match/refills/${refillKey}`);
-    if (isMatchAuthority()) {
-      const hand = dealFn();
-      await ref.set(hand);
-      return hand;
-    }
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = (v) => {
-        if (done) return;
-        done = true;
-        if (window.MatchCleanup) MatchCleanup.clearTimeout(tm);
-        else clearTimeout(tm);
-        if (window.MatchCleanup) MatchCleanup.untrackFirebase(ref, "value", cb);
-        else ref.off("value", cb);
-        resolve(v);
-      };
-      const cb = (snap) => {
-        if (typeof gameId !== "undefined" && myGame !== gameId) return finish(dealFn());
-        const v = snap.val();
-        if (Array.isArray(v) && v.length) finish(v);
-      };
-      const tm = window.MatchCleanup ? MatchCleanup.setTimeout(() => finish(dealFn()), 12000) : setTimeout(() => finish(dealFn()), 12000);
-      if (window.MatchCleanup) MatchCleanup.trackFirebase(ref, "value", cb);
-      else ref.on("value", cb);
-    });
+  async function syncRefillHand(key, deal, myGame) {
+    const hand = await DCARD_SYNC.event("refills", key, myGame, deal);
+    DCARD_SYNC.requireValid(myGame === gameId && Array.isArray(hand) && hand.length && hand.every(DCARD_SYNC.validCard));
+    // Дзеркальні роздачі мають незалежні об'єкти карт на кожному місці.
+    return hand.map(card => ({ ...card }));
   }
 
   async function publishEmote({ emoteId = "", phrase = "" } = {}) {
@@ -1980,6 +1912,7 @@
 
   window.DCARD_NET = {
     turnSeconds,
+    showNetError,
     openNetModal,
     openDraftOnlineModal,
     closeNetModal,

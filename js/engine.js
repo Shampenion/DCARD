@@ -676,15 +676,15 @@ function clampFpsVal(v) {
 }
 
 function defaultSettings() {
-  const isMob = window.matchMedia?.("(max-width: 767px)").matches;
-  const preset = isMob ? "med" : "high";
+  const phone = matchMedia("(max-width: 767px), (pointer: coarse) and (max-height: 767px)").matches;
+  const preset = phone || matchMedia("(prefers-reduced-motion: reduce)").matches ? "low" : "high";
   const p = GFX_PRESETS[preset];
   return {
     vm: 50,
     vs: 100,
     mute: false,
     preset,
-    fps: p.fps, // За замовчуванням 45 FPS на телефоні (med) та 60 FPS на ПК (high)
+    fps: p.fps,
     blurGlow: p.blurGlow,
     vfxLevel: p.vfxLevel,
     arenaBgAnim: p.arenaBgAnim,
@@ -785,6 +785,10 @@ function applySettings() {
   b.toggle("gfx-no-cine", !SETTINGS.cine);
   b.toggle("no-shake", !SETTINGS.shake);
 
+  if (b.contains("in-active-match")) {
+    initArenaBg(CUR_ARENA?.id);
+    auraEnsureRunning();
+  }
   syncArenaRingAnimation();
 
   const campOv = $("campaign-ov");
@@ -1081,9 +1085,7 @@ window.setPauseQuickSetting = function (key, enabled) {
     if ($("campaign-ov")?.classList.contains("open")) { closeCampaignMap(); return; }
     if ($("settings-ov")?.classList.contains("open")) { closeSettings(); return; }
     if ($("codex-ov")?.classList.contains("open")) {
-      $("codex-ov").classList.remove("open");
-      $("codex-ov").setAttribute("aria-hidden", "true");
-      snd("throw");
+      $("cx-close").click();
       return;
     }
     if ($("pause-ov")?.classList.contains("open")) { window.ExitGuard?.closePause(true); return; }
@@ -1181,6 +1183,7 @@ function executeReforge(pIdx, cardIdx) {
   newC = { t: pick.t, r: pick.r };
  }
  p.hand[cardIdx] = newC;
+ if (window.NET?.active) p.pendingReforge = { index: cardIdx, original: oldC };
  if (pIdx === 0) REFORGE_MODE = false;
  updateReforgeUI();
  if (typeof reforgeAnvilFx === "function") reforgeAnvilFx(pIdx, cardIdx, newC);
@@ -2323,6 +2326,7 @@ function closeCampaignMap() {
   window._cfShowChests = false;
   ov.classList.remove("open");
   ov.setAttribute("aria-hidden", "true");
+  ov.replaceChildren();
   snd("throw");
 }
 
@@ -3905,7 +3909,7 @@ function initCampaignCameraAndEvents() {
       cam.tscale = clampedSc;
       cam.tx = clamped.x;
       cam.ty = clamped.y;
-      dirty = true;
+      requestCameraUpdate();
       setMapInteracting(true);
     },
     zoomAt(screenX, screenY, factor) {
@@ -3918,7 +3922,7 @@ function initCampaignCameraAndEvents() {
       cam.tscale = nextSc;
       cam.tx = clamped.x;
       cam.ty = clamped.y;
-      dirty = true;
+      requestCameraUpdate();
       setMapInteracting(true);
     },
     resetView() {
@@ -3967,16 +3971,27 @@ function initCampaignCameraAndEvents() {
         applyWorldTransform();
         dirty = false;
         setMapInteracting(false);
+        cam.loopHandle = null;
+        cam.raf = 0;
+        return false;
       }
     }
     return true;
   };
-  if (window.FrameLimiter) {
-    cam.loopHandle = FrameLimiter.loop(loopStep, { matchScoped: false, pauseWhenHidden: true });
-  } else {
-    const fallbackLoop = (now) => { loopStep(now); cam.raf = requestAnimationFrame(fallbackLoop); };
-    cam.raf = requestAnimationFrame(fallbackLoop);
+  function requestCameraUpdate() {
+    dirty = true;
+    if (cam.loopHandle || cam.raf) return;
+    lastTime = performance.now();
+    if (window.FrameLimiter) {
+      cam.loopHandle = FrameLimiter.loop(loopStep, { matchScoped: false, pauseWhenHidden: true });
+    } else {
+      const fallbackLoop = now => {
+        if (loopStep(now) !== false) cam.raf = requestAnimationFrame(fallbackLoop);
+      };
+      cam.raf = requestAnimationFrame(fallbackLoop);
+    }
   }
+  requestCameraUpdate();
 
   const pointers = new Map();
   let dragStartX = 0, dragStartY = 0, startTx = 0, startTy = 0;
@@ -4026,6 +4041,7 @@ function initCampaignCameraAndEvents() {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 1) {
+      requestCameraUpdate();
       downNodeBtn = e.target && e.target.closest ? e.target.closest(".cf-ow-node[data-cfnode]") : null;
       cam.isDragging = true;
       cam.isPinching = false;
@@ -4036,7 +4052,6 @@ function initCampaignCameraAndEvents() {
       startTx = cam.tx;
       startTy = cam.ty;
       movedDist = 0;
-      dirty = true;
     } else if (pointers.size === 2) {
       downNodeBtn = null;
       cam.isDragging = false;
@@ -4171,7 +4186,7 @@ function initCampaignCameraAndEvents() {
     const cl = clampTarget(cam.tx, cam.ty, Math.max(minScale(), cam.tscale));
     cam.tx = cl.x; cam.ty = cl.y;
     cam.tscale = Math.max(minScale(), cam.tscale);
-    dirty = true;
+    requestCameraUpdate();
   };
 
   vp.addEventListener("pointerdown", onPointerDown);
@@ -5967,15 +5982,6 @@ function renderCodex(filter = CX_CAT) {
     const c = { t: it.t, r: it.r };
     const sp = isSp(c.t);
     const col = sp ? "#f59e0b" : R[c.r].c;
-    const badgeTxt = sp ? "СПЕЦ · Артефакт" : R[c.r].n;
-    const catTxt = sp ? `${UI_IC.bolt} Спецкарта` : it.cat === "dmg" ? `${UI_IC.swords} Атака` : `${UI_IC.heartGreen} Здоров'я`;
-    const v = val(c, 100);
-    const rawLabel = cardLabel(c, 100);
-    const descHtml = DESC[c.t] ? DESC[c.t](c, v) : "";
-
-    const tacArr = CODEX_TACTICS[c.t];
-    const tacTxt = Array.isArray(tacArr) ? (tacArr[c.r] || tacArr[0]) : "";
-
     const row = document.createElement("button");
     row.type = "button";
     row.className = "cx-item";
@@ -6003,6 +6009,38 @@ function renderCodex(filter = CX_CAT) {
     card.style.setProperty("--c", col);
     card.innerHTML = buildCardInnerHtml(c, 100, false, sp);
 
+    row.appendChild(card);
+    grid.appendChild(row);
+  });
+
+  CUR_ARENA = savedArena;
+  // Опис потрібен лише вибраній карті, а не всьому каталогу.
+  function inspect(row) {
+    const old = grid.querySelector('[aria-pressed="true"]');
+    if (old) {
+      old.setAttribute("aria-pressed","false");
+      old.tabIndex = -1;
+    }
+    row.tabIndex = 0;
+    row.setAttribute("aria-pressed","true");
+    folio.hidden = false;
+    const col = row.style.getPropertyValue("--rc");
+    folio.style.setProperty("--rc", col);
+    folio.innerHTML = `<button class="cx-showpiece" type="button" aria-label="Повторити анімацію карти">
+      ${window.uniquifySvgIds(row.firstElementChild.outerHTML)}
+      <span>Повторити рух</span>
+    </button>`;
+    const it = CODEX_ENTRIES[row.dataset.entry];
+    const c = { t: it.t, r: it.r };
+    const sp = isSp(c.t);
+    const badgeTxt = sp ? "СПЕЦ · Артефакт" : R[c.r].n;
+    const catTxt = sp ? `${UI_IC.bolt} Спецкарта` : it.cat === "dmg" ? `${UI_IC.swords} Атака` : `${UI_IC.heartGreen} Здоров'я`;
+    const v = val(c, 100);
+    const descHtml = DESC[c.t] ? DESC[c.t](c, v) : "";
+
+    const tacArr = CODEX_TACTICS[c.t];
+    const tacTxt = Array.isArray(tacArr) ? (tacArr[c.r] || tacArr[0]) : "";
+
     const isFp = typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t);
     const meta = document.createElement("div");
     meta.className = "cx-meta";
@@ -6020,37 +6058,14 @@ function renderCodex(filter = CX_CAT) {
       <div class="cx-desc">${descHtml}</div>
       ${tacTxt ? `<details class="cx-tips" ${q&&items.length===1?"open":""}><summary>Тактика</summary><div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div></details>` : ""}
     `;
-    const description = document.createElement("template");
-    description.content.append(meta);
-    row.append(card, description);
-    grid.appendChild(row);
-  });
-
-  CUR_ARENA = savedArena;
-  // The large reading pane reuses the exact face and description from the filtered list.
-  function inspect(row) {
-    const old = grid.querySelector('[aria-pressed="true"]');
-    if (old) {
-      old.setAttribute("aria-pressed","false");
-      old.tabIndex = -1;
-    }
-    row.tabIndex = 0;
-    row.setAttribute("aria-pressed","true");
-    folio.hidden = false;
-    folio.style.setProperty("--rc",row.style.getPropertyValue("--rc"));
-    folio.innerHTML = `<button class="cx-showpiece" type="button" aria-label="Повторити анімацію карти">
-      ${window.uniquifySvgIds(row.firstElementChild.outerHTML)}
-      <span>Повторити рух</span>
-    </button>`;
-    folio.append(row.querySelector("template").content.cloneNode(true));
-    const entry = CODEX_ENTRIES[row.dataset.entry];
+    folio.appendChild(meta);
     const preview = folio.querySelector(".cx-showpiece");
     {
-      const healing = entry.cat === "heal";
-      const caption = entry.cat === "spec" ? "Дія" : entry.t === "p" ? "Отруєння" : entry.t === "g" ? "Відновлення" : healing ? "Лікування" : "Удар";
+      const healing = it.cat === "heal";
+      const caption = it.cat === "spec" ? "Дія" : it.t === "p" ? "Отруєння" : it.t === "g" ? "Відновлення" : healing ? "Лікування" : "Удар";
       preview.querySelector(":scope > span").textContent = caption + " · показати";
       preview.setAttribute("aria-label",caption + " · показати анімацію");
-      preview.onclick = () => DCARD_RITES.preview(preview,entry,healing);
+      preview.onclick = () => DCARD_RITES.preview(preview,it,healing);
     }
     folio.scrollTop = 0;
     DCARD_RELICS.play(folio);
@@ -6080,6 +6095,7 @@ function openCodex(query = "") {
 }
 
 (function initCodexEvents() {
+  let searchTimer = 0;
   function compactPicker(id, label, selector, key) {
     const select = document.createElement("select");
     select.id = id;
@@ -6095,6 +6111,9 @@ function openCodex(query = "") {
   if (closeBtn) closeBtn.onclick = () => {
     const ov = $("codex-ov");
     if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+    clearTimeout(searchTimer);
+    $("cx-grid").replaceChildren();
+    $("cx-folio").replaceChildren();
     snd("throw");
   };
   const tabs = $("cx-tabs");
@@ -6124,11 +6143,13 @@ function openCodex(query = "") {
       CX_SEL_ARENA = "";
       CX_SEL_RULE = "";
       if (clr) clr.style.display = CX_QUERY ? "flex" : "none";
-      renderCodex(CX_CAT);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderCodex(CX_CAT), 120);
     };
   }
   if (clr) {
     clr.onclick = () => {
+      clearTimeout(searchTimer);
       CX_QUERY = "";
       CX_SEL_ARENA = "classic";
       CX_SEL_RULE = "goal";
@@ -6343,7 +6364,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
    } else {
      TOUR = null;
    }
-   chosenArena = ARENAS.find(a => a.id === onlineCfg.arenaId) || ARENAS[0];
+   chosenArena = { ...(ARENAS.find(a => a.id === onlineCfg.arenaId) || ARENAS[0]) };
  } else if (draftCfg) {
    TOUR = null;
    CAMPAIGN = null;
@@ -6661,7 +6682,17 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  upd();
  await sl(420);
  }
- if (myGame === gameId) run(myGame);
+ if (myGame !== gameId) return;
+ try {
+   await run(myGame, onlineCfg);
+ } catch (error) {
+   if (myGame !== gameId) return;
+   if (!onlineCfg) throw error;
+   console.error("[DCARD] Помилка мережевого матчу", error);
+   abortMatchToMenu();
+   DCARD_NET.openNetModal();
+   DCARD_NET.showNetError("Не вдалося синхронізувати матч. Перевір підключення та версію гри в усіх учасників.");
+ }
  })();
 }
 
@@ -7671,15 +7702,20 @@ function renderHand() {
  const nextSig = sigParts.join("|");
 
  // Швидкий шлях: склад руки не змінився — точково оновлюємо лише змінені числа/статуси!
- if (h._handSig === nextSig && h.children.length === total) {
+ if (h._handSig === nextSig && h.children.length === total &&
+     handArr.every((card, i) => h.children[i]._tipCard === card)) {
    for (let i = 0; i < total; i++) {
      patchHandCardInPlace(h.children[i], handArr[i], hp0, isFrozen, hasForge, hasDragon, duelFoe);
    }
    return;
  }
 
+ // Зберігаємо вузли решти карт після ходу, включно з їхніми SVG та обробниками.
+ const previous = new Map();
+ if (h._handSig) {
+   for (const node of h.children) previous.set(node._tipCard, node);
+ }
  h._handSig = nextSig;
- h.innerHTML = "";
  _pickedCardIdx = -1;
  if (h._sel === undefined || total >= 10) {
   h._sel = (total - 1) / 2;
@@ -7689,10 +7725,20 @@ function renderHand() {
 
  const isMobile = () => window.innerWidth <= 767;
  const grp = t => "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(t) ? 0 : HEAL_CARDS.includes(t) ? 1 : 2;
- const frag = document.createDocumentFragment();
+ const ordered = [];
 
  handArr.forEach((c, i) => {
+  const existing = previous.get(c);
+  if (existing && existing._cardSig === sigParts[i]) {
+   existing.classList.remove("picked-card", "lab-picked");
+   existing.querySelector(".lab-ov")?.remove();
+   existing.classList.toggle("gap", i > 0 && grp(c.t) !== grp(handArr[i - 1].t));
+   patchHandCardInPlace(existing, c, hp0, isFrozen, hasForge, hasDragon, duelFoe);
+   ordered.push(existing);
+   return;
+  }
   const e = cardEl(c, 0);
+  e._cardSig = sigParts[i];
   e._tipCard = c;
   const hexed0 = isColosseumHex(c, hp0);
   e._valHtml = String(cardLabel(c, hp0));
@@ -7722,6 +7768,8 @@ function renderHand() {
   e.onclick = ev => {
    ev.stopPropagation();
    if (lp) { lp = 0; return; }
+   const i = P[0]?.hand.indexOf(c) ?? -1;
+   if (i < 0 || h.children[i] !== e) return;
    if (REFORGE_MODE && res) {
     if (c.pz > 0 || c.twLock > 0 || isSp(c.t)) { shake(e); pop(0, "НЕ МОЖНА ПЕРЕКУВАТИ", "#fb923c"); snd("stun"); return; }
     executeReforge(0, i);
@@ -7752,9 +7800,14 @@ function renderHand() {
     r(i);
    }
   };
-  frag.appendChild(e);
+  ordered.push(e);
  });
- h.appendChild(frag);
+ for (const node of Array.from(h.children)) {
+   if (!ordered.includes(node)) node.remove();
+ }
+ ordered.forEach((node, index) => {
+   if (h.children[index] !== node) h.insertBefore(node, h.children[index] || null);
+ });
 
  if (!h.dataset.outsideClear) {
   h.dataset.outsideClear = "1";
@@ -8045,7 +8098,7 @@ function pushLog(t) {
  if (!t || LOGH[LOGH.length - 1] === t) return;
  LOGH.push(t);
  if (LOGH.length > 18) LOGH.shift();
- renderLog();
+ if (_logOpen) renderLog();
  const btn = $("btn-log-toggle");
  if (btn && !_logOpen && document.body.classList.contains("in-active-match")) {
   btn.classList.add("has-new");
@@ -8178,10 +8231,12 @@ async function pickLabyrinthCard(p, myGame) {
    if (pickedDom) pickedDom.classList.add("lab-picked");
    snd("wheelTick");
    await sl(420);
+   if (myGame !== gameId) return chosenIdx;
    handEl.className = "off";
   }
  } else {
   await sl(560);
+  if (myGame !== gameId) return chosenIdx;
  }
  return chosenIdx;
 }
@@ -8195,6 +8250,7 @@ async function fight(a, d, pl) {
   if (!isOnline()) return rnd(maxVal);
   const seat = P[actIdx] ? (P[actIdx].netSeat ?? actIdx) : actIdx;
   const v = await DCARD_NET.syncRngInt(`t${turn}_${seat}_${tag}`, maxVal, myGame);
+  if (myGame !== gameId) return 0;
   return Math.max(0, Math.min(maxVal - 1, Number.isFinite(v) ? v : 0));
  };
  const ev = [];
@@ -8503,7 +8559,7 @@ async function fight(a, d, pl) {
  continue;
  }
 
- const sIdxA = P[act].tourIdx ?? act; if (SPEC_POOL.includes(c.t) && STAT[sIdxA]) STAT[sIdxA].specs++;
+ const sIdxA = P[act].globalTourIdx ?? P[act].tourIdx ?? act; if (SPEC_POOL.includes(c.t) && STAT[sIdxA]) STAT[sIdxA].specs++;
  const opp0 = pl[def];
  // спецкарта замороженого суперника не діє (не блокує і не відбиває)
  let opp = ((fz[def] || sfz[def]) && isSp(opp0.t)) ? { t: "_", r: opp0.r } : opp0;
@@ -9563,7 +9619,7 @@ async function fight(a, d, pl) {
  else if (c.t === "E") await erebusCurseFx(act, def, strike);
  else if (c.t === "7") await charybdisFx(act, def, charybdisBonus, strike);
  else if (c.t === "9") {
- const otherIds = n > 2 ? P.map((p, idx) => (idx !== act && idx !== def && p.alive) ? idx : -1).filter(idx => idx >= 0) : [];
+ const otherIds = n > 2 ? DCARD_SYNC.seats(P).filter(idx => idx !== act && idx !== def && P[idx].alive) : [];
  let splashBase = 10;
  if (mimicMult !== 1) splashBase = Math.round(splashBase * mimicMult);
  if (wk) splashBase = Math.round(splashBase * .7);
@@ -9579,7 +9635,7 @@ async function fight(a, d, pl) {
    pop(oi, `ЩИТ −${abs}`, "#38bdf8");
   }
   if (sd > 0) {
-   const sIdxD = P[act].tourIdx ?? act;
+   const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
    if (STAT[sIdxD]) STAT[sIdxD].dmg += sd;
    P[oi].hp -= sd;
    hit(oi, sd);
@@ -9631,9 +9687,9 @@ async function fight(a, d, pl) {
   clearAllNegativeEffects(P[def]);
   if (hadFr) { fz[def] = false; frostShatter(def); }
   if (def === 0) renderHand();
-  const sIdxD = P[act].tourIdx ?? act;
+  const sIdxD = P[act].globalTourIdx ?? P[act].tourIdx ?? act;
   if (STAT[sIdxD]) { STAT[sIdxD].dmg += 12; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, dmg + 12); }
-  if (sIdxD === 0 && (dmg + 12) > PROFILE.bestHit) { PROFILE.bestHit = dmg + 12; saveProfile(); }
+  if ((P[act].tourIdx ?? act) === 0 && (dmg + 12) > PROFILE.bestHit) { PROFILE.bestHit = dmg + 12; saveProfile(); }
   P[def].hp -= 12;
   hit(def, 12);
   ev.push(`${P[act].name}: Молот Тіфону розбиває дебафи ${P[def].name} і завдає +12 чистої шкоди!`);
@@ -10607,6 +10663,7 @@ async function fight(a, d, pl) {
   const echoHv = Math.ceil(dragonEchoBase * 0.5);
   const echoSh = dragonEchoShield > 0 ? Math.ceil(dragonEchoShield * 0.5) : 0;
   await dragonBloodEchoFx(act, echoHv);
+  if (myGame !== gameId) return;
   P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + echoHv);
   recordHeal(act, echoHv, false);
   if (echoSh > 0) {
@@ -11026,7 +11083,7 @@ function settleEarlyElimination() {
     : [];
 
   const _earlyMyP = P.find((pl, idx) => (pl.tourIdx ?? idx) === 0) || P[0];
-  const _earlySt = (STAT && STAT[0]) || { dmg: 0, heal: 0 };
+  const _earlySt = (STAT && STAT[_earlyMyP?.globalTourIdx ?? 0]) || { dmg: 0, heal: 0 };
   earlyElimSummary = {
     place: myPlace,
     trophyRes,
@@ -11256,16 +11313,35 @@ async function checkTourPlayerEliminated(myGame) {
   return false;
 }
 
-async function run(myGame) {
+async function run(myGame, onlineCfg = null) {
  let lastA = -1, ROUND_NUM = 1;
+ const order = DCARD_SYNC.seats(P);
+ const origin = onlineCfg ? onlineCfg.startPtr : 0;
+ // Коло починається з першого місця матчу, навіть якщо його власник уже вибув.
+ const position = i => onlineCfg ? (P[i].netSeat - origin + n) % n : i;
+ const checkpoint = async kind => {
+   const state = DCARD_SYNC.snapshot(P, order, MATCH_ELIM_ORDER);
+   const confirmed = await DCARD_SYNC.event("states", kind + turn, myGame,
+     () => ({ arena: CUR_ARENA.id, round: ROUND_NUM, state }));
+   if (myGame !== gameId) return;
+   DCARD_SYNC.requireValid(confirmed.arena === CUR_ARENA.id && confirmed.round === ROUND_NUM);
+   if (state !== confirmed.state) {
+     DCARD_SYNC.reconcile(P, order, MATCH_ELIM_ORDER, confirmed.state);
+     upd();
+     renderHand();
+     updateReforgeUI();
+   }
+ };
  setRoundCounter(ROUND_NUM);
  while (myGame === gameId) {
  while (isPaused) { await sl(200); if (myGame !== gameId) return; }
+ if (onlineCfg) DCARD_SYNC.requireValid(NET.active && NET._startedMatchId === onlineCfg.matchId);
+ if (alive().length <= 1) return end();
  while (!P[ptr].alive) ptr = (ptr + 1) % n;
  const a = ptr;
- if (a <= lastA) {
+ if (position(a) <= lastA) {
  lastA = -1;
- await tickFx();
+ await tickFx(order);
  if (myGame !== gameId) return;
  let heliosChargedAny = false;
  P.forEach((p, idx) => {
@@ -11298,7 +11374,7 @@ async function run(myGame) {
  });
  if (heliosChargedAny) snd("heal");
  // Фляга мандрівника (д): відкладене зцілення (+5 HP) на початку наступного кола
- for (let di = 0; di < n; di++) {
+ for (const di of order) {
   const dp = P[di];
   if (!dp || !dp.alive || !(dp.delayedHeal > 0)) continue;
   let dHl = healAmt(dp.delayedHeal);
@@ -11327,13 +11403,17 @@ async function run(myGame) {
  }
  upd();
  if (myGame !== gameId) return;
+ if (onlineCfg) {
+  await checkpoint("round");
+  if (myGame !== gameId) return;
+ }
  if (alive().length <= 1) return end();
  if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
+ ROUND_NUM++;
  if (CUR_ARENA && CUR_ARENA.id === "eclipse") {
-  ECLIPSE_ROUND++;
-  const phaseIdx = Math.floor((ECLIPSE_ROUND - 1) / 2) % 2;
+  ECLIPSE_ROUND = ROUND_NUM;
   const roundInPhase = ((ECLIPSE_ROUND - 1) % 2) + 1;
-  const nextPhase = phaseIdx === 0 ? "day" : "night";
+  const nextPhase = DCARD_SYNC.phase(ROUND_NUM);
   const changed = nextPhase !== ECLIPSE_PHASE;
   setEclipsePhase(nextPhase, roundInPhase);
   if (changed) {
@@ -11344,23 +11424,27 @@ async function run(myGame) {
   }
  }
  if (CUR_ARENA && CUR_ARENA.id === "astral") {
-  setAstralRarity((ASTRAL_RARITY + 1) % 5, true);
+  setAstralRarity((ROUND_NUM - 1) % 5, true);
  }
- ROUND_NUM++;
  setRoundCounter(ROUND_NUM);
  if (ROUND_NUM % 3 === 0) {
-  P.forEach((p, idx) => {
+  for (const idx of order) {
+   const p = P[idx];
    if (p.alive && hasRelic(idx, "breath_boreas")) {
-    const foes = P.map((_, fi) => fi).filter(fi => fi !== idx && P[fi].alive);
+    const foes = order.filter(fi => fi !== idx && P[fi].alive);
     if (foes.length) {
-     const target = foes[rnd(foes.length)];
+     const choice = onlineCfg
+       ? await DCARD_NET.syncRngInt(`r${ROUND_NUM}_boreas_${p.netSeat}`, foes.length, myGame)
+       : rnd(foes.length);
+     if (myGame !== gameId) return;
+     const target = foes[choice];
      P[target].frost = 1;
      pop(target, "ПОДИХ БОРЕЯ!", "#7dd3fc");
      pushLog(`${p.name}: Подих Борея заморожує ${P[target].name}!`);
      upd();
     }
    }
-  });
+  }
   // Пасив фінального боса Глави II (Борей, Володар Хуртовини): раз на 3 ходи «Крижаний порив»
   if (CAMPAIGN && CAMPAIGN.chapter === 2 && CAMPAIGN.lvl === 10 && P[1] && P[1].alive && P[0] && P[0].alive) {
    $("banner").innerHTML = `<span class="pill def" style="border-color:#7dd3fc;box-shadow:0 0 18px rgba(56,189,248,0.55)">${UI_IC.snow} БОРЕЙ ВИКЛИКАЄ «КРИЖАНИЙ ПОРИВ»!</span>`;
@@ -11446,11 +11530,11 @@ async function run(myGame) {
  }
  continue;
  }
- lastA = a;
+ lastA = position(a);
  const d = tgt(a);
 
  let refilledAny = false;
- for (let idx = 0; idx < P.length; idx++) {
+ for (const idx of order) {
  const p = P[idx];
  if (p.alive && p.hand.length === 0) {
   refilledAny = true;
@@ -11466,8 +11550,8 @@ async function run(myGame) {
    }
    p.hand = sortRankedHand(exhaustedDeck);
    pushLog(`${p.name}: коло #${p.rankedCycle} — ультимативні, міфічні та легендарні карти виснажено (${p.hand.length} карт повертається).`);
-  } else if (window.NET && NET.active && window.DCARD_NET) {
-   const rKey = `r${p.refillCount}_s${p.netSeat ?? idx}`;
+  } else if (onlineCfg) {
+   const rKey = CUR_ARENA.id === "mirror" ? `r${p.refillCount}_mirror` : `r${p.refillCount}_s${p.netSeat}`;
    p.hand = await DCARD_NET.syncRefillHand(rKey, () => p.roomDeck ? p.roomDeck.map(c => ({...c})) : dealPool(idx, CUR_ARENA), myGame);
    if (myGame !== gameId) return;
   } else if (CUR_ARENA && CUR_ARENA.id === "mirror") {
@@ -11526,44 +11610,45 @@ async function run(myGame) {
  await sl(650);
  if (myGame !== gameId) return;
  let i, c;
- if (window.NET && NET.active && window.DCARD_NET) {
+ if (onlineCfg) {
    const turnKey = `t${turn}_k${k}`;
-   const cSeat = P[p].netSeat ?? p;
-   if (p === 0 && (P[0].tourIdx ?? 0) === 0) {
-     i = P[0].labyrinth > 0 ? await pickLabyrinthCard(0, myGame) : await pick(0, seen);
+   const player = P[p];
+   const seat = player.netSeat;
+   let move;
+   if (player.labyrinth > 0) {
+     // Усі учасники доходять до того самого запиту RNG, включно з хостом.
+     i = await pickLabyrinthCard(p, myGame);
      if (myGame !== gameId) return;
-     c = P[0].hand.splice(i, 1)[0];
-     await DCARD_NET.publishMove(turnKey, cSeat, i, c);
-     if (myGame !== gameId) return;
-   } else if (P[p].isBot && (typeof DCARD_NET.isMatchAuthority === "function" ? DCARD_NET.isMatchAuthority() : NET.isHost)) {
-     if (P[p].labyrinth > 0) {
-       i = await pickLabyrinthCard(p, myGame);
+     move = await DCARD_NET.awaitMove(turnKey, seat, myGame, () => DCARD_SYNC.move(player, i), true);
+   } else if (p === 0 && player.tourIdx === 0) {
+     // Слухаємо сервер до відкриття руки: хост міг уже підтвердити автохід.
+     move = await DCARD_NET.publishMove(turnKey, seat, async () => {
+       const selected = await pick(0, seen);
        if (myGame !== gameId) return;
-     } else {
+       return DCARD_SYNC.move(player, selected);
+     }, myGame);
+     if (myGame !== gameId) return;
+     if (res) {
+       res = null;
+       clearTurnTimer();
+       $("hand").className = "off";
+       clearGhosts();
+       _pickedCardIdx = -1;
+       pushLog("Час ходу вичерпано. Прийнято автоматичний хід.");
+     }
+   } else {
+     pushLog(`Очікуємо хід ${player.name}...`);
+     if (player.isBot) {
        await sl(520);
        if (myGame !== gameId) return;
-       i = bot(p, seen);
      }
-     c = P[p].hand.splice(i, 1)[0];
-     await DCARD_NET.publishMove(turnKey, cSeat, i, c);
-     if (myGame !== gameId) return;
-   } else {
-     pushLog(`Очікуємо хід ${P[p].name}...`);
-     const mv = await DCARD_NET.awaitMove(turnKey, cSeat, myGame, () => {
-       const bi = bot(p, seen);
-       return { cardIdx: bi, card: P[p].hand[bi] };
-     });
-     if (myGame !== gameId) return;
-     P[p].labyrinth = 0;
-     if (mv && mv.card) {
-       const safeIdx = Math.max(0, Math.min(P[p].hand.length - 1, mv.cardIdx));
-       P[p].hand.splice(safeIdx, 1);
-       c = Object.assign({}, mv.card);
-     } else {
-       i = bot(p, seen);
-       c = P[p].hand.splice(i, 1)[0];
-     }
+     move = await DCARD_NET.awaitMove(turnKey, seat, myGame,
+       () => DCARD_SYNC.move(player, bot(p, seen)), player.isBot);
    }
+   if (myGame !== gameId) return;
+   i = move.cardIdx;
+   c = DCARD_SYNC.consumeMove(player, move, CUR_ARENA.id);
+   updateReforgeUI();
  } else {
    i = P[p].labyrinth > 0 ? await pickLabyrinthCard(p, myGame) : await pick(p, seen);
    if (myGame !== gameId) return;
@@ -11621,6 +11706,10 @@ async function run(myGame) {
  p.tookNextDmg = false;
  if (p.tookPrevDmg) SESSION_PREV_DMG[idx] = true;
  });
+ if (onlineCfg) {
+  await checkpoint("duel");
+  if (myGame !== gameId) return;
+ }
  if (alive().length <= 1) return end();
  if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
  ptr = (a + 1) % n;

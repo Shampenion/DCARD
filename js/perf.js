@@ -95,7 +95,8 @@
       if (!ref || typeof ref.on !== "function" || typeof cb !== "function") return null;
       const entry = { ref, event: event || "value", cb, isRoom: !!(meta && meta.isRoom) };
       _firebaseListeners.push(entry);
-      ref.on(entry.event, entry.cb);
+      if (meta?.onError) ref.on(entry.event, entry.cb, meta.onError);
+      else ref.on(entry.event, entry.cb);
       return entry;
     },
 
@@ -132,6 +133,10 @@
     trackVfx(el) {
       if (!el) return el;
       if (el.classList) el.classList.add("vfx-node");
+      // Частина ефектів видаляє вузол після завершення обіцянки анімації.
+      if (_vfxNodes.size >= 64 && _vfxNodes.size % 32 === 0) {
+        _vfxNodes.forEach(node => { if (!node.isConnected) _vfxNodes.delete(node); });
+      }
       _vfxNodes.add(el);
       return el;
     },
@@ -226,6 +231,12 @@
 
       // 7. Очищення VFX-контейнера, таймерів рушія та підмодулів
       this.clearVfx();
+      const intro = document.getElementById("arena-announce");
+      if (intro) {
+        intro.style.display = "none";
+        intro.className = "";
+        intro.replaceChildren();
+      }
       if (typeof window.clearTurnTimer === "function") {
         try { window.clearTurnTimer(); } catch (_) {}
       }
@@ -244,10 +255,16 @@
 
       // 8. Очищення транзитних контейнерів арени (якщо виходимо в меню)
       if (!opts.keepArenaDom) {
-        ["table", "arrows", "banner", "athena-recon"].forEach(id => {
+        if (typeof window.initArenaBg === "function") window.initArenaBg(null);
+        ["table", "arrows", "banner", "athena-recon", "seats", "hand", "ring", "sn-scene", "log"].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.innerHTML = "";
+          if (el) el.replaceChildren();
         });
+        const hand = document.getElementById("hand");
+        if (hand) {
+          hand.className = "off";
+          hand._handSig = "";
+        }
         const recon = document.getElementById("athena-recon");
         if (recon) recon.classList.remove("show");
         const reforge = document.getElementById("reforge-bar");
@@ -306,6 +323,7 @@
       let stopped = false;
       let rafId = 0;
       let lastExec = 0;
+      let unregister = null;
 
       const scheduleNext = () => {
         if (stopped) return;
@@ -344,6 +362,7 @@
           if (stopped) return;
           stopped = true;
           _activeLoops.delete(handle);
+          if (unregister) unregister();
           if (rafId) {
             if (matchScoped) MatchCleanup.cancelAnimationFrame(rafId);
             else _nativeCAF(rafId);
@@ -354,6 +373,7 @@
       };
 
       _activeLoops.add(handle);
+      if (matchScoped) unregister = MatchCleanup.onDestroy(handle.stop);
       scheduleNext();
       return handle;
     },

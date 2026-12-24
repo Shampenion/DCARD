@@ -2,6 +2,49 @@
 .ol-header nav, .db-cat-tabs, .db-rar-pills, .cx-rarity-bar,
 .prof-wardrobe-tabs, .prof-wardrobe-filters {position:relative}
 .co-tab-glider {top:0;bottom:auto}
+
+/* Не обертаємо декорації під меню та під час економного рендерингу. */
+body:not(.in-active-match) #tbl::before,
+body:is(.perf-no-arena-anim,.perf-vfx-reduced) #tbl::before,
+body:is(.perf-no-arena-anim,.perf-vfx-reduced) #ring .ring-rotor,
+body.gfx-perf #arrows .adash,
+body.gfx-perf #seats .pl:is(.att,.def),
+body.gfx-perf #seats .pl-disc,
+body.gfx-no-card-idle #table .tc.landed .card,
+body.gfx-no-card-idle :is(#hand,#table,#cx-grid) .card.spec,
+body.gfx-perf #table .tc::after {
+  animation:none!important;
+  will-change:auto;
+}
+body.gfx-no-card-idle :is(#hand,#table,#cx-grid) .card:is(.r4,.back)::after {
+  content:none!important;
+  animation:none!important;
+  will-change:auto;
+}
+body.phase-day #arena-bg .ec-night *,
+body.phase-night #arena-bg .ec-day * {animation-play-state:paused!important}
+body.perf-no-blur :is(#arena-bg,#arena-announce,#vfx-layer,#hand,#table,#seats) {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body.perf-no-blur :is(#arena-bg,#arena-announce,#vfx-layer,#hand,#table,#seats) :is(.ui-svg,.ar-art,.fxs,.pt,.sn-image),
+body.perf-no-blur #arrows line[filter] {filter:none!important}
+body.gfx-no-particles #world {
+  transform:scale(.97)!important;
+  transform-style:flat;
+  transition:none!important;
+}
+body.gfx-no-particles #stage {perspective:none}
+body.gfx-no-particles #sn-scene,
+body.gfx-no-particles #arena-bg :is(.forest-mist,.swamp-mist,.night-mist,.astral-nebula,.forge-smoke,.pantheon-clouds) {display:none}
+body.gfx-no-particles #vfx-layer > .vfx-node {
+  filter:none!important;
+  box-shadow:none!important;
+  mix-blend-mode:normal!important;
+}
+/* Пропускаємо малювання векторних ілюстрацій за межами видимої частини Кодексу. */
+#cx-grid .cx-item > .card {content-visibility:auto}
+#campaign-ov.cf-lite-mode .cf-ht-bob {animation:none}
 .ol-header nav:has(.co-tab-glider) [aria-current] {box-shadow:none}
 body:is(.gfx-no-particles,.perf-vfx-reduced) .co-tab-glider {transition:none!important}
 

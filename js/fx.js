@@ -11,7 +11,7 @@ async function altarAwakeningIntro(myGame) {
  const table = $("tbl"), ringEl = $("ring");
  const cards = Array.from($("hand").children);
  const seats = P.map((_, i) => $("p" + i)).filter(Boolean);
- const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const quiet = SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
  const animations = [];
  const release = MatchCleanup.onDestroy(() => animations.forEach(a => a.cancel()));
  // Відкриваємо елементи до запуску ефектів. Скасування анімації не блокує хід.
@@ -31,6 +31,11 @@ async function altarAwakeningIntro(myGame) {
    if (arc) arc.setAttribute("stroke-dasharray","169.65 226.2");
    reveal(seat,"translate(-50%,-50%) scale(.75)",300,140+i*55);
  });
+ if (quiet) {
+   cards.forEach(card => { card.style.opacity = ""; });
+   release();
+   return;
+ }
  const bounds = $("stage").getBoundingClientRect();
  const x = bounds.left + bounds.width/2, y = bounds.top + bounds.height/2;
  const rects = cards.map(card => card.getBoundingClientRect());
@@ -39,7 +44,6 @@ async function altarAwakeningIntro(myGame) {
    reveal(card, "translate("+(x-b.left-b.width/2)+"px,"+(y-b.top-b.height/2)+"px) rotate("+
      ((i-(cards.length-1)/2)*11)+"deg) scale(.32)",360,400+i*36);
  });
- if (quiet) { release(); return; }
  snd("thud");
  if (!document.body.matches(".gfx-no-glow,.perf-no-blur") && SETTINGS.vfxLevel !== "minimal") {
    ring(x,y,"#e9c98a", Math.min(bounds.width,bounds.height)*.64);
@@ -54,180 +58,210 @@ async function altarAwakeningIntro(myGame) {
  animations.forEach(animation => animation.cancel());
 }
 
-function initArenaBg() {
+function initArenaBg(id) {
  const bg = $("arena-bg");
- if (!bg || bg.dataset.ready) return;
- bg.dataset.ready = "1";
-
- const art = id => (window.DCARD_ARENA_ART && typeof window.DCARD_ARENA_ART.getScene === "function")
-  ? window.DCARD_ARENA_ART.getScene(id)
-  : "";
-
- // 1. Класична арена: золоті пилинки у променях святилища
- let cmoteHtml = "";
- for (let i = 0; i < 18; i++) {
-  const left = (4 + Math.random() * 92).toFixed(1);
-  const top = (10 + Math.random() * 80).toFixed(1);
-  const sz = (3 + Math.random() * 4.2).toFixed(1);
-  const dur = (6.5 + Math.random() * 5.5).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const dx = ((Math.random() - 0.5) * 44).toFixed(0);
-  const dy = (-16 - Math.random() * 34).toFixed(0);
-  cmoteHtml += `<span class="ar-cmote" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+ if (!bg) return;
+ if (!id) {
+  bg.replaceChildren();
+  delete bg.dataset.scene;
+  return;
  }
+ const calm = !SETTINGS.arenaBgAnim || SETTINGS.vfxLevel === "minimal" ||
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const density = calm ? 0 : SETTINGS.vfxLevel === "full" ? 1 : 0.4;
+ const key = id + ":" + density;
+ if (bg.dataset.scene === key) return;
+ const art = name => window.DCARD_ARENA_ART?.getScene(name) || "";
 
- // 2. Вічні мерзлоти: кристали снігу
- let snowHtml = "";
- const flakeSvg = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/></g></svg>`;
- for (let i = 0; i < 26; i++) {
-  const left = (Math.random() * 104 - 2).toFixed(1);
-  const size = (7 + Math.random() * 10).toFixed(1);
-  const dur = (5.5 + Math.random() * 5.5).toFixed(2);
-  const del = (-Math.random() * 8).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 95).toFixed(0);
-  const op = (0.3 + Math.random() * 0.48).toFixed(2);
-  snowHtml += `<span class="ar-snow" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}">${flakeSvg}</span>`;
+ // Створюємо лише активну арену. Для затемнення потрібні обидві фази.
+ switch (id) {
+  case "classic": {
+   // 1. Класична арена: золоті пилинки у променях святилища
+   let cmoteHtml = "";
+   for (let i = 0; i < Math.round(18 * density); i++) {
+    const left = (4 + Math.random() * 92).toFixed(1);
+    const top = (10 + Math.random() * 80).toFixed(1);
+    const sz = (3 + Math.random() * 4.2).toFixed(1);
+    const dur = (6.5 + Math.random() * 5.5).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const dx = ((Math.random() - 0.5) * 44).toFixed(0);
+    const dy = (-16 - Math.random() * 34).toFixed(0);
+    cmoteHtml += `<span class="ar-cmote" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-classic">${art("classic")}<div class="classic-rays"></div><div class="ar-scrim"></div>${cmoteHtml}</div>`;
+   break;
+  }
+  case "permafrost": {
+   // 2. Вічні мерзлоти: кристали снігу
+   let snowHtml = "";
+   const flakeSvg = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><circle cx="12" cy="12" r="2" fill="#fff" stroke="none"/></g></svg>`;
+   for (let i = 0; i < Math.round(26 * density); i++) {
+    const left = (Math.random() * 104 - 2).toFixed(1);
+    const size = (7 + Math.random() * 10).toFixed(1);
+    const dur = (5.5 + Math.random() * 5.5).toFixed(2);
+    const del = (-Math.random() * 8).toFixed(2);
+    const drift = ((Math.random() - 0.5) * 95).toFixed(0);
+    const op = (0.3 + Math.random() * 0.48).toFixed(2);
+    snowHtml += `<span class="ar-snow" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}">${flakeSvg}</span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-frost">${art("permafrost")}<div class="frost-aurora"></div><div class="ar-scrim"></div>${snowHtml}</div>`;
+   break;
+  }
+  case "forest": {
+   // 3. Таємний ліс: витончені знаки ? у тумані
+   let qHtml = "";
+   for (let i = 0; i < Math.round(14 * density); i++) {
+    const left = (4 + Math.random() * 92).toFixed(1);
+    const top = (18 + Math.random() * 70).toFixed(1);
+    const size = (15 + Math.random() * 20).toFixed(0);
+    const dur = (6 + Math.random() * 5).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const op = (0.14 + Math.random() * 0.22).toFixed(2);
+    qHtml += `<span class="ar-qmark" style="left:${left}%;top:${top}%;font-size:${size}px;--dur:${dur}s;--del:${del}s;--op:${op}">?</span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-forest">${art("forest")}<div class="forest-rays"></div><div class="forest-mist"></div><div class="ar-scrim"></div>${qHtml}</div>`;
+   break;
+  }
+  case "swamp": {
+   // 4. Болото Гідри: світлячки й бульбашки
+   let fireflyHtml = "";
+   for (let i = 0; i < Math.round(20 * density); i++) {
+    const left = (4 + Math.random() * 92).toFixed(1);
+    const top = (12 + Math.random() * 78).toFixed(1);
+    const sz = (3.8 + Math.random() * 4.5).toFixed(1);
+    const dur = (5.5 + Math.random() * 5.5).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const dx = ((Math.random() - 0.5) * 64).toFixed(0);
+    const dy = (-18 - Math.random() * 42).toFixed(0);
+    fireflyHtml += `<span class="ar-firefly" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+   }
+   let sbubHtml = "";
+   for (let i = 0; i < Math.round(14 * density); i++) {
+    const left = (6 + Math.random() * 88).toFixed(1);
+    const bottom = (4 + Math.random() * 26).toFixed(1);
+    const sz = (7 + Math.random() * 12).toFixed(0);
+    const dur = (5 + Math.random() * 4.5).toFixed(2);
+    const del = (-Math.random() * 6).toFixed(2);
+    sbubHtml += `<span class="ar-sbubble" style="left:${left}%;bottom:${bottom}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-swamp">${art("swamp")}<div class="swamp-mist"></div><div class="ar-scrim"></div>${fireflyHtml}${sbubHtml}</div>`;
+   break;
+  }
+  case "colosseum": {
+   // 5. Кривавий Колізей: багряні пелюстки
+   let petalHtml = "";
+   for (let i = 0; i < Math.round(22 * density); i++) {
+    const left = (Math.random() * 102 - 1).toFixed(1);
+    const dur = (6 + Math.random() * 5.5).toFixed(2);
+    const del = (-Math.random() * 8).toFixed(2);
+    const drift = ((Math.random() - 0.5) * 120).toFixed(0);
+    const op = (0.36 + Math.random() * 0.44).toFixed(2);
+    petalHtml += `<span class="ar-petal" style="left:${left}%;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-colosseum">${art("colosseum")}<div class="ar-scrim"></div>${petalHtml}</div>`;
+   break;
+  }
+  case "mirror": {
+   // 6. Дзеркальна арена: кришталеві рунічні уламки
+   const shardShapes = ["12,2 28,8 22,30 4,22", "16,2 30,14 18,32 4,18", "8,4 28,4 24,28 6,24", "16,2 28,24 6,28"];
+   const runeGlyphs = ["M12 11l4 5-4 5M16 11l-4 5 4 5", "M11 16h10M16 11v10", "M12 12l8 8M20 12l-8 8", "M16 10l5 11H11z"];
+   let mshardHtml = "";
+   for (let i = 0; i < Math.round(18 * density); i++) {
+    const left = (3 + Math.random() * 94).toFixed(1);
+    const top = (6 + Math.random() * 86).toFixed(1);
+    const sz = (20 + Math.random() * 22).toFixed(0);
+    const dur = (6 + Math.random() * 5.5).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const dx = ((Math.random() - 0.5) * 30).toFixed(0);
+    const dy = (-12 - Math.random() * 22).toFixed(0);
+    const r0 = ((Math.random() - 0.5) * 38).toFixed(0);
+    const r1 = (parseFloat(r0) + (Math.random() - 0.5) * 32).toFixed(0);
+    const op = (0.3 + Math.random() * 0.36).toFixed(2);
+    const poly = shardShapes[i % shardShapes.length];
+    const rg = runeGlyphs[i % runeGlyphs.length];
+    mshardHtml += `<span class="ar-mshard" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px;--r0:${r0}deg;--r1:${r1}deg;--op:${op}"><svg viewBox="0 0 32 32" width="100%" height="100%"><polygon points="${poly}" fill="rgba(203,213,225,0.14)" stroke="#e2e8f0" stroke-width="1.1"/><line x1="8" y1="8" x2="22" y2="22" stroke="rgba(255,255,255,0.52)" stroke-width="0.9"/><path d="${rg}" fill="none" stroke="#93c5fd" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/></svg></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-mirror">${art("mirror")}<div class="mirror-beams"></div><div class="ar-scrim"></div>${mshardHtml}</div>`;
+   break;
+  }
+  case "forge": {
+   // 7. Кузня Гефеста: висхідні іскри
+   let emberHtml = "";
+   for (let i = 0; i < Math.round(26 * density); i++) {
+    const left = (2 + Math.random() * 96).toFixed(1);
+    const sz = (2.8 + Math.random() * 4.8).toFixed(1);
+    const dur = (4.8 + Math.random() * 4.8).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const drift = ((Math.random() - 0.5) * 85).toFixed(0);
+    const op = (0.48 + Math.random() * 0.4).toFixed(2);
+    emberHtml += `<span class="ar-ember" style="left:${left}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-forge">${art("forge")}<div class="forge-smoke"></div><div class="ar-scrim"></div>${emberHtml}</div>`;
+   break;
+  }
+  case "eclipse": {
+   // 8. Храм Світил: золоті пилинки (День) і сузір'я (Ніч)
+   let sunDustHtml = "";
+   for (let i = 0; i < Math.round(20 * density); i++) {
+    const left = (4 + Math.random() * 92).toFixed(1);
+    const top = (8 + Math.random() * 82).toFixed(1);
+    const sz = (3 + Math.random() * 4).toFixed(1);
+    const dur = (5.5 + Math.random() * 5).toFixed(2);
+    const del = (-Math.random() * 6).toFixed(2);
+    const dx = ((Math.random() - 0.5) * 46).toFixed(0);
+    const dy = (-14 - Math.random() * 32).toFixed(0);
+    sunDustHtml += `<span class="ar-sindust" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
+   }
+   let starHtml = "";
+   for (let i = 0; i < Math.round(30 * density); i++) {
+    const left = (2 + Math.random() * 96).toFixed(1);
+    const top = (3 + Math.random() * 68).toFixed(1);
+    const sz = (1.8 + Math.random() * 2.8).toFixed(1);
+    const dur = (3.2 + Math.random() * 4).toFixed(2);
+    const del = (-Math.random() * 5).toFixed(2);
+    starHtml += `<span class="ar-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-eclipse"><div class="ec-day">${art("eclipse-day")}<div class="sun-rays"></div><div class="ar-scrim"></div>${sunDustHtml}</div><div class="ec-night">${art("eclipse-night")}<div class="night-mist"></div><div class="ar-scrim"></div>${starHtml}</div></div>`;
+   break;
+  }
+  case "astral": {
+   // 9. Астральний вимір: зоряне поле 5 рідкостей
+   const astCols = ["#34d399", "#38bdf8", "#c084fc", "#fb7185", "#fde047"];
+   let astStarHtml = "";
+   for (let i = 0; i < Math.round(34 * density); i++) {
+    const left = (2 + Math.random() * 96).toFixed(1);
+    const top = (3 + Math.random() * 92).toFixed(1);
+    const sz = (1.8 + Math.random() * 2.8).toFixed(1);
+    const dur = (3.4 + Math.random() * 4.5).toFixed(2);
+    const del = (-Math.random() * 6).toFixed(2);
+    const sc = astCols[i % astCols.length];
+    astStarHtml += `<span class="ar-ast-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--sc:${sc}"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-astral">${art("astral")}<div class="astral-nebula"></div><div class="astral-res-glow"></div><div class="ar-scrim"></div>${astStarHtml}</div>`;
+   break;
+  }
+  case "pantheon": {
+   // 10. Пантеон Титанів: небесне пір'я та золоті іскри
+   let featherHtml = "";
+   for (let i = 0; i < Math.round(20 * density); i++) {
+    const left = (3 + Math.random() * 94).toFixed(1);
+    const top = (6 + Math.random() * 84).toFixed(1);
+    const sz = (10 + Math.random() * 11).toFixed(0);
+    const dur = (6.5 + Math.random() * 6).toFixed(2);
+    const del = (-Math.random() * 7).toFixed(2);
+    const drift = ((Math.random() - 0.5) * 88).toFixed(0);
+    const isFeather = i % 2 === 0;
+    featherHtml += isFeather
+     ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fde68a" opacity="0.78"/></svg></span>`
+     : `<span class="ar-panspark" style="left:${left}%;top:${top}%;width:${(sz * 0.42).toFixed(1)}px;height:${(sz * 0.42).toFixed(1)}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"></span>`;
+   }
+   bg.innerHTML = `<div class="ar-layer ar-pantheon">${art("pantheon")}<div class="pantheon-rays"></div><div class="pantheon-clouds"></div><div class="ar-scrim"></div>${featherHtml}</div>`;
+   break;
+  }
+  default:
+   bg.replaceChildren();
  }
-
- // 3. Таємний ліс: витончені знаки ? у тумані
- let qHtml = "";
- for (let i = 0; i < 14; i++) {
-  const left = (4 + Math.random() * 92).toFixed(1);
-  const top = (18 + Math.random() * 70).toFixed(1);
-  const size = (15 + Math.random() * 20).toFixed(0);
-  const dur = (6 + Math.random() * 5).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const op = (0.14 + Math.random() * 0.22).toFixed(2);
-  qHtml += `<span class="ar-qmark" style="left:${left}%;top:${top}%;font-size:${size}px;--dur:${dur}s;--del:${del}s;--op:${op}">?</span>`;
- }
-
- // 4. Болото Гідри: світлячки й бульбашки
- let fireflyHtml = "";
- for (let i = 0; i < 20; i++) {
-  const left = (4 + Math.random() * 92).toFixed(1);
-  const top = (12 + Math.random() * 78).toFixed(1);
-  const sz = (3.8 + Math.random() * 4.5).toFixed(1);
-  const dur = (5.5 + Math.random() * 5.5).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const dx = ((Math.random() - 0.5) * 64).toFixed(0);
-  const dy = (-18 - Math.random() * 42).toFixed(0);
-  fireflyHtml += `<span class="ar-firefly" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
- }
- let sbubHtml = "";
- for (let i = 0; i < 14; i++) {
-  const left = (6 + Math.random() * 88).toFixed(1);
-  const bottom = (4 + Math.random() * 26).toFixed(1);
-  const sz = (7 + Math.random() * 12).toFixed(0);
-  const dur = (5 + Math.random() * 4.5).toFixed(2);
-  const del = (-Math.random() * 6).toFixed(2);
-  sbubHtml += `<span class="ar-sbubble" style="left:${left}%;bottom:${bottom}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
- }
-
- // 5. Кривавий Колізей: багряні пелюстки
- let petalHtml = "";
- for (let i = 0; i < 22; i++) {
-  const left = (Math.random() * 102 - 1).toFixed(1);
-  const dur = (6 + Math.random() * 5.5).toFixed(2);
-  const del = (-Math.random() * 8).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 120).toFixed(0);
-  const op = (0.36 + Math.random() * 0.44).toFixed(2);
-  petalHtml += `<span class="ar-petal" style="left:${left}%;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
- }
-
- // 6. Дзеркальна арена: кришталеві рунічні уламки
- const shardShapes = ["12,2 28,8 22,30 4,22", "16,2 30,14 18,32 4,18", "8,4 28,4 24,28 6,24", "16,2 28,24 6,28"];
- const runeGlyphs = ["M12 11l4 5-4 5M16 11l-4 5 4 5", "M11 16h10M16 11v10", "M12 12l8 8M20 12l-8 8", "M16 10l5 11H11z"];
- let mshardHtml = "";
- for (let i = 0; i < 18; i++) {
-  const left = (3 + Math.random() * 94).toFixed(1);
-  const top = (6 + Math.random() * 86).toFixed(1);
-  const sz = (20 + Math.random() * 22).toFixed(0);
-  const dur = (6 + Math.random() * 5.5).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const dx = ((Math.random() - 0.5) * 30).toFixed(0);
-  const dy = (-12 - Math.random() * 22).toFixed(0);
-  const r0 = ((Math.random() - 0.5) * 38).toFixed(0);
-  const r1 = (parseFloat(r0) + (Math.random() - 0.5) * 32).toFixed(0);
-  const op = (0.3 + Math.random() * 0.36).toFixed(2);
-  const poly = shardShapes[i % shardShapes.length];
-  const rg = runeGlyphs[i % runeGlyphs.length];
-  mshardHtml += `<span class="ar-mshard" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px;--r0:${r0}deg;--r1:${r1}deg;--op:${op}"><svg viewBox="0 0 32 32" width="100%" height="100%"><polygon points="${poly}" fill="rgba(203,213,225,0.14)" stroke="#e2e8f0" stroke-width="1.1"/><line x1="8" y1="8" x2="22" y2="22" stroke="rgba(255,255,255,0.52)" stroke-width="0.9"/><path d="${rg}" fill="none" stroke="#93c5fd" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/></svg></span>`;
- }
-
- // 7. Кузня Гефеста: висхідні іскри
- let emberHtml = "";
- for (let i = 0; i < 26; i++) {
-  const left = (2 + Math.random() * 96).toFixed(1);
-  const sz = (2.8 + Math.random() * 4.8).toFixed(1);
-  const dur = (4.8 + Math.random() * 4.8).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 85).toFixed(0);
-  const op = (0.48 + Math.random() * 0.4).toFixed(2);
-  emberHtml += `<span class="ar-ember" style="left:${left}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px;--op:${op}"></span>`;
- }
-
- // 8. Храм Світил: золоті пилинки (День) і сузір'я (Ніч)
- let sunDustHtml = "";
- for (let i = 0; i < 20; i++) {
-  const left = (4 + Math.random() * 92).toFixed(1);
-  const top = (8 + Math.random() * 82).toFixed(1);
-  const sz = (3 + Math.random() * 4).toFixed(1);
-  const dur = (5.5 + Math.random() * 5).toFixed(2);
-  const del = (-Math.random() * 6).toFixed(2);
-  const dx = ((Math.random() - 0.5) * 46).toFixed(0);
-  const dy = (-14 - Math.random() * 32).toFixed(0);
-  sunDustHtml += `<span class="ar-sindust" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--dx:${dx}px;--dy:${dy}px"></span>`;
- }
- let starHtml = "";
- for (let i = 0; i < 30; i++) {
-  const left = (2 + Math.random() * 96).toFixed(1);
-  const top = (3 + Math.random() * 68).toFixed(1);
-  const sz = (1.8 + Math.random() * 2.8).toFixed(1);
-  const dur = (3.2 + Math.random() * 4).toFixed(2);
-  const del = (-Math.random() * 5).toFixed(2);
-  starHtml += `<span class="ar-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s"></span>`;
- }
-
- // 9. Астральний вимір: зоряне поле 5 рідкостей
- const astCols = ["#34d399", "#38bdf8", "#c084fc", "#fb7185", "#fde047"];
- let astStarHtml = "";
- for (let i = 0; i < 34; i++) {
-  const left = (2 + Math.random() * 96).toFixed(1);
-  const top = (3 + Math.random() * 92).toFixed(1);
-  const sz = (1.8 + Math.random() * 2.8).toFixed(1);
-  const dur = (3.4 + Math.random() * 4.5).toFixed(2);
-  const del = (-Math.random() * 6).toFixed(2);
-  const sc = astCols[i % astCols.length];
-  astStarHtml += `<span class="ar-ast-star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--sc:${sc}"></span>`;
- }
-
- // 10. Пантеон Титанів: небесне пір'я та золоті іскри
- let featherHtml = "";
- for (let i = 0; i < 20; i++) {
-  const left = (3 + Math.random() * 94).toFixed(1);
-  const top = (6 + Math.random() * 84).toFixed(1);
-  const sz = (10 + Math.random() * 11).toFixed(0);
-  const dur = (6.5 + Math.random() * 6).toFixed(2);
-  const del = (-Math.random() * 7).toFixed(2);
-  const drift = ((Math.random() - 0.5) * 88).toFixed(0);
-  const isFeather = i % 2 === 0;
-  featherHtml += isFeather
-   ? `<span class="ar-feather" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M20 4C12 5 6 11 4 20c5-1 11-5 14-12-2 1-4 1-6 1 3-2 6-4 8-5z" fill="#fde68a" opacity="0.78"/></svg></span>`
-   : `<span class="ar-panspark" style="left:${left}%;top:${top}%;width:${(sz * 0.42).toFixed(1)}px;height:${(sz * 0.42).toFixed(1)}px;--dur:${dur}s;--del:${del}s;--drift:${drift}px"></span>`;
- }
-
- bg.innerHTML = `
- <div class="ar-layer ar-classic">${art("classic")}<div class="classic-rays"></div><div class="ar-scrim"></div>${cmoteHtml}</div>
- <div class="ar-layer ar-frost">${art("permafrost")}<div class="frost-aurora"></div><div class="ar-scrim"></div>${snowHtml}</div>
- <div class="ar-layer ar-forest">${art("forest")}<div class="forest-rays"></div><div class="forest-mist"></div><div class="ar-scrim"></div>${qHtml}</div>
- <div class="ar-layer ar-swamp">${art("swamp")}<div class="swamp-mist"></div><div class="ar-scrim"></div>${fireflyHtml}${sbubHtml}</div>
- <div class="ar-layer ar-colosseum">${art("colosseum")}<div class="ar-scrim"></div>${petalHtml}</div>
- <div class="ar-layer ar-mirror">${art("mirror")}<div class="mirror-beams"></div><div class="ar-scrim"></div>${mshardHtml}</div>
- <div class="ar-layer ar-forge">${art("forge")}<div class="forge-smoke"></div><div class="ar-scrim"></div>${emberHtml}</div>
- <div class="ar-layer ar-eclipse"><div class="ec-day">${art("eclipse-day")}<div class="sun-rays"></div><div class="ar-scrim"></div>${sunDustHtml}</div><div class="ec-night">${art("eclipse-night")}<div class="night-mist"></div><div class="ar-scrim"></div>${starHtml}</div></div>
- <div class="ar-layer ar-pantheon">${art("pantheon")}<div class="pantheon-rays"></div><div class="pantheon-clouds"></div><div class="ar-scrim"></div>${featherHtml}</div>
- <div class="ar-layer ar-astral">${art("astral")}<div class="astral-nebula"></div><div class="astral-res-glow"></div><div class="ar-scrim"></div>${astStarHtml}</div>
- `;
+ bg.dataset.scene = key;
 }
 
 function tablePulseFx(col = "#e2b86b", strong = false) {
@@ -246,7 +280,7 @@ function tablePulseFx(col = "#e2b86b", strong = false) {
 }
 
 function applyArena(arena) {
- initArenaBg();
+ initArenaBg(arena?.id);
  CUR_ARENA = arena;
  DCARD_SANCTUARY.drawArena(arena?.id);
  document.body.classList.remove("arena-classic", "arena-permafrost", "arena-forest", "arena-swamp", "arena-colosseum", "arena-mirror", "arena-forge", "arena-eclipse", "arena-pantheon", "arena-astral", "phase-day", "phase-night", "ast-r0", "ast-r1", "ast-r2", "ast-r3", "ast-r4");
@@ -705,7 +739,7 @@ function buildArenaIntroParticles(theme, pScale, reduce) {
 async function announceArenaIntro(arena, myGame) {
  const el = $("arena-announce");
  if (!el || !arena) return;
- const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const reduce = SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
  const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
  const arenaId = arena.id || "classic";
  const theme = ARENA_INTRO_THEMES[arenaId] || ARENA_INTRO_THEMES.classic;
@@ -754,12 +788,7 @@ async function announceArenaIntro(arena, myGame) {
  const holdMs = reduce ? 980 : 1720;
  const exitMs = reduce ? 260 : 430;
  await sl(holdMs);
- if (myGame !== gameId) {
-  el.className = "";
-  el.innerHTML = "";
-  el.style.display = "none";
-  return;
- }
+ if (myGame !== gameId) return;
  el.classList.add("is-exit");
  await sl(exitMs);
  if (myGame === gameId) {
@@ -789,8 +818,8 @@ function ultFx(type, opts = {}) {
  if (!data) return Promise.resolve();
  const isReactive = !!opts.reactive;
  const actorIdx = Number.isInteger(opts.actorIdx) ? opts.actorIdx : -1;
- const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- const allowShake = typeof SETTINGS === "undefined" || SETTINGS.shake !== false;
+ const reduce = SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const allowShake = !reduce && SETTINGS.shake !== false;
  const pScale = window.vfxParticleScale ? vfxParticleScale(true) : 1;
  const sparkCount = reduce ? 0 : Math.max(0, Math.round((isReactive ? 14 : 12) * pScale));
 
@@ -3049,6 +3078,10 @@ function auraTick(now) {
 }
 
 function auraEnsureRunning() {
+ if (SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (_auraHandle) auraKillAll();
+  return;
+ }
  if (_auraHandle) return;
  if (typeof P === "undefined" || !P || !P.length) return;
  const hasAny = P.some(p => p && p.alive && (p.frost || p.slow > 0 || (p.fx && p.fx.some(x => x.blad || x.t === "p" || x.t === "b"))));
@@ -3399,13 +3432,13 @@ function throwCard(p, c, slot, hid) {
  l.textContent = (slot ? "ЗАХ: " : "АТК: ") + P[p].name;
  w.append(e, l);
  tb.appendChild(w);
- const tr = tb.getBoundingClientRect(), sr = seatEl.getBoundingClientRect();
- const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2 + (slot ? tcOff : -tcOff)), dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
  const tilt = slot ? 6 : -6, col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
  const myGame = gameId;
  w.style.transform="translate(-50%,-50%) rotate("+tilt+"deg)";
  const land = () => { if (myGame !== gameId || !w.isConnected) return; w.classList.add("landed"); if (!hid) DCARD_RELICS.play(e,true); impact(w, col, !"dphg".includes(c.t)); };
  if (w.animate && SETTINGS.vfxLevel !== "minimal" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+ const tr = tb.getBoundingClientRect(), sr = seatEl.getBoundingClientRect();
+ const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2 + (slot ? tcOff : -tcOff)), dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
  const flip = slot ? 1 : -1;
  const count = hid ? 0 : (c.r||0);
  const arc=(x,y,z,rx,ry,rz)=>"translate(-50%,-50%) perspective(680px) translate3d("+x+"px,"+y+"px,"+z+"px) rotateX("+rx+"deg) rotateY("+ry+"deg) rotateZ("+rz+"deg)";
@@ -3721,7 +3754,8 @@ function ashFx(i, name) {
 
 // Іскри горіння інтегровані у throttled auraTick() (без вічного фонового setInterval)
 
- async function tickFx() {
+ async function tickFx(order = DCARD_SYNC.seats(P)) {
+ const myGame = gameId;
  let unlocked = false, statusChanged = false;
  P.forEach(p => { if (p.noHeal > 0) { p.nhAge = (p.nhAge || 0) + 1; if (p.nhAge > 2) { p.noHeal = 0; p.nhAge = 0; statusChanged = true; } } });
  P.forEach(p => { if (p.disorient > 0) { p.dsAge = (p.dsAge || 0) + 1; if (p.dsAge > 1) { p.disorient = 0; p.dsAge = 0; statusChanged = true; } } });
@@ -3735,7 +3769,7 @@ function ashFx(i, name) {
  if (hadEffects) {
  $("banner").innerHTML = "Коло завершено — діють ефекти";
  const ev = [];
- for (let i = 0; i < n; i++) {
+ for (const i of order) {
  const p = P[i];
  if (!p.alive) continue;
  if (mossReady[i]) {
@@ -3744,7 +3778,7 @@ function ashFx(i, name) {
   if (p.eternalYouthBonus > 0) mHl = Math.ceil(mHl * 1.25);
   if (p.revHeal > 0) {
    p.revHeal = 0;
-   await reverseHealImpact(i, mHl);
+   await reverseHealImpact(i, mHl); if (myGame !== gameId) return;
    ev.push(`${p.name}: Прокляття Ереба обертає Лісовий спокій на −${mHl} HP!`);
   } else if (p.noHeal > 0) {
    p.noHeal = 0; p.nhAge = 0;
@@ -3759,7 +3793,7 @@ function ashFx(i, name) {
    pop(i, `+${mHl} HP (ЛІСОВИЙ МОХ)`, "#2dd4bf"); snd("heal");
    ev.push(`${p.name}: «Лісовий спокій» спрацьовує без отриманої шкоди — +${mHl} HP!`);
   }
-  upd(); await sl(480);
+  upd(); await sl(480); if (myGame !== gameId) return;
  }
  if (!p.fx.length) continue;
  let dm = 0, hl = 0, bn = 0, bldDmg = 0, scDmg = 0, hestiaBlocked = false, burnBlocked = false;
@@ -3792,7 +3826,7 @@ function ashFx(i, name) {
  if (hl && p.alive) {
  if (p.revHeal > 0) {
  p.revHeal = 0;
- await reverseHealImpact(i, hl);
+ await reverseHealImpact(i, hl); if (myGame !== gameId) return;
  ev.push(`${p.name}: Прокляття Ереба обертає регенерацію на −${hl} HP!`);
  } else if (p.noHeal > 0) {
  p.noHeal = 0; p.nhAge = 0;
@@ -3806,33 +3840,33 @@ function ashFx(i, name) {
  pop(i, "+" + finalHl, "#4ade80"); burst(i, "#4ade80"); snd("heal");
  ev.push(`${p.name} +${finalHl}`);
  }
- upd(); await sl(550);
+ upd(); await sl(550); if (myGame !== gameId) return;
  }
  if (dm && p.alive) {
  p.hp -= dm;
- if (bn) await burnFx(i); else { pop(i, "ОТРУТА", "#8bd35a"); burst(i, "#8bd35a"); burst(i, "#4d7c0f"); snd("poison"); } hit(i, dm);
+ if (bn) { await burnFx(i); if (myGame !== gameId) return; } else { pop(i, "ОТРУТА", "#8bd35a"); burst(i, "#8bd35a"); burst(i, "#4d7c0f"); snd("poison"); } hit(i, dm);
  ev.push(`${p.name} −${dm} (${bn ? "горіння/отрута" : "отрута"})`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
- upd(); await sl(650);
+ upd(); await sl(650); if (myGame !== gameId) return;
  }
  if (bldDmg && p.alive) {
  p.hp -= bldDmg;
  pop(i, `КРОВОТЕЧА −${bldDmg}`, "#e11d48"); burst(i, "#e11d48"); hit(i, bldDmg);
  ev.push(`${p.name} −${bldDmg} (кровотеча)`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
- upd(); await sl(550);
+ upd(); await sl(550); if (myGame !== gameId) return;
  }
  if (scDmg && p.alive) {
  p.hp -= scDmg;
- if (typeof sacrificialTickFx === "function") await sacrificialTickFx(i, scDmg);
+ if (typeof sacrificialTickFx === "function") await sacrificialTickFx(i, scDmg); if (myGame !== gameId) return;
  hit(i, scDmg);
  ev.push(`${p.name} −${scDmg} (Жертовний Кубок)`);
  if (p.hp <= 0 && (typeof resolveDeathOrSave === "function" ? resolveDeathOrSave(i, ev) : (p.hp = 0, p.alive = false, true))) { pop(i, "ВИБУВ", "#ef4444"); }
- upd(); await sl(600);
+ upd(); await sl(600); if (myGame !== gameId) return;
  }
  }
  ev.forEach(pushLog);
- await sl(500);
+ await sl(500); if (myGame !== gameId) return;
  }
  P.forEach(p => { if (p.burnImmune > 0) { p.burnImmune--; statusChanged = true; } });
  P.forEach(p => { if (p.stoneSkinRounds > 0) { p.stoneSkinRounds--; statusChanged = true; } });
@@ -5386,7 +5420,7 @@ async function charonWrathFx(act, def, isExec, onHit, onSteal) {
  }
 }
 
-const _isReducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const _isReducedMotion = () => SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function springKeyFx(act, isBonus, hv, onHeal) {
  const nodes = [];
