@@ -1,0 +1,197 @@
+/* Чорний мармур і карбована бронза */
+:root {
+  --veins:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='460' viewBox='0 0 640 460'%3E%3Cg stroke='%23d9ad60' fill='none' opacity='.18' stroke-width='.9'%3E%3Cpath d='M0 134L41 115 72 85 115 80 127 71 146 69 199 23 248 0M0 379L56 351 97 347 128 324 181 312 201 289 223 276 247 271 259 261 302 246 346 214 391 209 416 193 425 194 473 155 504 145 546 108 588 92 640 134M248 460L261 419 307 378 345 367 363 347 421 327 443 300 480 295 514 305 547 334 590 345 640 379'/%3E%3Cpath opacity='.48' d='M72 85L105 46 158 22 199 23M181 312L200 310 257 275 302 246 331 200 359 189 376 163M473 155L465 135 477 96 503 66M345 367L387 366 441 350 475 317 480 295M504 145L518 131 535 128 588 92'/%3E%3C/g%3E%3C/svg%3E");
+  --marble:var(--veins),linear-gradient(133deg,#202127,#090b10 41%,#18191e 72%,#080b10);
+  --tablet:var(--veins),linear-gradient(158deg,#303035,#14161b 56%,#242227);
+  --gilded:var(--veins),linear-gradient(145deg,#84542b,#412a17 54%,#745028);
+  --bronze-edge:inset 0 0 0 2px #100f12,inset 0 0 0 3px #bb8a474d,0 3px 5px #0005;
+  --key-corners:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 50' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23cc9b58' d='M17 5H5V17H13V10H9V13M183 5H195V17H187V10H191V13M17 45H5V33H13V40H9V37M183 45H195V33H187V40H191V37'/%3E%3C/svg%3E");
+}
+body :is(#settings-ov,#profile-ov,#leaderboard-ov,#net-ov,#elo-ladder-ov) .set-modal,
+body :is(#pause-ov,#confirm-exit-ov) .guard-modal-card,
+body :is(#glory-ov,#reward-reveal-ov,#postmatch-ov,#ranked-setup-ov,#ol-modes)
+  :is(.glory-modal,.rr-modal,.pm-card,.rk-setup-modal,.ol-paths section),
+body .ol-home #ol-modes:not([hidden]), #deckbuilder-ov .db-card-info-ov [role="dialog"] {
+  background:var(--marble) !important;
+  border:1px solid #c39352 !important;
+  border-radius:10px !important;
+  box-shadow:var(--bronze-edge),0 16px 54px #000a !important;
+}
+body #deckbuilder-ov .db-modal,body #codex-ov.open,body #market-ov .mkt-shell,
+body #market-ov .agora,body #draft-ov .dr-header,body #log.open,
+body #emote-panel,body #campaign-ov .at-head {
+  background:var(--marble) !important;
+  border-color:#956f40 !important;
+}
+body :is(#settings-ov,#profile-ov,#leaderboard-ov,#net-ov,#elo-ladder-ov) .set-modal .set-head,
+body #codex-ov .cx-head,body #deckbuilder-ov .db-head,body #glory-ov .glory-head,
+body #market-ov .mkt-head,body #campaign-ov .cf-cp-head {
+  background:var(--tablet) !important;
+  border-bottom:1px solid #b58a51 !important;
+  color:#ffe1a5;
+}
+body :is(#settings-ov,#profile-ov,#net-ov,#leaderboard-ov,#elo-ladder-ov) .set-modal .set-body {
+  background:transparent !important;
+  scrollbar-color:#916f43 #101014;
+  scrollbar-width:thin;
+}
+body :is(#profile-ov,#net-ov,#pause-ov,#postmatch-ov,#market-ov,#campaign-ov,#glory-ov)
+  :is(.prof-id-card,.net-room-card,.pause-toggle-row,.pm-stat-card,.pm-rating-hero,.mkt-daily-card,.cf-duel-card,.gn-card) {
+  background:var(--tablet) !important;
+  border-color:#987648 !important;
+  box-shadow:var(--bronze-edge);
+}
+
+/* Навігація та дії */
+body :is(#settings-ov,#profile-ov,#net-ov,#codex-ov,#glory-ov,#ranked-setup-ov,#leaderboard-ov,
+  #deckbuilder-ov,#market-ov,#campaign-ov,#postmatch-ov,#pause-ov,#confirm-exit-ov,#draft-ov,#reward-reveal-ov)
+  :is(.set-tab,.set-seg-btn,.set-preset-btn,.prof-tab,.net-tab,.net-mode-btn,.net-gmode-btn,
+  .cx-tab,.db-tab,.db-act-btn,.mkt-tab,.pm-btn-secondary,.rr-btn,.gm-btn:not(.danger),.prof-act-btn,
+  .set-toggle-btn,.net-refresh-btn,.mkt-sec-btn,.dr-exit-btn,.gn-btn,.cf-cam-btn) {
+  background:var(--tablet) !important;
+  border:1px solid #896b42 !important;
+  box-shadow:var(--bronze-edge) !important;
+  color:#f7dfb8 !important;
+  border-radius:5px !important;
+}
+body :is(#settings-ov,#profile-ov,#net-ov,#codex-ov,#ranked-setup-ov,#leaderboard-ov,#market-ov,#deckbuilder-ov)
+  :is(.set-tab,.set-seg-btn,.set-preset-btn,.prof-tab,.net-tab,.net-mode-btn,.net-gmode-btn,.cx-tab,.db-tab,.mkt-tab):is(.act,.is-active,.active,[aria-selected=true]),
+body #deckbuilder-ov #db-save-btn,body #postmatch-ov .pm-actions .pm-btn-primary,
+body #campaign-ov .cf-dc-fight-btn,body #pause-ov #pause-resume-btn {
+  background:var(--gilded) !important;
+  border:1px solid #ffd086 !important;
+  box-shadow:inset 0 0 0 2px #301e11,inset 0 0 0 3px #d79b51 !important;
+  color:#fff1c8 !important;
+}
+body :is(.set-close-x,.db-close,.cx-close,.mkt-close,.glory-close) {
+  border-radius:50% !important;
+  background:var(--tablet) !important;
+  border:1px solid #c09557 !important;
+  color:#ffe4ac !important;
+}
+/* Налаштування */
+body #settings-ov .set-tabs {background:#080a10a6;gap:9px}
+body #settings-ov #set-tabs .set-tab {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-family:var(--ol-type);
+  color:#f7ddac !important;
+}
+#set-tabs .ol-coin {width:36px;height:36px;flex:none;pointer-events:none}
+#set-tabs .ol-stone {display:block;position:absolute;inset:0;width:100%;height:100%;color:#c99a54}
+#settings-ov .set-title {color:#ffdf9d !important;letter-spacing:.05em}
+#settings-ov :is(.set-preset-btn,.set-seg-btn) b {color:inherit !important}
+#settings-ov #set-fps-badge {display:none}
+#settings-ov .set-section {margin-bottom:16px}
+#settings-ov .set-row {border-color:#c99a543b !important;padding-block:10px}
+#settings-ov .set-row-info b {color:#f8e9ce}
+#settings-ov .marble-help {
+  display:inline-grid;place-items:center;vertical-align:middle;
+  width:22px;height:22px;margin-inline-start:7px;
+  padding:0;border:1px solid #967348;border-radius:50%;
+  background:#181513;color:#ebc486;font:700 13px/1 system-ui;cursor:help;
+}
+#settings-ov .marble-tip:popover-open {
+  display:block !important;position:fixed;inset:auto;margin:0;
+  width:max-content;max-width:min(300px,90vw);padding:10px 14px;
+  font:500 13px/1.55 system-ui;white-space:pre-line;letter-spacing:normal;text-transform:none;
+  background:#131419;border:1px solid #cf9c57;border-radius:6px;color:#fff0d1;
+  box-shadow:0 8px 24px #0009;
+}
+#settings-ov .marble-tip:not(:popover-open) {display:none !important}
+@media(min-width:840px) and (min-height:460px) {
+  body #settings-ov .set-modal {grid-template-columns:206px minmax(0,1fr)}
+  #settings-ov #set-tabs .set-tab {flex-basis:64px;padding:0 18px}
+}
+@media(max-width:839px),(max-height:459px) {
+  #settings-ov #set-tabs {gap:4px;padding:6px}
+  body #settings-ov #set-tabs .set-tab {flex:1;flex-direction:column;padding:5px 0;gap:4px;font-size:11px;min-width:0;min-height:58px}
+  #set-tabs .ol-coin {width:26px;height:26px}
+  #set-tabs .ol-stone {display:none}
+}
+
+/* Грановані перемикачі */
+body :is(#settings-ov,#pause-ov,#net-ov,#profile-ov) label.set-switch input + i {
+  background:linear-gradient(#120f0f,#2e2c2b) !important;
+  border:1px solid #c59a61 !important;
+  box-shadow:inset 0 0 0 2px #483b2d,inset 0 3px 5px black !important;
+}
+body :is(#settings-ov,#pause-ov,#net-ov,#profile-ov) label.set-switch input + i::after {
+  --gem-light:#ff9380;--gem-dark:#7c0e18;--gem-mid:#ee392b;
+  width:22px !important;height:22px !important;box-sizing:border-box;
+  border:2px solid #e0bc80 !important;
+  background:radial-gradient(circle at 32% 23%,white 0 4%,transparent 17%),
+    conic-gradient(from 30deg,var(--gem-mid),var(--gem-light) 16%,var(--gem-mid) 17% 33%,var(--gem-dark) 34% 52%,var(--gem-mid) 53% 73%,var(--gem-light) 74%) !important;
+  box-shadow:0 2px 3px black,inset 0 0 0 1px #0007 !important;
+  transform:translateX(0) rotate(-42deg) !important;
+}
+body :is(#settings-ov,#pause-ov,#net-ov,#profile-ov) label.set-switch input:checked + i::after {
+  --gem-light:#a9ffdb;--gem-dark:#07553f;--gem-mid:#17cb8b;
+  transform:translateX(24px) rotate(0deg) !important;
+}
+.set-switch:focus-within {outline:2px solid #ffdc90;outline-offset:3px;border-radius:20px}
+
+/* Бойовий стіл */
+body.in-active-match #topbar {
+  background:var(--marble) !important;
+  border-bottom:1px solid #bf9357 !important;
+  box-shadow:0 3px 12px #0008;
+}
+body #topbar .top-btns :is(.icon-btn,#btn-pause),body #topbar #round-pill,
+body #seats .ol-medal :is(.pl-nick,.pl-hp-pill,.sn-legend),body #emote-fab {
+  background:var(--tablet) !important;
+  border:1px solid #c29257 !important;
+  color:#ffe4ae !important;
+  box-shadow:var(--bronze-edge) !important;
+}
+body #topbar .top-btns #btn-pause,body #emote-fab {border-radius:50% !important}
+body #seats .ol-medal .sn-legend {
+  background:var(--key-corners) center/100% 100%,var(--marble) !important;
+  padding:9px 18px 14px;
+}
+#seats .ol-medal .sn-track {inset:auto 8px 4px;height:5px}
+#seats .ol-medal .pl-disc {outline:1px solid #d4ac6d;outline-offset:1px;border-radius:50%}
+#seats .ol-medal.att .pl-disc {outline:2px solid #ff8065}
+#seats .ol-medal.def .pl-disc {outline:2px solid #73cfff}
+#world.tar-duel #seats .ol-medal:is(.att,.def) .pl-disc {outline-color:#cc88ff}
+body #seats .ol-medal #tmr {
+  background:var(--marble);
+  color:#ffebba;border:1px solid #ffd994;
+  border-radius:5px;padding:5px 11px;
+  box-shadow:var(--bronze-edge);
+}
+body #seats .ol-medal #tmr.warn {background:#681920;color:#fff;border-color:#ff8470}
+#postmatch-ov .pm-card .pm-title {font-family:var(--ol-type);letter-spacing:.04em}
+body #postmatch-ov .pm-heraldic-banner {border-block:1px solid #b992544f}
+body :is(#win-ov,#lose-ov) :is(.win-content,.lose-content) {border-block:1px solid #c49451;background:var(--marble)}
+
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.gfx-perf) :is(.set-modal,.guard-modal-card,.pm-card,.glory-modal,.rr-modal,.rk-setup-modal)::after {
+    content:"";position:absolute;inset:3px;pointer-events:none;
+    border:1px solid #ffd184;border-radius:7px;z-index:25;
+    animation:marble-engrave .55s ease-out both;
+  }
+  @keyframes marble-engrave {
+    from {transform:scaleX(.04);opacity:0}
+    60% {opacity:1}
+    to {transform:scaleX(1);opacity:.38}
+  }
+  body:not(.gfx-no-glow,.gfx-perf) :is(.set-tab,.set-seg-btn,.set-preset-btn,.pm-btn,.db-act-btn,.cx-tab,.net-tab,.mkt-tab,.gm-btn,#topbar .icon-btn) {
+    position:relative;
+  }
+  body:not(.gfx-no-glow,.gfx-perf) :is(.set-tab,.set-seg-btn,.set-preset-btn,.pm-btn,.db-act-btn,.cx-tab,.net-tab,.mkt-tab,.gm-btn,#topbar .icon-btn):is(:hover,:focus-visible)::before {
+    content:"";position:absolute;top:0;left:0;width:32%;height:2px;
+    pointer-events:none;background:linear-gradient(90deg,transparent,#fff5b6,transparent);
+    animation:marble-light .48s ease-out both;
+  }
+  @keyframes marble-light {
+    from {transform:translateX(0);opacity:0}
+    45% {opacity:1}
+    to {transform:translateX(210%);opacity:0}
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body .set-switch input+i::after {transition:none !important}
+}

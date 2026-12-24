@@ -840,7 +840,6 @@ function syncSettingsUI() {
   const setChk = (id, val) => { const el = $(id); if (el) el.checked = !!val; };
   setChk("set-blur-glow", SETTINGS.blurGlow);
   setChk("set-arena-anim", SETTINGS.arenaBgAnim);
-  setChk("set-shake-gfx", SETTINGS.shake);
   setChk("set-shake-chk", SETTINGS.shake);
   setChk("set-card-idle", SETTINGS.cardIdle);
   setChk("set-map-anim", SETTINGS.mapAnim);
@@ -1001,7 +1000,6 @@ window.setPauseQuickSetting = function (key, enabled) {
   };
   bindGfxChk("set-blur-glow", "blurGlow", true);
   bindGfxChk("set-arena-anim", "arenaBgAnim", true);
-  bindGfxChk("set-shake-gfx", "shake", false);
   bindGfxChk("set-shake-chk", "shake", false);
   bindGfxChk("set-card-idle", "cardIdle", true);
   bindGfxChk("set-map-anim", "mapAnim", true);
@@ -1923,7 +1921,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       </div>
       <div class="ice-sh"></div>
       <div class="thorn-vine-sh"></div>
-      <div class="role-tag" ${id ? `id="rt${id.replace("p", "")}"` : ""} style="display:none"></div>
+      ${id ? '<span class="tar-mark" role="status">ПЕРЕХОПЛЕННЯ</span>' : ""}
 
       <!-- Круглий медальйон: декоративна оправа + 10-сегментна дуга HP + круглий аватар -->
       <div class="pl-disc">
@@ -6890,26 +6888,73 @@ ${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${emble
 
 // ВИПРАВЛЕНО: Стрілка використовує точні координати getPlayerPos
 let arrowKey = "";
+let duelFlowSequence = 0;
 function drawArrow() {
  const svg = $("arrows"), wEl = $("world");
  if (!svg || !wEl) return;
  const S = wEl.offsetWidth;
  const key = CU.a + ">" + CU.d + (CU.tar ? ":T" : "") + "@" + S; if (key === arrowKey) return; arrowKey = key;
  svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
- if (CU.a < 0 || CU.d < 0) { svg.innerHTML = ""; return; }
- // Якщо діє Смола Аїда (CU.tar), стрілка світиться фіолетовим і вказує на уповільненого гравця (бо тепер ходять НА нього)
+ if (CU.a < 0 || CU.d < 0) { svg.removeAttribute("aria-label"); svg.innerHTML = ""; return; }
+ // Смола Аїда міняє напрямок на всю дуель.
  const fromIdx = CU.tar ? CU.d : CU.a;
  const toIdx = CU.tar ? CU.a : CU.d;
  const [x1, y1] = getPlayerPos(fromIdx, S);
  const [x2, y2] = getPlayerPos(toIdx, S);
- const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, pd = 54;
- const col = CU.tar ? "#c084fc" : (CU.a === 0 ? "#ff5a4d" : CU.d === 0 ? "#4db8ff" : "#aeb8e8");
- const glowW = CU.tar ? 10 : 6;
- const glowOp = CU.tar ? 0.65 : 0.35;
- svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker><filter id="gl"><feGaussianBlur stdDeviation="${CU.tar ? 4.5 : 3}"/></filter></defs>
- <line x1="${x1 + ux * pd}" y1="${y1 + uy * pd + 5}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd + 5}" stroke="rgba(0,0,0,0.52)" stroke-width="${glowW + 3}" stroke-linecap="round"/>
- <line x1="${x1 + ux * pd}" y1="${y1 + uy * pd}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd}" stroke="${CU.tar ? '#9333ea' : col}" stroke-width="${glowW}" opacity="${glowOp}" filter="url(#gl)"/>
- <line class="adash" x1="${x1 + ux * pd}" y1="${y1 + uy * pd}" x2="${x2 - ux * pd}" y2="${y2 - uy * pd}" stroke="${col}" stroke-width="${CU.tar ? 3.8 : 3}" stroke-dasharray="12 10" marker-end="url(#ah)"/>`;
+ const distance = Math.hypot(x2 - x1, y2 - y1);
+ const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+ const length = Math.max(32, distance - Math.min(112, distance * .68));
+ const id = "duel-flow-" + ++duelFlowSequence;
+ const duration = Math.max(.72, Math.min(2, length / 180));
+ const count = Math.round(.3 * Math.min(18, 6 + Math.floor(length / 24)));
+ const chevronSize = Math.min(6, length / 10);
+ const chevrons = [0, 1, 2].map(i => {
+   const phase = (i + .5) / 3;
+   const path = `M${-chevronSize / 2} ${-chevronSize} l${chevronSize} ${chevronSize} l${-chevronSize} ${chevronSize}`;
+   return `<g class="flow-chevron" style="--rest:${phase * length}px;animation-delay:-${phase * duration * 2}s">
+     <path d="${path}" stroke="#101627" stroke-opacity=".8" stroke-width="4.5"/>
+     <path d="${path}" stroke="#fff" stroke-width="2.4"/>
+   </g>`;
+ }).join("");
+ const sparks = Array.from({length: count}, (_, i) => {
+   const phase = (i * .618034) % 1;
+   const speed = duration * (.82 + (i % 5) * .11);
+   const offset = Math.sin(i * 2.4) * Math.min(8, length / 12);
+   const size = i % 3 === 0 ? 1.9 : 1.1;
+   const tail = Math.min(length / 5, size * 11);
+   return `<g class="flow-spark" style="animation-duration:${speed}s;animation-delay:-${phase * speed}s;--drift:${offset}px">
+     <path d="M${-tail} 0 L0 ${-size} V${size} Z" fill="url(#${id}-tail)"/>
+     <circle r="${size * 2.5}" fill="#fff" opacity=".15"/>
+     <circle r="${size}" fill="#fff"/>
+   </g>`;
+ }).join("");
+ const wave = `M0 0 C${length * .32} -14 ${length * .68} 14 ${length} 0`;
+ svg.setAttribute("role", "img");
+ svg.setAttribute("aria-label", P[fromIdx].name + " атакує " + P[toIdx].name);
+ svg.innerHTML = `<defs>
+   <linearGradient class="duel-gradient" id="${id}" gradientUnits="userSpaceOnUse" x2="${length}" y2="0">
+     <stop stop-color="#ff273f"/><stop offset=".32" stop-color="#ff594e"/>
+     <stop offset=".5" stop-color="#ffdeff"/><stop offset=".68" stop-color="#57caff"/>
+     <stop offset="1" stop-color="#1a9fff"/>
+   </linearGradient>
+   <linearGradient id="${id}-tail">
+     <stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity=".92"/>
+   </linearGradient>
+ </defs>
+ <g transform="translate(${(x1+x2)/2} ${(y1+y2)/2}) rotate(${angle}) translate(${-length/2} 0)" style="--travel:${length}px">
+   <g stroke="url(#${id})" stroke-linecap="round" fill="none">
+     <path class="flow-halo" d="M0 0 H${length}" stroke-width="13" opacity=".75"/>
+     <path d="M0 0 H${length}" stroke-width="5" opacity=".4"/>
+     <path d="M0 0 H${length}" stroke-width="2.5"/>
+     <path class="flow-wave" d="${wave}" stroke-width="1.5"/>
+     <path class="flow-wave flow-counter" d="${wave}" stroke-width="1.2"/>
+   </g>
+   <path d="M0 0 H${length}" stroke="white" stroke-opacity=".7" stroke-width=".8"/>
+   ${sparks}
+   <g fill="none" stroke-linecap="round" stroke-linejoin="round" style="--cycle:${duration * 2}s">
+     ${chevrons}
+   </g>
+ </g>`;
 }
 window.onresize = () => { if (P.length) { place(); arrowKey = ""; drawArrow(); layoutWheel($("hand")); } if ($("glory-ov")?.classList.contains("open")) updateGloryTrackFill($("glory-ov"), PROFILE.trophies || 0); };
 
@@ -6932,7 +6977,7 @@ function upd() {
       small.innerHTML = `<span class="hp-num"></span> ${UI_IC.heart}<span class="sh-wrap" style="display:none"> ${UI_IC.shield}<span class="sh-num"></span></span> · <span class="hc-num"></span> ${UI_IC.card}`;
     }
     e._refs = {
-      rt: $("rt" + i),
+
       fillArc: e.querySelector(".hp-fill-arc"),
       barFill: e.querySelector("i"),
       sts: e.querySelector(".sts"),
@@ -6951,16 +6996,6 @@ function upd() {
   syncThornAura(i, p, e);
   syncShellAura(i, p, e);
   if (typeof syncStoneSkinAura === "function") syncStoneSkinAura(i, p, e);
-  const rt = refs.rt;
-  if (rt) {
-    const rtSig = !p.alive ? "0" : isEffAtt ? (CU.tar ? "AT" : "A") : isEffDef ? (CU.tar && i === CU.a ? "DT" : "D") : "0";
-    if (e._rtSig !== rtSig) {
-      e._rtSig = rtSig;
-      if (rtSig === "A" || rtSig === "AT") { rt.style.display = "block"; rt.className = "role-tag tag-att"; rt.innerHTML = rtSig === "AT" ? `${UI_IC.bolt} ПЕРЕХОПЛЕННЯ` : "АТАКУЄ"; }
-      else if (rtSig === "D" || rtSig === "DT") { rt.style.display = "block"; rt.className = "role-tag tag-def"; rt.innerHTML = rtSig === "DT" ? `${UI_IC.hourglass} ЗАХИСТ` : "ЗАХИСТ"; }
-      else { rt.style.display = "none"; }
-    }
-  }
   const maxH = p.maxHp || 100;
   const pct = Math.min(100, Math.max(0, (h / maxH) * 100));
   if (e._hpV !== h) {
@@ -8145,14 +8180,14 @@ function clearTurnTimer() {
  const el = document.getElementById("tmr");
  if (el) el.remove();
 }
-function startTurnTimer(seen) {
+function startTurnTimer(seen, seat = 0, observer = false) {
  clearTurnTimer();
  TMR_LEFT = window.NET?.active ? DCARD_NET.turnSeconds() : TURN_LIMIT;
  const el = document.createElement("span");
- el.id = "tmr"; el.className = "tmr";
+ el.id = "tmr"; el.className = "role-tag tmr";
  el.innerHTML = `${UI_IC.timer} <span class="tmr-sec">${TMR_LEFT}</span>с`;
  const secNode = el.querySelector(".tmr-sec");
- $("banner").appendChild(el);
+ $("p" + seat).appendChild(el);
  const tickTurn = () => {
   if (isPaused) return;
   TMR_LEFT--;
@@ -8160,6 +8195,7 @@ function startTurnTimer(seen) {
   el.classList.toggle("warn", TMR_LEFT <= 5);
   if (TMR_LEFT <= 0) {
    clearTurnTimer();
+   if (observer) return;
    pushLog("Час вийшов — карту обрано автоматично");
    if (res) {
      const settle = res;
@@ -8183,7 +8219,7 @@ function pick(p, seen) {
  return new Promise(r => {
  res = v => { clearTurnTimer(); updateReforgeUI(); r(v); };
  updateReforgeUI();
- startTurnTimer(seen);
+ startTurnTimer(seen, p);
  });
 }
 
@@ -11588,16 +11624,12 @@ async function run(myGame, onlineCfg = null) {
  T = {};
  const aIsMe = (P[a].tourIdx ?? a) === 0, dIsMe = (P[d].tourIdx ?? d) === 0;
  snd("turnChange", { isMyTurn: aIsMe || dIsMe });
+ $("banner").textContent = "";
  if (tarActive) {
- pop(a, "СМОЛА: ЗАХИСТ!", "#c084fc");
- snd("poison");
- $("banner").innerHTML = aIsMe
- ? `<span class="pill def" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} СМОЛА АЇДА: Ти втратив атаку і ЗАХИЩАЄШСЯ від <b>${cxEscHtml(P[d].name)}</b>!</span>`
- : dIsMe
- ? `<span class="pill att" style="border-color:#c084fc;box-shadow:0 0 18px #a855f788">${UI_IC.hourglass} ${cxEscHtml(P[a].name)} у смолі — ТИ АТАКУЄШ ЙОГО ПЕРШИМ!</span>`
- : `<span class="pill" style="border-color:#c084fc;color:#e9d5ff">${UI_IC.hourglass} ${cxEscHtml(P[a].name)} у смолі ← атакує <b>${cxEscHtml(P[d].name)}</b></span>`;
+  $("world").classList.add("tar-duel");
+  snd("poison");
  } else {
- $("banner").innerHTML = aIsMe ? `<span class="pill att">ТИ АТАКУЄШ → <b>${cxEscHtml(P[d].name)}</b></span>` : dIsMe ? `<span class="pill def">ТИ ЗАХИЩАЄШСЯ від <b>${cxEscHtml(P[a].name)}</b></span>` : `<span class="pill">${cxEscHtml(P[a].name)} проти ${cxEscHtml(P[d].name)}</span>`;
+  $("world").classList.remove("tar-duel");
  }
 
  const pl = {};
@@ -11607,8 +11639,10 @@ async function run(myGame, onlineCfg = null) {
  while (isPaused) { await sl(200); if (myGame !== gameId) return; }
  if (myGame !== gameId) return;
  focus(p);
+ const localChoice = onlineCfg ? p === 0 && P[p].tourIdx === 0 : (P[p].tourIdx ?? p) === 0;
  await sl(650);
  if (myGame !== gameId) return;
+ if (!localChoice || P[p].labyrinth > 0) startTurnTimer(seen, p, true);
  let i, c;
  if (onlineCfg) {
    const turnKey = `t${turn}_k${k}`;
@@ -11656,6 +11690,7 @@ async function run(myGame, onlineCfg = null) {
    if (myGame !== gameId) return;
    c = P[p].hand.splice(i, 1)[0];
  }
+ clearTurnTimer();
  P[p].cardsPlayedCount = (P[p].cardsPlayedCount || 0) + 1;
  if (RANKED_MODE && P[p]) {
   if (c && (c.sp || isSp(c.t))) P[p].rankedSpecUsed = true;
@@ -11697,7 +11732,10 @@ async function run(myGame, onlineCfg = null) {
  try {
   await fight(a, d, pl);
  } finally {
-  if (myGame === gameId) document.body.classList.remove("cine");
+  if (myGame === gameId) {
+   document.body.classList.remove("cine");
+   if (tarActive) $("world").classList.remove("tar-duel");
+  }
  }
  if (myGame !== gameId) return;
 

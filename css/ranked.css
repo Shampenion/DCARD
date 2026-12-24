@@ -774,9 +774,7 @@
 }
 .db-head.is-collapsed {
   padding: 0 12px;
-  background: rgba(9, 13, 22, 0.84) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  background: #0d161f !important;
   border-bottom: 1px solid rgba(212, 175, 55, 0.34);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
 }
@@ -2826,27 +2824,42 @@ body.gfx-no-cine #elo-ladder-ov .elo-lb-modal {
   .db-catalog {row-gap:25px;padding-bottom:20px}
   .db-tab,.db-rar-pill {min-height:40px}
 }
-@media(min-width:1020px) and (min-height:650px) {
-  .db-modal {
-    display:grid;width:min(1320px,97vw);height:min(91dvh,910px);
-    grid-template-columns:44% 56%;grid-template-rows:auto auto 1fr auto auto;
-    grid-template-areas:"head head" "tray filters" "tray library" "hud library" "note library";
-    padding:6px;overflow:hidden;
-  }
-  .db-head {grid-area:head;background:var(--ol-rail);padding:10px 22px}
-  .db-tray-wrap {grid-area:tray;justify-content:center;padding:10px 22px;gap:10px;background:radial-gradient(ellipse at center,#48332750,transparent)}
-  .db-tray {max-width:min(44vw,57dvh,492px);gap:10px}
-  .db-tray-lbl {font-size:15px;color:var(--ol-paper)}
-  .db-hud {grid-area:hud;background:#060d15;gap:12px;padding:12px}
-  .db-budget {flex-basis:100%}
-  .db-slots {width:100%;justify-content:space-between}
-  .db-controls {grid-area:filters;padding:12px 16px 8px;border-left:1px solid #735738}
-  .db-catalog-wrap {grid-area:library;min-height:0;overflow-y:auto;scrollbar-width:thin;border-left:1px solid #735738;background:#070e17}
-  .db-catalog {max-width:660px;gap:18px 12px;padding:10px 6px}
-  .db-foot-note {grid-area:note;padding:8px 20px 16px;color:#d4c195}
-  .db-filter-row {flex-wrap:wrap}
-  .db-rar-pills {flex:1 0 100%}
-  .db-search-wrap {width:100%;max-width:none;flex:1}
-  .db-tab,.db-rar-pill {min-height:40px}
-  .db-rar-pill {padding:5px 8px}
+.db-tools {
+  display:flex;
+  align-items:stretch;
+  gap:10px;
+}
+#db-filters {padding:0 16px;min-height:40px}
+#db-filters.is-active::after {content:attr(data-count)}
+#db-options:not([hidden]) {display:grid;gap:8px}
+#db-mini-total {margin-right:auto;font-weight:800;font-variant-numeric:tabular-nums}
+#db-mini-total::before {content:"Карти ";color:#d8bf93}
+.db-group {
+  display:grid;
+  grid-column:span var(--slots);
+  grid-template-columns:subgrid;
+  row-gap:12px;
+  min-width:0;
+}
+.db-group h3 {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:0;
+  font:700 clamp(11px,1vw,15px)/18px var(--font-ui);
+  color:#f2d497;
+}
+.db-group h3 span {font-variant-numeric:tabular-nums;color:#dfcab1}
+.db-group h3::after {content:"";height:1px;flex:1;background:linear-gradient(90deg,#a98953,transparent)}
+.db-group.is-dmg h3 {color:#ffa59a}
+.db-group.is-heal h3 {color:#89dec8}
+@media(max-width:600px) {
+  #db-mini-total::before {content:none}
+  #db-filters {padding:0 10px;flex:none}
+  #db-cat-tabs .db-tab .ui-svg {display:none}
+  #db-cat-tabs {grid-template-columns:.7fr 1fr 1.25fr 1.25fr}
+  .db-group h3 {gap:3px;font-size:10px}
+  .db-group.is-spec h3 {justify-content:center}
+  .db-group.is-spec h3::after {display:none}
 }

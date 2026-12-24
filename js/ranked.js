@@ -1172,21 +1172,7 @@
       miniBudget.classList.toggle("is-full", sum.points === MAX_BUDGET);
       miniBudget.classList.toggle("is-over", sum.points > MAX_BUDGET);
     }
-    const miniDmg = document.getElementById("db-mini-dmg");
-    if (miniDmg) {
-      miniDmg.innerHTML = swordIconSvg(12) + "<span>" + sum.dmg + "/" + REQ_DMG + "</span>";
-      miniDmg.classList.toggle("is-full", sum.dmg === REQ_DMG);
-    }
-    const miniHeal = document.getElementById("db-mini-heal");
-    if (miniHeal) {
-      miniHeal.innerHTML = heartIconSvg(12) + "<span>" + sum.heal + "/" + REQ_HEAL + "</span>";
-      miniHeal.classList.toggle("is-full", sum.heal === REQ_HEAL);
-    }
-    const miniSpec = document.getElementById("db-mini-spec");
-    if (miniSpec) {
-      miniSpec.innerHTML = sparkleIconSvg(12) + "<span>" + sum.spec + "/" + REQ_SPEC + "</span>";
-      miniSpec.classList.toggle("is-full", sum.spec === REQ_SPEC);
-    }
+    document.getElementById("db-mini-total").textContent = _dbDraft.length + "/10";
     const miniSave = document.getElementById("db-mini-save");
     if (miniSave) {
       miniSave.classList.toggle("is-disabled", !sum.valid);
@@ -1281,7 +1267,7 @@
       drag=null;
       prev.preview?.remove();
       if (catalog.hasPointerCapture(prev.id)) catalog.releasePointerCapture(prev.id);
-      for (const slot of tray.children) slot.classList.remove("db-allow","db-over");
+      for (const slot of tray.querySelectorAll(".db-tray-slot")) slot.classList.remove("db-allow","db-over");
       modal.classList.remove("db-grabbing");
     }
     function target(e){
@@ -1294,7 +1280,7 @@
       const {entry}=drag;
       const targets=getEligibleSwapIndices(entry);
       const add=canAddCard(_dbDraft,entry);
-      for (const slot of tray.children) {
+      for (const slot of tray.querySelectorAll(".db-tray-slot")) {
         const valid=slot.classList.contains("is-empty") ?
           add.ok && slot.classList.contains("is-"+entry.cat) :
           targets.includes(Number(slot.dataset.deckIdx));
@@ -1606,26 +1592,6 @@
       budgetBox.classList.toggle("is-over", sum.points > MAX_BUDGET);
     }
 
-    // Лічильники категорій (з векторними SVG-іконками)
-    const cntDmg = document.getElementById("db-cnt-dmg");
-    const cntHeal = document.getElementById("db-cnt-heal");
-    const cntSpec = document.getElementById("db-cnt-spec");
-    if (cntDmg) {
-      cntDmg.innerHTML = swordIconSvg(13) + "<span>Шкода: <b>" + sum.dmg + "/" + REQ_DMG + "</b></span>";
-      cntDmg.classList.toggle("is-full", sum.dmg === REQ_DMG);
-      cntDmg.classList.toggle("is-over", sum.dmg > REQ_DMG);
-    }
-    if (cntHeal) {
-      cntHeal.innerHTML = heartIconSvg(13) + "<span>Лікування: <b>" + sum.heal + "/" + REQ_HEAL + "</b></span>";
-      cntHeal.classList.toggle("is-full", sum.heal === REQ_HEAL);
-      cntHeal.classList.toggle("is-over", sum.heal > REQ_HEAL);
-    }
-    if (cntSpec) {
-      cntSpec.innerHTML = sparkleIconSvg(13) + "<span>Спец: <b>" + sum.spec + "/" + REQ_SPEC + "</b></span>";
-      cntSpec.classList.toggle("is-full", sum.spec === REQ_SPEC);
-      cntSpec.classList.toggle("is-over", sum.spec > REQ_SPEC);
-    }
-
     // Кнопка збереження
     const saveBtn = document.getElementById("db-save-btn");
     if (saveBtn) {
@@ -1661,6 +1627,8 @@
     const parts = [];
     for (let g = 0; g < slotSpecs.length; g++) {
       const grp = slotSpecs[g];
+      parts.push('<section class="db-group ' + grp.cls + '" style="--slots:' + grp.count + '">' +
+        '<h3>' + grp.emptyLbl + ' <span>' + grp.list.length + '/' + grp.count + '</span></h3>');
       for (let s = 0; s < grp.count; s++) {
         const pair = grp.list[s];
         if (!pair) {
@@ -1698,6 +1666,7 @@
           );
         }
       }
+      parts.push("</section>");
     }
     tray.innerHTML = parts.join("");
     updateSwapUi();
@@ -1765,7 +1734,10 @@
     const order = document.getElementById("db-order").value;
     if (order === "name") filtered.sort((a,b) => a.name.localeCompare(b.name,"uk"));
     if (order === "power") filtered.sort((a,b) => b.cost-a.cost);
-    grid.parentElement.scrollTop = 0;
+    const activeFilters = Number(_dbCat !== "all") + Number(_dbRar !== "all") + Number(order !== "base");
+    const filterButton = document.getElementById("db-filters");
+    filterButton.classList.toggle("is-active", activeFilters > 0);
+    filterButton.dataset.count = activeFilters || "";
     if (!filtered.length) {
       grid.innerHTML = '<div class="db-empty">За цим фільтром карт не знайдено. Спробуй змінити рідкість або пошуковий запит.</div>';
       const modalEl = document.querySelector("#deckbuilder-ov .db-modal");
@@ -1881,19 +1853,14 @@
                 '<span class="db-title-ic">' + deckScrollSvg(22) + '</span>' +
                 '<div class="db-title-txt">' +
                   '<h2 id="db-title" class="db-title">Майстерня колоди</h2>' +
-                  '<div class="db-sub">Рейтинг · 10 карт · до 25 балів сили</div>' +
-                '</div>' +
+                  '</div>' +
               '</div>' +
               '<button type="button" class="db-close" id="db-close" aria-label="Закрити">' + closeIconSvg(16) + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="db-head-compact">' +
             '<span class="db-mini-budget" id="db-mini-budget">' + energyIconSvg(13) + '<span>0/' + MAX_BUDGET + '</span></span>' +
-            '<div class="db-mini-counts">' +
-              '<span class="db-mini-cnt is-dmg" id="db-mini-dmg">' + swordIconSvg(12) + '<span>0/' + REQ_DMG + '</span></span>' +
-              '<span class="db-mini-cnt is-heal" id="db-mini-heal">' + heartIconSvg(12) + '<span>0/' + REQ_HEAL + '</span></span>' +
-              '<span class="db-mini-cnt is-spec" id="db-mini-spec">' + sparkleIconSvg(12) + '<span>0/' + REQ_SPEC + '</span></span>' +
-            '</div>' +
+            '<span id="db-mini-total" aria-label="Кількість карт"></span>' +
             '<div class="db-mini-actions">' +
               '<button type="button" class="db-mini-btn is-filter" id="db-mini-filter" title="До фільтрів" aria-label="До фільтрів">' + filterIconSvg(15) + '</button>' +
               '<button type="button" class="db-mini-btn is-save" id="db-mini-save">Зберегти</button>' +
@@ -1923,11 +1890,6 @@
               '</div>' +
               '<div class="db-budget-track"><div class="db-budget-fill" id="db-budget-fill"></div></div>' +
             '</div>' +
-            '<div class="db-slots" id="db-slots">' +
-              '<span class="db-slot-pill is-dmg" id="db-cnt-dmg">' + swordIconSvg(13) + '<span>Шкода: <b>0/' + REQ_DMG + '</b></span></span>' +
-              '<span class="db-slot-pill is-heal" id="db-cnt-heal">' + heartIconSvg(13) + '<span>Лікування: <b>0/' + REQ_HEAL + '</b></span></span>' +
-              '<span class="db-slot-pill is-spec" id="db-cnt-spec">' + sparkleIconSvg(13) + '<span>Спец: <b>0/' + REQ_SPEC + '</b></span></span>' +
-            '</div>' +
           '</div>' +
           '<div class="db-actions">' +
             '<button type="button" class="db-act-btn is-auto" id="db-auto-btn">Автозбірка</button>' +
@@ -1937,6 +1899,14 @@
         '</div>' +
 
         '<div class="db-controls" id="db-controls">' +
+          '<div class="db-tools">' +
+            '<div class="db-search-wrap">' +
+              '<span class="db-search-ic" aria-hidden="true">' + searchIconSvg(14) + '</span>' +
+              '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти…" aria-label="Пошук карти" autocomplete="off">' +
+            '</div>' +
+            '<button class="db-tab" id="db-filters" type="button" aria-expanded="false" aria-controls="db-options">' + filterIconSvg(16) + ' Фільтри</button>' +
+          '</div>' +
+          '<div id="db-options" hidden>' +
           '<div class="db-cat-tabs" id="db-cat-tabs">' +
             '<button type="button" class="db-tab is-active" data-cat="all">Усі</button>' +
             '<button type="button" class="db-tab" data-cat="dmg">' + swordIconSvg(13) + '<span>Шкода</span></button>' +
@@ -1947,12 +1917,9 @@
             '<div class="db-rar-pills" id="db-rar-pills">' + rarBtns.join("") + '</div>' +
             '<select id="db-rarity-picker" aria-label="Рідкість"><option value="all">Усі рідкості</option>' +
               RARITY_META.map(r=>'<option value="'+r.r+'">'+esc(r.name)+'</option>').join("")+'</select>' +
-            '<div class="db-search-wrap">' +
-              '<span class="db-search-ic" aria-hidden="true">' + searchIconSvg(14) + '</span>' +
-              '<input type="search" id="db-search" class="db-search" placeholder="Пошук карти…" aria-label="Пошук карти" autocomplete="off">' +
-            '</div>' +
             '<select id="db-order" aria-label="Сортування карт">' +
               '<option value="base">Звичайний порядок</option><option value="power">Спочатку дорожчі</option><option value="name">За назвою</option></select>' +
+          '</div>' +
           '</div>' +
         '</div>' +
 
@@ -1989,6 +1956,13 @@
     const miniCloseBtn = document.getElementById("db-mini-close");
     if (miniCloseBtn) miniCloseBtn.addEventListener("click", closeDeckBuilder);
 
+    const filters = document.getElementById("db-filters");
+    const options = document.getElementById("db-options");
+    function showFilters(open) {
+      options.hidden = !open;
+      filters.setAttribute("aria-expanded", String(open));
+    }
+    filters.onclick = () => showFilters(options.hidden);
     const miniFilterBtn = document.getElementById("db-mini-filter");
     if (miniFilterBtn) {
       miniFilterBtn.addEventListener("click", function () {
@@ -1996,7 +1970,8 @@
         closeCardPopover();
         const controls = document.getElementById("db-controls");
         if (modalEl && controls) {
-          const targetTop = Math.max(0, controls.offsetTop - 52);
+          showFilters(true);
+          const targetTop = Math.max(0, controls.offsetTop - headEl.offsetHeight);
           if (typeof modalEl.scrollTo === "function") {
             modalEl.scrollTo({ top: targetTop, behavior: "smooth" });
           } else {

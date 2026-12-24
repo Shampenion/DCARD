@@ -1,9 +1,56 @@
 (function () {
   "use strict";
-  const crest = '<svg class="ui-svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M24 0l7 12-5-2v15l9-5 2-11 6 15-4-1-13 8v9l-2 7-2-7v-9L9 23l-4 1 6-15 2 11 9 5V10l-5 2z"/></svg>';
-  const cog = '<svg class="ui-svg" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="16" cy="16" r="10" stroke-width="4"/><circle cx="16" cy="16" r="4" stroke-width="2"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4" stroke-width="5"/></g></svg>';
-  const ring = '<svg class="ol-ring ui-svg" viewBox="0 0 48 48" aria-hidden="true"><use href="#ol-ring"/></svg>';
+  const laurel = `<path d="M85 92Q14 57 58 10" stroke="#d5a050" stroke-width="2" fill="none"/>
+    <path fill="#edc075" d="M52 20Q46 9 65 3Q63 13 52 20M46 32Q37 26 44 12Q50 20 46 32M43 46Q30 42 30 26Q42 32 43 46M45 60Q28 57 24 43Q39 47 45 60M53 72Q34 75 24 60Q43 62 53 72M67 84Q47 91 31 77Q49 75 67 84"/>
+    <path fill="#bb853d" d="M46 34Q48 22 62 18Q59 30 46 34M44 48Q43 36 55 29Q55 41 44 48M47 60Q43 49 53 41Q56 52 47 60M55 72Q45 64 54 54Q61 64 55 72M66 81Q56 79 59 67Q68 72 66 81"/>`;
+  const wreath = `<svg class="ol-laurel" viewBox="0 0 180 100" aria-hidden="true">${laurel}<g transform="translate(180 0) scale(-1 1)">${laurel}</g></svg>`;
+  const stone = `<svg class="ol-stone" viewBox="0 0 200 52" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="none" stroke="#e9d7bb" opacity=".13" d="M20 52L39 39 45 38 81 11 99 6 106 0M72 52L88 36 103 30 125 5 137 0M103 30L122 22 133 12M140 52L155 39 173 33 200 9M4 27L29 0"/>
+    <path stroke="currentColor" stroke-width="1.5" fill="none" d="M16 4H4V17H12V9H8V13M4 35V48H16V40H9V44H12M184 4H196V17H188V9H192V13M196 35V48H184V40H191V44H188"/>
+    <path fill="currentColor" d="M4 21L7 26 4 31 1 26ZM196 21L199 26 196 31 193 26Z"/>
+  </svg>`;
   const seal = '<svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>';
+  const stamps = {
+    gfx: ["#438aa3","M17 50Q50 8 83 50Q50 92 17 50ZM36 50A14 14 0 1 0 64 50A14 14 0 1 0 36 50ZM43 50A7 7 0 1 0 57 50A7 7 0 1 0 43 50Z"],
+    audio: ["#a368ae","M21 28Q25 50 44 52V31H56V52Q75 50 79 28L72 23Q64 27 67 35L61 42V26H39V42L33 35Q36 27 28 23ZM26 46Q28 63 45 66L40 75H60L55 66Q72 63 74 46Q50 72 26 46Z"],
+    prof: ["#4d987a","M35 37A15 15 0 1 0 65 37A15 15 0 1 0 35 37ZM21 73Q25 55 41 54L50 64 59 54Q75 55 79 73Z"],
+    tournament: ["#db8c21","M20 34 38 47 50 23 62 47 80 34 71 64H29ZM29 68H71V74H29ZM50 44 44 53 50 60 56 53Z"],
+    fate: ["#9756c6","M50 18 60 32 54 36V62L60 68 50 82 40 68 46 62V36L40 32ZM40 39C15 29 15 66 40 57V51C22 59 22 36 40 45ZM60 39C85 29 85 66 60 57V51C78 59 78 36 60 45Z"],
+    home: ["#d99634","M20 42 50 23 80 42H20ZM26 46H74V50H26ZM29 53H36V68H29ZM46 53H54V68H46ZM64 53H71V68H64ZM23 71H77V76H23Z"],
+    campaign: ["#389d81","M22 72V27H29V34H37V27H44V41H56V27H63V34H71V27H78V72H61V59Q50 38 39 59V72Z"],
+    deck: ["#518bd9","M31 39 22 42 32 72 37 70ZM69 39 78 42 68 72 63 70ZM35 26H65V69H35ZM50 35 41 48 50 60 59 48Z"],
+    market: ["#bb607f","M46 26 50 21 54 26V34H77V39H54V69H65V75H35V69H46V39H23V34H46ZM30 39 18 58Q30 78 42 58ZM30 46 36 57H24ZM70 39 58 58Q70 78 82 58ZM70 46 76 57H64Z"],
+    codex: ["#9164c9","M21 30Q34 26 47 35V73Q33 64 21 68ZM53 35Q66 26 79 30V68Q67 64 53 73ZM27 38V42L41 46V42ZM73 38 59 42V46L73 42Z"],
+    settings: ["#708da2","M44 22H56L58 30 65 33 73 30 80 42 73 48V54L79 60 72 70 63 67 57 71 55 79H44L42 70 36 67 27 70 20 59 27 53V47L20 41 27 30 36 33 42 30ZM38 50A12 12 0 1 0 62 50A12 12 0 1 0 38 50Z"],
+    glory: ["#d58933","M17 69 41 31 48 43 56 25 83 69H65L56 46 47 60 41 50 31 69ZM39 74 50 64 61 74Z"],
+    hall: ["#bd792c","M33 26H67V37Q67 55 54 60V67H65V74H35V67H46V60Q33 55 33 37ZM29 31H19Q17 53 35 53L31 47Q25 44 25 36H29ZM71 31H81Q83 53 65 53L69 47Q75 44 75 36H71Z"],
+    rating: ["#8357bb","M20 34 38 47 50 23 62 47 80 34 71 64H29ZM29 68H71V74H29ZM50 44 44 53 50 60 56 53Z"],
+    play: ["#d64738","M22 21 35 25 66 58 72 52 76 56 69 64 78 73 73 78 64 69 56 76 52 72 58 66 25 35ZM78 21 75 35 58 52 51 44 65 25ZM42 51 49 58 42 66 48 72 44 76 36 69 27 78 22 73 31 64 24 56 28 52 34 58Z"],
+    online: ["#259aa9","M50 20A30 30 0 1 0 50 80A30 30 0 1 0 50 20ZM44 44 50 28 56 44ZM44 56H56L50 72ZM27 45Q28 34 41 28L37 45ZM73 45Q72 34 59 28L63 45ZM27 55H37L41 72Q28 66 27 55ZM73 55H63L59 72Q72 66 73 55Z"],
+    ranked: ["#b24b63","M50 18 57 34 54 32V49L65 41 68 28 77 47 71 44 54 58V71L50 81 46 71V58L29 44 23 47 32 28 35 41 46 49V32L43 34Z"]
+  };
+  let stampSequence = 0;
+  function medal(key) {
+    const [color, symbol] = stamps[key];
+    const id = "ol-medal-" + ++stampSequence;
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="ol-coin" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}" x2="30%" y2="100%">
+          <stop stop-color="#fff3bc"/><stop offset=".32" stop-color="#e1aa58"/><stop offset=".58" stop-color="#926034"/><stop offset=".86" stop-color="#ffdc89"/><stop offset="1" stop-color="#9b6237"/>
+        </linearGradient>
+        <radialGradient id="${id}-enamel" cx="40%" cy="22%" r="83%">
+          <stop stop-color="${color}"/><stop offset=".7" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="${color}" stop-opacity=".18"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="48" fill="#10131a" stroke="url(#${id})" stroke-width="3"/>
+      <circle cx="50" cy="50" r="43" fill="none" stroke="#bb8a4e" stroke-width="4" stroke-dasharray="2 5.5"/>
+      <circle cx="50" cy="50" r="37" fill="url(#${id}-enamel)" stroke="url(#${id})" stroke-width="2"/>
+      <path d="M50 1l5 6-5 6-5-6ZM50 87l5 6-5 6-5-6ZM1 50l6-5 6 5-6 5ZM87 50l6-5 6 5-6 5Z" fill="url(#${id})"/>
+      <path d="${symbol}" fill-rule="evenodd" transform="translate(0 2)" fill="#100e12" stroke="#100e12" stroke-width="2"/>
+      <path d="${symbol}" fill-rule="evenodd" fill="url(#${id})" stroke="#ffeab1" stroke-width=".8"/>
+      <path class="ol-glint" d="M5 50A45 45 0 0 1 50 5" stroke="white" stroke-width="3" fill="none" opacity="0"/>
+    </svg>`;
+  }
   function choices(key, values, selected) {
     const label = key === 'p' ? 'Гравців у швидкому бою' : 'Гравців у турнірі';
     return '<span class="ol-count" role="group" aria-label="'+label+'">'+values.map(n => '<button aria-label="'+n+' гравці" data-'+key+'count="'+n+'" aria-pressed="'+(n===selected)+'" class="'+(n===selected?'act':'')+'">'+n+'</button>').join("")+'</span>';
@@ -93,45 +140,45 @@
       <header class="ol-header">
         <div class="ol-brand">${seal}DCARD</div>
         <nav aria-label="Розділи">
-          <button aria-current="page" data-home>Головна</button>
-          <button id="btn-campaign-open">Кампанія</button>
-          <button id="btn-ranked-deck">Колода</button>
-          <button id="btn-market-open">Ринок</button>
-          <button id="card-codex">Кодекс</button>
+          <button aria-current="page" data-home>${stone}${medal("home")}Головна</button>
+          <button id="btn-campaign-open">${stone}${medal("campaign")}Кампанія</button>
+          <button id="btn-ranked-deck">${stone}${medal("deck")}Колода</button>
+          <button id="btn-market-open">${stone}${medal("market")}Ринок</button>
+          <button id="card-codex">${stone}${medal("codex")}Кодекс</button>
         </nav>
-        <button id="card-settings" aria-label="Налаштування">${cog}</button>
+        <button id="card-settings" aria-label="Налаштування">${medal("settings")}</button>
       </header>
       <section class="ol-player">
         <button id="btn-open-profile" aria-label="Профіль гравця">
           <span class="ol-face">${avatar}<i>${frame}</i></span>
           <span><strong></strong>${UI_IC.trophy} ${trophies}</span><i class="ol-go" aria-hidden="true"></i>
         </button>
-        <button id="btn-open-glory">Дорога Олімпу<i class="ol-go" aria-hidden="true"></i>${rewards ? ' · '+rewards : ''}
+        <button id="btn-open-glory">${medal("glory")}<span>Дорога Олімпу${rewards ? ' · '+rewards : ''}</span>
           <span class="ol-track"><i style="width:${progress}%"></i></span>
         </button>
       </section>
       <div class="ol-dust" aria-hidden="true">${Array.from({length:19},(_,i)=>'<i style="left:'+((37*i)%100)+'%;animation-delay:-'+i*1.37+'s"></i>').join("")}</div>
       <footer class="ol-foot">
-        <div><button id="card-leaderboard">${UI_IC.trophy} Зала слави</button>
-        <button id="ol-ratings">${UI_IC.crown} Рейтинг</button></div>
-        <button class="ol-play" ${resume?'id="btn-resume"':'aria-controls="ol-modes" aria-expanded="false"'}>${ring}<span>${resume?'Продовжити':'До бою'}</span></button>
+        <div><button id="card-leaderboard">${medal("hall")} Зала слави</button>
+        <button id="ol-ratings">${medal("rating")} Рейтинг</button></div>
+        <button class="ol-play" ${resume?'id="btn-resume"':'aria-controls="ol-modes" aria-expanded="false"'}>${wreath}${medal("play")}<span>${resume?'Продовжити':'До бою'}</span></button>
       </footer>
       <aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Вибір режиму">
         <div class="ol-heading">Обери режим<button aria-label="Закрити" data-close>×</button></div>
         <small>Проти ботів · Обери кількість гравців разом із собою</small>
         <div class="ol-paths">
           <section>
-            <header><i>${UI_IC.swords}</i><strong>Швидкий бій</strong><span>Одна партія з випадковими картами</span></header>
+            <header>${medal("play")}<strong>Швидкий бій</strong></header>
             ${choices('p',[2,3,4],players)}
             <button id="btn-quick-fight">Почати бій</button>
           </section>
           <section>
-            <header><i>${UI_IC.crown}</i><strong>Турнір</strong><span>Серія боїв до двох перемог</span></header>
+            <header>${medal("tournament")}<strong>Турнір</strong></header>
             ${choices('t',[3,4],tour)}
             <button id="btn-tour-start">Почати турнір</button>
           </section>
           <section>
-            <header><i>${UI_IC.thread || crest}</i><strong>Вибір Мойр</strong><span>Обирай карти перед боєм</span></header>
+            <header>${medal("fate")}<strong>Вибір Мойр</strong></header>
             <span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
               <button data-step="-1" aria-label="Менше гравців">−</button>
               <span class="ol-party" aria-live="polite">${draft}</span>
@@ -141,8 +188,8 @@
           </section>
         </div>
         <div>
-          <button id="btn-online-open">${UI_IC.globe} Онлайн-лобі</button>
-          <button id="btn-ranked-play">${crest} Рейтинговий бій</button>
+          <button id="btn-online-open">${medal("online")} Онлайн-лобі</button>
+          <button id="btn-ranked-play">${medal("ranked")} Рейтинговий бій</button>
         </div>
       </aside>`;
     root.querySelector("strong").textContent = name;
@@ -244,5 +291,55 @@
       };
     }
   }
+  function prepareSettings() {
+    const settings = document.getElementById("settings-ov");
+    const symbols = {gfx:"gfx",audio:"audio",game:"play",prof:"prof"};
+    for (const tab of settings.querySelectorAll("[data-stab]")) {
+      tab.innerHTML = stone + medal(symbols[tab.dataset.stab]) + tab.textContent.trim();
+    }
+    for (const row of settings.querySelectorAll(".set-row")) {
+      const name = row.querySelector(".set-row-info b");
+      const input = row.querySelector("input");
+      if (input && name) input.setAttribute("aria-label", name.textContent);
+    }
+    if (!("showPopover" in HTMLElement.prototype)) return;
+    function addHint(label, text) {
+      const button = document.createElement("button");
+      const tip = document.createElement("span");
+      button.type = "button";
+      button.className = "marble-help";
+      button.textContent = "?";
+      button.setAttribute("aria-label", "Пояснення · " + label.textContent.trim());
+      tip.popover = "auto";
+      tip.className = "marble-tip";
+      tip.textContent = text;
+      button.popoverTargetElement = tip;
+      label.append(button, tip);
+      tip.addEventListener("toggle", () => {
+        if (!tip.matches(":popover-open")) return;
+        const rect = button.getBoundingClientRect();
+        tip.style.left = Math.max(8, Math.min(rect.left, innerWidth - tip.offsetWidth - 8)) + "px";
+        tip.style.top = (rect.bottom + tip.offsetHeight + 12 < innerHeight
+          ? rect.bottom + 6 : rect.top - tip.offsetHeight - 6) + "px";
+      });
+    }
+    for (const text of settings.querySelectorAll(".set-row-info > span:not(.set-val-pill)")) {
+      const label = text.parentElement.querySelector("b");
+      addHint(label, text.textContent);
+      text.remove();
+    }
+    for (const group of settings.querySelectorAll(".set-section:has(.set-preset-grid, #set-fps-group)")) {
+      const lines = Array.from(group.querySelectorAll("button > span"), text => {
+        const line = text.parentElement.querySelector("b").textContent.trim() + " — " + text.textContent;
+        text.remove();
+        return line;
+      });
+      addHint(group.querySelector(".set-sec-lbl"), lines.join("\n"));
+    }
+    settings.querySelector(".set-body").addEventListener("scroll", () => {
+      settings.querySelector(".marble-tip:popover-open")?.hidePopover();
+    });
+  }
+  prepareSettings();
   window.DCARD_OLYMPUS = {render,bind};
 })();

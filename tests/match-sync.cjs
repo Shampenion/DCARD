@@ -95,7 +95,7 @@ function client(db, arena, n, origin, me, humans) {
     trackCardPlayed:noop, throwCard:noop, reveal:noop, updateReforgeUI:noop, hit:noop,
     DCARD_RITES:{cast:noop}, hasRelic:()=>false, checkTourPlayerEliminated:()=>false,
     PROFILE:{bestHit:1e5}, setRoundCounter:round=>ctx.rounds.push(round),
-    pick:async()=>0, rnd:()=>0,
+    pick:async()=>0, rnd:()=>0, startTurnTimer:noop, clearTurnTimer:noop,
     dealPool:()=>{ assert.equal(me,0); return deck(); },
     sl:async ms=>{
       if (ms === 450 && ctx.turn > n*6) ctx.gameId++;
