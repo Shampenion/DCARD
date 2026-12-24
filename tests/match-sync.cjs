@@ -84,7 +84,7 @@ function client(db, arena, n, origin, me, humans) {
     turn:1, gameId:1, res:null, isPaused:false, ptr:(origin-me+n)%n, CAMPAIGN:null, TOUR:null, RANKED_MODE:false,
     SESSION_PREV_DMG:[], MATCH_ELIM_ORDER:[], STAT:players.map(() => ({dmg:0, heal:0, big:0, specs:0})),
     NET:{active:true, roomId:"test", _startedMatchId:"m", roomData:{meta:{hostUid:"u0"},match:{matchId:"m",players}}},
-    DCARD_FB:{db, uid:"u"+me}, turnSeconds:()=>25,
+    DCARD_FB:{db, uid:"u"+me}, turnSeconds:()=>25, serverTs:Date.now, serverNow:Date.now,
     MatchCleanup:{
       setTimeout, clearTimeout, onDestroy(fn){ cleanups.add(fn); return () => cleanups.delete(fn); },
       trackFirebase:(r,e,cb)=>r.on(e,cb), untrackFirebase:(r,e,cb)=>r.off(e,cb)
@@ -110,7 +110,71 @@ function client(db, arena, n, origin, me, humans) {
   return ctx;
 }
 
+async function delayedTurns() {
+  const db = database();
+  const host = client(db,"classic",2,0,0,2);
+  const guest = client(db,"classic",2,0,1,2);
+  const timers = new Map();
+  let now = 100000;
+  host.serverNow = guest.serverTs = () => now;
+  host.MatchCleanup.setTimeout = (fn, ms) => {
+    timers.set(fn, now + ms);
+    return fn;
+  };
+  host.MatchCleanup.clearTimeout = fn => timers.delete(fn);
+  const advance = ms => {
+    now += ms;
+    for (const [fn, deadline] of timers) {
+      if (deadline > now) continue;
+      timers.delete(fn);
+      fn();
+    }
+  };
+  const room = host.NET.roomData;
+  room.seats = {0:{uid:"u0"}};
+  room.match.turnStarts = {};
+  for (const seconds of [15,25,40]) {
+    host.turnSeconds = () => seconds;
+    const key = "slow" + seconds;
+    let auto = false;
+    const waiting = host.awaitMove(key,1,1,() => {
+      auto = true;
+      return {cardIdx:0};
+    });
+    advance(12000);
+    let select;
+    const playing = guest.publishMove(key,1,() => new Promise(resolve => { select = resolve; }),1);
+    await new Promise(resolve => setImmediate(resolve));
+    const id = "m_" + key + "_1";
+    room.match.turnStarts[id] = db.data.get("rooms/test/match/turnStarts/" + id);
+    assert.equal(room.match.turnStarts[id],now);
+    advance(seconds * 1000 - 1000);
+    assert.equal(auto,false);
+    select({cardIdx:1});
+    assert.deepEqual(await waiting,await playing);
+    assert.equal(timers.size,0);
+  }
+  let fallbacks = 0;
+  const stalled = host.awaitMove("stalled",1,1,() => {
+    fallbacks++;
+    return {cardIdx:3};
+  });
+  advance(12000);
+  room.match.turnStarts.m_stalled_1 = now;
+  advance(35000);
+  advance(11999);
+  assert.equal(fallbacks,0);
+  advance(1);
+  assert.equal(fallbacks,1);
+  assert.equal((await stalled).cardIdx,3);
+  const offline = host.awaitMove("offline",1,1,()=>({cardIdx:2}));
+  advance(47000);
+  assert.equal((await offline).cardIdx,2);
+  assert.equal(timers.size,0);
+}
+
 async function test() {
+  await delayedTurns();
   let duels = 0;
   for (const arena of ["eclipse","classic","permafrost","forest","swamp","colosseum","mirror","forge","pantheon","astral"]) {
     for (const [n,origin,humans] of [[2,0,2],[2,1,2],[3,2,2],[4,1,3],[6,4,4]]) {
