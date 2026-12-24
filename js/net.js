@@ -1278,15 +1278,31 @@
   }
 
   function publishMove(key, seat, choose, myGame) {
-    return DCARD_SYNC.event("moves", key + "_" + seat, myGame, choose, 0, true);
+    const moveKey = key + "_" + seat;
+    return DCARD_SYNC.event("moves", moveKey, myGame, () => {
+      // Час відкриття руки фіксуємо один раз, не затримуючи вибір карти.
+      DCARD_SYNC.event("turnStarts", moveKey, myGame, serverTs, 0, true).catch(() => {
+        // Якщо позначка недоступна, діє звичайний резервний таймер хоста.
+      });
+      return choose();
+    }, 0, true);
   }
 
   function awaitMove(key, seat, myGame, fallback, botSeat = false) {
-    const { match, seats } = NET.roomData;
+    const { match } = NET.roomData;
     const uid = match.players[seat]?.uid;
-    const left = match.leftUids?.[uid] || (seats && !Object.values(seats).some(s => s?.uid === uid));
-    const delay = botSeat || left ? 0 : (turnSeconds() + 7) * 1000;
-    return DCARD_SYNC.event("moves", key + "_" + seat, myGame, fallback, delay);
+    // Firebase може прибрати місце при короткому розриві зв’язку. Даємо гравцю час на хід.
+    const left = match.leftUids?.[uid] === true;
+    const moveKey = key + "_" + seat;
+    if (botSeat || left) return DCARD_SYNC.event("moves", moveKey, myGame, fallback);
+    const delay = (turnSeconds() + 7) * 1000;
+    const startId = match.matchId + "_" + moveKey;
+    const remainingTime = () => {
+      const opened = NET.roomData.match.turnStarts?.[startId];
+      if (!Number.isFinite(opened)) return 0;
+      return delay - Math.max(0, serverNow() - opened);
+    };
+    return DCARD_SYNC.event("moves", moveKey, myGame, fallback, delay, false, remainingTime);
   }
 
   async function syncRngInt(key, maxVal, myGame) {

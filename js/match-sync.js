@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const version = 2;
+  const version = 3;
   function requireValid(condition) {
     if (!condition) throw new Error("Неузгоджені дані матчу");
   }
@@ -17,7 +17,7 @@
     return Math.floor((round - 1) / 2) % 2 ? "night" : "day";
   }
 
-  function event(group, key, myGame, produce, delay = 0, owner = false) {
+  function event(group, key, myGame, produce, delay = 0, owner = false, remainingTime = null) {
     const match = NET._startedMatchId;
     const room = NET.roomId;
     const current = () => myGame === gameId && NET.active && NET.roomId === room &&
@@ -52,6 +52,14 @@
         if (!owner && !DCARD_NET.isMatchAuthority()) {
           timer = MatchCleanup.setTimeout(attempt, 1000);
           return;
+        }
+        if (remainingTime) {
+          const extra = remainingTime();
+          remainingTime = null;
+          if (extra > 0) {
+            timer = MatchCleanup.setTimeout(attempt, extra);
+            return;
+          }
         }
         writing = true;
         try {

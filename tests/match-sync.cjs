@@ -166,7 +166,13 @@ async function test() {
   delete b.NET.roomData.match.leftUids;
   b.NET.roomData.seats = {1:{uid:"u1"}};
   assert(b.isMatchAuthority());
-  assert.equal((await b.awaitMove("disconnected",0,1,()=>({cardIdx:2}))).cardIdx,2);
+  const waiting = b.awaitMove("reconnecting",0,1,()=>({cardIdx:2}));
+  await new Promise(resolve => setImmediate(resolve));
+  await a.publishMove("reconnecting",0,()=>({cardIdx:1}),1);
+  assert.equal((await waiting).cardIdx,1);
+  b.NET.roomData.match.leftUids = {u0:true};
+  assert.equal((await b.awaitMove("departed",0,1,()=>({cardIdx:2}))).cardIdx,2);
+  delete b.NET.roomData.match.leftUids;
   delete b.NET.roomData.seats;
   const first = await a.syncRefillHand("mirror",deck,1);
   first[0].r = 3;
