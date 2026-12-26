@@ -988,12 +988,20 @@
     return { ok: true, deck: compact, summary: getDeckSummary(compact), errors: [] };
   }
 
+  // Reuse the preview in the workshop without writing to a new profile on menu load.
+  let starterPreview = null;
+  function previewDeckCards() {
+    const cards = loadDeck() || (starterPreview ||= autoBuildDeck());
+    return cards.map(({t,r,sp}) => ({t,r,sp:!!sp}));
+  }
+
   function getDeckCards() {
     const existing = loadDeck();
     if (existing) {
       return existing.map(function (c) { return { t: c.t, r: c.r, sp: !!c.sp }; });
     }
-    const starter = autoBuildDeck();
+    const starter = starterPreview || autoBuildDeck();
+    starterPreview = null;
     saveDeck(starter, { skipCloud: true });
     return starter.map(function (c) { return { t: c.t, r: c.r, sp: !!c.sp }; });
   }
@@ -2470,6 +2478,7 @@
     loadDeck: loadDeck,
     saveDeck: saveDeck,
     getDeckCards: getDeckCards,
+    previewDeckCards: previewDeckCards,
 
     openDeckBuilder: openDeckBuilder,
     closeDeckBuilder: closeDeckBuilder,

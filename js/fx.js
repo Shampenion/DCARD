@@ -2587,6 +2587,11 @@ function previewCard(c) {
   MatchCleanup.trackDom(document,"pointerout",leave);
   MatchCleanup.trackDom(document,"focusin",enter);
   MatchCleanup.trackDom(document,"focusout",leave);
+  const arenaButton = $("arena-pill");
+  if (arenaButton) MatchCleanup.trackDom(arenaButton,"click",event=>{
+   arenaButton.focus({preventScroll:true});
+   enter(event);
+  });
   MatchCleanup.trackDom(document,"keydown",event=>{if(event.key==="Escape") hideStTip();});
   MatchCleanup.onDestroy(hideStTip);
  };

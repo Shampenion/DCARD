@@ -45,7 +45,7 @@ body :is(#profile-ov,#net-ov,#pause-ov,#postmatch-ov,#market-ov,#campaign-ov,#gl
 /* Навігація та дії */
 body :is(#settings-ov,#profile-ov,#net-ov,#codex-ov,#glory-ov,#ranked-setup-ov,#leaderboard-ov,
   #deckbuilder-ov,#market-ov,#campaign-ov,#postmatch-ov,#pause-ov,#confirm-exit-ov,#draft-ov,#reward-reveal-ov)
-  :is(.set-tab,.set-seg-btn,.set-preset-btn,.prof-tab,.net-tab,.net-mode-btn,.net-gmode-btn,
+  :is(.set-tab,.set-seg-btn,.set-preset-btn,.pw-tab,.net-tab,.net-mode-btn,.net-gmode-btn,
   .cx-tab,.db-tab,.db-act-btn,.mkt-tab,.pm-btn-secondary,.rr-btn,.gm-btn:not(.danger),.prof-act-btn,
   .set-toggle-btn,.net-refresh-btn,.mkt-sec-btn,.dr-exit-btn,.gn-btn,.cf-cam-btn) {
   background:var(--tablet) !important;
@@ -55,7 +55,7 @@ body :is(#settings-ov,#profile-ov,#net-ov,#codex-ov,#glory-ov,#ranked-setup-ov,#
   border-radius:5px !important;
 }
 body :is(#settings-ov,#profile-ov,#net-ov,#codex-ov,#ranked-setup-ov,#leaderboard-ov,#market-ov,#deckbuilder-ov)
-  :is(.set-tab,.set-seg-btn,.set-preset-btn,.prof-tab,.net-tab,.net-mode-btn,.net-gmode-btn,.cx-tab,.db-tab,.mkt-tab):is(.act,.is-active,.active,[aria-selected=true]),
+  :is(.set-tab,.set-seg-btn,.set-preset-btn,.pw-tab,.net-tab,.net-mode-btn,.net-gmode-btn,.cx-tab,.db-tab,.mkt-tab):is(.act,.is-active,.active,[aria-selected=true]),
 body #deckbuilder-ov #db-save-btn,body #postmatch-ov .pm-actions .pm-btn-primary,
 body #campaign-ov .cf-dc-fight-btn,body #pause-ov #pause-resume-btn {
   background:var(--gilded) !important;
@@ -194,4 +194,13 @@ body :is(#win-ov,#lose-ov) :is(.win-content,.lose-content) {border-block:1px sol
 }
 @media(prefers-reduced-motion:reduce) {
   body .set-switch input+i::after {transition:none !important}
+}
+body #topbar #arena-pill.show {cursor:help}
+@media(max-width:760px) {
+  body #topbar #arena-pill.show > span:last-child {display:none}
+  body #topbar #arena-pill.show > span:nth-child(2) {white-space:normal;line-height:1.15}
+  body #topbar #arena-pill.show::after {
+    content:"?";color:#ffe0a0;border:1px solid #be9759;border-radius:50%;
+    flex:none;width:14px;line-height:14px;text-align:center;
+  }
 }

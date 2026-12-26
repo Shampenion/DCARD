@@ -65,7 +65,10 @@
   function markSection(id) {
     const root = document.getElementById("bento-root");
     if (id) document.body.dataset.hall = id;
-    else delete document.body.dataset.hall;
+    else {
+      delete document.body.dataset.hall;
+      if(root?.classList.contains("ol-home")) refreshFan(root);
+    }
     for (const button of root.querySelectorAll(".ol-header nav button")) {
       if (id ? button.id === id : button.hasAttribute("data-home")) button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");
@@ -96,24 +99,68 @@
   for (const [overlay] of Object.values(sections)) {
     watchSections.observe(document.getElementById(overlay), {attributes:true,attributeFilter:["class"]});
   }
-  let lastFan = [];
-  function dealFan() {
-    const seen=new Set();
-    const fan=[2,0,4,1,3].map((r,i)=>{
-      const options=CODEX_ENTRIES.filter(c=>c.r===r && c.t!==lastFan[i]?.t && !seen.has(c.t) && NAMES[c.t]);
-      const j=crypto.getRandomValues(new Uint32Array(1))[0] % options.length;
-      const card=options[j] || {t:["Γ","1","Ω","i","t"][i],r};
-      seen.add(card.t);
-      return {t:card.t,r,name:cardName(card)};
-    });
-    lastFan=fan;
-    return fan;
+  const portico = `
+    <path d="M215 159L336 204 395 130 452 152 490 92" stroke="#c0dbff" opacity=".14" fill="none"/>
+    <path d="M332 204H340M336 200V208M391 130H399M395 126V134M448 152H456M452 148V156" stroke="#c5deff" opacity=".66"/>
+    <path fill="#1d3855" d="M0 350L103 290 155 327 260 245 294 277 317 274 415 367 556 409 600 490H0Z"/>
+    <path fill="#09172a" d="M0 335L175 360 194 332 248 329 260 312 285 320 318 301 356 338 411 366 475 460 600 495V700H0Z"/>
+    <g fill="#0c192a" transform="translate(210 0)">
+      <path d="M0 259L70 232 140 259V265H0ZM5 268H135V279H5ZM0 324H140V337H0Z"/>
+      <path d="M10 278V325M30 278V325M50 278V325M90 278V325M110 278V325M130 278V325" stroke="#0c192a" stroke-width="11"/>
+      <path d="M1 258L70 231 141 258M0 265H140" fill="none" stroke="#7296b3"/>
+    </g>
+    <path fill="#09111f" d="M0 420L600 439V700H0Z"/>
+    <path d="M0 490L600 552M0 524L600 578M0 598L600 630" stroke="#8eaace" opacity=".18" stroke-width="2"/>
+    <defs><g id="dc-flute">
+      <path fill="url(#dc-stone)" d="M-44 110H44L52 505H-52Z"/>
+      <path stroke="#050915" stroke-width="8" opacity=".52" d="M-35 118L-42 499M-21 118L-25 499M-5 118V499M10 118L13 499M25 118L31 499M38 118L46 499"/>
+      <path fill="url(#dc-stone)" stroke="#766044" d="M-69 60H69V84H59L47 110H-47L-59 84H-69ZM-52 505H52L64 531H72V554H-72V531H-64Z"/>
+      <path d="M-60 86H60M-48 103H48M-51 121H51M-52 490H52M-56 512H56M-65 531H65" stroke="#ae8650" stroke-width="3"/>
+      <path d="M-47 132H47M-52 479H52" stroke="#946d3f" stroke-width="6" stroke-dasharray="3 5"/>
+    </g></defs>
+    <use href="#dc-flute" transform="translate(173 90) scale(.66)" opacity=".74"/>
+    <path fill="#060c18" d="M0 0H209V120L0 182Z"/>
+    <path stroke="#765d3e" d="M0 161L209 107M0 155L209 101"/>
+    <g transform="translate(39 -5) scale(1.12)"><use href="#dc-flute"/></g>`;
+  const sanctuary = `<div class="ol-sky" aria-hidden="true">
+    <svg preserveAspectRatio="none" viewBox="0 0 1200 700">
+      <defs>
+        <linearGradient id="dc-stone"><stop stop-color="#03060e"/><stop offset=".45" stop-color="#152031"/><stop offset=".83" stop-color="#304056"/><stop offset="1" stop-color="#8d7050"/></linearGradient>
+        <g id="dc-portico">${portico}</g>
+      </defs>
+      <use href="#dc-portico"/><use href="#dc-portico" transform="translate(1200 0) scale(-1 1)"/>
+    </svg>
+  </div><div aria-hidden="true" class="ol-brazier"><i></i></div><div aria-hidden="true" class="ol-brazier right"><i></i></div>`;
+  // Use the workshop's starter when the player has no saved deck yet.
+  function refreshFan(root) {
+    const ranked = window.DCARD_RANKED;
+    if (!ranked) return;
+    const cards = ranked.previewDeckCards().sort((a,b)=>Number(b.sp)-Number(a.sp)||b.r-a.r);
+    const distinct = cards.filter((c,i)=>cards.findIndex(x=>x.t===c.t)===i);
+    const pool = distinct.concat(cards.filter(c=>!distinct.includes(c)));
+    const lineup = [3,1,0,2,4].map(i=>pool[i]);
+    const fan = root.querySelector(".ol-fan");
+    if (!fan || lineup.some(c=>!c || !R[c.r])) return;
+    const key = JSON.stringify(lineup);
+    if (fan.dataset.deck===key) return;
+    fan.dataset.deck=key;
+    fan.replaceChildren(...lineup.map((card,i)=>{
+      const button=document.createElement("button");
+      button.className="ol-relic";
+      button.style.cssText="--step:"+(i-2)+";--gem:"+R[card.r].c+";--order:"+(3-Math.abs(i-2));
+      button.setAttribute("aria-label",cardName(card));
+      button.setAttribute("aria-pressed",String(i===2));
+      const svg=iconFor(card);
+      button.innerHTML="<span>"+(window.uniquifySvgIds ? window.uniquifySvgIds(svg) : svg)+"</span>";
+      return button;
+    }));
+    root.querySelector(".ol-caption").textContent=cardName(lineup[2]);
   }
   function render(root, state) {
-    const lineup=dealFan();
     const {avatar, name, trophies, progress, rewards, resume, result, players, tour, draft, frame} = state;
     root.className = "ol-home";
     root.innerHTML = `
+      ${sanctuary}
       <div class="ol-dial" aria-hidden="true">
         <svg viewBox="0 0 400 400" fill="none" stroke="currentColor">
           <circle cx="200" cy="200" r="184" stroke-dasharray="1 11.043" stroke-width="9"/>
@@ -125,18 +172,14 @@
         <svg preserveAspectRatio="none" viewBox="0 0 400 400" fill="none" stroke="currentColor">
           <circle cx="200" cy="200" r="191" stroke-width="5" stroke-dasharray="1 5"/>
           <circle cx="200" cy="200" r="182"/><circle cx="200" cy="200" r="140"/>
-          <use href="#ol-ring" width="400" height="400"/>
+          <circle cx="200" cy="200" r="164" stroke-width="7" stroke-dasharray="1 8" opacity=".53"/>
         </svg>
       </div>
-      <div class="ol-fan" aria-label="Артефакти">
-        ${lineup.map(({t,r,name},i) => {
-          const art = iconFor({t,r});
-          return `<button class="ol-relic" style="--step:${i-2};--gem:${R[r].c};--order:${3-Math.abs(i-2)}" aria-label="${name}" aria-pressed="${i===2}">
-            <span>${window.uniquifySvgIds ? window.uniquifySvgIds(art) : art}</span>
-          </button>`;
-        }).join("")}
+      <div class="ol-fan" aria-label="Карти рейтингової колоди"></div>
+      <div class="ol-deck">
+        <button class="ol-caption" aria-live="polite" title="Відкрити в Кодексі"></button>
+        <button class="ol-edit" title="Редагувати рейтингову колоду">Моя колода <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13L14 2l4 4L7 17l-5 1zM12 4l4 4"/></svg></button>
       </div>
-      <button class="ol-caption" aria-live="polite" title="Відкрити в Кодексі">${lineup[2].name}</button>
       <header class="ol-header">
         <div class="ol-brand">${seal}DCARD</div>
         <nav aria-label="Розділи">
@@ -153,7 +196,7 @@
           <span class="ol-face">${avatar}<i>${frame}</i></span>
           <span><strong></strong>${UI_IC.trophy} ${trophies}</span><i class="ol-go" aria-hidden="true"></i>
         </button>
-        <button id="btn-open-glory">${medal("glory")}<span>Дорога Олімпу${rewards ? ' · '+rewards : ''}</span>
+        <button id="btn-open-glory">${medal("glory")}<span>Дорога Олімпу <b>${trophies}/${state.goal}</b>${rewards ? ' · '+rewards : ''}</span>
           <span class="ol-track"><i style="width:${progress}%"></i></span>
         </button>
       </section>
@@ -201,6 +244,13 @@
     }
     const fan = root.querySelector(".ol-fan");
     const caption=root.querySelector(".ol-caption");
+    if (window.DCARD_RANKED) refreshFan(root);
+    else document.addEventListener("DOMContentLoaded",()=>refreshFan(root),{once:true});
+    root.querySelector(".ol-edit").onclick=()=>root.querySelector("#btn-ranked-deck").click();
+    root.onpointermove=e=>{
+      if(e.pointerType!=="mouse" || SETTINGS.vfxLevel!=="full" || document.body.dataset.hall || !panel.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.querySelector(".ol-sky").style.transform="translateX("+((.5-e.clientX/innerWidth)*12)+"px)";
+    };
     caption.onclick=()=>navigate("card-codex",()=>openCodex(caption.textContent));
     fan.onclick = e => {
       const relic = e.target.closest(".ol-relic");

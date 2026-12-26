@@ -5369,7 +5369,7 @@ function renderBentoHub(resultTitle = "") {
   window.DCARD_OLYMPUS.render(root, {
     banner: market?.getProfileBannerById(PROFILE.profileBanner || "default"),
     name: pNick, avatar: unique(avSvg), frame: unique(frame), trophies: Number(curTr) || 0,
-    progress: tpPct, rewards: unclaimedCnt, resume: hasActiveGame, result: resultTitle,
+    progress: tpPct, goal: goalTr, rewards: unclaimedCnt, resume: hasActiveGame, result: resultTitle,
     players: BENTO_PLAYERS, tour: BENTO_TOUR_PLAYERS, draft: BENTO_MOIRAI_PLAYERS
   });
   $("ol-load")?.remove();
