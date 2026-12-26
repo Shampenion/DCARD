@@ -341,9 +341,7 @@ body::after {
  opacity: .48;
  z-index: 2;
 }
-#ring .ring-rotor {
- animation: spin 22s linear infinite;
-}
+#ring { transform-origin: 50% 50%; }
 #arrows {
  position: absolute;
  inset: 0;

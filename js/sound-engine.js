@@ -517,6 +517,7 @@
       level.gain.setValueAtTime(volume,now+.024);
       level.gain.exponentialRampToValueAtTime(.0001,now+length);
       source.connect(filter).connect(level).connect(dryBus);
+      source.onended=()=>{source.disconnect();filter.disconnect();level.disconnect();};
       source.start(now,offset);
       source.stop(now+length);
     }
@@ -533,10 +534,11 @@
     source.playbackRate.value=rate;
     gain.gain.value=volume*.8;
     source.connect(gain).connect(dryBus);
-    if (delay && global.MatchCleanup && document.body.classList.contains("in-active-match")) {
-      const release=MatchCleanup.onDestroy(()=>source.stop());
-      source.onended=release;
+    let release;
+    if (global.MatchCleanup && document.body.classList.contains("in-active-match")) {
+      release=MatchCleanup.onDestroy(()=>source.stop());
     }
+    source.onended=()=>{ release?.(); source.disconnect(); gain.disconnect(); };
     source.start(ctx.currentTime+delay);
   }
 
@@ -1475,7 +1477,8 @@
       }
       if (name==="uiHover" || name==="cardHover" || name==="cardPickup" || !isAudible()) return;
       const c = ensureContext();
-      if (!c) return;
+      // Не накопичуємо звуки, доки системний аудіогодинник зупинено.
+      if (!c || c.state !== "running") return;
       if (Object.prototype.hasOwnProperty.call(menuCues,name)) return menuFeedback(menuCues[name]);
       if (name==="throw" || name==="swap") {
         if (performance.now()-lastMenuSound<120) return;
@@ -1489,7 +1492,7 @@
         if (name==="cardMove" && !canPlayThrottled(name,105)) return;
         const match=typeof gameId==="undefined"?null:gameId;
         const playRecorded=()=>{
-          if (!isAudible() || (match!==null && match!==gameId)) return;
+          if (c.state !== "running" || !isAudible() || (match!==null && match!==gameId)) return;
           if (contact) return cardContact(name==="cardSlam");
           if (cue) {
             if (samples[cue[0]]) clip(cue[0],cue[1],cue[2]??.28);

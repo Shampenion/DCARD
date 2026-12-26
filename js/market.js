@@ -3155,7 +3155,7 @@
       <div class="mkt-pane-head">
         <div>
           <h3>ОБМІННИК · АЛХІМІЯ ЖЕТОНІВ</h3>
-          <p>Переплавляй надлишок дешевших жетонів у вищу рідкість за точним курсом 4 до 1 (вартість 4 кейсів = 1 кейс вищого рівня).</p>
+          <p>Ліворуч — витрати, праворуч — скільки жетонів отримаєш за один обмін.</p>
         </div>
       </div>
       <div class="mkt-alchemy-list">
@@ -3172,7 +3172,7 @@
                 <div class="mkt-alch-meta">
                   <b>${rec.fromAmt}</b>
                   <span>${rf.pluralGen}</span>
-                  <small class="mkt-alch-have ${canCraft ? "ok" : ""}">У тебе: ${have}</small>
+                  <small class="mkt-alch-have ${canCraft ? "ok" : ""}">Є ${have}</small>
                 </div>
               </div>
               <div class="mkt-alch-mid">
@@ -3189,13 +3189,13 @@
                 <div class="mkt-alch-meta">
                   <b>+${rec.toAmt}</b>
                   <span>${rt.pluralGen}</span>
-                  <small>1 ${rt.caseTitle}</small>
+                  <small>Стане ${(tk[rec.to] || 0) + rec.toAmt}</small>
                 </div>
               </div>
               <div class="mkt-alch-act">
                 <button type="button" class="mkt-buy-btn ${canCraft ? "ready" : "disabled"}" data-alch-id="${rec.id}" ${canCraft ? "" : "disabled"}>
                   ${alchemyIconSvg()}
-                  <span>Обміняти</span>
+                  <span>${canCraft ? "Обміняти" : "Бракує " + (rec.fromAmt - have)}</span>
                 </button>
               </div>
             </div>

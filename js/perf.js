@@ -43,6 +43,13 @@
   const _domListeners = [];
   const _vfxNodes = new Set();
   const _cleanups = new Set();
+  // Після remove() в обробнику завершення також звільняємо посилання менеджера.
+  let _watchingEffects = false;
+  const removedEffects = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.removedNodes) if (!node.isConnected) _vfxNodes.delete(node);
+    }
+  });
 
   const MatchCleanup = {
     setTimeout(fn, ms) {
@@ -133,9 +140,9 @@
     trackVfx(el) {
       if (!el) return el;
       if (el.classList) el.classList.add("vfx-node");
-      // Частина ефектів видаляє вузол після завершення обіцянки анімації.
-      if (_vfxNodes.size >= 64 && _vfxNodes.size % 32 === 0) {
-        _vfxNodes.forEach(node => { if (!node.isConnected) _vfxNodes.delete(node); });
+      if (_vfxLayerEl && !_watchingEffects) {
+        removedEffects.observe(_vfxLayerEl, {childList:true});
+        _watchingEffects = true;
       }
       _vfxNodes.add(el);
       return el;
@@ -159,6 +166,8 @@
           if (el.parentNode) el.parentNode.removeChild(el);
         } catch (_) {}
       });
+      removedEffects.disconnect();
+      _watchingEffects = false;
       _vfxNodes.clear();
 
       const layer = document.getElementById("vfx-layer");
@@ -524,15 +533,7 @@
     } catch (_) {}
 
     // Призупинення / відновлення SMIL-анімації кільця арени
-    const ringSvg = document.getElementById("ring");
-    if (ringSvg && typeof ringSvg.pauseAnimations === "function") {
-      try {
-        const allowArenaAnim = !window.SETTINGS || window.SETTINGS.arenaBgAnim !== false;
-        const inBattle = isBattleActiveNow();
-        if (hidden || !allowArenaAnim || !inBattle) ringSvg.pauseAnimations();
-        else ringSvg.unpauseAnimations();
-      } catch (_) {}
-    }
+    window.syncArenaRingAnimation?.();
   });
 
   // Автопауза фонових ефектів при відкритті повноекранних модальних вікон (Кодекс, Профіль, Кампанія, Слава, Ринок, Налаштування, Сервери, Зала Слави, Пауза)
@@ -594,14 +595,7 @@
       document.body.classList.toggle("in-active-draft", inDraft);
     }
 
-    const ringSvg = document.getElementById("ring");
-    if (ringSvg && typeof ringSvg.pauseAnimations === "function") {
-      try {
-        const allowArenaAnim = !window.SETTINGS || window.SETTINGS.arenaBgAnim !== false;
-        if (!inBattle || document.hidden || !allowArenaAnim) ringSvg.pauseAnimations();
-        else ringSvg.unpauseAnimations();
-      } catch (_) {}
-    }
+    window.syncArenaRingAnimation?.();
 
     const fab = document.getElementById("emote-fab");
     const panel = document.getElementById("emote-panel");

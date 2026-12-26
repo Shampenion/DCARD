@@ -6,7 +6,6 @@
 /* Не обертаємо декорації під меню та під час економного рендерингу. */
 body:not(.in-active-match) #tbl::before,
 body:is(.perf-no-arena-anim,.perf-vfx-reduced) #tbl::before,
-body:is(.perf-no-arena-anim,.perf-vfx-reduced) #ring .ring-rotor,
 body.gfx-perf #arrows .adash,
 body.gfx-perf #seats .pl:is(.att,.def),
 body.gfx-perf #seats .pl-disc,

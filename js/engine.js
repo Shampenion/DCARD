@@ -750,7 +750,7 @@ function syncArenaRingAnimation() {
   if (!ringSvg || typeof ringSvg.pauseAnimations !== "function") return;
   try {
     const inMatch = document.body && document.body.classList.contains("in-active-match");
-    if (document.hidden || !SETTINGS.arenaBgAnim || !inMatch) ringSvg.pauseAnimations();
+    if (document.hidden || !SETTINGS.arenaBgAnim || SETTINGS.vfxLevel !== "full" || !inMatch || matchMedia("(prefers-reduced-motion: reduce)").matches) ringSvg.pauseAnimations();
     else ringSvg.unpauseAnimations();
   } catch (_) {}
 }
@@ -5902,12 +5902,31 @@ function renderCodexRules(grid, q = "") {
   grid.appendChild(layout);
 }
 
+// Групуємо за підписом ефекту, який уже має карта. Одна карта може мати кілька позначок.
+function collectionEffects(card) {
+  const text = cardEffectMeta(card)?.tip || "";
+  const groups = [];
+  if (isFirstPrioritySpec(card.t)) groups.push("Перший номер");
+  if (/отру|кровотеч|горін|опік/i.test(text)) groups.push("Тривала шкода");
+  if (/щит|панцир|брон|контрудар|відбит/i.test(text)) groups.push("Захист і щити");
+  if (/блок|замор|криг|шок|оглуш|лабіринт|кам’ян|сповіль/i.test(text)) groups.push("Контроль");
+  if (/очищ|знімає дебаф/i.test(text)) groups.push("Очищення");
+  if (/реген|відновлен|щокола|щораунд/i.test(text)) groups.push("Періодична дія");
+  return groups;
+}
+
+function collectionCost(card) {
+  return DCARD_RANKED.getCardCost(card);
+}
+
+
 function renderCodex(filter = CX_CAT) {
   CX_CAT = filter;
   const grid = $("cx-grid");
   if (!grid) return;
   const folio = $("cx-folio");
   folio.hidden = true;
+  folio.classList.remove("cx-expanded");
   folio.replaceChildren();
   grid.innerHTML = "";
   grid.scrollTop = 0;
@@ -5922,6 +5941,11 @@ function renderCodex(filter = CX_CAT) {
   $("cx-section-picker").value = filter;
   $("cx-rarity-picker").value = CX_RARITY;
   $("cx-rarity-picker").hidden = isMd;
+  $("cx-refine").hidden = isMd;
+  const effect = $("cx-effect").value, cost = $("cx-cost").value, sort = $("cx-sort").value;
+  for (const select of $("cx-refine").querySelectorAll("select")) {
+    select.classList.toggle("chosen",select.selectedIndex > 0);
+  }
   if (rBar) rBar.style.display = isCardTab ? "flex" : "none";
 
   if (filter === "arenas") { renderCodexArenas(grid, q); return; }
@@ -5931,7 +5955,9 @@ function renderCodex(filter = CX_CAT) {
   CUR_ARENA = null;
 
   const items = CODEX_ENTRIES
-    .filter(it => filter === "all" ? true : it.cat === filter)
+    .filter(it => filter === "all" || it.cat === filter)
+    .filter(it => !cost || collectionCost(it) === Number(cost))
+    .filter(it => !effect || collectionEffects(it).includes(effect))
     .filter(it => CX_RARITY === "all" ? true : String(it.r) === String(CX_RARITY))
     .filter(it => {
       if (!q) return true;
@@ -5944,7 +5970,8 @@ function renderCodex(filter = CX_CAT) {
       const fpKw = (typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? " перший номер реактивна пріоритет №1" : "";
       return `${nm} ${R[it.r].n} ${it.tier} ${ds} ${tac}${fpKw}`.toLowerCase().includes(q);
     })
-    .sort((a, b) => a.r - b.r);
+    .sort((a,b) => sort === "name" ? cardName(a).localeCompare(cardName(b),"uk")
+      : sort === "cost" ? collectionCost(a)-collectionCost(b) || a.r-b.r : a.r-b.r);
 
   const cnt = $("cx-count");
   if (cnt) cnt.textContent = `Карт: ${items.length}`;
@@ -5955,24 +5982,16 @@ function renderCodex(filter = CX_CAT) {
     return;
   }
 
-  const raritySub = [
-    "1 бал у бюджеті сили · Базові інструменти та стабільний старт",
-    "2 бали у бюджеті сили · Тактичні модифікатори, контроль і бонуси",
-    "3 бали у бюджеті сили · Епічні артефакти та базова група спецкарт",
-    "4 бали у бюджеті сили · Міфічні руйнівні карти, прокляття та бафи",
-    "5 балів або позабюджетний бонус · Наймогутніші реліквії Олімпу"
-  ];
-
   let lastRarity = -1;
   items.forEach(it => {
-    if (it.r !== lastRarity) {
+    if (!sort && it.r !== lastRarity) {
       lastRarity = it.r;
       const hdr = document.createElement("div");
       hdr.className = "cx-sec-hdr";
       hdr.style.setProperty("--rc", R[it.r].c);
       hdr.innerHTML = `
         <div class="cx-sec-title"><span class="cx-sec-dot"></span>${R[it.r].n}</div>
-        <div class="cx-sec-meta">${raritySub[it.r]}</div>
+
       `;
       grid.appendChild(hdr);
     }
@@ -5985,7 +6004,7 @@ function renderCodex(filter = CX_CAT) {
     row.className = "cx-item";
     row.setAttribute("aria-label",cardName(c));
     row.setAttribute("aria-pressed","false");
-    row.onclick = () => inspect(row);
+    row.onclick = () => inspect(row, true);
     row.dataset.entry = CODEX_ENTRIES.indexOf(it);
     row.tabIndex = -1;
     row.onkeydown = event => {
@@ -6013,7 +6032,7 @@ function renderCodex(filter = CX_CAT) {
 
   CUR_ARENA = savedArena;
   // Опис потрібен лише вибраній карті, а не всьому каталогу.
-  function inspect(row) {
+  function inspect(row, expand = false) {
     const old = grid.querySelector('[aria-pressed="true"]');
     if (old) {
       old.setAttribute("aria-pressed","false");
@@ -6050,6 +6069,7 @@ function renderCodex(filter = CX_CAT) {
       <div class="cx-stats">
         <span class="cx-stat-pill">${catTxt}</span>
         <span class="cx-stat-pill hi">${it.tier}</span>
+        <span class="cx-stat-pill">Майстерня · ${collectionCost(c)} з ${DCARD_RANKED.MAX_BUDGET}</span>
         ${isFp ? `<span class="cx-stat-pill fp">${UI_IC.firstPriority} Перший номер</span>` : ""}
       </div>
       ${isFp ? `<div class="cx-fp-note">${UI_IC.firstPriority} <span><b>Пріоритет №1 (реактивна):</b> перехоплює атаку ворога миттєво, навіть зі слота захисту — ще до власного ходу.</span></div>` : ""}
@@ -6057,6 +6077,16 @@ function renderCodex(filter = CX_CAT) {
       ${tacTxt ? `<details class="cx-tips" ${q&&items.length===1?"open":""}><summary>Тактика</summary><div class="cx-tac">${UI_IC.bulb} ${tacTxt}</div></details>` : ""}
     `;
     folio.appendChild(meta);
+    const collapse = document.createElement("button");
+    collapse.className = "cx-collapse";
+    collapse.textContent = "До колекції";
+    collapse.onclick = () => {
+      folio.classList.remove("cx-expanded");
+      row.focus({preventScroll:true});
+    };
+    folio.appendChild(collapse);
+    folio.classList.toggle("cx-expanded",expand && matchMedia("(max-width: 800px)").matches);
+    if (folio.classList.contains("cx-expanded")) collapse.focus({preventScroll:true});
     const preview = folio.querySelector(".cx-showpiece");
     {
       const healing = it.cat === "heal";
@@ -6077,6 +6107,7 @@ function openCodex(query = "") {
   if (!ov) return;
   CX_CAT = "all";
   CX_RARITY = "all";
+  for (const select of $("cx-refine").querySelectorAll("select")) select.selectedIndex = 0;
   CX_QUERY = typeof query === "string" ? query : "";
   CX_SEL_ARENA = "classic";
   CX_SEL_RULE = "goal";
@@ -6105,6 +6136,32 @@ function openCodex(query = "") {
   }
   compactPicker("cx-section-picker","Розділ Кодексу","#cx-tabs .cx-tab","cat");
   compactPicker("cx-rarity-picker","Рідкість","#cx-rarity-bar .cx-rpill","r");
+  const refine = document.createElement("div");
+  refine.id = "cx-refine";
+  $("cx-shelves").before(refine);
+  function picker(id,label,choices) {
+    const control = document.createElement("select");
+    control.id = id;
+    control.setAttribute("aria-label",label);
+    for (const [value,text] of choices) control.add(new Option(text,value));
+    control.onchange = () => {clearTimeout(searchTimer);renderCodex(CX_CAT);};
+    refine.append(control);
+  }
+  // ranked.js завантажується після рушія.
+  document.addEventListener("DOMContentLoaded",()=>{
+    const effects = new Set(CODEX_ENTRIES.flatMap(collectionEffects));
+    const costs = [...new Set(CODEX_ENTRIES.map(collectionCost))].sort((a,b)=>a-b);
+    picker("cx-effect","Ефект",[["","Усі ефекти"],...[...effects].map(x=>[x,x])]);
+    picker("cx-cost","Вартість у майстерні",[["","Бюджет"],...costs.map(x=>[x,x+" б."])]);
+    picker("cx-sort","Сортування",[["","Рідкість"],["name","Назва"],["cost","Вартість"]]);
+  },{once:true});
+  refine.addEventListener("change",()=>snd("throw"));
+  $("cx-folio").addEventListener("keydown",event=>{
+    if(event.key==="Escape" && $("cx-folio").classList.contains("cx-expanded")) {
+      event.stopPropagation();
+      $("cx-folio").querySelector(".cx-collapse").click();
+    }
+  });
   const closeBtn = $("cx-close");
   if (closeBtn) closeBtn.onclick = () => {
     const ov = $("codex-ov");
@@ -6222,6 +6279,9 @@ function abortMatchToMenu() {
   const logEl = $("log");
   if (logEl) { logEl.innerHTML = ""; logEl.classList.remove("open"); }
   _logOpen = false;
+  T = {};
+  MATCH_ELIM_ORDER = [];
+  availableSpecs = [];
   LOGH.length = 0;
   setRoundCounter(0);
 
@@ -6289,6 +6349,25 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  if (window.MatchCleanup) {
    MatchCleanup.destroyAll({ keepOnlineRoom: !!onlineCfg, keepArenaDom: true, keepDraft: false });
    window.DCARD_bindBattleTips();
+   let pendingResize = 0;
+   const queueResize = () => {
+     if (pendingResize || document.hidden) return;
+     pendingResize = MatchCleanup.requestAnimationFrame(() => {
+       pendingResize = 0;
+       if (myGame === gameId) refreshBattleViewport();
+     });
+   };
+   MatchCleanup.trackDom(window, "resize", queueResize);
+   MatchCleanup.trackDom(window.visualViewport, "resize", queueResize);
+   MatchCleanup.trackDom(window, "pageshow", queueResize);
+   MatchCleanup.trackDom(document, "visibilitychange", queueResize);
+   MatchCleanup.trackDom(matchMedia("(prefers-reduced-motion: reduce)"), "change", syncArenaRingAnimation);
+   MatchCleanup.onDestroy(() => {
+     _activeEmoteBubbles.clear();
+     $("emote-layer")?.replaceChildren();
+     $("stage").classList.remove("fx-defeat-shake");
+     _pickedCardIdx = -1;
+   });
  }
  const handElInit = $("hand");
  if (handElInit) handElInit._handSig = "";
@@ -6679,10 +6758,12 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  snd("heal");
  upd();
  await sl(420);
+ if (myGame !== gameId) return;
  }
  if (myGame !== gameId) return;
  try {
    await run(myGame, onlineCfg);
+   if (myGame !== gameId) return;
  } catch (error) {
    if (myGame !== gameId) return;
    if (!onlineCfg) throw error;
@@ -6708,12 +6789,22 @@ function getPlayerPos(i, S) {
 
 function place() {
  const S = Math.min($("stage").clientWidth, $("stage").clientHeight) || 300;
- const w = $("world");
- w.style.width = w.style.height = S + "px";
- let ch = "";
- for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = S / 2 + .3 * S * Math.cos(a), y = S / 2 + .3 * S * Math.sin(a); ch += `<path d="M-6 -8L5 0L-6 8" transform="translate(${x} ${y}) rotate(${a * 180 / Math.PI + 90})" fill="none" stroke="#e2b86bcc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`; }
- $("ring").setAttribute("viewBox", `0 0 ${S} ${S}`);
- $("ring").innerHTML = `<g class="ring-rotor" style="transform-origin:${S / 2}px ${S / 2}px"><animateTransform attributeName="transform" type="rotate" from="0 ${S / 2} ${S / 2}" to="360 ${S / 2} ${S / 2}" dur="22s" repeatCount="indefinite"/>${ch}</g>`;
+ const w = $("world"), ring = $("ring");
+ // Центр локальних координат ротора завжди (0, 0). Масштаб і перспектива належать предкам.
+ if (!ring.firstElementChild) {
+   ring.innerHTML = '<g><g class="ring-rotor"><animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="22s" repeatCount="indefinite"/>' +
+     '<path d="M-6 -8L5 0L-6 8" fill="none" stroke="#e2b86bcc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'.repeat(16) + '</g></g>';
+   ring.removeAttribute("viewBox");
+ }
+ const box = "0 0 " + S + " " + S;
+ if (ring.getAttribute("viewBox") !== box) {
+   w.style.width = w.style.height = S + "px";
+   ring.setAttribute("viewBox", box);
+   ring.firstElementChild.setAttribute("transform", "translate(" + S/2 + " " + S/2 + ")");
+   ring.querySelectorAll("path").forEach((path, k) => {
+     path.setAttribute("transform", "rotate(" + k*22.5 + ") translate(" + S*.3 + " 0) rotate(90)");
+   });
+ }
  syncArenaRingAnimation();
  const seatsEl = $("seats");
  if (seatsEl) seatsEl.classList.toggle("crowd-5", n >= 5);
@@ -6956,7 +7047,16 @@ function drawArrow() {
    </g>
  </g>`;
 }
-window.onresize = () => { if (P.length) { place(); arrowKey = ""; drawArrow(); layoutWheel($("hand")); } if ($("glory-ov")?.classList.contains("open")) updateGloryTrackFill($("glory-ov"), PROFILE.trophies || 0); };
+function refreshBattleViewport() {
+ if (!P.length || !$("ring").firstElementChild) return;
+ invalidateAuraLayout();
+ place();
+ drawArrow();
+ layoutWheel($("hand"));
+}
+window.addEventListener("resize", () => {
+ if ($("glory-ov")?.classList.contains("open")) updateGloryTrackFill($("glory-ov"), PROFILE.trophies || 0);
+});
 
 
 let _arrowQueued = false;
@@ -7386,26 +7486,27 @@ function initWheel(h) {
  if (window.innerWidth <= 767) return;
  if (h.dataset.wheel) return;
  h.dataset.wheel = "1";
+ MatchCleanup.onDestroy(() => { delete h.dataset.wheel; delete h.dataset.justDragged; h._wt = null; });
  let down = false, dragged = false, sx = 0, sy = 0, s0 = 0, pid = null, lastX = 0, lastT = 0, vel = 0, flickUpCard = null;
 
- h.addEventListener("wheel", ev => {
+ MatchCleanup.trackDom(h, "wheel", ev => {
  if (isDesktopHand()) return;
  ev.preventDefault();
  const d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
  const maxIdx = Math.max(0, h.children.length - 1);
  h._sel = Math.max(-0.35, Math.min(maxIdx + 0.35, (h._sel ?? 0) + d / 65));
  layoutWheel(h);
- clearTimeout(h._wt);
- h._wt = setTimeout(() => snapWheel(h, h._sel), 130);
+ MatchCleanup.clearTimeout(h._wt);
+ h._wt = MatchCleanup.setTimeout(() => snapWheel(h, h._sel), 130);
  }, { passive: false });
 
- h.addEventListener("pointerdown", ev => {
+ MatchCleanup.trackDom(h, "pointerdown", ev => {
  if (isDesktopHand()) return;
  down = true; dragged = false; pid = ev.pointerId;
  sx = lastX = ev.clientX; sy = ev.clientY; s0 = h._sel ?? 0; lastT = performance.now(); vel = 0;
  flickUpCard = ev.target && ev.target.closest ? ev.target.closest(".card") : null;
  });
- h.addEventListener("pointermove", ev => {
+ MatchCleanup.trackDom(h, "pointermove", ev => {
  if (!down || isDesktopHand()) return;
  const dx = ev.clientX - sx, dy = ev.clientY - sy;
  if (!dragged && dy < -38 && Math.abs(dy) > Math.abs(dx) * 1.4 && flickUpCard) {
@@ -7437,13 +7538,13 @@ function initWheel(h) {
  if (!dragged) return;
  h.classList.remove("dragging");
  h.dataset.justDragged = "1";
- setTimeout(() => { delete h.dataset.justDragged; }, 0);
+ MatchCleanup.setTimeout(() => { delete h.dataset.justDragged; }, 0);
  if (performance.now() - lastT > 80) vel = 0;
  snapWheel(h, (h._sel ?? 0) - vel * 160 / WHEEL_PX);
  };
- h.addEventListener("pointerup", release);
- h.addEventListener("pointercancel", release);
- h.addEventListener("click", ev => {
+ MatchCleanup.trackDom(h, "pointerup", release);
+ MatchCleanup.trackDom(h, "pointercancel", release);
+ MatchCleanup.trackDom(h, "click", ev => {
  if (h.dataset.justDragged) { ev.stopPropagation(); ev.preventDefault(); }
  }, true);
 }
@@ -7846,7 +7947,8 @@ function renderHand() {
 
  if (!h.dataset.outsideClear) {
   h.dataset.outsideClear = "1";
-  document.addEventListener("click", ev => {
+  MatchCleanup.onDestroy(() => { delete h.dataset.outsideClear; });
+  MatchCleanup.trackDom(document, "click", ev => {
    if (_pickedCardIdx !== -1 && !ev.target.closest("#hand .card")) {
     _pickedCardIdx = -1;
     Array.from(h.children).forEach(el => el.classList.remove("picked-card"));
@@ -8310,12 +8412,14 @@ async function fight(a, d, pl) {
   if (shown[defIdx]) return true;
   shown[defIdx] = true;
   await ultFx(type, { reactive: true, actorIdx: defIdx });
+  if (myGame !== gameId) return;
   if (myGame === gameId) DCARD_RITES.impact(defIdx,pl[defIdx]);
   return myGame === gameId;
  };
  const applyAriadneCut = async (defIdx, incomingDmg, logEv = false) => {
   if (!ariadneMap[defIdx] || incomingDmg <= 0) return { dmg: incomingDmg, abort: false };
   const ok = await triggerReactiveUlt(defIdx, "Λ");
+  if (myGame !== gameId) return;
   if (!ok) return { dmg: incomingDmg, abort: true };
   ariadneUsed[defIdx] = true;
   const cut = Math.round(incomingDmg * 0.65);
@@ -8433,6 +8537,7 @@ async function fight(a, d, pl) {
   if (!hasBuff && !fromCard) return "none";
   if (fromCard) {
    const ok = await triggerReactiveUlt(defIdx, "Ξ");
+   if (myGame !== gameId) return;
    if (!ok) return "abort";
    hermesUsed[defIdx] = true;
   } else {
@@ -8449,6 +8554,7 @@ async function fight(a, d, pl) {
     P[actIdx].hp -= counterDmg;
     hit(actIdx, counterDmg, null, 0, {t:"Ξ"});
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[defIdx].name}: Тінь Гермеса — примарне ухилення (65%)! Атака промахується, контратака −${counterDmg} HP по ${P[actIdx].name}!`);
    if (P[actIdx].hp <= 0) resolveDeathOrSave(actIdx, ev);
    upd();
@@ -8463,9 +8569,11 @@ async function fight(a, d, pl) {
   if (!P[defIdx] || !P[defIdx].alive || P[defIdx].hp <= 0) return;
   const ch = healAmt(15);
   await hermesConsolationHealFx(defIdx);
+  if (myGame !== gameId) return;
   if (P[defIdx].revHeal > 0) {
    P[defIdx].revHeal = 0;
    await reverseHealImpact(defIdx, ch);
+   if (myGame !== gameId) return;
    ev.push(`${P[defIdx].name}: Прокляття Ереба обертає втішне зцілення Гермеса на −${ch} HP!`);
   } else if (P[defIdx].noHeal > 0) {
    P[defIdx].noHeal = 0; P[defIdx].nhAge = 0;
@@ -8487,6 +8595,7 @@ async function fight(a, d, pl) {
   if (!hasBuff && !fromCard) return { taken: incomingDmg, reflected: 0, abort: false };
   if (fromCard) {
    const ok = await triggerReactiveUlt(defIdx, "i");
+   if (myGame !== gameId) return;
    if (!ok) return { taken: incomingDmg, reflected: 0, abort: true };
    iceArmorUsed[defIdx] = true;
   } else {
@@ -8501,6 +8610,7 @@ async function fight(a, d, pl) {
  const triggerIceReflect = async (actIdx, defIdx, reflected) => {
   if (reflected <= 0 || !P[actIdx] || !P[actIdx].alive) return;
   await iceReflectFx(defIdx, actIdx, reflected);
+  if (myGame !== gameId) return;
   P[actIdx].hp -= reflected;
   hit(actIdx, reflected, null, 0, {t:"i"});
   pop(actIdx, `−${reflected} КРИГА!`, "#38bdf8");
@@ -8575,6 +8685,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(650);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8592,6 +8703,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(750);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8617,11 +8729,13 @@ async function fight(a, d, pl) {
  c = Object.assign({}, oppCard, { b: Math.round((oppCard.b || 0) * 1.25) });
  mimicMult = 1.25;
  await mimicMorphFx(act, c);
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Мімікрія копіює «${cardName(oppCard)}» (×1.25)!`);
  } else {
  c = { t: "d", r: 3 };
  mimicMult = 1.25;
  await mimicMorphFx(act, c);
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Мімікрія завдає ртутного удару!`);
  }
  }
@@ -8666,12 +8780,14 @@ async function fight(a, d, pl) {
  const sIdx = await syncRng(act, "suit", 4);
  if (myGame !== gameId) return;
  const S = SUITS[sIdx % 4]; suit = S.k; sc = S.c; await suitFx(S);
+                                                  if (myGame !== gameId) return;
  if (suit === "spade" && (opp.t === "s" || opp.t === "m")) { shown[def] = true; opp = { t: "_", r: opp.r }; pop(def, "ЩИТ ПРОБИТО", "#a78bfa"); }
  ev.push(`${P[act].name}: Преферанс ${S.k} ${S.n}`);
  }
  // КРИЖАНИЙ ЩИТ (i): «Крижаний панцир» (40% вхідної шкоди / 60% відбиття кригою) + блок спецкарти ворога на 1 хід
  if (c.t === "i") {
  await iceFx(act, def);
+ if (myGame !== gameId) return;
  if (!iceArmorUsed[act]) {
   P[act].iceArmor = 1;
   pop(act, "КРИЖАНИЙ ПАНЦИР 60%", "#38bdf8");
@@ -8686,6 +8802,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(620);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8693,6 +8810,7 @@ async function fight(a, d, pl) {
  if (c.t === "Ξ") {
  if (!hermesUsed[act]) {
   await hermesShadowActivateFx(act);
+  if (myGame !== gameId) return;
   P[act].hermesShadow = 1;
   pop(act, "ТІНЬ ГЕРМЕСА 65%", "#c084fc");
   ev.push(`${P[act].name}: Тінь Гермеса огортає примарним кроком (65% ухилення + контратака 20, або +15 HP при провалі)!`);
@@ -8703,6 +8821,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(480);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8731,6 +8850,7 @@ async function fight(a, d, pl) {
    pop(def, `ВТРАТА: ${cardName(stolen)}`, "#c084fc");
    if ((P[act].tourIdx ?? act) === 0 || (P[def].tourIdx ?? def) === 0) renderHand();
   });
+  if (myGame !== gameId) return;
   P[act].lastRoundAction = { kind: "other", val: 0 };
   ev.push(`${P[act].name}: Пісня Сирен заманює й викрадає «${cardName(stolen)}» з руки ${P[def].name}!`);
  } else {
@@ -8748,9 +8868,11 @@ async function fight(a, d, pl) {
   sDmg = dmgAmt(sDmg, c);
   P[act].lastRoundAction = { kind: "dmg", val: sDmg };
   const hermesRes = await tryHermesDodge(act, def);
+  if (myGame !== gameId) return;
   if (hermesRes === "abort") return;
   if (hermesRes === "dodged") {
    thaw(act); upd(); await sl(480);
+                     if (myGame !== gameId) return;
    if (!P[act].alive) break;
    continue;
   }
@@ -8762,28 +8884,35 @@ async function fight(a, d, pl) {
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
   const arS = await applyAriadneCut(def, sDmg);
+  if (myGame !== gameId) return;
   if (arS.abort) return;
   sDmg = arS.dmg;
   if (opp.t === "s") {
    if (!(await triggerReactiveUlt(def, "s"))) return;
+   if (myGame !== gameId) return;
    const counter = dmgAmt(val(opp, P[def].hp), opp);
    pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
    await sl(300);
+   if (myGame !== gameId) return;
    P[act].hp -= counter;
    await orb(def, act, "#3fb8a8");
+   if (myGame !== gameId) return;
    hit(act, counter);
    ev.push(`${P[def].name} блокує Пісню Сирен та б’є у відповідь −${counter}`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else if (opp.t === "m") {
    if (!(await triggerReactiveUlt(def, "m"))) return;
+   if (myGame !== gameId) return;
    await perseusMirrorFx(act, def, () => {
     pop(def, "ВІДБИТТЯ!", "#e879f9"); burst(def, "#e879f9");
     P[act].hp -= sDmg; hit(act, sDmg);
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[def].name} відбиває Пісню Сирен (−${sDmg} HP) назад у ${P[act].name}!`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else {
    const iceRes = await consumeIceArmor(def, sDmg);
+   if (myGame !== gameId) return;
    if (iceRes.abort) return;
    sDmg = iceRes.taken;
    await sirenSongFx(act, def, null, () => {
@@ -8793,9 +8922,12 @@ async function fight(a, d, pl) {
     P[def].hp -= sDmg;
     hit(def, sDmg);
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: у ${P[def].name} немає карт лікування/захисту — Пісня Сирен завдає −${sDmg} прямої шкоди!`);
    if (iceRes.reflected > 0) await triggerIceReflect(act, def, iceRes.reflected);
+   if (myGame !== gameId) return;
    if (hermesRes === "consolation") await applyHermesConsolation(def);
+   if (myGame !== gameId) return;
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
    if (P[def].hp <= 0 && resolveDeathOrSave(def, ev)) { upd(); break; }
   }
@@ -8803,6 +8935,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(480);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8830,6 +8963,7 @@ async function fight(a, d, pl) {
    burst(def, "#c084fc");
    upd();
   });
+  if (myGame !== gameId) return;
   P[act].lastRoundAction = { kind: "other", val: 0 };
   ev.push(`${P[act].name}: Дивна Угода тимчасово (на 1 хід) замінює руки картами тієї ж рідкості!`);
  } else {
@@ -8843,12 +8977,14 @@ async function fight(a, d, pl) {
   burst(def, "#c084fc");
   upd();
   });
+  if (myGame !== gameId) return;
   P[act].lastRoundAction = { kind: "other", val: 0 };
   ev.push(`${P[act].name} міняється картами з ${P[def].name}!`);
  }
  thaw(act);
  upd();
  await sl(320);
+ if (myGame !== gameId) return;
  continue;
  }
 
@@ -8870,9 +9006,11 @@ async function fight(a, d, pl) {
    nDmg = dmgAmt(nDmg, c);
    P[act].lastRoundAction = { kind: "dmg", val: nDmg };
    const hermesRes = await tryHermesDodge(act, def);
+   if (myGame !== gameId) return;
    if (hermesRes === "abort") return;
    if (hermesRes === "dodged") {
     thaw(act); upd(); await sl(480);
+                      if (myGame !== gameId) return;
     if (!P[act].alive) break;
     continue;
    }
@@ -8884,9 +9022,11 @@ async function fight(a, d, pl) {
     pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
    }
    const arN = await applyAriadneCut(def, nDmg);
+   if (myGame !== gameId) return;
    if (arN.abort) return;
    nDmg = arN.dmg;
    const iceRes = await consumeIceArmor(def, nDmg);
+   if (myGame !== gameId) return;
    if (iceRes.abort) return;
    nDmg = iceRes.taken;
    await narcissusMirrorFx(act, def, true, () => {
@@ -8896,9 +9036,12 @@ async function fight(a, d, pl) {
     P[def].hp -= nDmg;
     hit(def, nDmg);
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: Дзеркало Нарциса відображає 75% останньої атаки ${P[def].name} (−${nDmg} HP)!`);
    if (iceRes.reflected > 0) await triggerIceReflect(act, def, iceRes.reflected);
+   if (myGame !== gameId) return;
    if (hermesRes === "consolation") await applyHermesConsolation(def);
+   if (myGame !== gameId) return;
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
    if (P[def].hp <= 0 && resolveDeathOrSave(def, ev)) { upd(); break; }
   } else if (foeAct && foeAct.kind === "heal" && foeAct.val > 0) {
@@ -8923,6 +9066,7 @@ async function fight(a, d, pl) {
      pop(act, `+${hCopy} HP (100% КОПІЯ)`, "#34d399");
     }
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: Дзеркало Нарциса повністю копіює останнє лікування ${P[def].name} (+${hCopy} HP)!`);
   } else {
    let hSelf = applyRelicHealBonus(act, healAmt(Math.round(22 * mimicMult * (wk ? 0.7 : 1)), c), act === steps[1].act);
@@ -8950,11 +9094,13 @@ async function fight(a, d, pl) {
     pop(act, `+${armorGain} БРОНІ`, "#38bdf8");
     snd("shield");
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: Дзеркало Нарциса дарує +${hSelf} HP та +${armorGain} броні!`);
   }
   thaw(act);
   upd();
   await sl(520);
+  if (myGame !== gameId) return;
   continue;
  }
 
@@ -8974,9 +9120,11 @@ async function fight(a, d, pl) {
   kDmg = dmgAmt(kDmg, c);
   P[act].lastRoundAction = { kind: "dmg", val: kDmg };
   const hermesRes = await tryHermesDodge(act, def);
+  if (myGame !== gameId) return;
   if (hermesRes === "abort") return;
   if (hermesRes === "dodged") {
    thaw(act); upd(); await sl(480);
+                     if (myGame !== gameId) return;
    if (!P[act].alive) break;
    continue;
   }
@@ -8988,28 +9136,35 @@ async function fight(a, d, pl) {
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
   const arK = await applyAriadneCut(def, kDmg);
+  if (myGame !== gameId) return;
   if (arK.abort) return;
   kDmg = arK.dmg;
   if (opp.t === "s") {
    if (!(await triggerReactiveUlt(def, "s"))) return;
+   if (myGame !== gameId) return;
    const counter = dmgAmt(val(opp, P[def].hp), opp);
    pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
    await sl(300);
+   if (myGame !== gameId) return;
    P[act].hp -= counter;
    await orb(def, act, "#3fb8a8");
+   if (myGame !== gameId) return;
    hit(act, counter);
    ev.push(`${P[def].name} блокує Кайдани Кроноса та б’є у відповідь −${counter}`);
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else if (opp.t === "m") {
    if (!(await triggerReactiveUlt(def, "m"))) return;
+   if (myGame !== gameId) return;
    await perseusMirrorFx(act, def, () => {
     pop(def, "ВІДБИТТЯ!", "#e879f9"); burst(def, "#e879f9");
     P[act].hp -= kDmg; hit(act, kDmg);
     applyTimeWarp(act, `${P[def].name} відбиває Кайдани Кроноса (−${kDmg} HP) у ${P[act].name}`);
    });
+   if (myGame !== gameId) return;
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
   } else {
    const iceRes = await consumeIceArmor(def, kDmg);
+   if (myGame !== gameId) return;
    if (iceRes.abort) return;
    kDmg = iceRes.taken;
    await kronosChainsFx(act, def, () => {
@@ -9020,14 +9175,18 @@ async function fight(a, d, pl) {
     hit(def, kDmg, null, 0, c);
     applyTimeWarp(def, `${P[act].name}: Кайдани Кроноса (−${kDmg} HP) сковують ${P[def].name}`);
    });
+   if (myGame !== gameId) return;
    if (iceRes.reflected > 0) await triggerIceReflect(act, def, iceRes.reflected);
+   if (myGame !== gameId) return;
    if (hermesRes === "consolation") await applyHermesConsolation(def);
+   if (myGame !== gameId) return;
    if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
    if (P[def].hp <= 0 && resolveDeathOrSave(def, ev)) { upd(); break; }
   }
   thaw(act);
   upd();
   await sl(520);
+  if (myGame !== gameId) return;
   continue;
  }
 
@@ -9066,6 +9225,7 @@ async function fight(a, d, pl) {
    }
    if ((P[act].tourIdx ?? act) === 0) renderHand();
   });
+  if (myGame !== gameId) return;
   P[act].lastRoundAction = { kind: "other", val: 0 };
   const arParts = ["−65% вхідної шкоди в дуелі"];
   if (hadDebuff) arParts.push(`знято всі дебафи й відновлено +${cleanHeal} HP`);
@@ -9074,6 +9234,7 @@ async function fight(a, d, pl) {
   thaw(act);
   upd();
   await sl(520);
+  if (myGame !== gameId) return;
   continue;
  }
 
@@ -9093,12 +9254,14 @@ async function fight(a, d, pl) {
   hDmg = dmgAmt(hDmg, c);
   P[act].lastRoundAction = { kind: "dmg", val: hDmg };
   const hermesRes = await tryHermesDodge(act, def);
+  if (myGame !== gameId) return;
   if (hermesRes === "abort") return;
   if (hermesRes === "dodged") {
    P[act].hp -= 15;
    pop(act, "−15 ЖЕРТВА", "#f43f5e");
    if (P[act].hp <= 0) resolveDeathOrSave(act, ev);
    thaw(act); upd(); await sl(480);
+                     if (myGame !== gameId) return;
    if (!P[act].alive) break;
    continue;
   }
@@ -9110,31 +9273,38 @@ async function fight(a, d, pl) {
    pop(def, `ПАНЦИР −25% (−${blocked})`, "#38bdf8"); snd("shield");
   }
   const arH = await applyAriadneCut(def, hDmg);
+  if (myGame !== gameId) return;
   if (arH.abort) return;
   hDmg = arH.dmg;
   const willRecoilHeal = (P[act].hp - 15) > 0 && (P[act].hp - 15) <= 35;
   if (opp.t === "s") {
    if (!(await triggerReactiveUlt(def, "s"))) return;
+   if (myGame !== gameId) return;
    P[act].hp -= 15;
    pop(act, "−15 ЖЕРТВА", "#f43f5e");
    const counter = dmgAmt(val(opp, P[def].hp), opp);
    pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
    await sl(300);
+   if (myGame !== gameId) return;
    P[act].hp -= counter;
    await orb(def, act, "#3fb8a8");
+   if (myGame !== gameId) return;
    hit(act, counter);
    ev.push(`${P[def].name} блокує Скипетр Аїда та б’є у відповідь −${counter}`);
   } else if (opp.t === "m") {
    if (!(await triggerReactiveUlt(def, "m"))) return;
+   if (myGame !== gameId) return;
    P[act].hp -= 15;
    pop(act, "−15 ЖЕРТВА", "#f43f5e");
    await perseusMirrorFx(act, def, () => {
     pop(def, "ВІДБИТТЯ!", "#e879f9"); burst(def, "#e879f9");
     P[act].hp -= hDmg; hit(act, hDmg);
    });
+   if (myGame !== gameId) return;
    ev.push(`${P[def].name} відбиває Скипетр Аїда (−${hDmg} HP) назад у ${P[act].name}!`);
   } else {
    const iceRes = await consumeIceArmor(def, hDmg);
+   if (myGame !== gameId) return;
    if (iceRes.abort) return;
    hDmg = iceRes.taken;
    await hadesScepterFx(act, def, willRecoilHeal,
@@ -9162,15 +9332,19 @@ async function fight(a, d, pl) {
      }
     }
    );
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: Скипетр Аїда (жертва −15 HP) вражає ${P[def].name} на −${hDmg} HP!`);
    if (iceRes.reflected > 0) await triggerIceReflect(act, def, iceRes.reflected);
+   if (myGame !== gameId) return;
    if (hermesRes === "consolation") await applyHermesConsolation(def);
+   if (myGame !== gameId) return;
   }
   if (P[act].hp <= 0) resolveDeathOrSave(act, ev);
   if (P[def].hp <= 0) resolveDeathOrSave(def, ev);
   thaw(act);
   upd();
   await sl(540);
+  if (myGame !== gameId) return;
   if (!P[act].alive || !P[def].alive) break;
   continue;
  }
@@ -9223,19 +9397,23 @@ async function fight(a, d, pl) {
  P[act].attackedThisRound = true;
  P[act].lastRoundAction = { kind: "other", val: 0 };
  const hermesResP = await tryHermesDodge(act, def);
+ if (myGame !== gameId) return;
  if (hermesResP === "abort") return;
  if (hermesResP === "dodged") {
   thaw(act); upd(); await sl(480);
+                    if (myGame !== gameId) return;
   if (!P[act].alive) break;
   continue;
  }
  if (opp.t === "s") {
  if (!(await triggerReactiveUlt(def, "s"))) return;
+ if (myGame !== gameId) return;
  pop(def, "БЛОК!", "#3fb8a8"); burst(def, "#3fb8a8"); snd("shield");
  ev.push(`${P[def].name} блокує отруту`);
  } else {
  if (opp.t === "m") {
   if (!(await triggerReactiveUlt(def, "m"))) return;
+  if (myGame !== gameId) return;
  }
  const victim = opp.t === "m" ? act : def;
  await DCARD_RITES.cast(act, victim, c);
@@ -9244,6 +9422,7 @@ async function fight(a, d, pl) {
  addFx(victim, c, half, act);
  ev.push(opp.t === "m" ? `${P[def].name} дзеркалить отруту в ${P[act].name}!` : `${P[act].name} отруює ${P[def].name}${half ? " (слабше)" : ""}`);
  if (victim === def && hermesResP === "consolation") await applyHermesConsolation(def);
+ if (myGame !== gameId) return;
  }
  }
  if (!c._colHex && c.t === "g") {
@@ -9285,6 +9464,7 @@ async function fight(a, d, pl) {
   const echoV = Math.ceil(baseFx.v * 0.5);
   P[act].fx.push({ t: "g", v: echoV, left: baseFx.left });
   await dragonBloodEchoFx(act, echoV);
+  if (myGame !== gameId) return;
   pop(act, `+${echoV}×${baseFx.left} (КРОВ ДРАКОНА!)`, "#f43f5e");
   ev.push(`${P[act].name}: «Драконяча кров» додає повторну хвилю регенерації (+${echoV} HP/коло × ${baseFx.left})!`);
  }
@@ -9438,18 +9618,21 @@ async function fight(a, d, pl) {
     upd();
    }
   );
+  if (myGame !== gameId) return;
   if (STAT[sIdxD]) { STAT[sIdxD].dmg += totalDealt; STAT[sIdxD].big = Math.max(STAT[sIdxD].big, totalDealt); }
   if ((P[act].tourIdx ?? act) === 0 && totalDealt > PROFILE.bestHit) { PROFILE.bestHit = totalDealt; saveProfile(); }
   ev.push(`${P[act].name}: Паща Цербера роздирає ${P[def].name} (3 укуси, −${totalDealt} HP${strippedAny ? ", щит зірвано" : ""}, кровотеча −6×${2 + durBonus()})!`);
   if (hasRelic(act, "blade_nosferatu") && totalDealt > 0 && P[act].alive) {
    const nosfH = Math.max(1, Math.round(totalDealt * 0.15));
-   if (P[act].revHeal > 0) { P[act].revHeal = 0; await reverseHealImpact(act, nosfH); }
+   if (P[act].revHeal > 0) { P[act].revHeal = 0; await reverseHealImpact(act, nosfH);
+                                                 if (myGame !== gameId) return; }
    else if (P[act].noHeal > 0) { P[act].noHeal = 0; P[act].nhAge = 0; pop(act, "ВАМПІРИЗМ СПАЛЕНО!", "#5eead4"); }
    else { P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + nosfH); recordHeal(act, nosfH, false); pop(act, `+${nosfH} HP (НОСФЕРАТУ)`, "#fb7185"); }
   }
   if (CUR_ARENA && CUR_ARENA.vampPct && totalDealt > 0 && P[act].alive) {
    const vampH = Math.max(1, Math.round(totalDealt * CUR_ARENA.vampPct));
-   if (P[act].revHeal > 0) { P[act].revHeal = 0; await reverseHealImpact(act, vampH); }
+   if (P[act].revHeal > 0) { P[act].revHeal = 0; await reverseHealImpact(act, vampH);
+                                                 if (myGame !== gameId) return; }
    else if (P[act].noHeal > 0) { P[act].noHeal = 0; P[act].nhAge = 0; pop(act, "ВАМПІРИЗМ СПАЛЕНО!", "#5eead4"); }
    else { P[act].hp = Math.min(P[act].maxHp || 100, P[act].hp + vampH); recordHeal(act, vampH, false); pop(act, `+${vampH} HP`, "#fb7185"); }
   }
@@ -9461,14 +9644,17 @@ async function fight(a, d, pl) {
   thaw(act);
   upd();
   await sl(520);
+  if (myGame !== gameId) return;
   continue;
  }
 
  if (dmg > 0) {
   mainHermesRes = await tryHermesDodge(act, def);
+  if (myGame !== gameId) return;
   if (mainHermesRes === "abort") return;
   if (mainHermesRes === "dodged") {
    thaw(act); upd(); await sl(480);
+                     if (myGame !== gameId) return;
    if (!P[act].alive) break;
    continue;
   }
@@ -9488,6 +9674,7 @@ async function fight(a, d, pl) {
  }
  if (ariadneMap[def] && dmg > 0 && !charonExec) {
   const arM = await applyAriadneCut(def, dmg, true);
+  if (myGame !== gameId) return;
   if (arM.abort) return;
   dmg = arM.dmg;
  }
@@ -9536,6 +9723,7 @@ async function fight(a, d, pl) {
  if (dmg > 0) {
  if (opp.t === "s") {
  if (!(await triggerReactiveUlt(def, "s"))) return;
+ if (myGame !== gameId) return;
  const counter = dmgAmt(val(opp, P[def].hp), opp);
  if (c.t === "Ж") {
   P[def].hp -= 3;
@@ -9554,16 +9742,19 @@ async function fight(a, d, pl) {
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
  } else if (opp.t === "m") {
  if (!(await triggerReactiveUlt(def, "m"))) return;
+ if (myGame !== gameId) return;
  await perseusMirrorFx(act, def, () => {
  pop(def, "ВІДБИТТЯ!", "#e879f9");
  burst(def, "#e879f9");
  P[act].hp -= dmg;
  hit(act, dmg, null, 0, opp);
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[def].name} дзеркалить −${dmg} назад у ${P[act].name}!`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { upd(); break; }
  } else {
  const mainIceRes = charonExec ? { taken: dmg, reflected: 0, abort: false } : await consumeIceArmor(def, dmg);
+ if (myGame !== gameId) return;
  if (mainIceRes.abort) return;
  dmg = mainIceRes.taken;
  const strike = () => {
@@ -9596,6 +9787,7 @@ async function fight(a, d, pl) {
  upd();
  ev.push(`${P[act].name} +${hv} HP (вампіризм)`);
  });
+ if (myGame !== gameId) return;
  }
  else if ("НАТ".includes(c.t)) {
   await divineArtifactFx(act, def, c, spearBoost || sealBoost || themisHeal, strike);
@@ -9683,6 +9875,7 @@ async function fight(a, d, pl) {
    upd();
   }
  });
+ if (myGame !== gameId) return;
  }
  else if (c.t === "0") {
  let hv = 15;
@@ -9712,6 +9905,7 @@ async function fight(a, d, pl) {
   upd();
   ev.push(`${P[act].name}: Рука Мідаса +${hv} HP`);
  });
+ if (myGame !== gameId) return;
  }
  else if (c.t === "ζ") await boreasBladeFx(act, def, boreasBonus, dmg, strike);
  else if (c.t === "η") await apolloArrowFx(act, def, apolloIgnored, strike);
@@ -9756,6 +9950,7 @@ async function fight(a, d, pl) {
    upd();
    return stolen;
   });
+  if (myGame !== gameId) return;
  }
  else if (c.t === "Ф") await phoenixAshFx(act, def, phoenixBoost, strike);
  else if (c.t === "Й") await gorgonBloodFx(act, def, gorgonDet, () => {
@@ -9815,6 +10010,7 @@ async function fight(a, d, pl) {
    if (P[act].revHeal > 0) {
      P[act].revHeal = 0;
      await reverseHealImpact(act, nosfH);
+     if (myGame !== gameId) return;
      ev.push(`${P[act].name}: Прокляття Ереба обертає вампіризм Носферату на −${nosfH} HP!`);
    } else if (P[act].noHeal > 0) {
      P[act].noHeal = 0; P[act].nhAge = 0;
@@ -9833,6 +10029,7 @@ async function fight(a, d, pl) {
  if (P[act].revHeal > 0) {
  P[act].revHeal = 0;
  await reverseHealImpact(act, vampH);
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Прокляття Ереба обертає вампіризм на −${vampH} HP!`);
  } else if (P[act].noHeal > 0) {
  P[act].noHeal = 0; P[act].nhAge = 0;
@@ -9936,6 +10133,7 @@ async function fight(a, d, pl) {
  if (P[def].thorn > 0 && P[def].hp > 0 && dmg > 0) {
  const rf = Math.round(dmg * .35); P[def].thorn--;
  pop(def, "ШИПИ", "#e11d48"); await needlesFx(def, act);
+                              if (myGame !== gameId) return;
  P[act].hp -= rf; hit(act, rf); pop(act, "−" + rf + " HP", "#ef4444"); ev.push(`${P[def].name}: шипи повертають −${rf}`);
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) { pop(act, "ВИБУВ", "#ef4444"); upd(); break; }
  upd();
@@ -10046,6 +10244,7 @@ async function fight(a, d, pl) {
    if (P[act].revHeal > 0) {
     P[act].revHeal = 0;
     await reverseHealImpact(act, vh);
+    if (myGame !== gameId) return;
    } else if (P[act].noHeal > 0) {
     P[act].noHeal = 0; P[act].nhAge = 0;
     pop(act, "ВАМПІРИЗМ СПАЛЕНО!", "#5eead4");
@@ -10081,7 +10280,9 @@ async function fight(a, d, pl) {
  upd();
  }
  if (mainIceRes.reflected > 0) await triggerIceReflect(act, def, mainIceRes.reflected);
+ if (myGame !== gameId) return;
  if (mainHermesRes === "consolation") await applyHermesConsolation(def);
+ if (myGame !== gameId) return;
  if (P[act].hp <= 0 && resolveDeathOrSave(act, ev)) {
  upd();
  break;
@@ -10093,6 +10294,7 @@ async function fight(a, d, pl) {
   if (P[act].revHeal > 0) {
    P[act].revHeal = 0;
    await reverseHealImpact(act, txH);
+   if (myGame !== gameId) return;
    ev.push(`${P[act].name}: Прокляття Ереба обертає бонус страти Танатоса на −${txH} HP!`);
   } else if (P[act].noHeal > 0) {
    P[act].noHeal = 0; P[act].nhAge = 0;
@@ -10134,8 +10336,10 @@ async function fight(a, d, pl) {
  if (c.t === "g" || c.t === "B") revDmg = 20;
  revDmg = Math.round(revDmg * mimicMult * (wk ? 0.7 : 1));
  await reverseHealImpact(act, revDmg);
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Прокляття Ереба обертає «${cardName(c)}» на −${revDmg} HP!`);
  thaw(act); upd(); await sl(450);
+                   if (myGame !== gameId) return;
  continue;
  }
  // Якщо гравець скутий Кайданами Фантома — будь-яке його лікування згорає
@@ -10143,8 +10347,10 @@ async function fight(a, d, pl) {
  P[act].healedInMatch = true;
  P[act].noHeal = 0; P[act].nhAge = 0;
  await burnHealCardFx(act, c);
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Кайдани Фантома спалюють бірюзовим полум'ям «${cardName(c)}»!`);
  thaw(act); upd(); await sl(450);
+                   if (myGame !== gameId) return;
  continue;
  }
  if (!c._colHex && HEAL_CARDS.includes(c.t)) healingCardActor = act;
@@ -10197,6 +10403,7 @@ async function fight(a, d, pl) {
  pop(act, noDebuff ? `+${hv} HP` : `+${hv} HP`, noDebuff ? "#fde047" : "#4ade80");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Фіал Асклепія +${hv} HP${noDebuff ? " (без дебафів!)" : ""}`);
  }
  if (!c._colHex && c.t === "T" && P[act].alive) {
@@ -10208,6 +10415,7 @@ async function fight(a, d, pl) {
  pop(act, "${UI_IC.shield} −25% ШКОДИ", "#38bdf8");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Панцир Черепахи +${hv} HP та синій панцир (−25% шкоди від наступної атаки)`);
  }
  if (!c._colHex && c.t === "8" && P[act].alive) {
@@ -10225,6 +10433,7 @@ async function fight(a, d, pl) {
    if (P[def].alive) pop(def, "−5 НА АТАЦІ", "#c084fc");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Лоза Діоніса +${hv} HP, реген +${regV}×${dDur} та −5 до наступної атаки ${P[def].name}`);
  }
  if (!c._colHex && c.t === "B" && P[act].alive) {
@@ -10238,6 +10447,7 @@ async function fight(a, d, pl) {
  pop(act, `+${regV}×${bDur}`, "#fde047");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Чаша Геби +${hv} HP та регенерація +${regV} на ${bDur} кола`);
  }
  if (!c._colHex && c.t === "K" && P[act].alive) {
@@ -10252,6 +10462,7 @@ async function fight(a, d, pl) {
  pop(act, `+${hv} HP`, "#4ade80");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Кров Титана +${hv} HP${pickIdx >= 0 ? ` та +8 до «${cardName(P[act].hand[pickIdx])}»` : ""}`);
  }
  if (!c._colHex && c.t === "n" && P[act].alive) {
@@ -10272,10 +10483,12 @@ async function fight(a, d, pl) {
  pop(act, `+${sunH} HP`, "#4ade80"); burst(act, "#4ade80");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name}: Благословення Ра +${P[act].lastRoundAction ? P[act].lastRoundAction.val : healAmt(40)} HP, усі негативні ефекти спалено`);
  }
  if (!c._colHex && c.t === "t" && P[act].alive) {
  await thornFx(act);
+ if (myGame !== gameId) return;
  const thH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(Math.round(30 * (wk ? .7 : 1)), c), act === steps[1].act));
  restoreCardHp(thH); P[act].thorn = 2;
  pop(act, `+${thH}`, "#4ade80"); pop(act, "ШИПИ 35%", "#fb7185"); upd();
@@ -10287,7 +10500,8 @@ async function fight(a, d, pl) {
  restoreCardHp(prH);
  const C = seatC(act); sparkBurst(C.x, C.y, ["#e11d48", "#4ade80", "#fb7185"], 20, 80);
  pop(act, `+${prH} HP`, "#4ade80"); burst(act, "#e11d48");
- if (P[def].alive) { await orb(act, def, "#e11d48"); P[def].weak = true; pop(def, "ВЗЯТКА −30%", "#fb7185"); burst(def, "#e11d48"); }
+ if (P[def].alive) { await orb(act, def, "#e11d48");
+                     if (myGame !== gameId) return; P[def].weak = true; pop(def, "ВЗЯТКА −30%", "#fb7185"); burst(def, "#e11d48"); }
  }
  if (suit === "diamond") {
  P[act].hand.forEach(x => { if ("dfvzxukboaqyjlDACSPWGLIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНА".includes(x.t)) x.b = (x.b || 0) + 10; });
@@ -10304,6 +10518,7 @@ async function fight(a, d, pl) {
  }
  if (!c._colHex && c.t === "r" && P[act].alive) {
  await bloodFx(act);
+ if (myGame !== gameId) return;
  bell();
  const blH = applyDisorientHeal(act, applyRelicHealBonus(act, healAmt(30, c), act === steps[1].act)), blReg = applyRelicHealBonus(act, healAmt(10, c), false);
  restoreCardHp(blH);
@@ -10323,6 +10538,7 @@ async function fight(a, d, pl) {
  burst(act, "#38bdf8");
  upd();
  });
+ if (myGame !== gameId) return;
  ev.push(`${P[act].name} (Хвиля прибою) +${hv} HP${isTide ? " (приплив)" : ""}`);
  }
 
@@ -10335,6 +10551,7 @@ async function fight(a, d, pl) {
    pop(act, isFirstHeal ? `+${hv} HP (+6 ПЕРШИЙ!)` : `+${hv} HP`, isFirstHeal ? "#7dd3fc" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Ключ Джерела +${hv} HP${isFirstHeal ? " (перший хіл у бою!)" : ""}`);
  }
  if (!c._colHex && c.t === "υ" && P[act].alive) {
@@ -10346,6 +10563,7 @@ async function fight(a, d, pl) {
    pop(act, isBehind ? `+${hv} HP (ЗЕФІР +7!)` : `+${hv} HP`, isBehind ? "#bae6fd" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Крила Зефіра +${hv} HP${isBehind ? " (менше HP за ворога!)" : ""}`);
  }
  if (!c._colHex && c.t === "φ" && P[act].alive) {
@@ -10358,6 +10576,7 @@ async function fight(a, d, pl) {
    pop(act, copyBonus > 0 ? `+${hv} HP (КОПІЯ +${copyBonus})` : `+${hv} HP`, copyBonus > 0 ? "#e879f9" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Дзеркало Нікти +${hv} HP${copyBonus > 0 ? ` (+${copyBonus} з останнього хілу ${P[def].name})` : ""}`);
  }
  if (!c._colHex && c.t === "χ" && P[act].alive) {
@@ -10371,6 +10590,7 @@ async function fight(a, d, pl) {
    pop(act, `ВОГНИЩЕ +${regV}×${hDur}`, "#fbbf24");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Іскра Гестії +${hv} HP та вогнище +${regV}×${hDur} (не лікує при Горінні)`);
  }
  if (!c._colHex && c.t === "ψ" && P[act].alive) {
@@ -10384,6 +10604,7 @@ async function fight(a, d, pl) {
    if (cleansed) pop(act, "ЗНЯТО ДЕБАФ!", "#e879f9");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Квітка Персефони +${hv} HP${cleansed ? " та знято 1 негативний ефект!" : ""}`);
  }
  if (!c._colHex && c.t === "Γ" && P[act].alive) {
@@ -10395,6 +10616,7 @@ async function fight(a, d, pl) {
    pop(act, hasEcho ? `+${hv} HP (ЕХО +8!)` : `+${hv} HP`, hasEcho ? "#d8b4fe" : "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Ехо Аркадії +${hv} HP${hasEcho ? " (бонус після атаки цього кола!)" : ""}`);
  }
  if (!c._colHex && c.t === "Δ" && P[act].alive) {
@@ -10409,6 +10631,7 @@ async function fight(a, d, pl) {
    pop(act, `+${hv} HP`, "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Жертовний Кубок +${hv} HP${P[def] && P[def].alive ? ` (забере −${drainDmg} HP у ${P[def].name} наприкінці кола)` : ""}`);
  }
  if (!c._colHex && c.t === "Φ" && P[act].alive) {
@@ -10423,6 +10646,7 @@ async function fight(a, d, pl) {
    pop(act, "ІМУНІТЕТ ДО ГОРІННЯ (2)", "#fb923c");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Кров Саламандри +${hv} HP${wasBurning ? " (Горіння знято!)" : ""} та імунітет до Горіння на 2 кола`);
  }
  if (!c._colHex && c.t === "Ω" && P[act].alive) {
@@ -10439,6 +10663,7 @@ async function fight(a, d, pl) {
    if (grantRoot) pop(act, "КОРІННЯ ЖИТТЯ", "#fef08a");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Дерево Життя +${hv} HP, реген +${regV}×${tDur}${grantRoot ? " та захист від смерті «Коріння Життя»!" : ""}`);
  }
  if (!c._colHex && c.t === "б" && P[act].alive) {
@@ -10564,6 +10789,7 @@ async function fight(a, d, pl) {
    }
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Поцілунок Валькірії +${hv} HP${lowHp ? " (<35 HP: бонус +10 HP та +5 до наступної атаки!)" : ""}`);
  }
  if (!c._colHex && c.t === "м" && P[act].alive) {
@@ -10588,6 +10814,7 @@ async function fight(a, d, pl) {
    if (upIdx >= 0) pop(act, `РІДКІСТЬ +1!`, newCol);
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Папороть-квітка +${hv} HP${upMsg ? ` та підвищує ${upMsg}!` : ""}`);
  }
  if (!c._colHex && c.t === "п" && P[act].alive) {
@@ -10600,6 +10827,7 @@ async function fight(a, d, pl) {
    snd("shield");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Серце Голема +${hv} HP та «Кам'яна шкіра» (−5 шкоди від кожної атаки на 2 кола)!`);
  }
  if (!c._colHex && c.t === "ф" && P[act].alive) {
@@ -10612,6 +10840,7 @@ async function fight(a, d, pl) {
    if ((P[act].tourIdx ?? act) === 0) renderHand();
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Кров Дракона +${hv} HP та баф «Драконяча кров» (наступний хіл спрацює на 100% + 50%)!`);
  }
  if (!c._colHex && c.t === "ц" && P[act].alive) {
@@ -10629,6 +10858,7 @@ async function fight(a, d, pl) {
    if (weakAtkIdx >= 0) pop(act, "+10 БЛИСКАВКА!", "#fde047");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Благословення Перуна +${hv} HP${weakAtkIdx >= 0 ? ` та +10 назавжди до «${cardName(P[act].hand[weakAtkIdx])}»!` : ""}`);
  }
  if (!c._colHex && c.t === "ч" && P[act].alive) {
@@ -10641,6 +10871,7 @@ async function fight(a, d, pl) {
    pop(act, `+${hv} HP`, "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Яблука Ідунн збільшують максимум здоров'я до ${P[act].maxHp} HP (+15) та відновлюють +${hv} HP!`);
  }
  if (!c._colHex && c.t === "ш" && P[act].alive) {
@@ -10667,6 +10898,7 @@ async function fight(a, d, pl) {
    if (debuffCnt > 0) pop(act, `ТРАНСМУТАЦІЯ: +${regV * debuffCnt}×${pDur}`, "#4ade80");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Філософський камінь +${hv} HP, +${shGain} щита${debuffCnt > 0 ? ` та трансмутує ${debuffCnt} дебаф(и) у регенерацію +${regV * debuffCnt} HP/коло на ${pDur} кола!` : ""}`);
  }
  if (!c._colHex && c.t === "щ" && P[act].alive) {
@@ -10678,6 +10910,7 @@ async function fight(a, d, pl) {
    pop(act, "ВІЧНА МОЛОДІСТЬ +25%!", "#6ee7b7");
    upd();
   });
+  if (myGame !== gameId) return;
   ev.push(`${P[act].name}: Джерело Вічної Молодості +${hv} HP та постійна аура (+25% до всіх майбутніх карт лікування до кінця бою)!`);
  }
  if (!c._colHex && ("h123456πρσ".includes(c.t) || (c.t === "v" && !vDrained)) && P[act].hp > 0) {
@@ -10715,6 +10948,7 @@ async function fight(a, d, pl) {
  thaw(act);
  upd();
  await sl(650);
+ if (myGame !== gameId) return;
  }
 
  (ev.length ? ev : ["Спокійний обмін ходами"]).forEach(pushLog);
@@ -10810,7 +11044,7 @@ function exitOnlineBattleToRoomLobby(duringMatch = true) {
 window.exitOnlineBattleToRoomLobby = exitOnlineBattleToRoomLobby;
 
 function clearTartarusFx() {
-  tartarusTimers.forEach(id => clearTimeout(id));
+  tartarusTimers.forEach(id => MatchCleanup.clearTimeout(id));
   tartarusTimers = [];
   document.body.classList.remove("fx-tartarus-collapse");
   document.querySelectorAll(".tartarus-debris-layer").forEach(el => el.remove());
@@ -10918,7 +11152,7 @@ function spawnTartarusDebris(pt) {
   }
 
   document.body.appendChild(layer);
-  const rmId = setTimeout(() => layer.remove(), 3900);
+  const rmId = MatchCleanup.setTimeout(() => layer.remove(), 3900);
   tartarusTimers.push(rmId);
 }
 
@@ -10960,11 +11194,11 @@ function triggerTartarusDefeat(targetIdx) {
     stage.classList.remove("fx-defeat-shake");
     void stage.offsetWidth;
     stage.classList.add("fx-defeat-shake");
-    tartarusTimers.push(setTimeout(() => stage.classList.remove("fx-defeat-shake"), 440));
+    tartarusTimers.push(MatchCleanup.setTimeout(() => stage.classList.remove("fx-defeat-shake"), 440));
   }
 
   // 3. Плашка важко осідає й розсипається на темні уламки та тліючий попіл
-  tartarusTimers.push(setTimeout(() => {
+  tartarusTimers.push(MatchCleanup.setTimeout(() => {
     if (seatEl) seatEl.classList.add("pl-tartarus-sink");
     spawnTartarusDebris(pt);
   }, 220));
@@ -11154,7 +11388,7 @@ function showTourDefeatChoice(myIdx, myGame, opts = {}) {
     const isRoundOver = !!opts.roundOver;
     const isOnline = !!(TOUR && TOUR.online);
 
-    if (endFxTimer) { clearTimeout(endFxTimer); endFxTimer = null; }
+    if (endFxTimer) { MatchCleanup.clearTimeout(endFxTimer); endFxTimer = null; }
     if (pillEl) { pillEl.innerHTML = ""; pillEl.classList.remove("show"); }
 
     if (subEl) {
@@ -11193,7 +11427,7 @@ function showTourDefeatChoice(myIdx, myGame, opts = {}) {
     snd("tartarus");
 
     loseOv.classList.remove("show", "interactive");
-    endFxTimer = setTimeout(() => {
+    endFxTimer = MatchCleanup.setTimeout(() => {
       if (myGame !== gameId) return;
       void loseOv.offsetWidth;
       loseOv.classList.add("show", "interactive");
@@ -11254,6 +11488,7 @@ async function checkTourPlayerEliminated(myGame) {
       definitivelyEliminated: isDefOut,
       roundOver: false
     });
+    if (myGame !== gameId) return;
     return choice === "exit" || choice === "aborted" || myGame !== gameId;
   }
 
@@ -11288,7 +11523,7 @@ async function checkTourPlayerEliminated(myGame) {
       loseOv.classList.add("show");
     }
 
-    await new Promise(r => setTimeout(r, 1250));
+    await new Promise(r => MatchCleanup.setTimeout(r, 1250));
     if (myGame !== gameId) return true;
     hideEndOverlays();
 
@@ -11445,6 +11680,7 @@ async function run(myGame, onlineCfg = null) {
  }
  if (alive().length <= 1) return end();
  if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
+ if (myGame !== gameId) return;
  ROUND_NUM++;
  if (CUR_ARENA && CUR_ARENA.id === "eclipse") {
   ECLIPSE_ROUND = ROUND_NUM;
@@ -11654,6 +11890,7 @@ async function run(myGame, onlineCfg = null) {
      i = await pickLabyrinthCard(p, myGame);
      if (myGame !== gameId) return;
      move = await DCARD_NET.awaitMove(turnKey, seat, myGame, () => DCARD_SYNC.move(player, i), true);
+     if (myGame !== gameId) return;
    } else if (p === 0 && player.tourIdx === 0) {
      // Слухаємо сервер до відкриття руки: хост міг уже підтвердити автохід.
      move = await DCARD_NET.publishMove(turnKey, seat, async () => {
@@ -11678,6 +11915,7 @@ async function run(myGame, onlineCfg = null) {
      }
      move = await DCARD_NET.awaitMove(turnKey, seat, myGame,
        () => DCARD_SYNC.move(player, bot(p, seen)), player.isBot);
+     if (myGame !== gameId) return;
    }
    if (myGame !== gameId) return;
    i = move.cardIdx;
@@ -11731,6 +11969,7 @@ async function run(myGame, onlineCfg = null) {
  document.body.classList.add("cine");
  try {
   await fight(a, d, pl);
+  if (myGame !== gameId) return;
  } finally {
   if (myGame === gameId) {
    document.body.classList.remove("cine");
@@ -11750,6 +11989,7 @@ async function run(myGame, onlineCfg = null) {
  }
  if (alive().length <= 1) return end();
  if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
+ if (myGame !== gameId) return;
  ptr = (a + 1) % n;
  turn++;
  await sl(450);
@@ -12709,7 +12949,7 @@ function showEmoteBubble(pIdx, content, isSvg = false, sfxName = "swap") {
 
   const prev = _activeEmoteBubbles.get(pIdx);
   if (prev) {
-    if (prev.timer) clearTimeout(prev.timer);
+    if (prev.timer) MatchCleanup.clearTimeout(prev.timer);
     if (prev.el && prev.el.parentNode) prev.el.remove();
     _activeEmoteBubbles.delete(pIdx);
   }
@@ -12754,7 +12994,7 @@ function showEmoteBubble(pIdx, content, isSvg = false, sfxName = "swap") {
   layer.appendChild(b);
 
   if (sfxName) snd(sfxName);
-  const timer = setTimeout(() => {
+  const timer = MatchCleanup.setTimeout(() => {
     if (b.parentNode) b.remove();
     if (_activeEmoteBubbles.get(pIdx)?.el === b) _activeEmoteBubbles.delete(pIdx);
   }, 2750);
@@ -12801,7 +13041,7 @@ function triggerBotEmoteReply(playerEmoteId = "") {
   };
   const preferred = replyMap[playerEmoteId] || EMOTES_DATA.map(x => x.id);
 
-  setTimeout(() => {
+  MatchCleanup.setTimeout(() => {
     if (!P[botIdx] || !P[botIdx].alive) return;
     if (Math.random() < 0.72) {
       const pickId = preferred[rnd(preferred.length)];
@@ -12826,7 +13066,7 @@ window.triggerBotCombatEmote = function (targetIdx, dmgVal) {
     _lastBotCombatEmoteAt = now;
     const pool = dmgVal >= 30 ? ["shock", "cry", "angry"] : ["angry", "shock"];
     const em = EMOTES_DATA.find(x => x.id === pool[rnd(pool.length)]) || EMOTES_DATA[1];
-    setTimeout(() => {
+    MatchCleanup.setTimeout(() => {
       if (P[targetIdx] && P[targetIdx].alive) showEmoteBubble(targetIdx, em.svg, true, em.sfx);
     }, 420);
     return;
@@ -12838,7 +13078,7 @@ window.triggerBotCombatEmote = function (targetIdx, dmgVal) {
     const botIdx = CU.a;
     const pool = ["laugh", "skull"];
     const em = EMOTES_DATA.find(x => x.id === pool[rnd(pool.length)]) || EMOTES_DATA[0];
-    setTimeout(() => {
+    MatchCleanup.setTimeout(() => {
       if (P[botIdx] && P[botIdx].alive) showEmoteBubble(botIdx, em.svg, true, em.sfx);
     }, 460);
   }

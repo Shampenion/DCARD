@@ -219,26 +219,44 @@
         streetsPath.lineTo(...points[i]);segments.push([...points[i-1],...points[i]]);
       }
     }
+    // Rounded coves in map coordinates, independent of the camera and the combat RNG.
     for(const [x,y,a,b] of blocks){
-      const r=26;
-      land.moveTo(x+r,y);land.lineTo(x+a-r,y);land.lineTo(x+a,y+r);
-      land.lineTo(x+a,y+b-r);land.lineTo(x+a-r,y+b);land.lineTo(x+r,y+b);
-      land.lineTo(x,y+b-r);land.lineTo(x,y+r);land.closePath();
+      const edge=[],power=t=>Math.sign(t)*Math.pow(Math.abs(t),.49);
+      for(let i=0;i<96;i++){
+        const t=i*Math.PI/48,drift=19*Math.sin(5*t+x)+10*Math.cos(11*t+y)+rand()*18;
+        edge.push([x+a/2+(a/2+drift)*power(Math.cos(t)),y+b/2+(b/2+drift)*power(Math.sin(t))]);
+      }
+      const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+      land.moveTo(...mid(edge.at(-1),edge[0]));
+      edge.forEach((p,i)=>land.quadraticCurveTo(...p,...mid(p,edge[(i+1)%edge.length])));
+      land.closePath();
     }
-    c.lineJoin="bevel";c.lineCap="square";
+    c.lineJoin="round";c.lineCap="round";
     function shelf(offset,pad,color){
       at(0,offset,1,()=>{
         stroke(land,color,pad);c.fillStyle=color;c.fill(land);
         stroke(streetsPath,color,96+pad);
       });
     }
-    shelf(44,23,light+"77");shelf(41,16,rock);shelf(29,12,wall);shelf(17,10,rock);
-    shelf(8,9,wall);shelf(0,6,trim);shelf(0,1,tile);
-    for(const [x,y,a,b] of blocks){
-      for(let j=12;j<b-12;j+=24)for(let i=14;i<a-28;i+=30){
-        rect(x+i,y+j,29,23,pick(["#fff5de16","#24203810","#fff5de09"]));
-      }
+    shelf(24,82,"#379f9b77");shelf(26,47,"#81dcba99");shelf(25,35,"#d0f2d1");
+    shelf(22,30,"#d6b179");shelf(18,21,"#63474a");shelf(12,17,"#976d50");
+    shelf(5,14,"#dcb378");shelf(0,7,"#697d43");shelf(0,1,"#9fac57");
+    c.save();c.clip(land);
+    const sunlit=c.createLinearGradient(160,390,1500,1020);
+    sunlit.addColorStop(0,"#b7bf63");sunlit.addColorStop(.6,"#8ba152");sunlit.addColorStop(1,"#d2ad65");
+    rect(0,0,w,h,sunlit);
+    stroke(land,"#536d42",35);stroke(land,"#a4b65e",17);
+    for(let i=0;i<3300;i++){
+      const x=rand()*w,y=rand()*h;
+      oval(x,y,4+rand()*29,2+rand()*12,pick(["#f7c67035","#fff6b527","#24483619"]));
+      if(i%3===0)shape("#4770497a",x,y,x-3,y-8,x+2,y-3,x+6,y-11,x+5,y);
     }
+    for(const n of nodes){
+      for(const [r,color] of [[105,"#827447"],[100,"#e4bf7e"],[92,"#c29d69"],[87,"#f4d496"]])oval(n.x,n.y,r,r*.86,color);
+      for(let k=0;k<16;k++)at(n.x,n.y,1,()=>rect(-3,50,6,29,"#b48656"),k*Math.PI/8);
+    }
+    c.restore();
+
     c.lineCap="round";c.lineJoin="round";
     for(const [width,color] of [[95,shadow],[88,trim],[80,wall],[73,road]])stroke(streetsPath,color,width);
     for(const [x,y,u,v] of segments){
@@ -297,8 +315,26 @@
       shape(trim,-98,-86,0,-127,98,-86);
       shape(rock,-73,-91,0,-119,73,-91);
       shape("#ffc069",0,-115,12,-104,0,-93,-12,-104);
+      for(let x=-75;x<80;x+=13)rect(x,-86,8,4,"#a5724a");
       for(const x of [-89,89])at(x,11,.66,column);
     }
+    function guardian(){
+      oval(9,5,54,17,shadow);
+      for(let j=0;j<3;j++){
+        rect(-35+j*4,-j*9,70-j*8,10,"#826344");rect(-35+j*4,-4-j*9,70-j*8,6,"#ffde9f");
+      }
+      const patina="#285153",bronze="#519080",shine="#a3c590";
+      shape(patina,-23,-22,-13,-68,-20,-94,0,-100,15,-87,11,-66,24,-22);
+      shape(bronze,-20,-26,-10,-70,-16,-86,10,-94,7,-61,16,-26);
+      shape(shine,-18,-27,-11,-67,-4,-78,-9,-30);
+      shape(patina,1,-62,11,-26,-3,-26);
+      oval(0,-105,13,17,patina);oval(-3,-108,10,11,bronze);
+      shape("#edb459",-14,-106,-12,-120,4,-126,18,-112,-8,-113,-7,-99);
+      rect(-36,-116,4,94,"#594031");shape("#ffe1a2",-41,-113,-34,-136,-27,-113);
+      shape(bronze,-34,-79,-17,-95,-11,-82,-35,-72);
+      for(const [r,color] of [[26,patina],[23,"#f0bd6e"],[19,"#875940"],[8,"#f7cb6c"]])oval(22,-64,r,r*1.17,color);
+    }
+
     function tree(){
       oval(11,3,31,15,shadow);rect(-6,-39,12,41,"#493337");
       if(ice){
@@ -312,9 +348,13 @@
         const leaves=bog?["#234448","#477056","#97a755"]:["#245451","#568156","#a6b94d"];
         for(let j=0;j<3;j++){
           const x=[-13,15,0][j],y=j===2?-60:-40;
-          shape(leaves[0],x-22,y,x-5,y-26,x+21,y-13,x+25,y+9,x+8,y+23,x-17,y+17);
-          shape(leaves[1],x-23,y,x-6,y-26,x+20,y-14,x+11,y+7,x-17,y+13);
-          shape(leaves[2],x-23,y,x-6,y-26,x+10,y-19,x-4,y-4);
+          oval(x+3,y+6,23,22,leaves[0]);
+          oval(x-3,y-2,22,21,leaves[1]);
+          for(let k=0;k<5;k++){
+            const a=k*1.27;
+            oval(x-5+Math.cos(a)*13,y-7+Math.sin(a)*12,10,9,k>2?leaves[2]:leaves[1]);
+          }
+          oval(x-11,y-17,7,4,"#dae280");
         }
       }
     }
@@ -353,6 +393,7 @@
       for(let i=0;i<12;i++)at(0,0,1,()=>rect(-3,-69,6,17,rock),i*Math.PI/6);
       for(const x of [-36,0,33])at(x,10,x===0?1.26:.74,spire);
     }
+    at(765,488,.76,peak);at(852,480,.5,peak);at(712,494,.49,peak);
     const props=[],reserved=[];
     function place(x,y,s,draw,r,angle=0){
       props.push({x,y,s,draw,angle});reserved.push([x,y-16,r]);
@@ -360,7 +401,7 @@
     const sites=
       [[1690,144,.81,temple,105],[340,476,.72,temple,90],[1090,985,.58,temple,74],
        [1120,340,1.12,pit,135],[1190,636,1.2,tent,50],[1100,630,1,tent,48],[1275,622,1,tent,49],
-       [348,1137,1,ship,100],[1420,633,.8,temple,94]];
+       [265,688,.8,guardian,46],[1505,610,.89,guardian,50],[348,1137,1,ship,100],[1420,633,.8,temple,94]];
     for(const args of sites)place(...args);
     function nearRoad(x,y,r){
       return segments.some(([a,b,u,v])=>Math.hypot(
@@ -383,9 +424,9 @@
     for(const [x,y,a,b] of blocks){
       for(let j=y+54;j<y+b-18;j+=62)for(let i=x+40;i<x+a-21;i+=67){
         const X=i+rand()*18-9,Y=j+rand()*14-7;
-        const draw=pick([house,house,house,tree,tent,column]);
+        const draw=pick([house,house,tree,tree,tree,tent,column]);
         const s=.64+rand()*.37,r=(draw===house?44:draw===column?19:31)*s;
-        if(nearRoad(X,Y-17,r)||reserved.some(([u,v,d])=>Math.hypot(u-X,v-Y+17)<r+d-6))continue;
+        if(!c.isPointInPath(land,X,Y)||nearRoad(X,Y-17,r)||reserved.some(([u,v,d])=>Math.hypot(u-X,v-Y+17)<r+d-6))continue;
         place(X,Y,s,draw,r,(rand()-.5)*(draw===house ? .58 : .15));
         if(draw===house||draw===tent){
           place(X+26,Y+21,.29,crag,9);
@@ -404,7 +445,31 @@
     sky.className="at-sky";
     root.querySelector(".cf-viewport").prepend(sky);
     paint(canvas,sky,ch,nodes,dims);
-    root.querySelector(".at-land").replaceChildren(canvas);
+    const layer=root.querySelector(".at-land");
+    layer.replaceChildren(canvas);
+    if(ch===1 && root.querySelector(".cf-motes-layer") && SETTINGS.arenaBgAnim){
+      // Local layers follow the existing map transform. No extra scene-size canvases.
+      function detail(x,y,width,height,cls,paths){
+        const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
+        el.setAttribute("class","at-detail at-"+cls);
+        el.setAttribute("viewBox","0 0 "+width+" "+height);
+        el.style.cssText="left:"+x+"px;top:"+y+"px;width:"+width+"px;height:"+height+"px";
+        el.innerHTML=paths;
+        layer.append(el);
+      }
+      for(const [x,y] of [[340,476],[1690,144],[1090,985],[1420,633]]){
+        detail(x-1,y-(x===1090?90:x===340?111:124),45,30,"flag",'<path fill="#ffdb81" d="M0 30V0H3V30Z"/><path fill="#a43928" stroke="#f8ab52" d="M3 2Q15 8 40 2L29 10 43 16Q19 23 3 16Z"/>');
+        detail(x-6,y-42,12,22,"lamp",'<path fill="#ffcd65" d="M0 22V4Q6 -3 12 4V22Z"/>');
+      }
+      detail(400,121,190,64,"cloud",'<path fill="#f5efe0" opacity=".29" d="M0 54Q14 31 47 39C45 4 96 -12 115 23Q150 17 155 42Q185 40 190 55Z"/>');
+      for(const [x,y] of [[126,612],[528,320],[816,992]]){
+        detail(x,y,160,38,"wave",'<path stroke="#e4fff0" opacity=".66" stroke-width="3" fill="none" d="M4 11q17 -7 42 0t53 0m-50 15q16 -6 33 0t45 0"/>');
+      }
+      for(const [x,y] of [[238,550],[473,414],[1064,761],[688,842]]){
+        detail(x,y,38,93,"pine",'<path fill="#5b3824" d="M16 93V65H23V93Z"/><path fill="#254937" d="M18 0Q-19 90 21 83Q56 80 18 0Z"/><path fill="#78a34e" d="M18 2Q-10 80 16 72Z"/>');
+      }
+      detail(605,180,156,110,"ship",'<path d="M0 93Q57 76 155 99Q98 113 0 93" fill="#b4f1d5" opacity=".55"/><path d="M10 64Q60 95 148 58L117 93H35Z" fill="#733a28" stroke="#ffb956" stroke-width="5"/><path d="M75 76V0" stroke="#452d28" stroke-width="6"/><path d="M68 6L19 61Q44 56 68 69ZM81 8Q131 31 137 53L81 65Z" fill="#ffe9b3"/><path d="M81 17Q116 36 126 48L81 57Z" fill="#ae4131"/>');
+    }
     function update(){
       root.dataset.atlas=String(style);
       control.textContent=names[style];

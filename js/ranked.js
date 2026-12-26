@@ -1585,6 +1585,8 @@
 
   function renderDbHudAndTray() {
     const sum = getDeckSummary(_dbDraft);
+    const filled = document.getElementById("db-filled");
+    if (filled) filled.textContent = sum.total + "/10";
 
     // Прогрес-бар бюджету (тільки transform: scaleX — GPU-only!)
     const budgetVal = document.getElementById("db-budget-val");
@@ -1833,6 +1835,108 @@
     };
   }
 
+  // Local copies stay independent of the active, cloud-synced ranked deck.
+  function openDeckShelf() {
+    const sum = getDeckSummary(_dbDraft);
+    const key = "dcard_workshop_v1:" + (window.DCARD_FB?.uid || "local");
+    const emblems = [swordIconSvg, heartIconSvg, sparkleIconSvg, energyIconSvg];
+    const labels = ["Меч", "Серце", "Зірка", "Енергія"];
+    const dialog = document.createElement("dialog");
+    dialog.id = "db-shelf";
+    dialog.setAttribute("aria-labelledby", "db-shelf-title");
+    const costs = new Map(), effects = new Map();
+    const count = (map,k) => map.set(k,(map.get(k)||0)+1);
+    for (const card of _dbDraft) {
+      count(costs,getCardCost(card));
+      for (const group of collectionEffects(card)) count(effects,group);
+    }
+    const rarity = RARITY_META.map(m => '<span style="border-color:'+m.color+'">'+m.name+' <b>'+_dbDraft.filter(c=>c.r===m.r).length+'</b></span>').join("");
+    const breakdown = [...costs].sort((a,b)=>a[0]-b[0]).map(([price,n])=>n+" × "+price+" б.").join(" · ");
+    const tags = [...effects].map(([tag,n])=>esc(tag)+" ("+n+")").join(" · ");
+    dialog.innerHTML =
+      '<header><h2 id="db-shelf-title">Мої колоди</h2><button type="button" aria-label="Закрити">'+closeIconSvg(18)+'</button></header>'+
+      '<strong>Заповнено '+sum.total+'/10 · Вільно '+(10-sum.total)+' · Бюджет '+sum.points+'/'+sum.maxBudget+'</strong>'+
+      '<p>Шкода '+sum.dmg+'/6 · Лікування '+sum.heal+'/3 · Спецкарти '+sum.spec+'/1</p>'+
+      '<div class="db-dist">'+rarity+'</div>'+
+      '<p>Вартість карт — '+(breakdown||"колода порожня")+'</p>'+
+      '<p>Ефекти в описах — '+(tags||"немає позначок")+'</p>'+
+      '<form><input maxlength="32" placeholder="Назва колоди" required aria-label="Назва колоди">'+
+      '<div class="db-crests">'+emblems.map((fn,i)=>'<button type="button" aria-pressed="'+(i===0)+'" aria-label="'+labels[i]+'">'+fn(22)+'</button>').join("")+'</div>'+
+      '<button type="submit">Зберегти копію</button></form>'+
+      '<small>Копії зберігаються на цьому пристрої. Щоб грати обраною колодою, відкрий її та натисни «Зберегти» в майстерні.</small>'+
+      '<p role="status"></p><section></section>';
+    document.getElementById("deckbuilder-ov").append(dialog);
+    const q = s => dialog.querySelector(s);
+    const status = q("[role=status]"), input = q("input"), list = q("section");
+    const submit = q("[type=submit]");
+    let crest = 0, items;
+    q("header button").onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.addEventListener("keydown",e=>e.stopPropagation());
+    dialog.querySelectorAll(".db-crests button").forEach((el,i)=>el.onclick=()=>{
+      q('[aria-pressed=true]').setAttribute("aria-pressed","false");
+      el.setAttribute("aria-pressed","true");
+      crest=i;
+    });
+    function save(next) {
+      try {
+        localStorage.setItem(key,JSON.stringify(next));
+        items=next;
+        render();
+        return true;
+      } catch (_) {
+        status.textContent="Не вдалося записати колоди на пристрій.";
+        return false;
+      }
+    }
+    function render() {
+      list.replaceChildren();
+      for (const item of items) {
+        const row=document.createElement("div"), load=document.createElement("button"), del=document.createElement("button");
+        load.innerHTML=emblems[item.crest](21);
+        load.append(document.createTextNode(item.name+" · "+getDeckSummary(item.cards).points+" б."));
+        load.onclick=()=>{
+          closeCardPopover();
+          cancelSwapMode(true);
+          _dbDraft=item.cards.map(normalizeCard);
+          renderDbHudAndTray();
+          updateCatalogStatesInPlace();
+          dialog.close();
+          setDbFeedback("Відкрито «"+item.name+"»","ok");
+        };
+        del.textContent="Видалити";
+        del.onclick=()=>{
+          if (del.textContent==="Видалити") { del.textContent="Підтвердити"; return; }
+          if(save(items.filter(other=>other!==item)))status.textContent="Копію видалено.";
+        };
+        row.append(load,del);
+        list.append(row);
+      }
+    }
+    q("form").onsubmit=e=>{
+      e.preventDefault();
+      const name=input.value.trim();
+      if(!name || !sum.valid || submit.disabled)return;
+      if(items.some(item=>item.name===name)){status.textContent="Ця назва вже зайнята. Введи іншу.";return;}
+      if(save([{name,crest,cards:_dbDraft.map(normalizeCard)},...items])){
+        status.textContent="Збережено «"+name+"».";
+        input.value="";
+      }
+    };
+    submit.disabled=!sum.valid;
+    if (!sum.valid) status.textContent=sum.errors.join(" ");
+    try {
+      items=JSON.parse(localStorage.getItem(key)||"[]");
+      if(!Array.isArray(items)||items.some(item=>!item||typeof item.name!=="string"||!Number.isInteger(item.crest)||!emblems[item.crest]||!validateDeck(item.cards).valid))throw Error();
+      render();
+    } catch (_) {
+      submit.disabled=true;
+      status.textContent="Немає доступу до збережених колод або їхній формат застарів.";
+    }
+    dialog.showModal();
+  }
+
+
   function renderDbShell(ov) {
     if (_dbCollapseCleanup) {
       try { _dbCollapseCleanup(); } catch (_) {}
@@ -1883,7 +1987,7 @@
 
         '<div class="db-tray-wrap" id="db-tray-wrap">' +
           '<div class="db-tray-head">' +
-            '<span class="db-tray-lbl">Моя колода</span>' +
+            '<button type="button" id="db-library" aria-haspopup="dialog">Мої колоди · <span id="db-filled"></span></button>' +
             '<span class="db-tray-hint" id="db-feedback">Натисни або перетягни карту</span>' +
           '</div>' +
           '<div class="db-tray" id="db-tray"></div>' +
@@ -1944,6 +2048,7 @@
 
     const modalEl = ov.querySelector(".db-modal");
     const headEl = document.getElementById("db-head");
+    ov.querySelector("#db-library").onclick = openDeckShelf;
     const detachHeader=bindDbCollapsibleHeader(modalEl,headEl);
     const detachDrag=bindDeckDrag(modalEl);
     _dbCollapseCleanup=()=>{detachDrag();detachHeader?.()};
@@ -2384,7 +2489,7 @@
   // =========================================================================
   function bindGlobalModalEvents() {
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || document.querySelector("#db-shelf[open]")) return;
       if (_dbOpen) {
         e.stopPropagation();
         if (_dbInfoOpen) {

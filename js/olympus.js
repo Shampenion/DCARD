@@ -48,6 +48,7 @@
       <path d="M50 1l5 6-5 6-5-6ZM50 87l5 6-5 6-5-6ZM1 50l6-5 6 5-6 5ZM87 50l6-5 6 5-6 5Z" fill="url(#${id})"/>
       <path d="${symbol}" fill-rule="evenodd" transform="translate(0 2)" fill="#100e12" stroke="#100e12" stroke-width="2"/>
       <path d="${symbol}" fill-rule="evenodd" fill="url(#${id})" stroke="#ffeab1" stroke-width=".8"/>
+      <image href="assets/olympus/diadem.webp" width="100" height="100"/>
       <path class="ol-glint" d="M5 50A45 45 0 0 1 50 5" stroke="white" stroke-width="3" fill="none" opacity="0"/>
     </svg>`;
   }
@@ -113,7 +114,10 @@
     <path d="M0 490L600 552M0 524L600 578M0 598L600 630" stroke="#8eaace" opacity=".18" stroke-width="2"/>
     <defs><g id="dc-flute">
       <path fill="url(#dc-stone)" d="M-44 110H44L52 505H-52Z"/>
-      <path stroke="#050915" stroke-width="8" opacity=".52" d="M-35 118L-42 499M-21 118L-25 499M-5 118V499M10 118L13 499M25 118L31 499M38 118L46 499"/>
+      <path stroke="#ffe1a7" opacity=".24" d="M-30 118L-37 499M-17 118L-21 499M0 118V499M14 118L17 499M29 118L35 499M42 118L49 499"/>
+    <path fill="#15131b" stroke="#c19859" d="M-48 142H48L37 165H-37ZM-49 468H49L39 449H-39Z"/>
+    <path stroke="#daa55d" fill="none" d="M-40 147H40L30 158H-30ZM-39 463H39L30 454H-30Z"/>
+    <path stroke="#050915" stroke-width="8" opacity=".52" d="M-35 118L-42 499M-21 118L-25 499M-5 118V499M10 118L13 499M25 118L31 499M38 118L46 499"/>
       <path fill="url(#dc-stone)" stroke="#766044" d="M-69 60H69V84H59L47 110H-47L-59 84H-69ZM-52 505H52L64 531H72V554H-72V531H-64Z"/>
       <path d="M-60 86H60M-48 103H48M-51 121H51M-52 490H52M-56 512H56M-65 531H65" stroke="#ae8650" stroke-width="3"/>
       <path d="M-47 132H47M-52 479H52" stroke="#946d3f" stroke-width="6" stroke-dasharray="3 5"/>
@@ -131,6 +135,81 @@
       <use href="#dc-portico"/><use href="#dc-portico" transform="translate(1200 0) scale(-1 1)"/>
     </svg>
   </div><div aria-hidden="true" class="ol-brazier"><i></i></div><div aria-hidden="true" class="ol-brazier right"><i></i></div>`;
+  // Локальні силуети для залу випробувань. Усі координати в межах 360 × 200.
+  function panorama(type) {
+    const id="vista-"+(++stampSequence);
+    const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join("");
+    const palace=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">
+      <path d="M-78 0H78L72-7H-72ZM-70-9H70V-16H-70ZM-65-75H65V-84H-65ZM-72-87L0-116 72-87Z" fill="currentColor"/>
+      <path d="M-49-91L0-110 49-91Z" fill="#231c27"/>
+      ${repeat(6,k=>`<path transform="translate(${k*22-55} -15)" d="M-8 0H8L5-5 4-52 8-55V-60H-8V-55L-4-52-5-5Z" fill="currentColor"/>`)}
+      <path d="M-70-86L0-115 70-86M-66-75H66M-78 0H78" stroke="#fff0bf" fill="none" stroke-width="2"/>
+    </g>`;
+    const wall=`<path d="M0 42Q70 109 180 108T360 42V192H0Z" fill="#381f23"/>
+      ${repeat(2,k=>repeat(13,i=>`<path transform="translate(${i*28+12} ${k*39+155-(6-i)**2*1.55})" d="M-10 0V-17A10 10 0 0 1 10-17V0" fill="#100f19" stroke="#d98850"/>`))}
+      <path d="M0 40Q180 172 360 40M0 80Q180 212 360 80" fill="none" stroke="#ffcd80" stroke-width="3"/>`;
+    const sail=`<path d="M72 125Q182 154 273 122L241 151H99Z" fill="#091722" stroke="#f1d59b"/>
+      <path d="M165 34V141M96 58L234 42" stroke="#352b22" stroke-width="4"/>
+      <path d="M98 60L229 45Q256 76 228 111L98 122Q121 94 98 60" fill="#f3d8a7"/>
+      <path d="M128 57Q150 81 127 119L143 117Q166 80 144 55M198 49Q220 73 199 113L214 112Q236 74 214 47" fill="#872e39"/>
+      <path d="M164 35L204 30 164 20Z" fill="#ba4029"/>
+      ${repeat(7,i=>`<path d="M${120+i*18} 142l-28 24" stroke="#e3cd93" stroke-width="2"/>`)}`;
+    const loom=repeat(7,i=>`<ellipse cx="180" cy="93" rx="110" ry="35" transform="rotate(${i*25.7} 180 93)" fill="none" stroke="#f1d3ff" opacity=".67"/>`);
+    const wreath=repeat(2,k=>`<g transform="translate(180 155) scale(${k?-1:1} 1)">
+      <path fill="none" d="M-6 8Q-111-22-68-122" stroke="#f9dc91" stroke-width="3"/>
+      ${repeat(8,i=>`<path transform="rotate(${i*13} 0 -81)" fill="#efc36c" d="M-16 5Q-38 7-54-11-29-12-16 5M-21 1Q-41 18-61 5-41 2-21 1"/>`)}
+    </g>`);
+    const scene={
+      play:wall,
+      tournament:palace(180,161,1.12)+palace(28,162,.72)+palace(332,162,.72),
+      fate:loom+'<path d="M180 14L204 93 180 164 156 93Z" fill="#28183e" stroke="#fae1ff" stroke-width="3"/><path d="M180 41V139L194 93Z" fill="#fff6eb"/>',
+      online:'<path d="M0 123H360V200H0Z" fill="#103342"/>'+repeat(12,i=>`<path d="M${i*71%320} ${128+i*5}h49" stroke="#7fcaba"/>`)+sail,
+      ranked:wreath+'<path d="M143 68L162 81 180 51 198 81 217 68 207 106H153ZM156 111H204V118H156Z" fill="#ffe2a2"/>'
+    }[type];
+    return `<svg class="trial-view" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="${id}" cy="64%" r="75%"><stop stop-color="#ffe4a0"/><stop offset=".46" stop-color="currentColor"/><stop offset="1" stop-color="#10101f"/></radialGradient></defs>
+      <rect width="360" height="200" fill="url(#${id})"/>
+      <circle cx="180" cy="93" r="55" fill="${type==='fate'||type==='ranked'?'#191328':'#ffe6ac'}" stroke="#fff4c5"/>
+      <circle cx="180" cy="93" r="64" fill="none" stroke="#ffeab9" stroke-dasharray="1 6" stroke-width="5"/>
+      <path d="M0 93L52 53 111 115 148 100 195 126 244 90 259 99 318 44 360 79V200H0Z" fill="#1a1425" opacity=".53"/>
+      <path d="M0 86L89 135 222 156 360 98V200H0Z" fill="#111424" opacity=".76"/>
+      ${scene}
+      ${repeat(19,i=>`<circle cx="${(i*83+43)%355}" cy="${(i*i*14)%153+10}" r="${i%3*.5+.45}" fill="#fff5c4"/>`)}
+    </svg>`;
+  }
+
+  function trialHall(players,tour,draft) {
+    const stepper=`<span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
+      <button data-step="-1" aria-label="Менше гравців">−</button>
+      <span class="ol-party" aria-live="polite">${draft}</span>
+      <button data-step="1" aria-label="Більше гравців">+</button>
+    </span>`;
+    const trial=(type,title,description,count,picker,id,cta)=>`
+      <section class="trial trial-${type}">
+        ${panorama(type)}
+        <header>${medal(type)}<h3>${title}</h3></header>
+        <span class="trial-kind">${type==="online"?"Онлайн":"Проти ботів"} · ${count}</span>
+        <p>${description}</p>
+        <div class="trial-action">${picker}<button id="${id}">${cta}</button></div>
+      </section>`;
+    return `<aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Зал випробувань">
+      <div class="trial-head"><button data-close aria-label="Назад до храму">‹</button><h2>Зал випробувань</h2></div>
+      <div class="trial-categories" role="group" aria-label="Суперники">
+        <button data-opponents="all" aria-pressed="true">Усі режими</button>
+        <button data-opponents="bots" aria-pressed="false">Проти ботів</button>
+        <button data-opponents="online" aria-pressed="false">Онлайн</button>
+      </div>
+      <div class="trial-list">
+      ${trial("play","Швидкий бій","Отримай випадкову руку й залишся останнім за столом.","2–4 гравці",choices('p',[2,3,4],players),"btn-quick-fight","Почати бій")}
+      ${trial("tournament","Турнір","Здобудь дві перемоги в серії поєдинків.","3–4 гравці",choices('t',[3,4],tour),"btn-tour-start","Почати турнір")}
+      ${trial("fate","Вибір Мойр","Обери свої карти й передай частину суперникам за шість кроків.","2–6 гравців",stepper,"btn-moirai-open","Обрати карти")}
+      ${trial("online","Онлайн-лобі","Створи кімнату або приєднайся до інших гравців. Потрібен інтернет.","2–6 гравців","","btn-online-open","До кімнат")}
+      ${trial("ranked","Рейтинговий бій","Бийся власною колодою за місце в рейтингу ELO.","2–4 гравці","","btn-ranked-play","Обрати формат")}
+      </div>
+    </aside>`;
+  }
+
+
   // Use the workshop's starter when the player has no saved deck yet.
   function refreshFan(root) {
     const ranked = window.DCARD_RANKED;
@@ -147,6 +226,7 @@
     fan.replaceChildren(...lineup.map((card,i)=>{
       const button=document.createElement("button");
       button.className="ol-relic";
+      button.dataset.rank=card.r;
       button.style.cssText="--step:"+(i-2)+";--gem:"+R[card.r].c+";--order:"+(3-Math.abs(i-2));
       button.setAttribute("aria-label",cardName(card));
       button.setAttribute("aria-pressed",String(i===2));
@@ -206,35 +286,7 @@
         <button id="ol-ratings">${medal("rating")} Рейтинг</button></div>
         <button class="ol-play" ${resume?'id="btn-resume"':'aria-controls="ol-modes" aria-expanded="false"'}>${wreath}${medal("play")}<span>${resume?'Продовжити':'До бою'}</span></button>
       </footer>
-      <aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Вибір режиму">
-        <div class="ol-heading">Обери режим<button aria-label="Закрити" data-close>×</button></div>
-        <small>Проти ботів · Обери кількість гравців разом із собою</small>
-        <div class="ol-paths">
-          <section>
-            <header>${medal("play")}<strong>Швидкий бій</strong></header>
-            ${choices('p',[2,3,4],players)}
-            <button id="btn-quick-fight">Почати бій</button>
-          </section>
-          <section>
-            <header>${medal("tournament")}<strong>Турнір</strong></header>
-            ${choices('t',[3,4],tour)}
-            <button id="btn-tour-start">Почати турнір</button>
-          </section>
-          <section>
-            <header>${medal("fate")}<strong>Вибір Мойр</strong></header>
-            <span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
-              <button data-step="-1" aria-label="Менше гравців">−</button>
-              <span class="ol-party" aria-live="polite">${draft}</span>
-              <button data-step="1" aria-label="Більше гравців">+</button>
-            </span>
-            <button id="btn-moirai-open">Обрати карти</button>
-          </section>
-        </div>
-        <div>
-          <button id="btn-online-open">${medal("online")} Онлайн-лобі</button>
-          <button id="btn-ranked-play">${medal("ranked")} Рейтинговий бій</button>
-        </div>
-      </aside>`;
+      ${trialHall(players,tour,draft)}`;
     root.querySelector("strong").textContent = name;
     const plate=root.querySelector("#btn-open-profile");
     if (state.banner){
@@ -265,11 +317,22 @@
       root.append(status);
     }
     const play = root.querySelector(".ol-play"), panel = root.querySelector("aside");
+    const categories=panel.querySelectorAll("[data-opponents]");
+    const chooseCategory=mode=>{
+      for(const button of categories) button.setAttribute("aria-pressed",String(mode===button.dataset.opponents));
+      for(const section of panel.querySelectorAll(".trial")){
+        section.hidden=mode!=="all" && (mode==="online")!==section.classList.contains("trial-online");
+      }
+      panel.dataset.group=mode;
+      panel.scrollTop=0;
+    };
+    for (const button of categories) button.onclick=()=>chooseCategory(button.dataset.opponents);
     let entrance;
     function toggle(open) {
       entrance?.revert();
+      if(open) chooseCategory("all");
       if (open && window.gsap && SETTINGS.vfxLevel==="full" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        entrance = gsap.from(panel.querySelectorAll(".ol-paths section"),{
+        entrance = gsap.from(panel.querySelectorAll(".trial"),{
           y:14, duration:.27, stagger:.055, ease:"power2.out",clearProps:"transform"
         });
       }
@@ -285,7 +348,7 @@
     root.onkeydown = e => {
       if (panel.hidden) return;
       if (e.key === "Tab") {
-        const buttons = panel.querySelectorAll("button:enabled");
+        const buttons = Array.from(panel.querySelectorAll("button:enabled")).filter(b=>!b.closest("[hidden]"));
         const first = buttons[0], last = buttons[buttons.length-1];
         if (e.target === (e.shiftKey ? first : last)) {
           e.preventDefault();
@@ -308,7 +371,7 @@
     musicStart();
     if (button.matches(".ol-play")) snd("uiPlay");
     if (button.matches(".ol-relic")) snd("relicTone",{index:Array.from(button.parentNode.children).indexOf(button)});
-    if (button.closest("#ol-modes") && button.id) {
+    if (button.closest(".trial-action") && button.id) {
       e.currentTarget.querySelector("aside").hidden = true;
       for (const el of e.currentTarget.children) el.inert = false;
       e.currentTarget.querySelector(".ol-play").setAttribute("aria-expanded","false");

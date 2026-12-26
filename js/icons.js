@@ -191,6 +191,7 @@
     const observer = new MutationObserver((mutations) => {
       for (let i = 0; i < mutations.length; i++) {
         const mut = mutations[i];
+        if (!mut.target.isConnected || mut.target instanceof SVGElement || isSkippableVfxNode(mut.target)) continue;
         if (mut.type === "characterData") {
           sanitizeTextNode(mut.target);
         } else if (mut.addedNodes && mut.addedNodes.length) {
