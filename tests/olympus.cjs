@@ -21,6 +21,8 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
   .replace("<head>",full||mode==="draft-six" ? '<head><script>window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),40);window.cancelAnimationFrame=clearTimeout;</script>' : '<head>')
   .replace("<head>",'<head><base href="'+require("node:url").pathToFileURL(root+path.sep).href+'"><script>window.errors=[];onerror=(m,s,l)=>errors.push(m+" "+s+":"+l);onunhandledrejection=e=>errors.push(String(e.reason));</script>')
   .replace("</head>",concept ? "<style>"+fs.readFileSync(path.join(__dirname,"concepts.css"),"utf8")+"</style></head>" : "</head>")
+  .replace("</body>", mode.startsWith("cards-") ?
+    '<link rel="stylesheet" href="tests/card-study.css?v=3"><script src="tests/artifacts.js?v=1"></script><script src="tests/card-study.js?v=2"></script></body>' : "</body>")
   .replace("</body>",`<script>
   const mode="${mode}", q=s=>document.querySelector(s), click=s=>q(s).click();
   if(${concept})document.documentElement.classList.add(mode);
@@ -54,6 +56,10 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       if(b.width)check(b.left>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1,"overflow "+el.id)
     }
     check(!document.querySelector(".ol-home img,.ol-realm,.ol-disc") && !getComputedStyle(q(".ol-home")).backgroundImage.includes("url("),"raster lobby");
+    if(mode.startsWith("cards-")){
+      DCARD_STUDY.show(mode.slice(6),check);
+      return;
+    }
     if(mode==="prefs"){
       click("#card-settings");
       for(const [preset,fps] of [["high",60],["med",45],["low",30]]){
@@ -71,6 +77,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       return;
     }
     if(mode.startsWith("map")){
+      click(".ol-play");
       click("#btn-campaign-open");
       const chapter=Number(mode[3])||1;
       if(chapter!==1) click("#btn-cf-ch"+chapter);
@@ -103,6 +110,53 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
           }
         };
         if(mode==="deck")return;
+        if(innerWidth<=800){
+          const modal=q(".db-modal");
+          const counts=()=>q("#db-summary").textContent;
+          const spent=()=>parseInt(q("#db-budget-val").textContent,10);
+          const original=spent();
+          click("#db-browse");
+          click("#db-filters");
+          click("[data-cat=heal]");
+          const input=q("#db-search");
+          input.value="а";
+          input.dispatchEvent(new Event("input"));
+          modal.scrollTop=220;
+          const scroll=modal.scrollTop;
+          click("#db-mine");
+          click("#db-tray .is-filled");
+          check(q(".db-picking")&&q("#db-target").textContent.includes("Заміна"),"slot target");
+          click("#db-mine");
+          check(keys()===initial,"cancel");
+          click("#db-browse");
+          check(input.value==="а"&&q("[data-cat=heal]").classList.contains("is-active")&&modal.scrollTop===scroll,"restore filters and position");
+          click("#db-mine");
+          const first=q("#db-tray .is-filled");
+          const cost=Number(first.querySelector(".db-cost-pill b").textContent);
+          first.click();
+          for(const tile of document.querySelectorAll("#db-catalog button")){
+            if(tile.dataset.key===first.dataset.key || Number(tile.dataset.r)!==0)continue;
+            tile.click();
+            if(!q(".db-picking"))break;
+          }
+          check(keys()!==initial&&spent()===original-cost+1,"replace and recalculate");
+          check(q("#db-tray .db-changed")&&counts().includes("6/6"),"changed slot");
+          const saved=keys().split(" ").sort().join();
+          click("#db-save-btn");
+          check(!q("#deckbuilder-ov.open"),"save");
+          click("#btn-ranked-deck");
+          check(keys().split(" ").sort().join()===saved,"reopen saved deck");
+          click("#db-clear-btn");
+          const empty=q("#db-tray .is-dmg .is-empty:nth-child(5)");
+          empty.click();
+          const tile=q("#db-catalog button");
+          tile.click();
+          tile.click();
+          check(q("#db-tray .is-dmg .is-filled:nth-child(5)")&&counts().includes("1/6")&&spent()===1,"add once to exact slot");
+          click("#db-auto-btn");
+          check(counts().includes("6/6")&&spent()<=25,"auto");
+          return;
+        }
         const first=start();
         check(!!first&&!!q(".db-flight"),"drag");
         emit(window,"cancel",[0,0]);
@@ -139,6 +193,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       return;
     }
     if(mode==="journey"){
+      click(".ol-play");
       click("#btn-campaign-open");
       const pose=q("#cf-world").style.transform;
       for(let i=1;i<=3;i++){
@@ -191,7 +246,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
     }
     if(mode.startsWith("open-")){
       const id=mode.slice(5);
-      if(id==="btn-online-open"||id==="btn-ranked-play")click(".ol-play");
+      if(id==="btn-campaign-open"||id==="btn-online-open"||id==="btn-ranked-play")click(".ol-play");
       click("#"+id);
       const panel={"btn-online-open":"net","btn-open-glory":"glory","btn-open-profile":"profile","btn-campaign-open":"campaign","card-settings":"settings","card-codex":"codex","btn-ranked-play":"ranked-setup","btn-ranked-deck":"deckbuilder"}[id];
       if(panel)check(q("#"+panel+"-ov").getBoundingClientRect().height>20,"invisible "+panel);
@@ -246,6 +301,29 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       check(panel.width>0 && panel.left>=bounds.right,"status obscures name");
       mark.remove();
     }
+    if(mode==="ring"){
+      const ring=q("#ring"), rotor=q(".ring-rotor"), paths=[...ring.querySelectorAll("path")];
+      const S=ring.viewBox.baseVal.width;
+      check(paths.length===16 && rotor.querySelectorAll("animateTransform").length===1,"single ring");
+      check(getComputedStyle(rotor).animationName==="none","no CSS rotation");
+      ring.pauseAnimations();
+      for(const t of [0,5.5,11,22,600,1799]){
+        ring.setCurrentTime(t);
+        const base=ring.getCTM().inverse();
+        const ok=paths.every((path,i)=>{
+          const m=base.multiply(path.getCTM()), theta=(i/16+t/22)*Math.PI*2;
+          return Math.hypot(m.e-S/2-.3*S*Math.cos(theta),m.f-S/2-.3*S*Math.sin(theta))<.05;
+        });
+        check(ok,"ring position at "+t);
+      }
+      place();
+      check(q(".ring-rotor")===rotor,"rotor retained");
+      SETTINGS.arenaBgAnim=false;
+      syncArenaRingAnimation();
+      check(ring.animationsPaused(),"disabled ring");
+      abortMatchToMenu();
+      check(FrameLimiter.getActiveLoopCount()===0 && Object.values(MatchCleanup.getStats()).every(x=>!x),"cleanup");
+    }
     if(mode==="restart"){abortMatchToMenu();click(".ol-play");click("#btn-quick-fight")}
     if(mode==="effects"){
       const idle=q(".ol-play").animate([{opacity:0},{opacity:1}],{duration:5000});
@@ -272,14 +350,16 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       const sky=q(".cf-viewport > .at-sky");
       const bounds=sky.getBoundingClientRect();
       const top=document.body.dataset.hall ? q("#ov").getBoundingClientRect().bottom : 0;
-      check(bounds.left<=0 && bounds.right>=innerWidth && bounds.top<=top && bounds.bottom>=innerHeight,"full bleed background below navigation");
+      const nav=q(".ol-header nav")?.getBoundingClientRect();
+      const bottom=nav && nav.top>=top && nav.bottom>=innerHeight-1 ? nav.top : innerHeight;
+      check(bounds.left<=0 && bounds.right>=innerWidth && bounds.top<=top && bounds.bottom>=bottom,"full bleed background between navigation bars");
       const chapter=Number(mode[3])||1;
       const nodes=getCampaignNodes(chapter);
       check(pic?.width===2000 && nodes.every(n=>pic.getContext("2d").getImageData(n.x,n.y,1,1).data[3]===255),"painted nodes");
       for(const path of document.querySelectorAll(".cf-routes-svg g path:first-child")){
-        const points=path.getAttribute("d").slice(1).split("L").map(pair=>pair.split(" ").map(Number));
-        const aligned=points.every(([x,y],i)=>!i||x===points[i-1][0]||y===points[i-1][1]);
-        check(aligned===(chapter===1),"chapter route shape");
+        const d=path.getAttribute("d");
+        const points=Array.from(d.matchAll(/([0-9]+) ([0-9]+)/g),m=>[Number(m[1]),Number(m[2])]);
+        check(d.includes("Q")===(chapter===1),"chapter route shape");
         const matches=([x,y])=>nodes.find(n=>n.x===x&&n.y===y);
         check(matches(points[0])?.next.includes(matches(points.at(-1))?.id),"connected levels");
       }
@@ -296,12 +376,12 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
   },${budget-300});
   </script></body>`);
 const page=path.join(dir,"test.html");
-fs.writeFileSync(page, `<!doctype html><body style="margin:0;background:#060a11"><iframe style="border:none" width="${width}" height="${height}"></iframe><script>const frame=document.querySelector("iframe");frame.srcdoc=${JSON.stringify(html).replaceAll("<","\\u003c")};setInterval(()=>{let report=frame.contentDocument.documentElement.dataset.report;if(report)document.documentElement.dataset.report=report},50)</script>`);
+fs.writeFileSync(page, `<!doctype html><body style="margin:0;background:#060a11;overflow:${mode.startsWith("cards-")?"hidden":"auto"}"><iframe style="border:none" width="${width}" height="${height}"></iframe><script>const frame=document.querySelector("iframe");frame.srcdoc=${JSON.stringify(html).replaceAll("<","\\u003c")};setInterval(()=>{let report=frame.contentDocument.documentElement.dataset.report;if(report)document.documentElement.dataset.report=report},50)</script>`);
 const proc=spawnSync(browser,["--headless=new","--no-first-run","--disable-extensions","--disable-background-networking",
-  "--user-data-dir="+path.join(dir,"profile"),"--window-size="+(Number(width)+30)+","+(Number(height)+30),"--force-device-scale-factor=1",
+  "--user-data-dir="+path.join(dir,"profile"),"--window-size="+(Number(width)+(mode.startsWith("cards-")?0:30))+","+(Number(height)+(mode.startsWith("cards-")?0:30)),"--force-device-scale-factor=1",
   "--virtual-time-budget="+budget,"--dump-dom","--screenshot="+path.join(dir,"screen.png"),
   require("node:url").pathToFileURL(page).href],{encoding:"utf8",maxBuffer:24*1024*1024,timeout:100000,windowsHide:true});
 const result=proc.stdout?.match(/data-report="([^"]+)"/)?.[1].replaceAll("&quot;",'"');
-if(proc.status===0 && process.env.DCARD_PREVIEW)fs.copyFileSync(path.join(dir,"screen.png"),path.join(root,"../preview-"+mode+".png"));
+if(proc.status===0 && process.env.DCARD_PREVIEW)fs.copyFileSync(path.join(dir,"screen.png"),path.join(root,"../preview-"+mode+(mode.startsWith("cards-")?"-"+width:"")+".png"));
 console.log(result||proc.error||proc.stderr.slice(-900));
 if(!result||JSON.parse(result).errors.length)process.exitCode=1;

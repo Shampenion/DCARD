@@ -201,7 +201,7 @@ body #ol-modes .trial-head [data-close] {height:44px;line-height:1;display:grid;
 @media(max-width:960px) {
   #codex-ov #cx-shelves #cx-grid:not(.cx-md-mode) {grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important}
 }
-@media(max-width:800px) {
+@media(max-width:800px),(max-height:540px) {
   #cx-refine {gap:4px;padding:0 0 6px}
   #cx-refine select,#cx-refine select:first-child {width:auto;flex:1;padding:0 3px;font-size:13px}
   #cx-refine select:first-child {flex:1.2}
@@ -312,5 +312,4 @@ body #market-ov .agora .mkt-daily-card {
  .at-lamp{animation:atLight 3s ease-in-out infinite alternate}
  .at-detail:nth-child(odd){animation-delay:-1.4s}
 }
-#campaign-ov:not(.open) .at-detail,body.perf-paused .at-detail{animation-play-state:paused}
-
+#campaign-ov:not(.open) .at-detail,body.tab-hidden .at-detail{animation-play-state:paused}

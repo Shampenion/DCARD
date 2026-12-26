@@ -1,0 +1,76 @@
+/* Isolated from .card, .sn-face and the combat stylesheet. */
+.da-sheet {
+  position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 0,#20272e,#090d13 85%);
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;padding:32px;
+  align-content:center;justify-content:center;overflow:auto;
+}
+.da-face {
+  --edge:#55b690;--tint:#163f34;
+  position:relative;isolation:isolate;container-type:inline-size;
+  width:100%;aspect-ratio:78/114;box-sizing:border-box;
+  display:grid;grid-template-rows:14% 48% 16% 22%;grid-template-columns:100%;
+  background:linear-gradient(139deg,var(--edge),color-mix(in srgb,var(--edge),white 38%) 14%,var(--edge) 22%,color-mix(in srgb,var(--edge),black 58%) 64%,var(--edge));
+  border-radius:6% / 4.1%;color:#f3e9d9;text-align:center;
+  text-transform:none;letter-spacing:0;pointer-events:none;
+}
+.da-face::before {
+  content:"";position:absolute;inset:max(1.4px,1.1cqi);border-radius:inherit;z-index:-1;
+  background:radial-gradient(ellipse at 46% 34%,var(--tint),transparent 67%),linear-gradient(155deg,#111a22,#090d14 86%);
+}
+.da-tier1 {--edge:#609ee8;--tint:#183c67}
+.da-tier2 {--edge:#b481ec;--tint:#412660}
+.da-tier3 {--edge:#ee6a60;--tint:#59212b}
+.da-tier4 {--edge:#ebb94e;--tint:#433427}
+.da-special {--edge:#e0b974;--tint:#302b42}
+.da-special,.da-special::before {border-radius:0;clip-path:polygon(10% 0,90% 0,100% 7%,100% 93%,90% 100%,10% 100%,0 93%,0 7%)}
+.da-tier4,.da-special {background:linear-gradient(125deg,#d49942,#fff0ab 14%,#c88739 30%,#8a552e 66%,#ffe6a0 84%,#93642c)}
+.da-tier4::before,.da-special::before {inset:max(1.6px,1.5cqi)}
+.da-stamp,.da-cost,.da-effect,.da-effect b {display:flex;align-items:center;justify-content:center}
+.da-stamp {position:relative;padding-top:2cqi}
+.da-face .da-glyph {width:13cqi;height:13cqi;flex:none;display:block}
+.da-stamp>.da-glyph {position:absolute;left:7cqi}
+.da-special .da-stamp>.da-glyph {left:9cqi}
+.da-cost {gap:3.35cqi}
+.da-cost i {display:block;width:4.4cqi;height:4.4cqi;transform:rotate(45deg);background:#f7e1ae}
+.da-face .da-object {width:100%;height:100%;display:block;overflow:visible;transform:scale(1.09);align-self:center}
+.da-face[data-key="o:4"] .da-object {transform:translateY(4%) scale(1.01)}
+.da-effect {gap:3cqi;font:750 18cqi/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.da-effect b {gap:1.5cqi;font:inherit}
+.da-effect:has(b+b) {font-size:14cqi;gap:4cqi}
+.da-effect .da-glyph {width:12cqi;height:12cqi}
+.da-face[data-key="P:0"] .da-effect {font-size:13cqi;gap:2.5cqi}
+.da-dmg {color:#ff8279}
+.da-heal {color:#73e6b4}
+.da-spec,.da-reflect {color:#ffdc96}
+.da-fire {color:#ffae59}
+.da-poison {color:#b7e76d}
+.da-snow,.da-snow .da-reflect {color:#89ddff}
+.da-cleanse {color:#fff0ad}
+.da-name {
+  display:grid;place-items:center;box-sizing:border-box;
+  font:700 11.1cqi/1.03 Georgia,"Times New Roman",serif;letter-spacing:.005em;
+  text-wrap:balance;padding:0 3cqi 3cqi;color:#f6ebd6;text-shadow:none;
+}
+.da-sheet .da-face {max-width:100%}
+[data-study] #cx-grid .cx-item:has(.da-face) {padding:2px}
+[data-study] #cx-folio .cx-showpiece>.da-face {margin:auto}
+[data-study] .db-card-host:has(.da-face) {padding:0;background:none}
+[data-study=home] .ol-home .ol-fan .ol-relic {display:block;padding:0;background:none!important;border:none;box-shadow:none;overflow:visible}
+[data-study=home] .ol-home .ol-fan .ol-relic::before,[data-study=home] .ol-home .ol-fan .ol-relic::after {display:none}
+@media(max-width:800px){
+  [data-study] #codex-ov #cx-shelves #cx-grid:not(.cx-md-mode){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px 5px;padding:8px 0 24px}
+  [data-study] #cx-grid .cx-item:has(.da-face) {padding:0}
+  .da-name {font-size:11.6cqi}
+  [data-study=home] .ol-home .ol-fan .ol-relic {--zoom:1}
+}
+/* Keep the numbers and the first line of the adjacent cards clear of the selected card. */
+[data-study=home] .ol-home .ol-fan .ol-relic {
+  transform:translate(calc(var(--step)*105%),calc(var(--step)*var(--step)*5% + var(--shift))) rotate(calc(var(--step)*5deg)) scale(var(--zoom));
+}
+.da-face[data-key="n:4"] .da-name {font-size:10.5cqi}
+@media(max-width:800px) {
+  [data-study=home] .ol-home .ol-fan {width:min(28vw,16dvh)}
+  [data-study=home] .ol-home .ol-fan .ol-relic:is(:first-child,:last-child) {display:none}
+  [data-study=home] .ol-home .ol-fan .ol-relic[aria-pressed=true] {--zoom:1.03}
+  [data-study=home] .ol-home .ol-fan .ol-relic:not([aria-pressed=true]) {--zoom:.93}
+}

@@ -8975,6 +8975,16 @@ body.gfx-no-card-idle .ic-midas .mid-drop {
 }
 
 /* Адаптація під десктоп (768px+ та 1200px+), стіл та Кодекс */
+/* У мобільній руці три пульсуючі тіні спецкарти малювалися навіть в очікуванні.
+   Зберігаємо підсвічування вибору, ефекти удару й рух викладеної карти. */
+@media (max-width:767px), (pointer:coarse) {
+  body.in-active-match #hand .card.spec {
+    animation-name: none !important;
+  }
+  body.in-active-match:not(.perf-no-blur):not(.gfx-no-glow) #hand .card.spec:not(:hover):not(:focus-visible) {
+    filter: drop-shadow(0 0 7px rgba(245, 158, 11, .65));
+  }
+}
 @media (min-width: 768px) {
   .card.td { border-radius: 7px; }
   .card.th { border-radius: 14px; }

@@ -2851,6 +2851,7 @@
 
   // ===== 11. ПОВНОЕКРАННЕ ВІКНО «РИНОК» ТА ЕПІЧНА 3-ЕТАПНА АНІМАЦІЯ КЕЙСІВ =====
 
+  let selectedOffer = 0;
   let _activeTab = "cases";
   let _dailyTimerId = null;
   let _isOpeningCase = false;
@@ -3092,7 +3093,7 @@
     return `
       <div class="mkt-pane-head">
         <div>
-          <h3>Сьогодні на Агорі</h3>
+          <h3>Вітрина дня</h3>
         </div>
         <div class="mkt-daily-timer">
           <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2.2" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>
@@ -3103,7 +3104,7 @@
         <div class="agora-list" role="group" aria-label="Предмети вітрини">
           ${slots.map(({item,rarityKey,price},index) => {
             const r = RARITY_BY_KEY[rarityKey] || RARITIES[0];
-            return `<button type="button" data-display="${index}" aria-label="${esc(item.name)} · ${isOwned(item.id) ? "У колекції" : price+" жет."}" aria-pressed="${index === 0}" style="--rc:${r.color};--rb:${r.bright}">
+            return `<button type="button" data-display="${index}" aria-label="${esc(item.name)} · ${isOwned(item.id) ? "У колекції" : price+" жет."}" aria-pressed="${index === selectedOffer}" style="--rc:${r.color};--rb:${r.bright}">
               <span class="agora-mini">${renderItemPreviewHtml(item,"sm")}</span>
               <span class="agora-label"><small>${CAT_LABELS[item.type]}</small>${esc(item.name)}</span>
               <span class="agora-price">${isOwned(item.id) ? "Є" : tokenSvg(r.key,"xs")+price}</span>
@@ -3118,12 +3119,13 @@
           const bal = tk[r.key] || 0;
           const canBuy = !owned && bal >= s.price;
           return `
-            <div ${index ? "hidden" : ""} class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
+            <div ${index !== selectedOffer ? "hidden" : ""} data-kind="${it.type}" class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
               <div class="mkt-dc-top">
                 <span class="mkt-dc-rar">${r.name}</span>
                 <span class="mkt-dc-cat">${CAT_LABELS[it.type] || ""}</span>
               </div>
               <div class="mkt-dc-preview">
+                ${it.type === "title" ? `<strong class="agora-name">${esc(PROFILE.name || "ТИ")}</strong>` : ""}
                 ${renderItemPreviewHtml(it, "lg")}
                 ${it.type === "profileBanner" ? `<div class="agora-player">${window.uniquifySvgIds(AV_SVG[PROFILE.crest] || AV_SVG[0])}<strong>${esc(PROFILE.name || "ТИ")}</strong></div>` : ""}
               </div>
@@ -3135,9 +3137,9 @@
                       <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                       У колекції · Одягнути
                     </button>`
-                  : `<button type="button" class="mkt-buy-btn ${canBuy ? "ready" : "disabled"}" data-daily-buy="${it.id}" data-daily-rar="${r.key}" data-daily-price="${s.price}" ${canBuy ? "" : "disabled"}>
-                      ${tokenSvg(r.key, "xs")}
-                      <span>Придбати · ${s.price}</span>
+                  : `<span class="agora-cost" title="${r.name}">${tokenSvg(r.key,"sm")}${s.price}</span>
+                    <button type="button" class="mkt-buy-btn ${canBuy ? "ready" : "disabled"}" data-daily-buy="${it.id}" data-daily-rar="${r.key}" data-daily-price="${s.price}" ${canBuy ? "" : "disabled"}>
+                      <span>${canBuy ? "Придбати" : "Бракує "+(s.price-bal)}</span>
                     </button>`
                 }
               </div>
@@ -3217,10 +3219,10 @@
         : renderCasesTabHtml();
 
     ov.innerHTML = `
-      <div class="mkt-shell">
+      <div class="mkt-shell" data-scene="${_activeTab}">
         <header class="mkt-head" id="mkt-head">
           ${renderTopBalanceBarHtml()}
-          <div class="mkt-tabs" role="tablist">
+          <div class="mkt-tabs" role="group" aria-label="Розділи Агори">
             <button type="button" class="mkt-tab ${_activeTab === "cases" ? "act" : ""}" data-mtab="cases">
               <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9zM3 9c0-3 3-5 9-5s9 2 9 5H3z" fill="rgba(212,162,74,0.2)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/></svg>
               <span>КЕЙСИ${invTotal > 0 ? ` (${invTotal})` : ""}</span>
@@ -3246,7 +3248,9 @@
     bindMarketCollapsible(ov);
 
     if (_activeTab === "daily") {
+      const today = getTodayKey();
       _dailyTimerId = setInterval(() => {
+        if (today !== getTodayKey()) return renderMarketModal();
         const el = document.getElementById("mkt-daily-cd");
         if (el) el.textContent = getCountdownToMidnight();
       }, 1000);
@@ -3254,10 +3258,12 @@
   }
 
   function bindMarketEvents(ov) {
+    for (const tab of ov.querySelectorAll("[data-mtab]")) tab.setAttribute("aria-pressed",String(tab.dataset.mtab === _activeTab));
     const displays = ov.querySelectorAll("[data-display]");
     const items = ov.querySelectorAll(".mkt-daily-card");
     displays.forEach((button,index) => {
       button.onclick = () => {
+        selectedOffer = index;
         displays.forEach((entry,i) => entry.setAttribute("aria-pressed",String(i === index)));
         items.forEach((item,i) => item.hidden = i !== index);
       };
@@ -3303,6 +3309,8 @@
         const itemId = btn.getAttribute("data-daily-buy");
         const rarKey = btn.getAttribute("data-daily-rar");
         const price = parseInt(btn.getAttribute("data-daily-price"), 10) || 0;
+        const offer = getDailyShowcaseItems().slots[selectedOffer];
+        if (offer?.item.id !== itemId || offer.price !== price || offer.rarityKey !== rarKey) return renderMarketModal();
         purchaseDailyItem(itemId, rarKey, price);
       };
     });

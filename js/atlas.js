@@ -5,8 +5,8 @@
   let style=0;
   // Bend points indexed by destination. Coordinates are in campaign world units.
   const turns=[null,{
-    11:[[540,540]],3:[[740,990]],4:[[740,720]],7:[[1670,720]],
-    9:[[1350,390]],10:[[1350,195]]
+    2:[[419,947]],11:[[405,775]],3:[[689,968]],4:[[792,695]],5:[[1082,763]],
+    12:[[1043,926]],6:[[1283,649]],7:[[1578,746]],8:[[1768,502]],9:[[1485,447]],10:[[1508,197]]
   },{
     2:[[430,392],[391,443]],11:[[382,662],[475,766]],3:[[594,643]],4:[[748,809]],
     5:[[1025,886]],6:[[1244,913]],7:[[1510,804],[1493,741]],12:[[1684,618]],
@@ -25,7 +25,7 @@
   function route(nodes,done,dims,ch){
     const paths=streets(ch,nodes).map(({a,b,points})=>{
       const open=done.includes(a.lvl);
-      const d="M"+points.map(p=>p.join(" ")).join("L");
+      const d=streetPath(points,ch);
       return `<g class="${open?"at-travelled":"at-pending"}">
         <path d="${d}" stroke="#fff4d3" opacity=".48" stroke-width="12"/>
         <path d="${d}" stroke="#181828" stroke-width="9"/>
@@ -35,9 +35,12 @@
     return `<svg class="cf-routes-svg" aria-hidden="true" viewBox="0 0 ${dims.w} ${dims.h}" fill="none" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`;
   }
 
-  // Hand-placed city blocks, kept separate to leave open canals and inlets.
-  const blocks=[[90,710,730,410],[210,395,440,420],[640,480,230,425],[1030,465,840,375],
-     [1040,790,310,350],[1260,75,600,470],[900,180,430,260],[1430,820,285,180]];
+  function streetPath(points,ch) {
+    if(ch!==1) return "M"+points.map(p=>p.join(" ")).join("L");
+    const [start,turn,end]=points;
+    return "M"+start.join(" ")+" Q"+turn.join(" ")+" "+end.join(" ");
+  }
+
   function paint(canvas,sky,ch,nodes,{w,h}){
     let c=sky.getContext("2d");
     const ice=ch===2, bog=ch===3;
@@ -212,66 +215,63 @@
     }
 
     if(ice||bog){wilderness();return}
-    const streetsPath=new Path2D(),land=new Path2D(),segments=[];
-    for(const {points} of streets(ch,nodes)){
-      streetsPath.moveTo(...points[0]);
-      for(let i=1;i<points.length;i++){
-        streetsPath.lineTo(...points[i]);segments.push([...points[i-1],...points[i]]);
+    // Successive terraces overlap the harbour. All contours are baked once per map.
+    c.lineJoin="round";
+    c.lineCap="round";
+    const coast = new Path2D("M100 938 Q105 869 210 825 L196 746 Q102 575 272 438 L584 382 Q756 230 1050 271 L1220 135 Q1455 71 1610 82 L1844 52 Q1990 194 1880 373 L1843 640 Q1770 850 1554 817 L1390 865 Q1358 1165 1140 1132 L980 1044 Q895 986 866 874 L757 970 Q640 1125 407 1078 L196 1091Z");
+    function terrace(outline,depth,base,highlight){
+      for(const [dy,color,width] of [[depth+6,"#25243d99",10],[depth,"#503a37",6],[depth-5,"#996446",6],[9,"#c89460",8],[2,"#764f3e",6],[0,highlight,6]]){
+        at(0,dy,1,()=>{
+          stroke(outline,color,width);
+          c.fillStyle=dy ? color : base;
+          c.fill(outline);
+        });
       }
     }
-    // Rounded coves in map coordinates, independent of the camera and the combat RNG.
-    for(const [x,y,a,b] of blocks){
-      const edge=[],power=t=>Math.sign(t)*Math.pow(Math.abs(t),.49);
-      for(let i=0;i<96;i++){
-        const t=i*Math.PI/48,drift=19*Math.sin(5*t+x)+10*Math.cos(11*t+y)+rand()*18;
-        edge.push([x+a/2+(a/2+drift)*power(Math.cos(t)),y+b/2+(b/2+drift)*power(Math.sin(t))]);
-      }
-      const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
-      land.moveTo(...mid(edge.at(-1),edge[0]));
-      edge.forEach((p,i)=>land.quadraticCurveTo(...p,...mid(p,edge[(i+1)%edge.length])));
-      land.closePath();
-    }
-    c.lineJoin="round";c.lineCap="round";
-    function shelf(offset,pad,color){
-      at(0,offset,1,()=>{
-        stroke(land,color,pad);c.fillStyle=color;c.fill(land);
-        stroke(streetsPath,color,96+pad);
-      });
-    }
-    shelf(24,82,"#379f9b77");shelf(26,47,"#81dcba99");shelf(25,35,"#d0f2d1");
-    shelf(22,30,"#d6b179");shelf(18,21,"#63474a");shelf(12,17,"#976d50");
-    shelf(5,14,"#dcb378");shelf(0,7,"#697d43");shelf(0,1,"#9fac57");
-    c.save();c.clip(land);
-    const sunlit=c.createLinearGradient(160,390,1500,1020);
-    sunlit.addColorStop(0,"#b7bf63");sunlit.addColorStop(.6,"#8ba152");sunlit.addColorStop(1,"#d2ad65");
-    rect(0,0,w,h,sunlit);
-    stroke(land,"#536d42",35);stroke(land,"#a4b65e",17);
-    for(let i=0;i<3300;i++){
+    for(const [width,color] of [[128,"#3ee8cd22"],[82,"#5fddc653"],[60,"#baffda88"],[46,"#f5f4be"]])stroke(coast,color,width);
+    terrace(coast,18,"#919d59","#dac084");
+    const plateau=new Path2D("M212 699L259 493L575 385L844 325L1201 246L1550 122L1825 125L1840 510Q1790 713 1580 767L1337 812L1278 1048Q1183 1131 1045 967L981 835L772 843L649 748L454 794Z");
+    terrace(plateau,34,"#b0af69","#f1ce88");
+    const heights=new Path2D("M605 520L792 330L1218 186L1495 105L1800 83L1805 419L1631 545L1444 535L1306 609L1147 565L943 631L782 583Z");
+    terrace(heights,49,"#8b9b59","#f3d8a3");
+    const acropolis=new Path2D("M1229 325L1312 182L1445 130L1590 70L1796 81L1810 219L1560 302L1446 388L1310 393Z");
+    terrace(acropolis,34,"#e7c991","#fff1bc");
+    c.save();
+    c.clip(coast);
+    for(let i=0;i<4200;i++){
       const x=rand()*w,y=rand()*h;
-      oval(x,y,4+rand()*29,2+rand()*12,pick(["#f7c67035","#fff6b527","#24483619"]));
-      if(i%3===0)shape("#4770497a",x,y,x-3,y-8,x+2,y-3,x+6,y-11,x+5,y);
-    }
-    for(const n of nodes){
-      for(const [r,color] of [[105,"#827447"],[100,"#e4bf7e"],[92,"#c29d69"],[87,"#f4d496"]])oval(n.x,n.y,r,r*.86,color);
-      for(let k=0;k<16;k++)at(n.x,n.y,1,()=>rect(-3,50,6,29,"#b48656"),k*Math.PI/8);
+      oval(x,y,rand()*21+3,rand()*9+1,pick(["#fff2ae32","#364d3026","#97623723"]));
     }
     c.restore();
 
-    c.lineCap="round";c.lineJoin="round";
-    for(const [width,color] of [[95,shadow],[88,trim],[80,wall],[73,road]])stroke(streetsPath,color,width);
-    for(const [x,y,u,v] of segments){
-      const length=Math.hypot(u-x,v-y);
-      at(x,y,1,()=>{
-        for(let i=47;i<length-42;i+=24)rect(i,-37,2,74,"#39344319");
-        if(length<238)return;
-        for(let i=-24;i<=24;i+=8){
-          rect(length/2+i,-39,8,78,trim);rect(length/2+i+4,-39,4,78,wall);
+    for(const x of [195,380,512]){
+      at(x,1062,1,()=>{
+        rect(-24,0,48,125,"#573931");
+        for(let y=0;y<125;y+=10){
+          rect(-26,y,52,8,"#c28f57");
+          if(y%40===0)for(const dx of [-22,22])oval(dx,y,5,5,"#503730");
         }
-        for(const side of [-1,1])rect(length/2-30,side*39-4,63,9,rock);
-      },Math.atan2(v-y,u-x));
+      },.12);
     }
-    for(const n of nodes){
-      for(const [r,color] of [[56,wall],[52,trim],[47,road],[42,wall],[38,water]])oval(n.x,n.y,r,r,color);
+    for(const node of nodes){
+      oval(node.x,node.y,77,59,"#826849");
+      oval(node.x,node.y-5,75,57,"#e0c28d");
+    }
+    const streetsPlan = streets(ch,nodes);
+    for(const [width,color] of [[69,"#46303688"],[62,"#e5c08b"],[51,"#ae855d"],[47,"#f7dba4"]]){
+      for(const {points} of streetsPlan) stroke(new Path2D(streetPath(points,ch)),color,width);
+    }
+    // Treads follow the tangent of the same quadratic used for the route.
+    for(const {points:[a,b,d],b:dest} of streetsPlan){
+      if([2,5,6,9].includes(dest.id))continue;
+      for(let i=-4;i<=4;i++){
+        const t=.5+i*.022,u=1-t;
+        const pos=k=>u*u*a[k]+2*u*t*b[k]+t*t*d[k];
+        const slope=k=>u*(b[k]-a[k])+t*(d[k]-b[k]);
+        at(pos(0),pos(1),1,()=>{
+          rect(-3,-30,7,60,"#8f7259");rect(-3,-30,4,60,trim);
+        },Math.atan2(slope(1),slope(0)));
+      }
     }
     function crag(){
       const face=ice?"#516a91":bog?"#485850":"#746068";
@@ -393,49 +393,38 @@
       for(let i=0;i<12;i++)at(0,0,1,()=>rect(-3,-69,6,17,rock),i*Math.PI/6);
       for(const x of [-36,0,33])at(x,10,x===0?1.26:.74,spire);
     }
-    at(765,488,.76,peak);at(852,480,.5,peak);at(712,494,.49,peak);
-    const props=[],reserved=[];
-    function place(x,y,s,draw,r,angle=0){
-      props.push({x,y,s,draw,angle});reserved.push([x,y-16,r]);
+    function cypress(){
+      oval(12,2,23,7,shadow);
+      rect(-3,-29,6,31,"#533b2b");
+      shape("#183d35",-15,-23,-11,-62,0,-105,13,-54,15,-22,0,-9);
+      shape("#497443",-15,-23,-11,-62,0,-105,-3,-34,4,-18);
     }
-    const sites=
-      [[1690,144,.81,temple,105],[340,476,.72,temple,90],[1090,985,.58,temple,74],
-       [1120,340,1.12,pit,135],[1190,636,1.2,tent,50],[1100,630,1,tent,48],[1275,622,1,tent,49],
-       [265,688,.8,guardian,46],[1505,610,.89,guardian,50],[348,1137,1,ship,100],[1420,633,.8,temple,94]];
-    for(const args of sites)place(...args);
-    function nearRoad(x,y,r){
-      return segments.some(([a,b,u,v])=>Math.hypot(
-        x-Math.max(Math.min(a,u),Math.min(x,Math.max(a,u))),
-        y-Math.max(Math.min(b,v),Math.min(y,Math.max(b,v))))<r+48);
+    const props=[];
+    function row(draw,scale,positions){
+      for(const [x,y] of positions)props.push({draw,scale,x,y});
     }
-    // Cluster rocks and vegetation where masonry meets open water.
-    for(const [x,y,a,b] of blocks){
-      for(let i=0;i<(a+b)/43;i++){
-        const X=i%2?x+rand()*a:x+pick([0,a]),Y=i%2?y+pick([0,b]):y+rand()*b;
-        if(nearRoad(X,Y,66)||c.isPointInPath(land,X-18,Y-18)&&c.isPointInPath(land,X+18,Y+18))continue;
-        if(reserved.some(([u,v,r])=>Math.hypot(X-u,Y-v)<r+34))continue;
-        const size=.65+rand()*.83;
-        place(X,Y,size,crag,32);
-        place(X+26,Y+12,.55,crag,14);
-        place(X-27,Y+7,.5,bog?tree:crag,15);
-        if(rand()<.58)place(X,Y-19,size*.74,ice?spire:tree,20);
-      }
+    row(ship,.78,[[278,1183],[627,1145],[104,886],[936,1135]]);
+    row(tent,.86,[[238,875],[315,855],[394,851],[594,864]]);
+    row(house,.9,[[240,793],[314,777],[566,794],[646,787],[792,914],[861,847],[951,899],[1362,842],[1437,813],[1569,809]]);
+    row(house,.76,[[303,665],[367,667],[555,663],[624,657],[693,639],[756,618],[950,570],[1017,567],[1084,564],[1150,552],[1311,566],[1390,582],[1464,572],[1531,570],[1585,532],[1774,625]]);
+    row(house,.65,[[488,475],[546,478],[608,469],[664,459],[927,456],[980,449],[1061,401],[1119,389],[1178,378],[1244,355],[1386,498],[1447,490],[1520,491]]);
+    row(temple,.74,[[333,476],[1188,935],[1481,622]]);
+    row(temple,1.14,[[843,526]]);
+    row(temple,1.16,[[1688,190]]);
+    row(pit,.95,[[1110,478]]);
+    row(guardian,.88,[[168,988],[1020,658],[1557,211],[1820,244]]);
+    row(column,.94,[[254,945],[424,917],[617,912],[884,659],[1225,651],[1583,627],[1340,261],[1421,231]]);
+    for(const [x,y] of [[223,622],[500,574],[620,554],[692,415],[862,373],[1039,304],[1213,292],[1288,449],[1576,339],[1794,334],[1776,520],[1322,956],[1016,1000],[731,1002],[168,804],[1480,849]]){
+      for(let i=0;i<5;i++)props.push({x:x+rand()*94-47,y:y+rand()*42-21,scale:.54+rand()*.64,draw:crag});
+      row(tree,.82,[[x-30,y-14],[x+23,y-12]]);
     }
-    for(const [x,y,a,b] of blocks){
-      for(let j=y+54;j<y+b-18;j+=62)for(let i=x+40;i<x+a-21;i+=67){
-        const X=i+rand()*18-9,Y=j+rand()*14-7;
-        const draw=pick([house,house,tree,tree,tree,tent,column]);
-        const s=.64+rand()*.37,r=(draw===house?44:draw===column?19:31)*s;
-        if(!c.isPointInPath(land,X,Y)||nearRoad(X,Y-17,r)||reserved.some(([u,v,d])=>Math.hypot(u-X,v-Y+17)<r+d-6))continue;
-        place(X,Y,s,draw,r,(rand()-.5)*(draw===house ? .58 : .15));
-        if(draw===house||draw===tent){
-          place(X+26,Y+21,.29,crag,9);
-          if(!nearRoad(X-28,Y+13,13))place(X-28,Y+13,.39,tree,12);
-        }
-      }
+    for(const [x,y] of [[208,938],[459,883],[559,919],[366,732],[625,720],[730,547],[942,504],[1032,612],[1209,523],[1364,641],[1532,655],[1613,479],[1766,398],[1260,873],[1067,842],[1596,247],[1812,183]]){
+      row(cypress,.74,[[x-17,y+7],[x+17,y-4]]);
+      row(cypress,1,[[x,y]]);
     }
-    for(const {x,y,s,draw,angle} of props.sort((a,b)=>a.y-b.y))at(x,y,s,draw,angle);
+    for(const {x,y,draw,scale} of props.sort((a,b)=>a.y-b.y))at(x,y,scale,draw);
   }
+
   function mount(root,ch,nodes,dims){
     const control=root.querySelector("#at-style");
     const canvas=document.createElement("canvas");
@@ -447,29 +436,33 @@
     paint(canvas,sky,ch,nodes,dims);
     const layer=root.querySelector(".at-land");
     layer.replaceChildren(canvas);
-    if(ch===1 && root.querySelector(".cf-motes-layer") && SETTINGS.arenaBgAnim){
-      // Local layers follow the existing map transform. No extra scene-size canvases.
-      function detail(x,y,width,height,cls,paths){
-        const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
-        el.setAttribute("class","at-detail at-"+cls);
-        el.setAttribute("viewBox","0 0 "+width+" "+height);
-        el.style.cssText="left:"+x+"px;top:"+y+"px;width:"+width+"px;height:"+height+"px";
-        el.innerHTML=paths;
-        layer.append(el);
-      }
-      for(const [x,y] of [[340,476],[1690,144],[1090,985],[1420,633]]){
-        detail(x-1,y-(x===1090?90:x===340?111:124),45,30,"flag",'<path fill="#ffdb81" d="M0 30V0H3V30Z"/><path fill="#a43928" stroke="#f8ab52" d="M3 2Q15 8 40 2L29 10 43 16Q19 23 3 16Z"/>');
-        detail(x-6,y-42,12,22,"lamp",'<path fill="#ffcd65" d="M0 22V4Q6 -3 12 4V22Z"/>');
-      }
-      detail(400,121,190,64,"cloud",'<path fill="#f5efe0" opacity=".29" d="M0 54Q14 31 47 39C45 4 96 -12 115 23Q150 17 155 42Q185 40 190 55Z"/>');
-      for(const [x,y] of [[126,612],[528,320],[816,992]]){
-        detail(x,y,160,38,"wave",'<path stroke="#e4fff0" opacity=".66" stroke-width="3" fill="none" d="M4 11q17 -7 42 0t53 0m-50 15q16 -6 33 0t45 0"/>');
-      }
-      for(const [x,y] of [[238,550],[473,414],[1064,761],[688,842]]){
-        detail(x,y,38,93,"pine",'<path fill="#5b3824" d="M16 93V65H23V93Z"/><path fill="#254937" d="M18 0Q-19 90 21 83Q56 80 18 0Z"/><path fill="#78a34e" d="M18 2Q-10 80 16 72Z"/>');
-      }
-      detail(605,180,156,110,"ship",'<path d="M0 93Q57 76 155 99Q98 113 0 93" fill="#b4f1d5" opacity=".55"/><path d="M10 64Q60 95 148 58L117 93H35Z" fill="#733a28" stroke="#ffb956" stroke-width="5"/><path d="M75 76V0" stroke="#452d28" stroke-width="6"/><path d="M68 6L19 61Q44 56 68 69ZM81 8Q131 31 137 53L81 65Z" fill="#ffe9b3"/><path d="M81 17Q116 36 126 48L81 57Z" fill="#ae4131"/>');
+    const overview=document.createElement("details");
+    overview.className="at-overview";
+    overview.innerHTML='<summary>Огляд глави</summary><canvas width="320" height="200" aria-hidden="true"></canvas><button type="button">До поточного вузла</button>';
+    root.append(overview);
+    const mini=overview.querySelector("canvas").getContext("2d");
+    mini.scale(320/dims.w,200/dims.h);
+    mini.drawImage(sky,0,0);
+    mini.drawImage(canvas,0,0);
+    mini.fillStyle="#07132377";
+    mini.fillRect(0,0,dims.w,dims.h);
+    mini.lineWidth=19;
+    mini.strokeStyle="#fff0ba";
+    for(const {points} of streets(ch,nodes))mini.stroke(new Path2D(streetPath(points,ch)));
+    const hero=getHeroHomeNode(ch);
+    for(const n of nodes){
+      mini.beginPath();
+      mini.arc(n.x,n.y,n===hero?53:28,0,Math.PI*2);
+      mini.fillStyle=n===hero?"#ffba45":"#f6e9c6";
+      mini.fill();
+      mini.strokeStyle="#171329";
+      mini.lineWidth=12;
+      mini.stroke();
     }
+    overview.querySelector("button").onclick=()=>{
+      overview.open=false;
+      root.querySelector("#btn-cam-reset").click();
+    };
     function update(){
       root.dataset.atlas=String(style);
       control.textContent=names[style];

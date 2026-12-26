@@ -1043,6 +1043,8 @@
   let _dbOpen = false;
   let _dbDraft = [];
   let suspendedDeck = null;
+  const pocket = matchMedia("(max-width: 800px)");
+  const slotPositions = new WeakMap();
   let _dbCat = "all";
   let _dbRar = "all";
   let _dbQuery = "";
@@ -1061,6 +1063,7 @@
   function setDbFeedback(msg, kind) {
     const el = document.getElementById("db-feedback");
     if (!el) return;
+    document.getElementById("db-notice").textContent = kind === "err" ? msg : "";
     el.textContent = msg;
     el.classList.remove("is-err", "is-ok");
     if (kind === "err") el.classList.add("is-err");
@@ -1070,6 +1073,7 @@
       _dbFeedbackTimer = setTimeout(function () {
         const cur = document.getElementById("db-feedback");
         if (cur) {
+          document.getElementById("db-notice").textContent = "";
           cur.classList.remove("is-err", "is-ok");
           cur.textContent = "Натисни або перетягни карту";
         }
@@ -1306,6 +1310,7 @@
       playSnd("cardPickup");
     }
     catalog.addEventListener("pointerdown",e=>{
+      if (pocket.matches) return;
       if (drag || e.button!==0 || !e.isPrimary) return;
       suppressClick=false;
       const tile=e.target.closest(".db-card-tile");
@@ -1586,6 +1591,7 @@
   function renderDbHudAndTray() {
     const sum = getDeckSummary(_dbDraft);
     const filled = document.getElementById("db-filled");
+    document.getElementById("db-summary").textContent = `Шкода ${sum.dmg}/6 · Лікування ${sum.heal}/3 · Спец ${sum.spec}/1`;
     if (filled) filled.textContent = sum.total + "/10";
 
     // Прогрес-бар бюджету (тільки transform: scaleX — GPU-only!)
@@ -1637,16 +1643,26 @@
     const parts = [];
     for (let g = 0; g < slotSpecs.length; g++) {
       const grp = slotSpecs[g];
+      if (pocket.matches && grp.cls === "is-spec") grp.emptyLbl = "Спецкарта";
       parts.push('<section class="db-group ' + grp.cls + '" style="--slots:' + grp.count + '">' +
         '<h3>' + grp.emptyLbl + ' <span>' + grp.list.length + '/' + grp.count + '</span></h3>');
+      const slots = Array(grp.count).fill(null);
+      for (const pair of grp.list) {
+        const pos = pocket.matches ? slotPositions.get(pair.card) : undefined;
+        if (pos !== undefined) slots[pos] = pair;
+      }
+      for (const pair of grp.list) {
+        if (!slots.includes(pair)) slots[slots.indexOf(null)] = pair;
+      }
       for (let s = 0; s < grp.count; s++) {
-        const pair = grp.list[s];
+        const pair = slots[s];
+        if (pair && pocket.matches) slotPositions.set(pair.card,s);
         if (!pair) {
           parts.push(
-            '<div class="db-tray-slot db-artifact-slot ' + grp.cls + ' is-empty">' +
+            '<button type="button" class="db-tray-slot db-artifact-slot ' + grp.cls + ' is-empty">' +
               '<span class="db-slot-plus" aria-hidden="true">' + plusIconSvg(18) + '</span>' +
               '<span class="db-slot-empty-lbl">' + grp.emptyLbl + '</span>' +
-            '</div>'
+            '</button>'
           );
         } else {
           const entry = getCatalogEntry(pair.card) || {
@@ -1773,7 +1789,7 @@
         (isSwapSource ? " is-swap-source" : "") + '"' +
         ' data-t="' + esc(it.t) + '" data-r="' + it.r + '" data-sp="' + (it.sp ? "1" : "0") + '" data-key="' + esc(it.key) + '"' +
         ' style="--rc:' + it.color + '" aria-label="' + esc(it.name) + '">' +
-          (lazy ? "" : catalogFace(it, sum.countsByKey)) +
+          (lazy && i >= 12 ? "" : catalogFace(it, sum.countsByKey)) +
         '</button>'
       );
     }
@@ -1985,6 +2001,8 @@
           '</div>' +
         '</div>' +
 
+        '<div class="db-switch"><button id="db-mine" aria-pressed="true">Моя колода</button><button id="db-browse" aria-pressed="false">Каталог карт</button></div>' +
+        '<div id="db-summary"></div><div id="db-target"></div><div id="db-notice" role="status"></div>' +
         '<div class="db-tray-wrap" id="db-tray-wrap">' +
           '<div class="db-tray-head">' +
             '<button type="button" id="db-library" aria-haspopup="dialog">Мої колоди · <span id="db-filled"></span></button>' +
@@ -2051,7 +2069,71 @@
     ov.querySelector("#db-library").onclick = openDeckShelf;
     const detachHeader=bindDbCollapsibleHeader(modalEl,headEl);
     const detachDrag=bindDeckDrag(modalEl);
-    _dbCollapseCleanup=()=>{detachDrag();detachHeader?.()};
+    const mine = ov.querySelector("#db-mine");
+    const browse = ov.querySelector("#db-browse");
+    const target = ov.querySelector("#db-target");
+    const order = ov.querySelector("#db-order");
+    let picking = null;
+    let lastPick = -Infinity;
+    let catalogTop = 0;
+    let trayTop = 0;
+
+    function changeView(catalog, slot = null) {
+      closeCardPopover();
+      const wasCatalog = modalEl.classList.contains("db-browsing");
+      if (!wasCatalog) trayTop = modalEl.scrollTop;
+      else if (!picking) catalogTop = modalEl.scrollTop;
+      if (picking) {
+        _dbCat = picking.cat;
+        _dbQuery = picking.query;
+        _dbRar = picking.rarity;
+        order.value = picking.order;
+        showFilters(picking.filters);
+      }
+      const refresh = !!(slot || picking);
+      picking = null;
+      target.textContent = "";
+      ov.querySelector("#db-notice").textContent = "";
+      if (slot) {
+        const group = slot.closest(".db-group");
+        const index = Number(slot.dataset.deckIdx ?? -1);
+        picking = {index, position:[...group.querySelectorAll(".db-tray-slot")].indexOf(slot),
+          cat:_dbCat, query:_dbQuery, rarity:_dbRar, order:order.value, filters:!options.hidden};
+        _dbCat = group.classList.contains("is-dmg") ? "dmg" : group.classList.contains("is-heal") ? "heal" : "spec";
+        _dbQuery = "";
+        _dbRar = "all";
+        order.value = "base";
+        showFilters(false);
+        target.textContent = index < 0 ? "Додати · "+group.querySelector("h3").firstChild.textContent :
+          "Заміна · "+getCardNameSafe(_dbDraft[index]);
+      }
+      modalEl.classList.toggle("db-browsing",catalog);
+      modalEl.classList.toggle("db-picking",!!slot);
+      mine.textContent = catalog ? "Назад" : "Моя колода";
+      mine.setAttribute("aria-pressed",String(!catalog));
+      browse.setAttribute("aria-pressed",String(catalog));
+      if (refresh) {
+        searchInp.value = _dbQuery;
+        picker.value = _dbRar;
+        for (const pill of rarPills.children) pill.classList.toggle("is-active",pill.dataset.rar === _dbRar);
+      }
+      if (refresh || !ov.querySelector("#db-catalog").firstChild) renderDbCatalog();
+      modalEl.scrollTop = catalog ? (slot ? 0 : catalogTop) : trayTop;
+      requestAnimationFrame(syncDbCardScales);
+    }
+    mine.onclick = () => changeView(false);
+    browse.onclick = () => {
+      if (!modalEl.classList.contains("db-browsing")) {
+        cancelSwapMode(true);
+        changeView(true);
+      }
+    };
+    function resizeWorkshop() {
+      changeView(false);
+      renderDbHudAndTray();
+    }
+    pocket.addEventListener("change",resizeWorkshop);
+    _dbCollapseCleanup=()=>{pocket.removeEventListener("change",resizeWorkshop);detachDrag();detachHeader?.()};
 
     if (_dbResizeObserver) {
       try { _dbResizeObserver.disconnect(); } catch (_) {}
@@ -2151,6 +2233,12 @@
     const tray = document.getElementById("db-tray");
     if (tray) {
       tray.addEventListener("click", function (e) {
+        const slot = e.target.closest(".db-tray-slot");
+        if (slot && pocket.matches && !_dbSwapTarget) {
+          if (e.detail && performance.now()-lastPick < 300) return;
+          changeView(true,slot);
+          return;
+        }
         const btn = e.target.closest(".db-tray-slot.is-filled");
         if (!btn) return;
         const idx = Number(btn.getAttribute("data-deck-idx"));
@@ -2175,6 +2263,29 @@
         const key = tile.getAttribute("data-key") || "";
         const entry = _catalogMap ? _catalogMap[key] : null;
         if (!entry) return;
+
+        if (picking && pocket.matches) {
+          const {index,position} = picking;
+          const check = canAddCard(_dbDraft.filter((_,i)=>i!==index),entry);
+          if (!check.ok || entry.cat !== _dbCat) {
+            setDbFeedback(check.reason || "Обери карту цієї групи.", "err");
+            playSnd("err");
+            return;
+          }
+          lastPick = performance.now();
+          const card = normalizeCard(entry);
+          const changed = index < 0 ? _dbDraft.length : index;
+          _dbDraft[changed] = card;
+          slotPositions.set(card,position);
+          renderDbHudAndTray();
+          changeView(false);
+          const updated = tray.querySelector('[data-deck-idx="'+changed+'"]');
+          updated.focus({preventScroll:true});
+          updated.classList.add("db-changed");
+          setTimeout(()=>updated.classList.remove("db-changed"),700);
+          playSnd("card");
+          return;
+        }
 
         if (_dbSwapTarget) {
           const prevKey = _dbSwapTarget.key;
@@ -2201,6 +2312,7 @@
           addToDraft(state.entry);
         } else if (act === "swap") {
           enterSwapMode(state.entry);
+          if (pocket.matches && _dbSwapTarget) changeView(false);
         } else if (act === "remove") {
           if (state.deckIdx >= 0 && state.deckIdx < _dbDraft.length) {
             playSnd("click");
@@ -2300,7 +2412,7 @@
     buildCatalog(true);
     renderDbShell(ov);
     renderDbHudAndTray();
-    renderDbCatalog();
+    if (!pocket.matches) renderDbCatalog();
 
     ov.classList.add("open", "show");
     ov.setAttribute("aria-hidden", "false");
@@ -2496,6 +2608,8 @@
           closeCardInfoModal();
         } else if (_dbPopoverState) {
           closeCardPopover();
+        } else if (pocket.matches && document.querySelector(".db-browsing")) {
+          document.getElementById("db-mine").click();
         } else if (_dbSwapTarget) {
           cancelSwapMode(false);
         } else {

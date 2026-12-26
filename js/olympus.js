@@ -58,7 +58,7 @@
   }
   // Keep the original header and its routes. Only a section opened from home owns the bar.
   const sections = {
-    "btn-campaign-open": ["campaign-ov", () => closeCampaignMap()],
+
     "btn-ranked-deck": ["deckbuilder-ov", () => DCARD_RANKED.closeDeckBuilder(true)],
     "btn-market-open": ["market-ov", () => DCARD_MARKET.closeMarketModal()],
     "card-codex": ["codex-ov", () => document.getElementById("cx-close").click()]
@@ -178,6 +178,28 @@
     </svg>`;
   }
 
+  function storyCard() {
+    const ch = isChapter2BossCleared() ? 3 : isChapter1BossCleared() ? 2 : 1;
+    const state = getCampaignState(ch);
+    const started = ch > 1 || state.cleared.length || state.maxLvl > 1;
+    const colors = [null,["#67b3ad","#e6ab60","#ae4830"],["#718dbd","#b8dcff","#354978"],["#446e67","#a2b782","#553c64"]][ch];
+    return `<button id="btn-campaign-open" data-chapter="${ch}">
+      <svg viewBox="0 0 310 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path fill="${colors[0]}" d="M0 0H310V120H0Z"/>
+        <circle cx="139" cy="48" r="45" fill="${colors[1]}"/>
+        <path fill="#234254" d="M0 84L57 29L80 64L150 83L235 19L310 62V120H0Z"/>
+        <path fill="#172a32" d="M0 110L86 75H210L310 115V120H0Z"/>
+        ${ch===2 ? '<path fill="#d7f5ff" d="M39 96L83 39L99 57L133 7L173 53L189 32L237 97Z"/><path fill="#48669a" d="M133 7L125 53L102 94H188L160 65L147 56Z"/><path fill="#a8deed" d="M0 98L87 88L181 101L310 90V120H0Z"/>' :
+          ch===3 ? '<path fill="none" stroke="#20342d" stroke-width="16" d="M151 115Q85 30 148 26M130 114Q162 49 84 55M145 115Q212 61 177 40"/><path fill="#d48268" d="M130 21L167 22L147 37ZM95 48L66 55L88 65ZM164 33L192 39L181 53Z"/>' : `
+        <path fill="${colors[2]}" stroke="#ffe5b4" stroke-width="4" d="M73 48L139 17L205 48Z"/>
+        <path stroke="#f9da9d" stroke-width="9" d="M90 52V89M110 52V89M130 52V89M150 52V89M170 52V89M190 52V89M78 89H201M66 101H212"/>`}
+        <path fill="#0c2428" d="M0 120V95L26 87L36 22L48 87L57 63L65 104L203 112L226 41L239 91L260 32L277 73L310 51V120Z"/>
+      </svg>
+      <span><strong>Шлях Арен</strong>Сюжетна кампанія${started ? " · "+getCampaignMeta(ch).title : ""}</span>
+      <b>${started?"Продовжити":"Почати"}</b>
+    </button>`;
+  }
+
   function trialHall(players,tour,draft) {
     const stepper=`<span class="ol-count" role="group" aria-label="Гравців у Виборі Мойр">
       <button data-step="-1" aria-label="Менше гравців">−</button>
@@ -201,6 +223,7 @@
       </div>
       <div class="trial-list">
       ${trial("play","Швидкий бій","Отримай випадкову руку й залишся останнім за столом.","2–4 гравці",choices('p',[2,3,4],players),"btn-quick-fight","Почати бій")}
+      ${storyCard()}
       ${trial("tournament","Турнір","Здобудь дві перемоги в серії поєдинків.","3–4 гравці",choices('t',[3,4],tour),"btn-tour-start","Почати турнір")}
       ${trial("fate","Вибір Мойр","Обери свої карти й передай частину суперникам за шість кроків.","2–6 гравців",stepper,"btn-moirai-open","Обрати карти")}
       ${trial("online","Онлайн-лобі","Створи кімнату або приєднайся до інших гравців. Потрібен інтернет.","2–6 гравців","","btn-online-open","До кімнат")}
@@ -264,7 +287,7 @@
         <div class="ol-brand">${seal}DCARD</div>
         <nav aria-label="Розділи">
           <button aria-current="page" data-home>${stone}${medal("home")}Головна</button>
-          <button id="btn-campaign-open">${stone}${medal("campaign")}Кампанія</button>
+
           <button id="btn-ranked-deck">${stone}${medal("deck")}Колода</button>
           <button id="btn-market-open">${stone}${medal("market")}Ринок</button>
           <button id="card-codex">${stone}${medal("codex")}Кодекс</button>
@@ -348,7 +371,7 @@
     root.onkeydown = e => {
       if (panel.hidden) return;
       if (e.key === "Tab") {
-        const buttons = Array.from(panel.querySelectorAll("button:enabled")).filter(b=>!b.closest("[hidden]"));
+        const buttons = Array.from(panel.querySelectorAll("button:enabled")).filter(b=>b.getClientRects().length);
         const first = buttons[0], last = buttons[buttons.length-1];
         if (e.target === (e.shiftKey ? first : last)) {
           e.preventDefault();

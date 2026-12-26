@@ -2312,11 +2312,13 @@ function openCampaignMap(focusLvl = null, focusChapter = null) {
   window._cfShowChests = false;
   ov.classList.add("open");
   ov.setAttribute("aria-hidden", "false");
+  $("bento-root").inert = true;
   renderCampaignMap(false);
+  $("btn-cf-close").focus({preventScroll:true});
   snd("swap");
 }
 
-function closeCampaignMap() {
+function closeCampaignMap(launching = false) {
   const ov = $("campaign-ov");
   if (!ov) return;
   stopCampaignCam();
@@ -2325,11 +2327,16 @@ function closeCampaignMap() {
   ov.classList.remove("open");
   ov.setAttribute("aria-hidden", "true");
   ov.replaceChildren();
+  $("bento-root").inert = false;
+  if (launching !== true) {
+    if ($("ol-modes")?.hidden) document.querySelector(".ol-play[aria-controls]")?.click();
+    $("btn-campaign-open")?.focus({preventScroll:true});
+  }
   snd("throw");
 }
 
 function campaignSparkBurst(x, y, cols) {
-  const isPerf = (typeof SETTINGS !== "undefined" && SETTINGS.gfx === "perf") || window.matchMedia?.("(max-width: 767px)").matches;
+  const isPerf = (typeof SETTINGS !== "undefined" && SETTINGS.gfx === "perf") || window.matchMedia?.("(max-width: 767px), (prefers-reduced-motion: reduce)").matches;
   const count = isPerf ? 7 : 12;
   for (let k = 0; k < count; k++) {
     const p = document.createElement("div");
@@ -2452,7 +2459,7 @@ function launchCampaignBattleDirect(ch, lvl) {
   CAMPAIGN = { chapter: ch, lvl };
   TOUR = null;
   isPaused = false;
-  closeCampaignMap();
+  closeCampaignMap(true);
   start(2);
 }
 
@@ -3613,7 +3620,7 @@ function renderCampaignMap(isChapterSwitch = false) {
   const st = getCampaignState(ch);
   const dims = getCampaignMapDims(ch);
 
-  const isLowPower = (typeof SETTINGS !== "undefined" && (!SETTINGS.mapAnim || SETTINGS.preset === "low" || SETTINGS.gfx === "perf")) || window.matchMedia?.("(max-width: 767px)").matches;
+  const isLowPower = (typeof SETTINGS !== "undefined" && (!SETTINGS.mapAnim || SETTINGS.preset === "low" || SETTINGS.gfx === "perf")) || window.matchMedia?.("(max-width: 767px), (prefers-reduced-motion: reduce)").matches;
   ov.classList.toggle("cf-lite-mode", !!isLowPower);
   ov.classList.toggle("cf-chapter-2", ch === 2);
   ov.classList.toggle("cf-chapter-3", ch === 3);
@@ -3647,7 +3654,9 @@ function renderCampaignMap(isChapterSwitch = false) {
       ? `<span class="cf-map-chest ${rewardClaimed ? "claimed" : unlocked ? "ready" : "locked"}" title="${n.rewardLabel}">${rewardClaimed ? UI_IC.check : UI_IC.chest}</span>`
       : "";
 
-    const innerGlyph = !unlocked
+    const innerGlyph = ch === 1 && !unlocked
+      ? `<span class="cf-nd-num">${n.numLabel}</span><span class="cf-nd-lock">${UI_IC.lock}</span>`
+      : !unlocked
       ? `<span class="cf-nd-lock">${UI_IC.lock}</span>`
       : n.lvl === 10
       ? `<span class="cf-nd-glyph">${UI_IC.crown}</span>`
@@ -3712,7 +3721,7 @@ function renderCampaignMap(isChapterSwitch = false) {
   ov.innerHTML = `
     <div class="cf-ow-root ${ch === 2 ? "is-chapter-2" : ""} ${ch === 3 ? "is-chapter-3" : ""} ${isChapterSwitch ? "is-chapter-enter" : ""}">
       <header class="at-head">
-        <button type="button" id="btn-cf-close" aria-label="Назад у меню">${UI_IC.back}<span>Меню</span></button>
+        <button type="button" id="btn-cf-close" aria-label="До вибору режиму">${UI_IC.back}<span>До бою</span></button>
         <h2>${meta.title}</h2>
         <nav aria-label="Глави кампанії">
           ${[1,2,3].map(num=>`<button type="button" id="btn-cf-ch${num}" aria-label="${getCampaignMeta(num).title}" aria-pressed="${ch===num}">${num===2&&!ch1Done||num===3&&!ch2Done ? UI_IC.lock : ""}${getCampaignMeta(num).roman}</button>`).join("")}
@@ -3733,7 +3742,7 @@ function renderCampaignMap(isChapterSwitch = false) {
         <div class="cf-world" id="cf-world" style="width:${dims.w}px; height:${dims.h}px;">
           <div class="at-land" aria-hidden="true"></div>
           ${routesLayerHtml}
-          ${!isLowPower ? `<div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>` : ""}
+          ${!isLowPower && ch !== 1 ? `<div class="cf-motes-layer" aria-hidden="true">${motesHtml}</div>` : ""}
 
           <div class="cf-hero-token" id="cf-hero-token" style="transform:translate3d(${heroNode.x}px, ${heroNode.y}px, 0);" aria-hidden="true">
             <div class="cf-ht-bob">
@@ -3771,7 +3780,7 @@ function renderCampaignMap(isChapterSwitch = false) {
 
 function initCampaignCameraAndEvents() {
   const closeBtn = $("btn-cf-close");
-  if (closeBtn) closeBtn.onclick = closeCampaignMap;
+  if (closeBtn) closeBtn.onclick = () => closeCampaignMap();
 
   const ch1Btn = $("btn-cf-ch1");
   if (ch1Btn) {
@@ -3831,7 +3840,7 @@ function initCampaignCameraAndEvents() {
   const vw = () => vp.clientWidth || window.innerWidth;
   const vh = () => vp.clientHeight || window.innerHeight;
   const overviewScale = () => vw() >= 951 && vh() >= 600
-    ? Math.min(vw()/MAP_W,(vh()-120)/(MAP_H*.87))
+    ? Math.min(vw()/MAP_W,(vh()-120)/(MAP_H*(activeCh===1 ? .94 : .87)))
     : Math.max(.48,Math.min(1.15,Math.max(vw()/MAP_W,vh()/MAP_H)));
   const minScale = () => Math.min(overviewScale(),Math.max(.38,Math.min(vw()/MAP_W,vh()/MAP_H)*.94));
   const MAX_SCALE = 2.05;
@@ -3840,17 +3849,23 @@ function initCampaignCameraAndEvents() {
     const zoomed=!!window._cfZoomedLvl;
     const limit=(v,min,max)=>Math.min(max,Math.max(min,v));
     const extraX=zoomed && w>=840 ? 370 : 0;
-    const extraY=zoomed && w<840 ? h*.56 : 0;
+    const extraY=w<840 ? h*(zoomed ? .56 : .31) : 0;
     return {
       x: sw<=w && !extraX ? (w-sw)/2 : limit(tx,w-sw-extraX,0),
-      y: sh<=h && !extraY ? Math.max((h-sh)/2,w>=951?58:0) : limit(ty,h-sh-extraY-68,90)
+      y: sh<=h && !extraY ? Math.max((h-sh)/2,w>=951?58:0) : limit(ty,h-sh-extraY-68,w<840 ? h*.36 : 90)
     };
   };
   const focusNode=getHeroHomeNode();
-  const initSc=overviewScale();
-  const initPos=clampTarget(vw()/2-focusNode.x*initSc, vh()/2-focusNode.y*initSc,initSc);
+  const initSc=vw()<840 ? Math.max(.85,overviewScale()) : overviewScale();
+  const focusX = node => {
+    if (activeCh !== 1 || vw() >= 840) return vw()/2;
+    const next = getCampaignNodes(1).find(n => n.id === node.next?.[0]);
+    const offset = next ? (next.x-node.x)*initSc/2 : 0;
+    return vw()/2 - Math.max(-vw()*.18, Math.min(vw()*.18,offset));
+  };
+  const initPos=clampTarget(focusX(focusNode)-focusNode.x*initSc, vh()/2-focusNode.y*initSc,initSc);
   if (vw()>=951 && vh()>=600) initPos.y=58;
-  else if (MAP_H*initSc<=vh()*1.22) {
+  else if (vw()>=840 && MAP_H*initSc<=vh()*1.22) {
     const firstY=Math.min(...getCampaignNodes(activeCh).map(n=>n.y));
     const top=vw()>=951 ? 99 : 143;
     initPos.y=Math.max((vh()-MAP_H*initSc)/2,top-firstY*initSc);
@@ -3926,8 +3941,8 @@ function initCampaignCameraAndEvents() {
     resetView() {
       const n = getHeroHomeNode();
       const isDesk = vw() >= 840;
-      const ax = vw() * 0.5;
-      cam.flyTo(n.x, n.y, overviewScale(), ax, vh() * 0.5);
+      const ax = focusX(n);
+      cam.flyTo(n.x, n.y, isDesk ? overviewScale() : Math.max(.85,overviewScale()), ax, vh() * 0.5);
     }
   };
 
@@ -5406,7 +5421,7 @@ function bindMenuButtons() {
     "btn-ranked-deck": () => window.DCARD_RANKED?.openDeckBuilder(),
     "btn-online-open": () => window.DCARD_NET?.openNetModal(),
     "btn-market-open": () => window.DCARD_MARKET?.openMarketModal("daily"),
-    "btn-campaign-open": () => openCampaignMap(),
+    "btn-campaign-open": () => openCampaignMap(null, Number($("btn-campaign-open").dataset.chapter)),
     "card-codex": () => openCodex(),
     "card-settings": () => openSettings(),
     "btn-tour-start": launchTournament,
@@ -6085,7 +6100,7 @@ function renderCodex(filter = CX_CAT) {
       row.focus({preventScroll:true});
     };
     folio.appendChild(collapse);
-    folio.classList.toggle("cx-expanded",expand && matchMedia("(max-width: 800px)").matches);
+    folio.classList.toggle("cx-expanded",expand && matchMedia("(max-width: 800px), (max-height: 540px)").matches);
     if (folio.classList.contains("cx-expanded")) collapse.focus({preventScroll:true});
     const preview = folio.querySelector(".cx-showpiece");
     {
