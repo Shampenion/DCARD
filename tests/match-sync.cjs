@@ -173,7 +173,65 @@ async function delayedTurns() {
   assert.equal(timers.size,0);
 }
 
+async function testCardBalance() {
+  const ctx = client(database(), "classic", 2, 0, 0, 2);
+  ctx.NET.active = false;
+  ctx.CU = {a:0,d:1,tar:false};
+  ctx.burnHealCardFx = noop;
+  ctx.triggerSnowShieldFx = noop;
+  ctx.ultFx = noop;
+  ctx.satFx = async (_, __, bite, drain) => { bite(); drain(); };
+  ctx.perseusMirrorFx = async (_, __, reflect) => reflect();
+  ctx.aegisCounterFx = async (_, __, ___, counter) => counter();
+  ctx.sunFx = async (_, cleanse, heal) => { cleanse(); heal(); };
+  ctx.reverseHealImpact = async (i, dmg) => { ctx.P[i].hp -= dmg; };
+  ctx.addFx = vm.runInContext("(" + section(fx, "function addFx(", "function suitFx(") + ")", ctx);
+  const play = async (attack, defense, state = {}) => {
+    for (const p of ctx.P) Object.assign(p, {hp:70, maxHp:100, fx:[], revHeal:0, noHeal:0, tempShield:0, labyrinth:0});
+    Object.assign(ctx.P[0], state);
+    await ctx.fight(0,1,[attack,defense]);
+  };
+  const pass = {t:"_",r:0};
+  for (let r=0; r<5; r++) {
+    await play({t:"p",r},pass);
+    assert.equal(ctx.P[1].fx[0].v * ctx.P[1].fx[0].left,[14,20,30,39,56][r]);
+    await play({t:"g",r},pass);
+    assert.equal(ctx.P[0].fx[0].v * ctx.P[0].fx[0].left,[12,18,27,36,56][r]);
+  }
+  await play({t:"g",r:0},pass,{revHeal:1});
+  assert.equal(ctx.P[0].hp,58);
+  assert.equal(ctx.P[0].fx.length,0);
+  await play({t:"g",r:1},pass,{noHeal:1});
+  assert.equal(ctx.P[0].fx.length,0);
+  await play({t:"n",r:4},pass,{revHeal:1,noHeal:1});
+  assert.equal(ctx.P[0].hp,100);
+  assert.equal(ctx.P[0].revHeal + ctx.P[0].noHeal,0);
+  await play({t:"v",r:4},{t:"m",r:2});
+  assert.equal(ctx.P[0].hp,45);
+  assert.equal(ctx.P[1].hp,70);
+  await play({t:"v",r:4},pass);
+  assert.equal(ctx.P[0].hp,95);
+  assert.equal(ctx.P[1].hp,45);
+  ctx.P[1].lastRoundAction = {kind:"dmg", val:40};
+  await play({t:"Σ",r:3},{t:"m",r:2});
+  assert.equal(ctx.P[0].hp,40);
+  assert.equal(ctx.P[1].hp,70);
+  await play({t:"v",r:4},pass,{revHeal:1});
+  assert.equal(ctx.P[0].hp,45);
+  assert.equal(ctx.P[1].hp,45);
+  ctx.huskadFx = async (_, __, strike) => strike();
+  await play({t:"u",r:4},pass,{maxHp:115});
+  assert.equal(ctx.P[1].hp,25);
+  ctx.heliosChariotFx = async (_, __, strike) => strike();
+  await play({t:"G",r:3},pass);
+  assert.equal(ctx.P[1].hp,44);
+  assert.equal(ctx.P[1].fx[0].v * ctx.P[1].fx[0].left,18);
+  await play({t:"G",r:3},{t:"m",r:2});
+  assert.equal(ctx.P[1].fx.length,0);
+}
+
 async function test() {
+  await testCardBalance();
   await delayedTurns();
   let duels = 0;
   for (const arena of ["eclipse","classic","permafrost","forest","swamp","colosseum","mirror","forge","pantheon","astral"]) {

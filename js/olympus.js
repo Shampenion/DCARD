@@ -92,6 +92,10 @@
     }
   }
   const watchSections = new MutationObserver(() => {
+    if (!document.body.dataset.hall && document.querySelector("#market-ov.open") && document.querySelector(".ol-home #btn-market-open")) {
+      markSection("btn-market-open");
+      return;
+    }
     const id = document.body.dataset.hall;
     if (!id || document.getElementById(sections[id][0]).classList.contains("open")) return;
     markSection("");

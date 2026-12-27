@@ -200,14 +200,14 @@
     const meta = typeof cardEffectMeta === "function" ? cardEffectMeta(c, false) : null;
     const t = c.t;
     const customHints = {
-      Ф: "11 шкоди (18 при <40 HP)",
+      Ф: "16 шкоди (23 при <40 HP)",
       Й: "20 шкоди + детонація ×2 отрути й кровотечі",
       И: "15 шкоди + відплата до +12 за минулий раунд",
       Ч: "10–28 шкоди · Дубль: макс. 28 та +6 HP",
-      Щ: "25 шкоди (35 якщо у ворога більше хілів)",
-      Я: "20 шкоди + 5 за зіграну карту ворога (до +15)",
-      Ї: "21 шкоди + відкриває 2 карти в руці ворога",
-      Л: "19 шкоди + ворог грає наступну карту наосліп",
+      Щ: "31 шкоди (41 якщо у ворога більше хілів)",
+      Я: "26 шкоди + 5 за зіграну карту ворога (до +15)",
+      Ї: "28 шкоди + відкриває 2 карти в руці ворога",
+      Л: "26 шкоди + ворог грає наступну карту наосліп",
       Є: "25–45 шкоди + 3 випадкові ефекти хаосу",
       Н: "16 шкоди або 22, якщо у ворога більше HP",
       е: "Перелив · +18 HP, до 8 надлишку стають щитом на хід",
@@ -223,7 +223,7 @@
       P: "7 шкоди + отрута −4×2 кола",
       Z: "23 шкоди · пробиває блок Егіди",
       Y: "Подвійний удар: 2 × 12 шкоди",
-      j: "18 шкоди в атаці / 25 із засідки в захисті",
+      j: "22 шкоди в атаці / 29 із засідки в захисті",
       l: "22 шкоди · блокує наступний хіл ворога",
       A: "10 шкоди · забирає пріоритет наступного ходу",
       C: "Випадково 5–35 шкоди (30–35 — крит)",
@@ -231,10 +231,10 @@
       E: "14 шкоди · обертає наступний хіл ворога в урон",
       q: "22 шкоди · скам'янює 1 карту ворога на 2 кола",
       a: "30 шкоди + горіння −15 наступного кола",
-      G: "26 шкоди + горіння −15 наступного кола",
+      G: "26 шкоди + горіння по 9 за 2 кола",
       L: "34 шкоди (42 якщо у тебе <50 HP)",
       0: "−30 HP ворогу та +15 HP собі",
-      v: "−25 HP ворогу та +25 HP собі (вампіризм)",
+      v: "25 шкоди, лікує за фактично відібрані HP",
       o: "40 шкоди · знищує щити та всі бафи ворога",
       ξ: "45 шкоди (60 при ≥2 статусах) · знімає бафи",
       ω: "40 шкоди · страта ≤35 HP або крадіжка карти",
@@ -249,7 +249,7 @@
       i: "Панцир −60% (відбиває 60% кригою) + заморозка спецкарти",
       f: "−34 HP + Горіння −7×2 + баф +25% до наступної атаки",
       x: "−32 HP (страта −65 HP при ≤30 HP) + +15 HP за добивання",
-      u: "Лють: шкода = 100 − твоє поточне HP",
+      u: "Лють: шкода = максимальне HP мінус поточне",
       w: "Обмін руками з суперником",
       e: "Рулетка 4 мастей (Піка/Чирва/Бубна/Трефа)",
       c: "Копіює карту суперника з силою ×1.25",
@@ -281,8 +281,8 @@
     if (customHints[t]) return customHints[t];
     if (meta && meta.tip) {
       const v = typeof val === "function" ? val(c, 100) : 0;
-      if (t === "p") return `Отрута −15×${DUR[c.r]} кола`;
-      if (t === "g") return `Регенерація +20×${DUR[c.r]} кола`;
+      if (t === "p") return `Отрута −${val0(c)}×${DUR[c.r]} кола`;
+      if (t === "g") return `Регенерація +${val0(c)}×${DUR[c.r]} кола`;
       if (HEAL_CARDS.includes(t)) return `+${v} HP · ${meta.tip}`;
       return `${v ? "−" + v + " HP · " : ""}${meta.tip}`;
     }
@@ -294,17 +294,24 @@
     return CODEX_ENTRIES.filter(e => e.cat === cat && e.r === r);
   }
 
+  function draftBaseValue(card) {
+    const base = val0(card, card.t === "u" ? 55 : 100);
+    if (card.t === "p" || card.t === "g") return base * DUR[card.r] * 0.8;
+    if (isSp(card.t)) return Math.max(base, R[card.r].d);
+    return base;
+  }
+
   function pickTwoFromSamePool(pool, usedSet) {
     const clean = pool.filter(e => !usedSet.has(cardKey(e)));
     const src = clean.length >= 2 ? clean : pool;
     if (src.length < 2) return null;
     const sh = shuffleArr(src);
     const c1 = sh[0];
-    const v1 = typeof val0 === "function" ? val0(c1, 100) : 15;
+    const v1 = draftBaseValue(c1);
     const rest = sh.slice(1).filter(e => cardKey(e) !== cardKey(c1));
     rest.sort((a, b) => {
-      const da = Math.abs((typeof val0 === "function" ? val0(a, 100) : 15) - v1);
-      const db = Math.abs((typeof val0 === "function" ? val0(b, 100) : 15) - v1);
+      const da = Math.abs((draftBaseValue(a)) - v1);
+      const db = Math.abs((draftBaseValue(b)) - v1);
       return da - db;
     });
     const top = rest.slice(0, Math.min(6, rest.length));
@@ -312,18 +319,17 @@
     return c2 ? [cloneCard(c1), cloneCard(c2)] : null;
   }
 
-  function generatePairForPlayer(step, currentDeck) {
+  function generatePairForPlayer(step, currentDeck, roll) {
     const used = new Set((currentDeck || []).map(cardKey));
 
     // Крок 1: 2 карти ШКОДИ (Зелена r=0 або Синя r=1, однакова рідкість)
     if (step === 1) {
-      const r = Math.random() < 0.55 ? 0 : 1;
+      const r = roll < 0.55 ? 0 : 1;
       return pickTwoFromSamePool(getEntries("dmg", r), used) || [{ t: "d", r }, { t: "p", r }];
     }
 
     // Крок 2: 2 карти ЛІКУВАННЯ (Зелена r=0, Синя r=1 або Фіолетова r=2, однакова рідкість)
     if (step === 2) {
-      const roll = Math.random();
       const r = roll < 0.35 ? 0 : roll < 0.78 ? 1 : 2;
       return pickTwoFromSamePool(getEntries("heal", r), used) || [{ t: "h", r }, { t: "g", r }];
     }
@@ -336,28 +342,26 @@
 
     // Крок 4: 2 карти ШКОДИ (Фіолетова r=2, Червона r=3 або Легендарна r=4, однакова рідкість)
     if (step === 4) {
-      const roll = Math.random();
       const r = roll < 0.28 ? 4 : roll < 0.75 ? 3 : 2;
       return pickTwoFromSamePool(getEntries("dmg", r), used) || [{ t: "d", r }, { t: "p", r }];
     }
 
     // Крок 5 («Козир Лікування»): 2 сильні карти ЛІКУВАННЯ (r = 2, 3 або 4) — друга згорає
     if (step === 5) {
-      const roll = Math.random();
       const r = roll < 0.26 ? 4 : roll < 0.68 ? 3 : 2;
       return pickTwoFromSamePool(getEntries("heal", r), used) || [{ t: "h", r }, { t: "g", r }];
     }
 
     // Крок 6 («Спецкарта Мойр»): 2 СПЕЦКАРТИ однакової рідкості (r = 2, 3 або 4) — друга згорає
-    const roll = Math.random();
     const r = roll < 0.32 ? 4 : roll < 0.74 ? 3 : 2;
     return pickTwoFromSamePool(getEntries("spec", r), used) || [{ t: "s", r: 2 }, { t: "m", r: 2 }];
   }
 
   function generateAllStepPairs(step, nPlayers, decks) {
+    const roll = Math.random();
     const out = [];
     for (let i = 0; i < nPlayers; i++) {
-      out.push(generatePairForPlayer(step, decks[i] || []));
+      out.push(generatePairForPlayer(step, decks[i] || [], roll));
     }
     return out;
   }
@@ -366,7 +370,7 @@
   function evaluateDraftCard(card, currentDeck) {
     const deck = currentDeck || [];
     const t = card.t;
-    const baseVal = typeof val0 === "function" ? val0(card, 100) : 15;
+    const baseVal = draftBaseValue(card);
     let score = baseVal + (card.r + 1) * 4.5;
 
     const healCount = deck.filter(c => HEAL_CARDS.includes(c.t)).length;

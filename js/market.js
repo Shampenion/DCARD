@@ -2975,7 +2975,11 @@
     return `
       <div class="mkt-topbar">
         <div class="mkt-top-left">
-          <div class="mkt-top-ico">${marketEmblemSvg("mkt-hdr-svg")}</div>
+          <svg class="mkt-brazier" viewBox="0 0 32 44" aria-hidden="true">
+            <path fill="#ff923b" d="M7 23Q3 16 11 9L11 15Q18 9 15 0Q25 9 21 16L25 12Q29 21 22 23Z"/>
+            <path fill="#fff1a2" d="M12 22Q10 18 17 11L21 22Z"/>
+            <path fill="#94603b" stroke="#ebc07a" d="M3 23H29L21 30H11ZM13 30H19L22 42H10Z"/>
+          </svg>
           <div>
             <div class="mkt-top-title">Агора Олімпу</div>
             <div class="mkt-top-sub">Ринок артефактів</div>
@@ -2997,51 +3001,100 @@
   }
 
   function treasuryArt(r) {
-    const [high,mid,shade,motif] = {
-      common:["#ffdf95","#ba8446","#573921","M0 6V0H11V6H6V3M16 0V6H24"],
-      rare:["#eeffff","#92b8cf","#394964","M0 6Q6 -4 12 3T24 3"],
-      epic:["#ffe5ff","#b38cba","#523551","M0 3L6 0L12 3L18 0L24 3L18 6L12 3L6 6Z"],
-      mythic:["#ffbc79","#bd6241","#37282e","M0 0L6 6L12 0L18 6L24 0"],
-      legendary:["#fffac4","#ffbf45","#81400f","M0 6V0H10V6H5V3M13 0V6H23V0H18V3"]
+    const id = uid("vault");
+    const [light, panel, shadow, edge, metal, patina, glow] = {
+      common:    ["#c2cf80", "#62733a", "#202c19", "#f5e59b", "#9d9954", "#494126", "#90ef81"],
+      rare:      ["#83e9ff", "#146da0", "#0c2348", "#ffe5ae", "#c18a52", "#513225", "#65dfff"],
+      epic:      ["#e6a6ff", "#733499", "#271439", "#ffe4ff", "#a67ac1", "#412654", "#eb80ff"],
+      mythic:    ["#9d8582", "#482f32", "#190f17", "#ffc599", "#aa553c", "#46252a", "#ff6021"],
+      legendary: ["#fffef2", "#f2dca3", "#947043", "#ffffce", "#edb13b", "#814313", "#ffdc58"]
     }[r.key];
-    const id=uid("vault");
-    const metal=`url(#${id}m)`, wood=`url(#${id}w)`;
-    const royal=r.key==="legendary", iron=r.key==="mythic";
-    const band=`<path d="M38 79Q38 44 56 41H69Q54 49 54 79V126H38Z" fill="${metal}" stroke="#110f13" stroke-width="2"/>
-      <path d="M41 74Q42 49 56 44M41 91V121" fill="none" stroke="${high}" stroke-width="2"/>
-      <path d="M28 103L44 119H64L56 130H28Z" fill="${metal}" stroke="#1b1517"/>
-      <circle cx="47" cy="63" r="3" fill="${shade}"/><circle cx="47" cy="62" r="2" fill="${high}"/>
-      <circle cx="47" cy="99" r="3" fill="${shade}"/><circle cx="47" cy="98" r="2" fill="${high}"/>
-      ${royal?`<path d="M75 43Q64 52 64 77V123" stroke="${high}" fill="none" stroke-width="4"/>`:""}
-      ${iron?`<path d="M33 78L17 42L52 65L64 85L48 104Z" fill="${metal}" stroke="#24151d"/><path d="M28 56L52 83L47 94Z" fill="#ff6330"/>`:""}`;
-    return `<svg class="vault-art" viewBox="0 0 216 164" aria-hidden="true">
+    const trim = `url(#${id}trim)`;
+    const enamel = `url(#${id}panel)`;
+    const sun = r.key === "legendary";
+    const arcane = r.key === "epic";
+    const iron = r.key === "mythic";
+    const gradient = (name, colors) => `<linearGradient id="${id}${name}" x2="0" y2="1">
+      ${colors.map((color, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join("")}
+    </linearGradient>`;
+
+    // Орнамент у локальних координатах передньої панелі.
+    let ornament;
+    if (r.key === "rare") {
+      ornament = `<path fill="#75e9f8" stroke="#073e69" stroke-width="1.5" d="M0 23C4 1 31 -5 34 11C36 22 20 23 22 13Q25 17 28 13C26 3 10 15 21 23C38 35 44 0 66 3C84 5 77 25 67 19Q61 15 68 11C67 16 74 14 70 10C58 3 53 38 24 33Q9 31 10 19Z"/>`;
+    } else if (arcane) {
+      ornament = `<path fill="none" stroke="#f3bcff" stroke-width="1.7" d="M0 17L19 1L39 17L59 1L78 17L59 33L39 17L19 33Z M0 3L39 33L78 3M0 31L39 1L78 31"/>`;
+    } else if (iron) {
+      const cracks = "M1 3L14 19L24 21L31 33M14 19L9 32M24 21L42 12L51 20L66 15L77 1M42 12L37 0M51 20L48 25L56 34M66 15L77 25";
+      ornament = `<path d="${cracks}" stroke="#ff3900" stroke-width="5" opacity=".58" fill="none"/>
+        <path d="${cracks}" stroke="#ffb24b" stroke-width="1.8" fill="none"/>`;
+    } else {
+      const twig = `<path d="M40 32Q13 27 3 2Q6 24 40 34ZM13 20Q0 20 0 10Q9 11 13 20ZM23 27Q8 31 6 22Q17 21 23 27ZM35 32Q23 38 17 31Q25 28 35 32ZM16 19Q7 9 13 1Q20 7 16 19ZM25 26Q16 17 21 9Q28 13 25 26ZM36 31Q25 25 29 17Q37 20 36 31Z"/>`;
+      ornament = `<g fill="${trim}" stroke="${patina}">${twig}<g transform="translate(78 0) scale(-1 1)">${twig}</g></g>`;
+    }
+
+    let lock;
+    if (sun) {
+      lock = `${Array.from({length: 12}, (_, i) => `<path transform="rotate(${30 * i})" d="M-4 -11L0 -23L4 -11Z" fill="${trim}" stroke="${patina}"/>`).join("")}
+        <circle r="13" fill="${trim}" stroke="${patina}"/><circle r="9" fill="url(#${id}stone)" stroke="#fff5af"/>`;
+    } else if (iron || arcane) {
+      lock = `<path d="M0 -23L16 -9V10L0 23L-16 10V-9Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
+        <path d="M0 -16L10 -6V7L0 16L-10 7V-6Z" fill="${iron ? "#f22e0b" : "#ab36eb"}" stroke="${shadow}" stroke-width="2"/>
+        <path d="M0 -15L10 -6L4 -3L0 10L-5 -3L-10 -6Z" fill="${glow}"/>
+        <path d="M0 -11L4 -3L0 6L-4 -3Z" fill="#fff3cd"/>`;
+    } else {
+      lock = `<circle r="17" fill="${trim}" stroke="${patina}" stroke-width="2"/>
+        <circle r="12" stroke="${patina}" stroke-width="2" fill="${r.key === "rare" ? `url(#${id}stone)` : metal}"/>
+        ${r.key === "common" ? '<path fill="#191b10" d="M-2 0a4 4 0 1 1 4 0L4 8H-4Z"/>' : '<circle cx="-4" cy="-5" r="3" fill="white"/>'}`;
+    }
+
+    const arch = `<path d="M-25 0C-25 -56 25 -47 25 13L16 11C16 -34 -20 -44 -20 2Z" fill="${trim}" stroke="${patina}" stroke-width="1.6"/>
+      <path d="M-22 -12C-16 -48 20 -35 22 7" stroke="${edge}" fill="none" stroke-width="1.6"/>`;
+    const foot = `<path d="M-5 0H5L6 46L10 56L0 60L-10 56L-6 46Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
+      <path d="M-3 5V45L-7 54M-6 47L5 47" stroke="${edge}" fill="none"/>`;
+    return `<svg class="vault-art" viewBox="0 0 216 164" aria-hidden="true" stroke-linejoin="round">
       <defs>
-        <linearGradient id="${id}m" x2=".22" y2="1">
-          <stop stop-color="${high}"/><stop offset=".33" stop-color="${mid}"/><stop offset=".52" stop-color="${shade}"/><stop offset=".57" stop-color="${high}"/><stop offset=".77" stop-color="${mid}"/><stop offset="1" stop-color="${shade}"/>
-        </linearGradient>
-        <linearGradient id="${id}w" x2="0" y2="1">
-          <stop stop-color="${r.bright}"/><stop offset=".13" stop-color="${r.color}"/><stop offset=".46" stop-color="${r.dark}"/><stop offset=".5" stop-color="${r.color}"/><stop offset="1" stop-color="${r.dark}"/>
-        </linearGradient>
-        <pattern id="${id}p" width="24" height="8" patternUnits="userSpaceOnUse"><path d="${motif}" stroke="${high}" stroke-width="1.6" fill="none"/></pattern>
+        ${gradient("trim", [edge, metal, patina, metal, edge, metal])}
+        ${gradient("panel", [shadow, panel, panel, shadow])}
+        ${gradient("lid", [panel, light, panel, shadow])}
+        <radialGradient id="${id}stone" cx=".34" cy=".28" r=".76">
+          <stop stop-color="white"/><stop offset=".4" stop-color="${glow}"/><stop offset="1" stop-color="${sun ? patina : shadow}"/>
+        </radialGradient>
+        <radialGradient id="${id}halo"><stop stop-color="${glow}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
       </defs>
-      ${royal?Array.from({length:13},(_,i)=>`<path d="M105 76L108 -10L111 76Z" transform="rotate(${i*13-78} 108 85)" fill="#ffe889" opacity=".25"/>`).join(""):""}
-      <path d="M8 141L34 122H182L208 141V151L188 160H28L8 151Z" fill="#111017" stroke="#514744"/>
-      <path d="M8 141L34 122H182L208 141L188 148H28Z" fill="#413c40"/><path d="M13 143L29 149H187L203 143" stroke="${mid}" stroke-width="2" fill="none"/>
-      <ellipse cx="108" cy="135" rx="83" ry="9" fill="#08070b"/>
-      <path d="M28 85Q26 40 49 39H167Q190 40 188 85L182 130L169 136H47L34 130Z" fill="${wood}" stroke="#0b0910" stroke-width="5"/>
-      <path d="M36 59H180M39 70H177M40 106H176M40 117H176" stroke="#090812" stroke-width="2" opacity=".48"/>
-      <path d="M37 54Q40 42 54 43H166L177 49H53Z" fill="#fff" opacity=".27"/>
-      <path d="M32 120H184V132H32Z" fill="${metal}" stroke="#130f14" stroke-width="2"/>
-      <path d="M55 64H161V74H55ZM53 104H163V114H53Z" fill="url(#${id}p)"/>
-      ${band}<g transform="translate(216 0) scale(-1 1)">${band}</g>
-      <path d="M24 76H192V90H24Z" fill="${metal}" stroke="#110f14" stroke-width="2"/>
-      <path d="M26 82H190" stroke="#09070e" stroke-width="5"/><path d="M31 82H185" stroke="${r.bright}" stroke-width="2"/>
-      <path d="M108 55L134 79L127 105L108 121L89 105L82 79Z" fill="${metal}" stroke="#171019" stroke-width="3"/>
-      <path d="M108 64L126 81L121 101L108 111L95 101L90 81Z" fill="${r.dark}" stroke="${high}" stroke-width="1.5"/>
-      <path d="M108 69L121 84L108 102L95 84Z" fill="${r.color}"/><path d="M108 69L108 83L95 84Z" fill="#fff" opacity=".85"/>
-      <circle cx="108" cy="83" r="5" fill="#140f19"/><path d="M108 83L103 96H113Z" fill="#140f19"/>
-      ${royal?`<path d="M84 46L75 19L96 31L108 8L120 31L141 19L132 46Z" fill="${metal}" stroke="#ffde7d" stroke-width="2"/><path d="M108 16L115 32L108 42L101 32Z" fill="#fff7af"/>`:""}
-      ${[[21,60],[59,27],[157,29],[190,54],[12,108],[198,98]].map(([x,y],i)=>`<path transform="translate(${x} ${y}) scale(${i%2 ? .65 : 1})" d="M0 -7L1 -1L6 0L1 1L0 7L-1 1L-6 0L-1 -1Z" fill="${i%2?high:r.bright}"/>`).join("")}
+      <ellipse cx="108" cy="77" rx="108" ry="77" fill="url(#${id}halo)" opacity=".72"/>
+      <ellipse cx="108" cy="138" rx="87" ry="13" fill="#04030a" opacity=".55"/>
+      <g fill="${sun ? edge : glow}">
+        ${[[18,49],[73,15],[197,84],[192,29],[16,111],[110,9],[203,60]].map(([x,y], i) =>
+          `<path transform="translate(${x} ${y}) scale(${sun && i < 4 ? 1 : .32})" d="M0 -10L1 -1L8 0L1 1L0 10L-1 1L-8 0L-1 -1Z"/>`).join("")}
+      </g>
+      <path d="M30 72L80 86L183 69V123L80 146L30 127Z" fill="${enamel}" stroke="#120f16" stroke-width="4"/>
+      <path d="M30 72L80 86V146L30 127Z" fill="#080716" opacity=".53"/>
+      <g transform="translate(55 105) skewY(17) scale(.75 1)">
+        <circle r="12" stroke="${patina}" stroke-width="6" fill="none"/>
+        <circle r="12" stroke="${metal}" stroke-width="3" fill="none"/>
+        <circle cy="-11" r="5" fill="${trim}"/>
+      </g>
+      <g transform="translate(92 100) skewY(-11)">${ornament}</g>
+      <path d="M29 118L80 137L184 114V123L80 146L29 127Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
+      <g transform="translate(30 73) scale(.8 1)">${foot}</g>
+      <g transform="translate(80 88)">${foot}</g>
+      <g transform="translate(183 68)">${foot}</g>
+      <path d="M29 72L135 55L185 69L80 90Z" fill="#16101c" stroke="${metal}" stroke-width="4"/>
+      <g class="vault-lid">
+        <path d="M30 73C30 49 40 35 51 35L154 20Q184 18 183 68L80 86Z" fill="url(#${id}lid)" stroke="#19131d" stroke-width="3"/>
+        <path d="M30 73C30 17 80 26 80 86Z" fill="${enamel}" stroke="${patina}"/>
+        <g transform="translate(70 39) skewY(-9) skewX(21) scale(1 .93)">${ornament}</g>
+        <g transform="translate(55 73)">${arch}</g>
+        <path d="M144 22L155 20Q184 18 183 65L174 66Q173 26 144 22Z" fill="${trim}" stroke="${patina}" stroke-width="1.6"/>
+        <path d="M154 22Q179 25 180 62" fill="none" stroke="${edge}" stroke-width="1.6"/>
+        <path d="M26 66L80 81L188 63V70L80 89L26 73Z" fill="${trim}" stroke="#1b1214" stroke-width="2"/>
+        <path d="M27 73L80 89L187 70" fill="none" stroke="${patina}" stroke-width="3"/>
+        <path d="M80 83L186 65" stroke="${edge}" stroke-width="2"/>
+        ${arcane ? `<g stroke="#f7baff" fill="none" opacity=".85"><path d="M9 97C-3 34 176 162 203 65M20 54C43 -49 132 142 191 27"/></g>` : ""}
+        <g transform="translate(133 79) skewY(-9) scale(.92 1)">${lock}</g>
+      </g>
+      <path class="vault-seam" d="M27 73L80 89L187 70" stroke="currentColor" stroke-width="3" fill="none" opacity="0"/>
     </svg>`;
   }
 
@@ -3168,6 +3221,7 @@
           const canBuy = !owned && bal >= s.price;
           return `
             <div ${index !== selectedOffer ? "hidden" : ""} data-kind="${it.type}" class="mkt-daily-card ${owned ? "is-owned" : ""}" style="--rc:${r.color};--rb:${r.bright};--rd:${r.dark};--rg:${r.glow}">
+              <div class="display-caption">Перегляд</div>
               <div class="mkt-dc-top">
                 <span class="mkt-dc-rar">${r.name}</span>
                 <span class="mkt-dc-cat">${CAT_LABELS[it.type] || ""}</span>
@@ -3309,11 +3363,28 @@
     for (const tab of ov.querySelectorAll("[data-mtab]")) tab.setAttribute("aria-pressed",String(tab.dataset.mtab === _activeTab));
     const displays = ov.querySelectorAll("[data-display]");
     const items = ov.querySelectorAll(".mkt-daily-card");
+    let outgoing;
     displays.forEach((button,index) => {
       button.onclick = () => {
+        if (index === selectedOffer) return;
+        const previous = ov.querySelector(".mkt-daily-card:not([hidden]) .mkt-dc-preview");
+        outgoing?.cancel();
+        items.forEach((item,i) => item.inert = i !== index);
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !document.body.matches(".gfx-no-glow,.perf-no-blur")) {
+          outgoing = previous.firstElementChild.animate([{opacity:1},{opacity:0}], {duration:90});
+          for (const child of Array.from(previous.children).slice(1)) {
+            child.animate([{opacity:1},{opacity:0}], {duration:90});
+          }
+          const fade = outgoing;
+          fade.onfinish = () => {
+            if (fade !== outgoing || !ov.contains(previous)) return;
+            items.forEach((item,i) => item.hidden = i !== selectedOffer);
+          };
+        } else {
+          items.forEach((item,i) => item.hidden = i !== index);
+        }
         selectedOffer = index;
         displays.forEach((entry,i) => entry.setAttribute("aria-pressed",String(i === index)));
-        items.forEach((item,i) => item.hidden = i !== index);
       };
     });
     const closeBtn = document.getElementById("btn-mkt-close");
@@ -3366,8 +3437,8 @@
     ov.querySelectorAll("[data-quick-equip]").forEach(btn => {
       btn.onclick = () => {
         const item = ITEM_BY_ID[btn.getAttribute("data-quick-equip")];
-        if (!item) return;
-        equipItem(item);
+        if (!item || !equipItem(item)) return;
+        confirmDailyAction(btn);
         if (typeof snd === "function") snd("swap");
         showToastNotification(`Застосовано: «${item.name}»`);
       };
@@ -3418,7 +3489,7 @@
       <div class="mkt-contents-box" style="--rc:${caseDef.color};--rb:${caseDef.bright}">
         <div class="mkt-cb-head">
           <div class="mkt-cb-title">
-            ${chestSvg(caseRarityKey, false)}
+            ${treasuryArt(caseDef)}
             <div>
               <b>ВМІСТ: ${caseDef.caseTitle.toUpperCase()}</b>
               <span>Ціна: ${caseDef.caseCost} ${caseDef.pluralGen} · Дублікат повертає +${Math.round(caseDef.caseCost * 0.4)} жетонів</span>
@@ -3526,74 +3597,24 @@
     launchCaseOpeningAnimation(res, opts);
   }
 
-  // ===== ЕПІЧНА 3-ЕТАПНА 60 FPS АНІМАЦІЯ ВІДКРИТТЯ КЕЙСУ =====
-  // 1. Накопичення енергії (0.8 с): виліт скрині в центр, вібрація, розжарення замка, промені та частинки
-  // 2. Інтрига рідкості (0.6 с): перефарбування променів і сяйва у реальний колір рідкості дропу
-  // 3. Вибух і розкриття (0.5 с): відліт кришки, спалах світла, SVG-іскри, 3D rotateY переворот картки
+  // До руху кришки ефекти нейтральні. Нагороду вже збережено.
   function launchCaseOpeningAnimation({ caseDef, dropRarityKey, item, isDuplicate, refundAmt }, opts = {}) {
     const ov = getCaseOpenOverlay();
     _isOpeningCase = true;
 
     const dropR = RARITY_BY_KEY[dropRarityKey] || RARITIES[0];
-    const upgraded = dropR.idx > caseDef.idx;
-
-    // 14 орбітальних SVG-частинок енергії для етапів 1–2
-    const orbitMotes = Array.from({ length: 14 }, (_, i) => {
-      const ang = Math.round((360 / 14) * i);
-      const rad = 74 + (i % 3) * 18;
-      const delay = (i * 0.06).toFixed(2);
-      return `<span class="co-mote" style="--ang:${ang}deg;--rad:${rad}px;--dl:${delay}s">
-        <svg viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,0 8.5,3.5 12,6 8.5,8.5 6,12 3.5,8.5 0,6 3.5,3.5" fill="currentColor"/></svg>
-      </span>`;
-    }).join("");
-
-    // 22 векторні SVG-іскри вибуху для етапу 3
-    const burstSparks = Array.from({ length: 22 }, (_, i) => {
-      const ang = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.22;
-      const dist = 110 + Math.random() * 130;
-      const dx = (Math.cos(ang) * dist).toFixed(1);
-      const dy = (Math.sin(ang) * dist - 16).toFixed(1);
-      const rot = Math.round((Math.random() - 0.5) * 320);
-      const sz = (10 + (i % 4) * 4).toFixed(0);
-      return `<span class="co-spark" style="--dx:${dx}px;--dy:${dy}px;--rot:${rot}deg;--sz:${sz}px">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,0 10.5,5.5 16,8 10.5,10.5 8,16 5.5,10.5 0,8 5.5,5.5" fill="currentColor"/></svg>
-      </span>`;
-    }).join("");
-
     ov.className = "case-open-ov open phase-charge";
     ov.setAttribute("aria-hidden", "false");
-    ov.style.setProperty("--stage-c", caseDef.color);
-    ov.style.setProperty("--stage-b", caseDef.bright);
-    ov.style.setProperty("--stage-g", caseDef.glow);
-    ov.style.setProperty("--drop-c", dropR.color);
     ov.style.setProperty("--drop-b", dropR.bright);
-    ov.style.setProperty("--drop-g", dropR.glow);
-
+    ov.style.setProperty("--drop-c", dropR.color);
     ov.innerHTML = `
-      <div class="co-backdrop" aria-hidden="true"></div>
-      <div class="co-scene" id="co-scene">
-        <div class="co-rays" aria-hidden="true"></div>
-        <div class="co-halo" aria-hidden="true"></div>
-        <div class="co-flash" aria-hidden="true"></div>
-        <div class="co-motes" aria-hidden="true">${orbitMotes}</div>
-        <div class="co-sparks" aria-hidden="true">${burstSparks}</div>
-
-        <div class="co-phase-label" id="co-phase-label">${esc(caseDef.caseTitle.toUpperCase())}</div>
-        ${upgraded ? `<div class="co-upgrade-banner" id="co-upgrade-banner">${showcaseIconSvg()} ПІДВИЩЕННЯ РІДКОСТІ!</div>` : ""}
-
-        <div class="co-chest-stage" id="co-chest-stage">
-          <div class="co-chest-wrap" id="co-chest-wrap">
-            ${chestSvg(caseDef.key, false, "co-chest-svg")}
-          </div>
+      <div class="vault-scene">
+        <div class="vault-stage" aria-hidden="true">
+          ${treasuryArt(caseDef)}
+          ${dropR.key === "legendary" ? '<i class="vault-ring"></i>' : ""}
+          ${Array.from({length:8}, (_, i) => `<i class="vault-spark" style="--angle:${i * 45}deg"></i>`).join("")}
         </div>
-
-        <div class="co-card-3d-wrap" id="co-card-wrap">
-          <div class="co-card-3d" id="co-card-3d">
-            <div class="co-card-face co-card-back">
-              <div class="co-cb-emblem">${showcaseIconSvg()}</div>
-            </div>
-            <div class="co-card-face co-card-front">
-              <div class="co-front-glow" aria-hidden="true"></div>
+        <div class="vault-prize" hidden>
               <div class="mkt-reveal-badge">${dropR.name} · ${CAT_LABELS[item.type] || ""}</div>
               <div class="mkt-reveal-art">${renderItemPreviewHtml(item, "xl")}</div>
               <div class="mkt-reveal-name">${esc(item.name)}</div>
@@ -3612,14 +3633,9 @@
                 }
                 <button type="button" class="mkt-claim-btn" id="btn-co-claim">ЗАБРАТИ</button>
               </div>
-            </div>
-          </div>
         </div>
-
-        <button type="button" class="mkt-skip-btn co-skip" id="btn-co-skip">Пропустити</button>
-      </div>
-    `;
-
+        <button type="button" class="mkt-skip-btn" id="btn-co-skip">Пропустити</button>
+      </div>`;
     const timers = [];
     let finished = false;
 
@@ -3639,24 +3655,20 @@
       if (typeof opts.onDone === "function") opts.onDone({ item, dropRarityKey, isDuplicate, refundAmt });
     };
 
-    const enterReveal = () => {
+    const enterReveal = (immediate = false) => {
       if (finished) return;
       finished = true;
       timers.forEach(t => clearTimeout(t));
-      ov.style.setProperty("--stage-c", dropR.color);
-      ov.style.setProperty("--stage-b", dropR.bright);
-      ov.style.setProperty("--stage-g", dropR.glow);
       ov.classList.remove("phase-charge", "phase-tease");
       ov.classList.add("phase-burst", "phase-reveal");
-
-      const lbl = document.getElementById("co-phase-label");
-      if (lbl) lbl.textContent = `${dropR.name.toUpperCase()} ДРОП`;
+      ov.classList.toggle("co-instant", immediate);
+      ov.querySelector(".vault-prize").hidden = false;
       const sk = document.getElementById("btn-co-skip");
       if (sk) sk.style.display = "none";
 
       if (typeof snd === "function") {
         snd(dropR.idx >= 3 ? "win" : "coins");
-        if (dropR.idx >= 4 && typeof bell === "function") setTimeout(() => bell(), 120);
+        if (!immediate && dropR.idx >= 4 && typeof bell === "function") timers.push(setTimeout(() => bell(), 120));
       }
 
       const claimBtn = document.getElementById("btn-co-claim");
@@ -3677,35 +3689,33 @@
     };
 
     const skipBtn = document.getElementById("btn-co-skip");
-    if (skipBtn) skipBtn.onclick = enterReveal;
+    if (skipBtn) skipBtn.onclick = () => enterReveal(true);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      enterReveal(true);
+      return;
+    }
 
-    // Етап 1 (0.0с - 0.8с): Накопичення енергії
     if (typeof snd === "function") snd("swap");
 
-    // Етап 2 (0.8с - 1.4с): Інтрига рідкості — зміна кольору променів і сяйва на реальну рідкість дропу
     timers.push(setTimeout(() => {
-      if (finished) return;
-      ov.style.setProperty("--stage-c", dropR.color);
-      ov.style.setProperty("--stage-b", dropR.bright);
-      ov.style.setProperty("--stage-g", dropR.glow);
       ov.classList.remove("phase-charge");
       ov.classList.add("phase-tease");
-      const lbl = document.getElementById("co-phase-label");
-      if (lbl) lbl.textContent = upgraded ? `${dropR.name.toUpperCase()} СПАЛАХ!` : "НАКОПИЧЕННЯ СИЛИ...";
-      if (typeof snd === "function") snd(upgraded ? "thunder" : "anvil");
-    }, 800));
+      if (typeof snd === "function") snd("anvil");
+    }, 850));
 
-    // Етап 3 (1.4с - 1.9с): Вибух кришки, спалах, іскри та 3D rotateY розкриття картки
     timers.push(setTimeout(() => {
-      if (finished) return;
       ov.classList.remove("phase-tease");
       ov.classList.add("phase-burst");
       if (typeof snd === "function") snd("shatter");
-    }, 1400));
+    }, 1050));
 
-    timers.push(setTimeout(() => {
-      enterReveal();
-    }, 1680));
+    timers.push(setTimeout(() => enterReveal(), 1350));
+  }
+
+  function confirmDailyAction(button) {
+    if (!button || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    button.classList.add("daily-confirmed");
+    button.addEventListener("animationend", () => button.classList.remove("daily-confirmed"), {once:true});
   }
 
   function purchaseDailyItem(itemId, rarKey, price) {
@@ -3724,6 +3734,7 @@
     if (typeof saveProfile === "function") saveProfile();
     if (typeof snd === "function") snd("win");
     renderMarketModal();
+    confirmDailyAction(document.querySelector(".agora .mkt-daily-card:not([hidden]) button"));
     showToastNotification(`Придбано: «${item.name}»!`);
   }
 

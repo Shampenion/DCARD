@@ -267,16 +267,7 @@
     let motif=raw.match(/<g class="rg-heart">([\s\S]*)<\/g>\s*<\/svg>/)?.[1] || raw.replace(/<\/?svg[^>]*>/g,"");
     motif=motif.replace(/<animate\w*\b[^>]*\/>/g,"")
       .replace(/<rect class="(?:mid-shine|hl-moon-glint|sp-mirror-glint)"[^>]*\/>/g,"")
-      .replace(/ class="[^"]*"/g,"")
-      .replace(/(id="|url\(#|href="#)([\w-]+)/g,"$1da-m"+id+"-$2")
-      .replace(/fill="#([a-f\d]{6})"/gi,(attr,hex)=>{
-        const [r,g,b]=hex.match(/../g).map(h=>parseInt(h,16));
-        if(Math.max(r,g,b)<135 || Math.min(r,g,b)>207)return attr;
-        const material=Math.max(r,g,b)-Math.min(r,g,b)<52?"edge":
-          r>g&&r>b?g>b*1.4?(g>175?"gold":"copper"):"wine":
-          g>b?"leaf":r>g?"iris":g>165?"ice":"steel";
-        return 'fill="url(#da-'+material+')"';
-      });
+      .replace(/(id="|url\(#|href="#)([\w-]+)/g,"$1da-m"+id+"-$2");
     const factor=({U:2.56,G:2.38,ξ:2.46,Ψ:2.55})[c.t] || (c.key==="h:4"?2.55:2.72);
     return group("translate(50 50) scale("+factor+") translate(-18 -18)",motif);
   }

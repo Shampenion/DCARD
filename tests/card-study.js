@@ -10,7 +10,7 @@
     }else if(["sheet","detail","picks"].includes(mode)){
       const sheet=document.createElement("main");
       sheet.style.cssText="position:fixed;inset:0;z-index:99999;background:#111825;display:grid;grid-template-columns:repeat(12,1fr);gap:8px;padding:12px;align-content:start";
-      const entries=mode==="picks"?["Ґ","z","u","q","Л","6","d","p","y","a","c","Λ"].map(t=>catalog.find(c=>c.t===t&&(t!=="d"||c.r===3)&&(t!=="p"||c.r===1))):mode==="detail" ? ["Щ:3","h:4","sp:Ψ"].map(key=>catalog.find(c=>c.key===key)) : catalog;
+      const entries=mode==="picks"?["Ґ","z","u","q","Л","6","d","p","y","a","c","Λ"].map(t=>catalog.find(c=>c.t===t&&(t!=="d"||c.r===3)&&(t!=="p"||c.r===1))):mode==="detail" ? ["Є:4","h:4","sp:z"].map(key=>catalog.find(c=>c.key===key)) : catalog;
       if(mode==="detail")sheet.style.cssText+=";grid-template-columns:repeat(3,1fr);gap:24px;padding:24px;align-content:center";
       if(mode==="picks")sheet.style.cssText+=";grid-template-columns:repeat(4,1fr);gap:16px;padding:20px;align-content:center";
       sheet.innerHTML=entries.map(c=>DCARD_CARDS.face(c)).join("");
@@ -31,7 +31,7 @@
         check(points.length && bounds[0]>=-6 && bounds[1]>=-6 && bounds[2]<=106 && bounds[3]<=106,face.dataset.key+" "+bounds.map(Math.round).join(","));
       }
       probe.remove();
-      check(!document.querySelector("#da-masters .da-motion"),"static collection");
+      check(document.querySelector("#da-masters .box-lid"),"Pandora uses the relic chest");
     }
     for(const el of document.querySelectorAll(".da-face")){
       const card=catalog.find(c=>c.key===el.dataset.key);

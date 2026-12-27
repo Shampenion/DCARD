@@ -2175,7 +2175,7 @@ function previewCard(c) {
  setGhost(foe, maxD, "dmg", `−${minD}–${maxD}`);
  }
  if ("dfvzxukboaqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωΧБДГПЦЖШЮФЙИЩЯЇЛҐНАТ".includes(c.t)) {
- let v = val(c, P[0].hp);
+ let v = val(c, P[0].hp, P[0].maxHp);
  if (c.t === "Н" && P[foe].hp > P[0].hp) v += 6;
  if (c.t === "Т") {
   if (P[foe].hp <= P[0].hp) v += 15;
@@ -2238,7 +2238,7 @@ function previewCard(c) {
  if (P[foe].shellDef > 0 && hd > 0) hd = Math.round(hd * 0.75);
  setGhost(foe, hd, "dmg", `−${hd}` + (hd >= P[foe].hp ? " " : ""));
  } else if ("hHF1234568TBKtnrπρστυφχψΓΔΦΩбгджзийлмпфцчшще".includes(c.t)) {
- let v = val(c, P[0].hp);
+ let v = val(c, P[0].hp, P[0].maxHp);
  if (c.t === "H" && P[0].hp < 40) v += 8;
  if (c.t === "6" && P[0].hp < 30) v += 7;
  if (c.t === "F" && !hasAnyDebuff(P[0])) v += 5;
@@ -2250,7 +2250,7 @@ function previewCard(c) {
  if (c.t === "б" && (P[0].lastRoundDmgTaken || 0) > 0) v += 4;
  if (c.t === "ж") v += (P[0].healsPlayedCount || 0) * 2;
  if (c.t === "л" && P[0].hp < 35) v += 10;
- if (P[0].revHeal > 0) setGhost(0, v, "dmg", `−${v}`);
+ if (P[0].revHeal > 0 && c.t !== "n") setGhost(0, v, "dmg", `−${v}`);
  else {
    let hv = healAmt(v, c);
    if (typeof hasRelic === "function") {
@@ -2279,11 +2279,17 @@ function previewCard(c) {
  }
  if (c.t === "Δ") setGhost(foe, 8, "dmg", "−8 (КІНЕЦЬ КОЛА)");
  }
- if (c.t === "p") { const tot = Math.ceil(15 * k) * (DUR[c.r] + durBonus()); setGhost(foe, tot, "pz", "ОТРУТА −" + tot); }
- if (c.t === "v") { const v = healAmt(Math.round(val(c, P[0].hp) * k), c); setGhost(0, v, "heal", "+" + v); }
+ if (c.t === "g" && !isColosseumHex(c, P[0].hp)) {
+  const rounds = DUR[c.r] + durBonus();
+  const tick = healAmt(val0(c), c);
+  if (P[0].revHeal) setGhost(0, val0(c) * rounds, "dmg", `−${val0(c) * rounds} (ЕРЕБ)`);
+  else if (!P[0].noHeal) setGhost(0, tick * rounds, "heal", `+${tick} × ${rounds} кіл`);
+ }
+ if (c.t === "p") { const tot = Math.ceil(DCARD_POISON_TICK[c.r] * k) * (DUR[c.r] + durBonus()); setGhost(foe, tot, "pz", "ОТРУТА −" + tot); }
+ if (c.t === "v") { const v = healAmt(Math.round(val(c, P[0].hp, P[0].maxHp) * k), c); setGhost(0, v, "heal", "+" + v); }
  if (c.t === "0") { const v = healAmt(Math.round(15 * k), c); setGhost(0, v, "heal", "+" + v); }
- if (c.t === "Θ") { const td = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c); setGhost(foe, td, "dmg", `−${td} ЧАС`); }
- if (c.t === "Ψ") { const hd = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c); setGhost(foe, hd, "dmg", `−${hd}`); setGhost(0, 15, "dmg", (P[0].hp - 15 <= 35 && P[0].hp - 15 > 0) ? "−15 / +15" : "−15 ЖЕРТВА"); }
+ if (c.t === "Θ") { const td = dmgAmt(Math.ceil(val(c, P[0].hp, P[0].maxHp) * fgMult), c); setGhost(foe, td, "dmg", `−${td} ЧАС`); }
+ if (c.t === "Ψ") { const hd = dmgAmt(Math.ceil(val(c, P[0].hp, P[0].maxHp) * fgMult), c); setGhost(foe, hd, "dmg", `−${hd}`); setGhost(0, 15, "dmg", (P[0].hp - 15 <= 35 && P[0].hp - 15 > 0) ? "−15 / +15" : "−15 ЖЕРТВА"); }
  if (c.t === "Σ") {
   const fa = P[foe].lastRoundAction;
   if (fa && fa.kind === "dmg" && fa.val > 0) { const nd = dmgAmt(Math.ceil(Math.max(1, Math.round(fa.val * 0.75)) * fgMult), c); setGhost(foe, nd, "dmg", `−${nd} (75%)`); }
@@ -2292,7 +2298,7 @@ function previewCard(c) {
  }
  if (c.t === "Λ" && hasAnyDebuff(P[0])) { const ah = healAmt(18, c); setGhost(0, ah, "heal", `+${ah} ОЧИЩ.`); }
  if (c.t === "Υ") {
-  const sd = dmgAmt(Math.ceil(val(c, P[0].hp) * fgMult), c);
+  const sd = dmgAmt(Math.ceil(val(c, P[0].hp, P[0].maxHp) * fgMult), c);
   setGhost(foe, sd, "dmg", `⇄ / −${sd}`);
  }
  if (c.t === "9" && n > 2) {
@@ -2591,7 +2597,7 @@ function previewCard(c) {
     c.t==="g" ? "Відновлення" : HEAL_CARDS.includes(c.t) ? "Лікування" : "Атака";
   const color=hex ? "#fda4af" : special ? "#ffcf70" : ["#65dfa1","#80bcff","#ce99ff","#ff8591","#ffd572"][c.r];
   const label=R[c.r].n+" · "+type;
-  let desc=DESC[c.t](c,val(c,hp)).replace(/^(?:Зелена|Синя|Фіолетова|Червона|Легендарна)(?: карта(?: здоров'я| атаки)?)?:\s*/i,"");
+  let desc=DESC[c.t](c,val(c,hp,P[0]?.maxHp)).replace(/^(?:Зелена|Синя|Фіолетова|Червона|Легендарна)(?: карта(?: здоров'я| атаки)?)?:\s*/i,"");
   desc=desc.charAt(0).toUpperCase()+desc.slice(1);
   if (isFirstPrioritySpec(c.t)) desc=`<div class="st-card-note">${UI_IC.firstPriority} <b>Перший номер</b> — реагує на атаку ще до власного ходу, навіть у захисті.</div>`+desc;
   if (hex) desc+=`<div class="st-card-note">${UI_IC.blood} <b>Спрага Колізею</b> — за HP &gt; 60 замість лікування карта завдає −${colosseumHexDmg(c,hp)} HP.</div>`;
@@ -3607,11 +3613,11 @@ async function reveal(p, c) {
 function addFx(i, c, half, casterIdx = -1) {
  const isBasilisk = c.t === "p" && casterIdx >= 0 && typeof hasRelic === "function" && hasRelic(casterIdx, "fang_basilisk");
  const extraDur = isBasilisk ? 1 : 0;
- let regVal = healAmt(20);
+ let regVal = healAmt(DCARD_REGEN_TICK[c.r], c);
  if (c.t === "g" && typeof hasRelic === "function" && hasRelic(i, "cup_asclepius")) {
    regVal = Math.round(regVal * 1.2);
  }
- P[i].fx.push({ t: c.t, v: c.t === "p" ? (half ? 8 : 15) : regVal, left: DUR[c.r] + durBonus() + extraDur, uncurable: isBasilisk });
+ P[i].fx.push({ t: c.t, v: c.t === "p" ? Math.ceil(DCARD_POISON_TICK[c.r] * (half ? 0.5 : 1)) : regVal, left: DUR[c.r] + durBonus() + extraDur, uncurable: isBasilisk });
  pop(i, c.t === "p" ? (isBasilisk ? "ОТРУТА ВАСИЛІСКА!" : "ОТРУЄНИЙ") : "ВІДНОВЛЕННЯ", c.t === "p" ? "#8bd35a" : "#4ade80");
  burst(i, c.t === "p" ? "#8bd35a" : "#4ade80");
  snd("cardMotif",{card:c,heal:c.t==="g"});

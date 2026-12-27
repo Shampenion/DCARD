@@ -90,6 +90,11 @@
 .da-regen {color:#c1f5a6}
 .da-blood {color:#ff7999}
 .da-face:is([data-key^="Ц:"],[data-key^="и:"],[data-key^="Ω:"]) .da-effect {font-size:12cqi;gap:2cqi}
-.da-face[data-key^="8:"] .da-effect {display:grid;grid-template-columns:auto auto;gap:0 3cqi;font-size:10.5cqi}
+.da-face[data-key^="8:"] .da-effect {display:grid;grid-template-columns:auto auto;gap:0 2.5cqi;font-size:10cqi}
 .da-face[data-key^="8:"] .da-effect b:first-child {grid-row:span 2;font-size:16cqi}
 .da-face[data-key^="8:"] .da-effect svg {width:10cqi;height:10cqi}
+
+/* Keep the original idle motion inside the icon stage. */
+.da-face .da-object {overflow:hidden}
+:is(.gfx-no-card-idle,.gfx-no-particles) #da-masters [class] {animation:none!important}
+@media(prefers-reduced-motion:reduce){#da-masters [class]{animation:none!important}}
