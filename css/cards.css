@@ -1,0 +1,95 @@
+.da-face {
+  --edge:#55b690;--tint:#163f34;
+  position:relative;isolation:isolate;container-type:inline-size;
+  width:100%;aspect-ratio:78/114;box-sizing:border-box;
+  display:grid;grid-template-rows:14% 48% 16% 22%;grid-template-columns:100%;
+  background:linear-gradient(139deg,var(--edge),color-mix(in srgb,var(--edge),white 38%) 14%,var(--edge) 22%,color-mix(in srgb,var(--edge),black 58%) 64%,var(--edge));
+  border-radius:6% / 4.1%;color:#f3e9d9;text-align:center;
+  text-transform:none;letter-spacing:0;pointer-events:none;
+}
+.da-face::before {
+  content:"";position:absolute;inset:max(1.4px,1.1cqi);border-radius:inherit;z-index:-1;
+  background:radial-gradient(ellipse at 46% 34%,var(--tint),transparent 67%),linear-gradient(155deg,#111a22,#090d14 86%);
+}
+.da-tier4 {background:linear-gradient(125deg,#d49942,#fff0ab 14%,#c88739 30%,#8a552e 66%,#ffe6a0 84%,#93642c)}
+.da-tier4::before,.da-special::before {inset:max(1.6px,1.5cqi)}
+.da-stamp,.da-cost,.da-effect,.da-effect b {display:flex;align-items:center;justify-content:center}
+.da-stamp {position:relative;padding-top:2cqi}
+.da-face .da-glyph {width:13cqi;height:13cqi;flex:none;display:block}
+.da-stamp>.da-glyph {position:absolute;left:7cqi}
+
+.da-cost {gap:3.35cqi}
+.da-cost i {display:block;width:4.4cqi;height:4.4cqi;transform:rotate(45deg);background:#f7e1ae}
+.da-face .da-object {width:100%;height:100%;display:block;overflow:visible;transform:scale(1.09);align-self:center}
+.da-face[data-key="o:4"] .da-object {transform:translateY(4%) scale(1.01)}
+.da-effect {gap:3cqi;font:750 18cqi/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.da-effect b {gap:1.5cqi;font:inherit}
+.da-effect:has(b+b) {font-size:14cqi;gap:4cqi}
+.da-effect .da-glyph {width:12cqi;height:12cqi}
+.da-face:is([data-key="P:0"],[data-key^="μ:"]) .da-effect {font-size:13cqi;gap:1.5cqi}
+.da-dmg {color:#ff8279}
+.da-heal {color:#73e6b4}
+.da-spec,.da-reflect {color:#ffdc96}
+.da-fire {color:#ffae59}
+.da-poison {color:#b7e76d}
+.da-snow,.da-snow .da-reflect {color:#89ddff}
+.da-cleanse {color:#fff0ad}
+.da-name {
+  display:grid;place-items:center;box-sizing:border-box;
+  font:700 11.1cqi/1.06 Georgia,"Times New Roman",serif;letter-spacing:.005em;
+  text-wrap:balance;padding:0 3cqi 3cqi;color:#f6ebd6;text-shadow:none;
+}
+
+#cx-grid .cx-item:has(.da-face) {padding:2px}
+#cx-folio .cx-showpiece>.da-face {margin:auto}
+.db-card-host:has(.da-face) {padding:0;background:none}
+.ol-home .ol-fan .ol-relic {display:block;padding:0;background:none!important;border:none;box-shadow:none;overflow:visible}
+.ol-home .ol-fan .ol-relic::before,.ol-home .ol-fan .ol-relic::after {display:none}
+@media(max-width:800px){
+  #codex-ov #cx-shelves #cx-grid:not(.cx-md-mode){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px 5px;padding:8px 0 24px}
+  #cx-grid .cx-item:has(.da-face) {padding:0}
+
+  .ol-home .ol-fan .ol-relic {--zoom:1}
+}
+/* Keep the numbers and the first line of the adjacent cards clear of the selected card. */
+.ol-home .ol-fan .ol-relic {
+  transform:translate(calc(var(--step)*105%),calc(var(--step)*var(--step)*5% + var(--shift))) rotate(calc(var(--step)*5deg)) scale(var(--zoom));
+}
+
+@media(max-width:800px) {
+  .ol-home .ol-fan {width:min(28vw,16dvh)}
+  .ol-home .ol-fan .ol-relic:is(:first-child,:last-child) {display:none}
+  .ol-home .ol-fan .ol-relic[aria-pressed=true] {--zoom:1.03}
+  .ol-home .ol-fan .ol-relic:not([aria-pressed=true]) {--zoom:.93}
+}
+.da-face,.da-face::before {clip-path:none;border-radius:8% / 5.5%}
+.da-face {--edge:#46c892;--tint:#165845}
+.da-tier1 {--edge:#459bf3;--tint:#194e89}
+.da-tier2 {--edge:#b771ef;--tint:#562b83}
+.da-tier3 {--edge:#f46656;--tint:#842730}
+.da-tier4 {--edge:#efbf65;--tint:#714320}
+.da-face::before {inset:1.7cqi;background:radial-gradient(ellipse 75% 55% at 48% 37%,var(--tint),#0b101b)}
+.da-cost i {background:#ede5d4}
+.da-stamp>.da-glyph {left:7cqi}
+.da-face::after {content:"";position:absolute;inset:56% 18% 37%;background:radial-gradient(ellipse,#03040a99,transparent 68%);z-index:-1}
+.da-special {background:linear-gradient(130deg,#ffe88b,#ffa928 22%,#bd50ff 52%,#8940ea 68%,#ffcd5e 89%);box-shadow:0 0 14px #a33efe66}
+.da-special::before {inset:2.2cqi;background:radial-gradient(ellipse at 50% 42%,#763cb1,#221337 57%,#541386 85%,#ffad46)}
+.da-spec {color:#ffda78}
+.da-face[data-key="v:4"] .da-object {transform:translateY(5%) scale(.96)}
+.da-effect b {white-space:nowrap}
+.da-effect b svg:not(.da-glyph) {display:inline-block;width:1em;height:1em;flex:none;margin:0}
+.da-effect b span {font:inherit}
+#deckbuilder-ov .db-card-stage:has(.da-face) {width:100%;height:auto;transform:translate(-50%,-50%)}
+.da-face .da-object {filter:drop-shadow(0 3cqi 1.5cqi #03051299)}
+:is(.gfx-no-glow,.perf-no-blur) .da-face .da-object {filter:none}
+.gfx-no-glow .da-special {box-shadow:none}
+.da-face[data-key^="μ:"] .da-effect {font-size:11.5cqi}
+.da-effect .v-dmg {color:#ff8279}
+.da-effect .v-heal {color:#73e6b4}
+.da-shield {color:#8dd9ff}
+.da-regen {color:#c1f5a6}
+.da-blood {color:#ff7999}
+.da-face:is([data-key^="Ц:"],[data-key^="и:"],[data-key^="Ω:"]) .da-effect {font-size:12cqi;gap:2cqi}
+.da-face[data-key^="8:"] .da-effect {display:grid;grid-template-columns:auto auto;gap:0 3cqi;font-size:10.5cqi}
+.da-face[data-key^="8:"] .da-effect b:first-child {grid-row:span 2;font-size:16cqi}
+.da-face[data-key^="8:"] .da-effect svg {width:10cqi;height:10cqi}

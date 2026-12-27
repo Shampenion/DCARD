@@ -22,7 +22,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
   .replace("<head>",'<head><base href="'+require("node:url").pathToFileURL(root+path.sep).href+'"><script>window.errors=[];onerror=(m,s,l)=>errors.push(m+" "+s+":"+l);onunhandledrejection=e=>errors.push(String(e.reason));</script>')
   .replace("</head>",concept ? "<style>"+fs.readFileSync(path.join(__dirname,"concepts.css"),"utf8")+"</style></head>" : "</head>")
   .replace("</body>", mode.startsWith("cards-") ?
-    '<link rel="stylesheet" href="tests/card-study.css?v=3"><script src="tests/artifacts.js?v=1"></script><script src="tests/card-study.js?v=2"></script></body>' : "</body>")
+    '<script src="tests/card-study.js?v=5"></script></body>' : "</body>")
   .replace("</body>",`<script>
   const mode="${mode}", q=s=>document.querySelector(s), click=s=>q(s).click();
   if(${concept})document.documentElement.classList.add(mode);
@@ -132,7 +132,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
           check(input.value==="а"&&q("[data-cat=heal]").classList.contains("is-active")&&modal.scrollTop===scroll,"restore filters and position");
           click("#db-mine");
           const first=q("#db-tray .is-filled");
-          const cost=Number(first.querySelector(".db-cost-pill b").textContent);
+          const cost=first.querySelectorAll(".da-cost i").length;
           first.click();
           for(const tile of document.querySelectorAll("#db-catalog button")){
             if(tile.dataset.key===first.dataset.key || Number(tile.dataset.r)!==0)continue;
@@ -221,7 +221,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       const card=q(".ol-relic");
       card.click();
       click(".ol-caption");
-      check(q("#cx-search").value===card.getAttribute("aria-label") && !!q(".cx-item .sn-face"),"card lookup");
+      check(q("#cx-search").value===card.getAttribute("aria-label") && !!q(".cx-item .da-face"),"card lookup");
       click("#cx-close");
       check(q("#codex-ov").getAttribute("aria-hidden")==="true","codex close");
       check(!q("#cx-grid").childElementCount && !q("#cx-folio").childElementCount,"codex cleanup");
@@ -251,7 +251,7 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       const panel={"btn-online-open":"net","btn-open-glory":"glory","btn-open-profile":"profile","btn-campaign-open":"campaign","card-settings":"settings","card-codex":"codex","btn-ranked-play":"ranked-setup","btn-ranked-deck":"deckbuilder"}[id];
       if(panel)check(q("#"+panel+"-ov").getBoundingClientRect().height>20,"invisible "+panel);
       if(id==="btn-open-profile")check(!getFavoriteCard() && q(".pst-fav-name")?.textContent==="Ще немає","empty profile");
-      if(id==="card-codex")check(document.querySelectorAll(".cx-item .sn-face").length>120,"card gallery");
+      if(id==="card-codex")check(document.querySelectorAll(".cx-item .da-face").length>120,"card gallery");
       return;
     }
     click(".ol-play");
@@ -291,6 +291,9 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
     click("#btn-quick-fight");
     check(P.length===(mode==="four"?4:2),"player count");
     check(P.every(p=>[10,12].includes(p.hand.length)),"initial hands");
+    if(mode==="battle"){
+      check(cardEl({t:"d",r:0},0).querySelector(".sn-face"),"classic battle face");
+    }
     if(mode==="hud"){
       const statuses=q("#p1 .pl-side-sts");
       const mark=document.createElement("span");
@@ -382,6 +385,6 @@ const proc=spawnSync(browser,["--headless=new","--no-first-run","--disable-exten
   "--virtual-time-budget="+budget,"--dump-dom","--screenshot="+path.join(dir,"screen.png"),
   require("node:url").pathToFileURL(page).href],{encoding:"utf8",maxBuffer:24*1024*1024,timeout:100000,windowsHide:true});
 const result=proc.stdout?.match(/data-report="([^"]+)"/)?.[1].replaceAll("&quot;",'"');
-if(proc.status===0 && process.env.DCARD_PREVIEW)fs.copyFileSync(path.join(dir,"screen.png"),path.join(root,"../preview-"+mode+(mode.startsWith("cards-")?"-"+width:"")+".png"));
+if(proc.status===0 && process.env.DCARD_PREVIEW)fs.copyFileSync(path.join(dir,"screen.png"),path.join(root,"../preview-"+mode+((mode.startsWith("cards-")||mode==="battle")?"-"+width:"")+".png"));
 console.log(result||proc.error||proc.stderr.slice(-900));
 if(!result||JSON.parse(result).errors.length)process.exitCode=1;

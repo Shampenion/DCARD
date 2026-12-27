@@ -253,8 +253,7 @@
       button.style.cssText="--step:"+(i-2)+";--gem:"+R[card.r].c+";--order:"+(3-Math.abs(i-2));
       button.setAttribute("aria-label",cardName(card));
       button.setAttribute("aria-pressed",String(i===2));
-      const svg=iconFor(card);
-      button.innerHTML="<span>"+(window.uniquifySvgIds ? window.uniquifySvgIds(svg) : svg)+"</span>";
+      button.innerHTML=DCARD_CARDS.face(card);
       return button;
     }));
     root.querySelector(".ol-caption").textContent=cardName(lineup[2]);

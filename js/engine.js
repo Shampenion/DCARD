@@ -6036,12 +6036,7 @@ function renderCodex(filter = CX_CAT) {
     };
     row.style.setProperty("--rc", col);
 
-    const card = document.createElement("div");
-    card.className = "card r" + c.r + " t" + ("kboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТ".includes(c.t) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : BASE[c.t] || c.t) + ("ukbrovncN9ξωΩΨΠЄҐΧчшщТ".includes(c.t) ? " leg leg-" + c.t : "") + (c.t === "0" ? " midas-card" : "") + (sp ? " spec" : "") + (c.t === "i" ? " ice" : "");
-    card.style.setProperty("--c", col);
-    card.innerHTML = buildCardInnerHtml(c, 100, false, sp);
-
-    row.appendChild(card);
+    row.innerHTML = DCARD_CARDS.face(c);
     grid.appendChild(row);
   });
 

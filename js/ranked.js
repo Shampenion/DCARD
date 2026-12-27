@@ -1100,45 +1100,7 @@
     return indices;
   }
 
-  function buildOriginalCardFallbackHtml(entry) {
-    const cat = entry.cat || getCardCategory(entry);
-    const tCls = cat === "heal" ? "h" : (cat === "dmg" ? "d" : String(entry.t));
-    const col = entry.sp ? "#f59e0b" : (entry.color || "#3fb950");
-    const rTag = entry.sp
-      ? '<span class="spec-badge" title="Унікальна спецкарта"><span>СПЕЦ</span></span>'
-      : '<span class="r-tag" style="--rc:' + col + '">' + esc(entry.rarityName) + '</span>';
-    const fxCls = cat === "spec" ? "fx-spec" : (cat === "heal" ? "fx-heal" : "fx-dmg");
-    const fxPill = '<span class="fx-pill ' + fxCls + '">' + getCatIconSvg(cat, 10) + '</span>';
-    return (
-      '<div class="card r' + entry.r + ' t' + esc(tCls) + (entry.sp ? " spec" : "") + '" style="--c:' + col + '">' +
-        rTag +
-        '<span class="ic">' + getCardIconHtml(entry) + '</span>' +
-        '<div class="v-wrap"><span class="v">' + (entry.labelHtml || "") + '</span>' + fxPill + '</div>' +
-        '<small>' + esc(entry.name) + '</small>' +
-      '</div>'
-    );
-  }
-
   function renderOriginalDeckCard(entry, opts) {
-    const b = getBridge();
-    let battleCardHtml = "";
-    if (b && typeof b.renderBattleCardHtml === "function") {
-      try {
-        battleCardHtml = b.renderBattleCardHtml({ t: entry.t, r: entry.r, sp: !!entry.sp });
-      } catch (_) {
-        battleCardHtml = "";
-      }
-    }
-    if (!battleCardHtml) {
-      battleCardHtml = buildOriginalCardFallbackHtml(entry);
-    }
-
-    const costBadgeHtml =
-      '<span class="db-cost-pill" style="--rc:' + entry.color + '" title="Вартість у бюджеті: ' + entry.cost + ' балів">' +
-        '<b>' + entry.cost + '</b>' +
-        '<small>б.</small>' +
-      '</span>';
-
     let copyBadgeHtml = "";
     if (opts && opts.mode === "catalog") {
       const curCopies = (opts && typeof opts.curCopies === "number") ? opts.curCopies : 0;
@@ -1151,9 +1113,8 @@
 
     return (
       '<span class="db-card-stage" aria-hidden="true">' +
-        battleCardHtml +
+        DCARD_CARDS.face(entry) +
       '</span>' +
-      costBadgeHtml +
       copyBadgeHtml
     );
   }
@@ -2687,6 +2648,7 @@
     getCardCost: getCardCost,
     getMaxCopies: getMaxCopies,
     buildCatalog: buildCatalog,
+    getCatalogEntry,
     getDeckSummary: getDeckSummary,
     validateDeck: validateDeck,
     canAddCard: canAddCard,

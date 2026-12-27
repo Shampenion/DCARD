@@ -2996,6 +2996,55 @@
     `;
   }
 
+  function treasuryArt(r) {
+    const [high,mid,shade,motif] = {
+      common:["#ffdf95","#ba8446","#573921","M0 6V0H11V6H6V3M16 0V6H24"],
+      rare:["#eeffff","#92b8cf","#394964","M0 6Q6 -4 12 3T24 3"],
+      epic:["#ffe5ff","#b38cba","#523551","M0 3L6 0L12 3L18 0L24 3L18 6L12 3L6 6Z"],
+      mythic:["#ffbc79","#bd6241","#37282e","M0 0L6 6L12 0L18 6L24 0"],
+      legendary:["#fffac4","#ffbf45","#81400f","M0 6V0H10V6H5V3M13 0V6H23V0H18V3"]
+    }[r.key];
+    const id=uid("vault");
+    const metal=`url(#${id}m)`, wood=`url(#${id}w)`;
+    const royal=r.key==="legendary", iron=r.key==="mythic";
+    const band=`<path d="M38 79Q38 44 56 41H69Q54 49 54 79V126H38Z" fill="${metal}" stroke="#110f13" stroke-width="2"/>
+      <path d="M41 74Q42 49 56 44M41 91V121" fill="none" stroke="${high}" stroke-width="2"/>
+      <path d="M28 103L44 119H64L56 130H28Z" fill="${metal}" stroke="#1b1517"/>
+      <circle cx="47" cy="63" r="3" fill="${shade}"/><circle cx="47" cy="62" r="2" fill="${high}"/>
+      <circle cx="47" cy="99" r="3" fill="${shade}"/><circle cx="47" cy="98" r="2" fill="${high}"/>
+      ${royal?`<path d="M75 43Q64 52 64 77V123" stroke="${high}" fill="none" stroke-width="4"/>`:""}
+      ${iron?`<path d="M33 78L17 42L52 65L64 85L48 104Z" fill="${metal}" stroke="#24151d"/><path d="M28 56L52 83L47 94Z" fill="#ff6330"/>`:""}`;
+    return `<svg class="vault-art" viewBox="0 0 216 164" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}m" x2=".22" y2="1">
+          <stop stop-color="${high}"/><stop offset=".33" stop-color="${mid}"/><stop offset=".52" stop-color="${shade}"/><stop offset=".57" stop-color="${high}"/><stop offset=".77" stop-color="${mid}"/><stop offset="1" stop-color="${shade}"/>
+        </linearGradient>
+        <linearGradient id="${id}w" x2="0" y2="1">
+          <stop stop-color="${r.bright}"/><stop offset=".13" stop-color="${r.color}"/><stop offset=".46" stop-color="${r.dark}"/><stop offset=".5" stop-color="${r.color}"/><stop offset="1" stop-color="${r.dark}"/>
+        </linearGradient>
+        <pattern id="${id}p" width="24" height="8" patternUnits="userSpaceOnUse"><path d="${motif}" stroke="${high}" stroke-width="1.6" fill="none"/></pattern>
+      </defs>
+      ${royal?Array.from({length:13},(_,i)=>`<path d="M105 76L108 -10L111 76Z" transform="rotate(${i*13-78} 108 85)" fill="#ffe889" opacity=".25"/>`).join(""):""}
+      <path d="M8 141L34 122H182L208 141V151L188 160H28L8 151Z" fill="#111017" stroke="#514744"/>
+      <path d="M8 141L34 122H182L208 141L188 148H28Z" fill="#413c40"/><path d="M13 143L29 149H187L203 143" stroke="${mid}" stroke-width="2" fill="none"/>
+      <ellipse cx="108" cy="135" rx="83" ry="9" fill="#08070b"/>
+      <path d="M28 85Q26 40 49 39H167Q190 40 188 85L182 130L169 136H47L34 130Z" fill="${wood}" stroke="#0b0910" stroke-width="5"/>
+      <path d="M36 59H180M39 70H177M40 106H176M40 117H176" stroke="#090812" stroke-width="2" opacity=".48"/>
+      <path d="M37 54Q40 42 54 43H166L177 49H53Z" fill="#fff" opacity=".27"/>
+      <path d="M32 120H184V132H32Z" fill="${metal}" stroke="#130f14" stroke-width="2"/>
+      <path d="M55 64H161V74H55ZM53 104H163V114H53Z" fill="url(#${id}p)"/>
+      ${band}<g transform="translate(216 0) scale(-1 1)">${band}</g>
+      <path d="M24 76H192V90H24Z" fill="${metal}" stroke="#110f14" stroke-width="2"/>
+      <path d="M26 82H190" stroke="#09070e" stroke-width="5"/><path d="M31 82H185" stroke="${r.bright}" stroke-width="2"/>
+      <path d="M108 55L134 79L127 105L108 121L89 105L82 79Z" fill="${metal}" stroke="#171019" stroke-width="3"/>
+      <path d="M108 64L126 81L121 101L108 111L95 101L90 81Z" fill="${r.dark}" stroke="${high}" stroke-width="1.5"/>
+      <path d="M108 69L121 84L108 102L95 84Z" fill="${r.color}"/><path d="M108 69L108 83L95 84Z" fill="#fff" opacity=".85"/>
+      <circle cx="108" cy="83" r="5" fill="#140f19"/><path d="M108 83L103 96H113Z" fill="#140f19"/>
+      ${royal?`<path d="M84 46L75 19L96 31L108 8L120 31L141 19L132 46Z" fill="${metal}" stroke="#ffde7d" stroke-width="2"/><path d="M108 16L115 32L108 42L101 32Z" fill="#fff7af"/>`:""}
+      ${[[21,60],[59,27],[157,29],[190,54],[12,108],[198,98]].map(([x,y],i)=>`<path transform="translate(${x} ${y}) scale(${i%2 ? .65 : 1})" d="M0 -7L1 -1L6 0L1 1L0 7L-1 1L-6 0L-1 -1Z" fill="${i%2?high:r.bright}"/>`).join("")}
+    </svg>`;
+  }
+
   function renderCasesTabHtml() {
     const tk = getTokens();
     const inv = getCaseInventory();
@@ -3054,8 +3103,7 @@
               </div>
               <div class="mkt-case-art">
                 <span class="mkt-case-aura" aria-hidden="true"></span>
-                <span class="mkt-case-sparks" aria-hidden="true"><i class="sp1"></i><i class="sp2"></i><i class="sp3"></i><i class="sp4"></i></span>
-                ${chestSvg(r.key, false)}
+                ${treasuryArt(r)}
               </div>
               <div class="mkt-case-name">${r.caseTitle}</div>
               <div class="mkt-case-sub">${r.caseSub}</div>

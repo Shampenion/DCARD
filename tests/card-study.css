@@ -74,3 +74,71 @@
   [data-study=home] .ol-home .ol-fan .ol-relic[aria-pressed=true] {--zoom:1.03}
   [data-study=home] .ol-home .ol-fan .ol-relic:not([aria-pressed=true]) {--zoom:.93}
 }
+/* Finish trials on the same fifteen masters. */
+[data-finish] #da-gold stop:nth-child(1) {stop-color:#f2fcff}
+[data-finish] #da-gold stop:nth-child(2) {stop-color:#afc6d8}
+[data-finish] #da-gold stop:nth-child(3) {stop-color:#526580}
+[data-finish] #da-gold stop:nth-child(4) {stop-color:#c9d4e4}
+[data-finish] .da-cost i {background:#e0e6ee}
+[data-finish] .da-face {
+  --edge:#48ce91;--tint:#114637;--rim:1.65cqi;
+  background:linear-gradient(130deg,var(--edge),color-mix(in srgb,var(--edge),white 40%) 16%,var(--edge) 36%,color-mix(in srgb,var(--edge),black 38%) 74%,var(--edge));
+}
+[data-finish] .da-tier1 {--edge:#4497ff;--tint:#103e78}
+[data-finish] .da-tier2 {--edge:#bb72ff;--tint:#4c227b}
+[data-finish] .da-tier3 {--edge:#f25156;--tint:#721f34}
+[data-finish] .da-tier4 {--edge:#edb754;--tint:#503618;--rim:2.1cqi}
+[data-finish] .da-special {--edge:#c6d9fc;--tint:#282c54;--rim:2.3cqi}
+[data-finish] .da-face::before {inset:var(--rim)}
+[data-finish] .da-face:has(.da-stamp>.da-dmg) {--shape:polygon(15% 0,85% 0,100% 10%,100% 100%,0 100%,0 10%);border-radius:0 0 5% 5%}
+[data-finish] .da-special {--shape:polygon(25% 0,75% 0,100% 17%,100% 83%,75% 100%,25% 100%,0 83%,0 17%)}
+[data-finish] .da-face,[data-finish] .da-face::before {clip-path:var(--shape,none)}
+[data-finish] .da-face:has(.da-stamp>.da-heal) {border-radius:50% 50% 8% 8% / 19% 19% 6% 6%}
+[data-finish] .da-stamp>.da-glyph {left:9cqi;top:9cqi}
+[data-finish] .da-stamp>.da-heal {top:13cqi}
+[data-finish] .da-special .da-stamp>.da-glyph {left:42cqi;top:14cqi;width:16cqi;height:16cqi;color:#e3eeff}
+[data-finish] .da-special .da-object {transform:translateY(9%) scale(.91)}
+[data-finish] .da-special .da-name {padding:0 13cqi 6cqi;font-size:10.6cqi}
+[data-finish] .da-special .da-spec,[data-finish] .da-special .da-reflect {color:#d5e6ff}
+[data-finish] .da-special .da-effect {padding-bottom:3cqi}
+[data-finish] .da-special::before {background:linear-gradient(135deg,#34455c,#12162c 39%,#070b17 70%,#243450)}
+[data-finish=enamel] .da-face {
+  --rim:2.5cqi;
+  background:linear-gradient(160deg,#f7faff,var(--edge) 10%,var(--edge) 37%,#202335 62%,var(--edge) 78%,#fbf3df);
+}
+[data-finish=enamel] .da-face::before {
+  background:radial-gradient(ellipse at 51% 32%,#ffffff15,transparent 50%),linear-gradient(165deg,var(--tint) 5%,color-mix(in srgb,var(--tint),#060b16 30%) 54%,#0c101b 55%,#080b11);
+}
+[data-finish=enamel] .da-face:has(.da-stamp>.da-heal)::before {
+  background:radial-gradient(ellipse 92% 65% at 50% 0,var(--tint) 36%,color-mix(in srgb,var(--tint),#050813 30%) 99%,#0a0e16 100%);
+}
+[data-finish=enamel] .da-special::before {background:linear-gradient(90deg,#202e49,#0c0c20 48%,#27344f)}
+[data-finish=onyx] .da-face {
+  --rim:1.45cqi;
+  background:linear-gradient(165deg,var(--edge) 6%,#e9f3ff 14%,var(--edge) 18%,#222937 48%,#3e4651 74%,var(--edge) 92%);
+}
+[data-finish=onyx] .da-face::before {background:linear-gradient(175deg,var(--tint),#10151f 27%,#080c13 72%,var(--tint) 120%)}
+[data-finish=onyx] .da-face:has(.da-stamp>.da-dmg) {--shape:polygon(21% 0,79% 0,100% 14%,100% 96%,50% 100%,0 96%,0 14%)}
+[data-finish=onyx] .da-stamp>.da-dmg {top:14cqi}
+[data-finish=onyx] .da-special {--rim:2cqi;--tint:#3e4775}
+[data-finish=onyx] .da-special::before {background:radial-gradient(ellipse at 50% 42%,#41476f,#0e1424 65%);border-radius:38% / 24%}
+[data-finish] .da-face[data-key="v:4"] .da-object {transform:translateY(5%) scale(.96)}
+[data-painted] .da-face,[data-painted] .da-face::before {clip-path:none;border-radius:8% / 5.5%}
+[data-painted] .da-face {--edge:#46c892;--tint:#165845}
+[data-painted] .da-tier1 {--edge:#459bf3;--tint:#194e89}
+[data-painted] .da-tier2 {--edge:#b771ef;--tint:#562b83}
+[data-painted] .da-tier3 {--edge:#f46656;--tint:#842730}
+[data-painted] .da-tier4 {--edge:#efbf65;--tint:#714320}
+[data-painted] .da-face::before {inset:1.7cqi;background:radial-gradient(ellipse 75% 55% at 48% 37%,var(--tint),#0b101b)}
+[data-painted] .da-cost i {background:#ede5d4}
+[data-painted] .da-stamp>.da-glyph {left:7cqi}
+[data-painted] .da-face::after {content:"";position:absolute;inset:56% 18% 37%;background:radial-gradient(ellipse,#03040a99,transparent 68%);z-index:-1}
+[data-painted] .da-special {background:linear-gradient(130deg,#ffe88b,#ffa928 22%,#bd50ff 52%,#8940ea 68%,#ffcd5e 89%);box-shadow:0 0 14px #a33efe66}
+[data-painted] .da-special::before {inset:2.2cqi;background:radial-gradient(ellipse at 50% 42%,#763cb1,#221337 57%,#541386 85%,#ffad46)}
+[data-painted] .da-spec {color:#ffda78}
+[data-painted=velvet] .da-face:not(.da-special)::before {background:linear-gradient(165deg,var(--tint),#111722 66%,#080d17)}
+[data-painted=velvet] .da-face:has(.da-stamp>.da-dmg)::after {inset:61% 18% 22%;background:linear-gradient(112deg,transparent 9%,#632334 10%,#361724 88%,transparent 89%)}
+[data-painted=velvet] .da-face:has(.da-stamp>.da-heal)::after {inset:61% 18% 22%;border-radius:50px;background:linear-gradient(#185046,#0c302e)}
+[data-painted=velvet] .da-special::before {background:radial-gradient(ellipse at 50% 40%,#49215d,#150c28 55%,#8123d1 86%,#ffbc3e);box-shadow:inset 0 0 9px #ffbb4299}
+[data-painted] .da-face[data-key="v:4"] .da-object {transform:translateY(5%) scale(.96)}
+[data-painted=velvet] .da-sheet .da-face:has(.da-effect b+b)::after {inset-inline:6%}

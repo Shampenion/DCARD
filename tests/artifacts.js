@@ -103,11 +103,124 @@
       path("#090d18","M50 52L56 63H44Z")+path("wine","M50 72Q36 92 50 94Q64 92 50 72Z")
   };
 
+  function paintedMasters(){
+    const face=(color,happy)=>path(color,"M-23 -23Q-17 -30 0 -22Q14 -28 23 -23L21 1Q19 21 3 30Q0 32 -4 30Q-21 19 -22 1Z","#321b32",2)+
+      path("#42163866","M0 -21Q16 -28 23 -23L21 0Q18 24 0 31L8 15L4 5L1 -8Z")+
+      line("#fff3ce","M-20 -18Q-14 -24 -3 -19M-19 -14L-17 1",2)+
+      path("#2b132b","M-18 -9Q-9 -12 -4 -3Q-16 1 -18 -9ZM18 -9Q9 -12 4 -3Q16 1 18 -9Z")+
+      line("#fff4ce","M-15 -2L-8 0M15 -2L8 0",1.6)+
+      path("#fff2cc","M0 -9L4 4L-3 6Z")+path("#3c1733",happy?"M-12 8Q0 16 13 8Q0 33 -12 8Z":"M-12 17Q0 0 12 17Q0 12 -12 17Z");
+    art["sp:c"]=group("translate(33 38) rotate(-22) scale(1.13)",face("iris",false))+
+      group("translate(65 59) rotate(18) scale(1.1)",face("gold",true));
+    art["h:1"]=pair(line("bronze","M37 28C3 -1 6 53 32 54",8)+line("#ffce93","M32 22C8 6 10 39 25 48",2))+
+      path("bronze","M33 11H67C59 38 86 27 79 56Q76 69 58 82L65 91H35L42 82Q24 69 21 56C14 27 41 38 33 11Z","#431e21",2)+
+      oval("gold",50,11,20,6)+oval("#532633",50,10,15,3)+
+      path("night","M21 41Q50 51 79 41Q81 53 75 64Q50 72 25 64Q19 53 21 41Z")+
+      line("#ffd397","M23 38Q50 48 77 38M27 67Q50 75 73 67M34 28Q50 33 66 28M35 90H65",2)+
+      pair(group("translate(50 65) rotate(-55) scale(.55)",leaf))+
+      path("#fff2cd77","M39 15L46 16Q46 30 38 36Q29 46 35 66Q17 45 34 33Q40 28 39 15Z");
+    art["ψ:2"]=pair(group("translate(51 87) rotate(-62) scale(1.32)",leaf)+group("translate(50 89) rotate(-84) scale(.9)",leaf))+
+      group("translate(0 -7)",radial(8,path("wine","M50 60Q19 36 50 8Q73 37 50 60Z","#70204e",1.3)+line("#ffb49c","M39 36Q37 26 49 12"))+
+      radial(6,path("iris","M50 57Q26 34 50 20Q73 33 50 57Z","#782665")+line("#ffdce3","M41 36Q42 27 50 22"))+
+      oval("gold",50,50,12)+radial(9,oval("#fff4b8",50,41,2.3)));
+    art["d:1"]=group("rotate(39 50 50)",
+      path("steel","M50 -6Q72 21 58 59H42Q28 21 50 -6Z","#182739",2)+
+      path("#305578","M50 -4Q65 21 54 57H50Z")+path("#ffffff","M50 -4Q34 19 43 49L44 24Z")+
+      path("wine","M44 60H56V95H44Z","#32162a",2)+line("#ffb783","M44 68L56 74M44 76L56 82M44 84L56 90",2)+
+      path("bronze","M22 48Q50 63 78 48L72 62L50 68L28 62ZM41 91H59L50 102Z","#3c2021",1.5)+
+      line("#ffdf9a","M26 52Q50 64 74 52",2)+group("translate(10 20) scale(.8)",gem));
+    art["o:4"]+=group("rotate(32 50 50)",line("#ffffff88","M29 17H71M16 15V40",1.5)+
+      path("#18122e66","M11 41H89L81 51H19Z")+line("#e6bd83","M29 44H71",1.4));
+    art["P:0"]+=line("#ffe3bc","M18 43Q30 12 57 15M75 35L85 33",2)+
+      path("#53223988","M12 78L42 73L48 82L21 94Z")+oval("#efffc6",66,84,2,4);
+    const colors={
+      gold:["#fff7bc","#f8c061","#af5930","#512331","#f4ac5c"],
+      bronze:["#fff1c6","#e59459","#a34829","#4b2230","#ca6943"],
+      steel:["#ffffff","#b8daee","#627997","#28334c","#86b6df"],
+      leaf:["#f1ffae","#95c750","#438449","#123435","#49a772"],
+      iris:["#ffe1fa","#cf87f5","#9044b2","#421658","#d775cd"],
+      wine:["#ffa988","#f85556","#bf2248","#5a1332","#ff5d50"],
+      ice:["#ffffff","#8ff5ff","#3582cc","#1e396a","#43c5ee"],
+      night:["#8898bf","#49587d","#26213f","#0f1224","#535685"]
+    };
+    for(const [key,stops] of Object.entries(colors)){
+      const gradient=document.getElementById("da-"+key);
+      gradient.outerHTML='<radialGradient id="da-'+key+'" cx=".29" cy=".22" r=".91">'+
+        stops.map((color,i)=>'<stop offset="'+[0,.21,.58,.88,1][i]+'" stop-color="'+color+'"/>').join("")+'</radialGradient>';
+    }
+  }
+  function forgeWeapons(){
+    const finishes={
+      edge:["#53718c","#eefbff","#9ebfd6","#f9ffff","#577694","#213451"],
+      iron:["#13223b","#738eae","#354861","#101b30","#465978"],
+      copper:["#6c3023","#e5a369","#ffe3a7","#aa542e","#502125","#d88951"],
+      hide:["#321725","#92412e","#c26943","#783021","#28141e"]
+    };
+    for(const [name,colors] of Object.entries(finishes)){
+      const stops=colors.map((color,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+color+'"/>').join("");
+      document.querySelector("#da-masters defs").insertAdjacentHTML("beforeend",
+        '<linearGradient id="da-'+name+'" x2="1" y2="'+(name==="edge"?.6:0)+'">'+stops+'</linearGradient>');
+    }
+    const metal="url(#da-edge)",dark="url(#da-iron)",brass="url(#da-copper)";
+    function handle(top,width){
+      const straps=[];
+      for(let y=top;y<91;y+=6){
+        straps.push(group("translate(0 "+y+")",
+          path("url(#da-hide)","M44 -2L56 2V9L44 5Z","#30131b",1)+
+          line("#e7a071","M45 -1L52 1",.8)));
+      }
+      return group("translate("+(50-width*50)+" 0) scale("+width+" 1)",
+        straps.join("")+path(brass,"M42 90H58V97L50 102L42 97Z","#391e21")+
+        line("#ffdfad","M43 91H57")+path("#180e1bb0","M43 "+top+"h14v8l-14 -4Z"));
+    }
+    const collar=path(brass,"M41 39H59V49H41Z","#3c1c20")+line("#ffdda5","M42 40H58M42 45H58");
+    art["Б:0"]=group("rotate(42 50 50)",
+      path(brass,"M46 35H54V80H46Z")+handle(65,.79)+
+      path("wine","M49 45Q28 35 15 63L27 57L29 68Q33 50 49 48Z","#541525")+
+      line("#ff9572","M21 56Q29 43 42 45")+
+      path(brass,"M50 -8L66 27L54 43H46L34 27Z","#401d1d",1.6)+
+      path("#ffde9b","M50 -7L37 27L48 39L43 26Z")+
+      path("#793528","M50 -6L62 27L51 36Z")+path("#ffefb9","M50 -7L51 36L47 26Z")+
+      line("#ffe0a2","M61 21L64 27L56 36",1)+collar);
+    art["d:1"]=group("rotate(39 50 50)",handle(59,1)+
+      path(metal,"M50 -8Q72 19 59 60H41Q28 19 50 -8Z","#172337",1.6)+
+      path(dark,"M50 -6Q65 19 54 56H50Z")+
+      path("#ffffff","M49 -5Q33 18 42 48L41 23Z")+
+      line("#d3f5ff","M50 2V52M54 31L59 25M54 35L57 31",.9)+
+      path("#271526","M22 51Q50 67 78 51L72 65L50 71L28 65Z")+
+      path(brass,"M21 47Q50 61 79 47L72 61L50 68L28 61Z","#512832")+
+      path("#ffe1a6","M23 49L50 56L77 49L50 60Z")+
+      group("translate(9 19) scale(.82)",gem));
+    art["d:2"]=group("rotate(33 50 50)",handle(58,.84)+
+      path(dark,"M45 40H55V68H45Z","#9fbad6")+
+      path(metal,"M50 -7L61 18L54 13V39Q70 36 70 20L64 24L80 4L82 29L76 24Q74 44 55 52L54 59H46L45 52Q26 44 24 24L18 29L20 4L36 24L30 20Q30 36 46 39V13L39 18Z","#182642",1.5)+
+      pair(path("#293f60","M20 6L33 21L27 17Q28 37 45 42L44 46Q25 37 25 18Z"))+
+      path("#edfaff","M50 -6L42 15L49 10V40L51 39Z")+
+      line("#ffcd85","M43 58H57M44 63H56",2)+group("translate(5 1) scale(.9)",gem));
+    art["a:3"]=path("ember","M5 94Q3 55 44 35L33 54Q60 42 66 14L67 44L86 32Q80 75 33 83L45 71Z")+
+      path("#ffdb65","M10 86L40 48L34 63L73 31Q63 64 22 83Z")+
+      group("rotate(44 50 50)",path(brass,"M46 20H54V96H46Z")+handle(72,.7)+
+        path(metal,"M50 -9L72 35L54 29L50 42L46 29L28 35Z","#ffe9ab",2)+
+        path("#b63c1a","M50 -6L67 31L50 22Z")+path("#fff9d2","M50 -6V25L32 32Z")+
+        collar+line("#ffeda2","M48 50V72",1.5));
+    art["o:4"]=group("rotate(33 50 50)",handle(46,1.16)+
+      path("#192133","M8 15L17 5H83L92 15V45L82 55H18L8 45Z","#0d1321",2)+
+      path(metal,"M8 15L17 5H83L92 15V41L83 49H17L8 41Z")+
+      path("#e2f5ff","M9 15L18 6H82L90 15Z")+
+      path(dark,"M17 15H83V42H17Z")+path("#111a2a","M30 18H70V39H30Z")+
+      pair(path(brass,"M18 5H28V49H18L15 42V15Z","#472424")+line("#fff1bc","M19 7V43",1.5)+
+        oval("steel",23,27,2.6))+
+      path("gold","M54 12L34 31H47L42 45L66 23H53Z","#ffe1a3",.8)+
+      line("#fff","M32 8H57M62 11H70M9 18V32",1.2));
+  }
   function install(){
     if(document.getElementById("da-masters"))return;
     const defs=Object.entries(materials).map(([name,colors])=>
       `<linearGradient id="da-${name}" x2=".84" y2="1">${colors.map((color,i)=>`<stop offset="${[0,.34,.78,1][i]}" stop-color="${color}"/>`).join("")}</linearGradient>`).join("");
-    document.body.insertAdjacentHTML("afterbegin",`<svg id="da-masters" width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${defs}${Object.entries(art).map(([key,body],i)=>`<symbol id="da-art-${i}" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round">${body}</symbol>`).join("")}</defs></svg>`);
+    document.body.insertAdjacentHTML("afterbegin",`<svg id="da-masters" width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${defs}</defs></svg>`);
+    if(document.body.dataset.painted) paintedMasters();
+    if(document.body.dataset.painted==="forge") forgeWeapons();
+    document.querySelector("#da-masters defs").insertAdjacentHTML("beforeend",Object.values(art).map((body,i)=>`<symbol id="da-art-${i}" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round">${body}</symbol>`).join(""));
   }
   window.DCARD_ARTIFACTS={install, keys:Object.keys(art)};
 })();

@@ -1,0 +1,91 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCARD · Майстерня ілюстрацій</title><link rel="stylesheet" href="../css/cards.css">
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0d121d;color:#f6ead4;font:14px system-ui;max-width:1130px;padding:16px}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:6px}header{padding:0 0 14px}h1{font: bold 22px Georgia;margin:0}button{background:#182538;border:1px solid #435469;border-radius:8px;padding:9px 12px;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#2a534a;border-color:#71e1bf}
+section,main{min-width:0}main{display:grid;grid-template-columns:1fr 1fr;gap:14px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#141c2b;border:1px solid #273346;padding:12px;border-radius:14px}strong{text-align:center;color:#9cadc7;font-size:13px}strong:last-of-type{color:#83f4d0}
+.da-object .motion{transform-origin:50px 50px}.da-object .blink{transform-box:fill-box;transform-origin:center}
+@keyframes breathe{50%{transform:scale(1.07);opacity:.78}}
+@keyframes spark{0%,45%,60%,100%{opacity:.38}48%,56%{opacity:1;transform:scale(1.07)}52%{opacity:.65}}
+@keyframes blink{0%,83%,91%,100%{transform:scaleY(1)}87%{transform:scaleY(.09)}}
+@keyframes drift{50%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes trace{0%,100%{opacity:.25}45%{opacity:1;transform:translateY(3px)}}
+@media(prefers-reduced-motion:no-preference){
+body:not(.still) .on .motion{animation:var(--motion) var(--speed,3s) ease-in-out infinite}
+body:not(.still) .on .spin{animation:spin 27s linear infinite}
+}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:7px}h1{max-width:110px}section{padding:6px;gap:5px}h1{font-size:15px}strong{font-size:11px}button{padding:7px;font-size:11px}header{position:sticky;top:0;z-index:3;background:#0d121d;padding:7px 0}nav{gap:3px}}
+.paused .motion{animation-play-state:paused!important}</style><header><h1>DCARD · Ілюстрації</h1><nav><button id="pause">Пауза</button><button id="low" aria-pressed="false">Низька графіка</button></nav></header><main></main>
+<script src="../js/data.js"></script><script src="../js/artifacts.js"></script><script src="../js/cards.js"></script><script>
+
+const entries=[
+["Ґ",4,"−30"],["z",3,"ШОК 19"],["u",3,"−1"],["q",3,"−22"+UI_IC.stone],["Л",3,"−19"+UI_IC.maze],["6",1,"+13/+20"+UI_IC.plus],["d",3,"−35"],["p",1,"−15×2"],["y",1,"−14"+UI_IC.snow+UI_IC.swords],["a",3,"−30+"+UI_IC.fire+"15"],["c",3,"×1.25"],["Λ",3,"−65%"+UI_IC.thread]];
+window.DCARD_RANKED={getCardCost:({sp,t,r})=>sp?({z:4,u:3,c:5,Λ:5})[t]:[1,2,3,4,6][r]};
+const path=(d,fill,stroke="none",w=2)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const disk=(x,y,r,color)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+const line=(d,c,w)=>path(d,"none",c,w);
+const motion=(type,s,time=3)=>`<g class="motion ${type}" style="--motion:${type};--speed:${time}s">${s}</g>`;
+const repeat=(n,s)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360*i/n} 50 50)">${s}</g>`).join("");
+const star=(x,y,c)=>`<g transform="translate(${x} ${y})">${path("M0 -8L2 -2L7 0L2 2L0 8L-2 2L-7 0L-2 -2Z",c)}</g>`;
+const fx={Ґ:"#ff922d",u:"#ff364c",z:"#70eaff",q:"#47fb99",Л:"#d89bff",6:"#5bffca",d:"#ff364c",p:"#9fea38",y:"#76ddff",a:"#ff6a17",c:"#f39fff",Λ:"#ff5983"};
+function draw(t,b,base){
+ const col=fx[t],id="ink"+t+Number(b);
+ const glow=`<defs><radialGradient id="${id}"><stop stop-color="${col}" stop-opacity=".85"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs>`+motion("breathe",disk(50,50,47,`url(#${id})`));
+ const flash=motion("spark",star(16,39,"#fff")+star(82,71,col)+star(73,15,"#fff9e5"),3.7);
+ const old=()=>t==='y'?path('M52 6L64 34L50 96L36 34Z','#53c4ff','#e8ffff',3)+path('M52 7L50 91L39 34Z','#c3f7ff')+path('M31 29L19 19L22 38L32 44ZM69 29L81 19L78 38L68 44Z','#79eaff'): `<g transform="translate(4 4) scale(2.55)">${(ART[t]?.[t==="d"?3:1]||SVG_IC[t]).replace(/<animate\w*\b[^>]*\/>/g,"").replaceAll("#d97706","#338dd0").replaceAll("#78350f","#153e73").replaceAll("#fef08a",t==="6"?"#beefff":"#fef08a").replace(/<\/?svg[^>]*>/g,"").replace(/(id="|url\(#)([\w-]+)/g,"$1"+id+"-$2").replaceAll("#fde047","#defaff").replaceAll("#fbbf24","#79e7ff")}</g>`;
+ if(t==="c"||t==="Λ")return glow+motion("drift",base,4)+(b?flash+motion("trace",line(t==="Λ"?"M13 81Q33 109 79 84Q96 77 85 64":"M10 74Q11 95 37 89M66 8Q85 5 91 25",col,2)):"");
+ if(!b)return glow+motion(({Ґ:"spin",z:"breathe",q:"blink",u:"breathe"})[t]||"drift",old(),t==="z"?1.9:4)+flash;
+ let svg="";
+ switch(t){
+ case "Ґ":
+ svg=motion("spin",repeat(10,path("M41 26Q53 16 49 2Q66 15 56 30Z","#ff8a23","#ffcc48")+path("M47 26Q54 19 52 10L55 24Z","#fff5ac")))+motion("breathe",disk(50,50,29,"#ff7529")+disk(50,49,26,"#ffe348")+disk(49,47,20,"#fff590")+disk(47,45,14,"#fffde2"));break;
+ case "z":{
+ const d="M57 6L16 57L44 54L29 97L86 37L57 41L78 5Z";
+ svg=motion("spark",line("M41 20L18 25L27 38L4 48M67 64L86 57L77 76L94 67M33 66L11 86","#58dfff",4)+line("M41 20L18 25L27 38L4 48M67 64L86 57L77 76L94 67M33 66L11 86","#fff",1.5),1.6)+path(d,"#5acbff","#2344a9",6)+path(d,"#ffed4e","#edffff",3)+path("M61 7L23 53L48 49L36 83L60 43L41 46L71 7Z","#fffef1");break}
+ case "u":
+ svg=motion("breathe",repeat(8,path("M37 31L50 3L62 31Z","#ec2455","#ff8950")+path("M47 29L50 9L54 28Z","#ffdd76"))+disk(50,50,28,"#9e0d42")+disk(50,50,23,"#370f36")+path("M50 26C44 38 33 44 34 54C35 75 66 75 66 54Q65 44 50 26Z","#ff3654","#ff9579")+line("M42 48Q36 59 47 61","#fff4b0",4),1.45);break;
+ case "q":
+ svg=motion("blink",path("M5 49Q41 1 95 48Q57 97 5 49Z","#a7ffce","#0b352c",5)+disk(50,49,25,"#117575")+disk(50,49,21,"#22ee99")+disk(50,49,16,"#bbff50")+path("M50 27Q34 48 50 72Q65 49 50 27","#07172f")+disk(42,41,6,"#fff")+disk(57,56,3,"#fff"),4.1)+line("M4 42Q32 1 65 18Q88 28 92 9M7 62Q36 97 65 81T96 85","#46d497",4);break;
+ case "Л":
+ svg=disk(50,50,44,"#372055")+line("M54 6A44 44 0 1 1 36 8V29M64 19A34 34 0 0 1 83 48H62M83 58A34 34 0 0 1 42 83V61M31 78A34 34 0 0 1 23 29M17 50H30M47 16V31M70 41A22 22 0 1 0 34 65M56 72A22 22 0 0 0 71 59","#dfb5ff",4)+motion("trace",line("M50 50Q68 51 58 62L48 73Q44 95 81 94","#ff5169",3)+disk(50,50,8,"#ff5060")+disk(48,47,3,"#fff"));break;
+ case "6":
+ svg=line("M33 32V17Q33 11 40 11H61Q68 11 68 17V32","#98edfb",7)+`<rect x="7" y="25" width="86" height="63" rx="12" fill="#2172af" stroke="#102952" stroke-width="4"/><rect x="9" y="25" width="82" height="32" rx="10" fill="#56c4eb"/>`+line("M16 40Q15 32 24 32H72","#cdf9ff",4)+disk(50,57,24,"#123f73")+disk(50,56,20,"#ecffff")+motion("breathe",path("M44 41H56V50H65V62H56V71H44V62H35V50H44Z","#13cd91"));break;
+ case "d":
+ svg=motion("drift",path("M15 11Q106 13 79 58L63 72L46 55Q83 30 15 11Z","#e9385a","#540f36",4)+path("M15 11Q103 13 78 58Q86 29 15 11","#ffc0a0")+line("M24 90L58 57","#572135",13)+line("M24 90L58 57","#bb5449",8)+line("M22 82L33 88M31 73L42 79M40 64L51 70","#ffbc94",3)+path("M44 43L75 74L61 73L43 55Z","#d9efff","#61214d"))+motion("trace",line("M22 4Q113 10 87 64","#ff4965",3));break;
+ case "p":
+ svg=old()+motion("trace",disk(75,31,4,"#ccff52")+disk(21,44,3,"#60ff78")+path("M82 49Q67 70 82 70Q96 70 82 49","#9cfc36","#e9ff9c"));break;
+ case "y":
+ svg=motion("drift",path("M72 3L68 42L24 95L40 33Z","#38bfff","#daffff",3)+path("M72 3L53 45L24 95L40 33Z","#a4f9ff")+line("M71 9L52 43L64 41","#fff",3))+motion("trace",line("M26 35L13 70M76 44L42 87M43 17L31 29","#77dcff",3));break;
+ case "a":
+ svg=motion("breathe",path("M11 90Q2 66 30 47L20 66L60 21L56 44L97 11Q82 78 46 79L66 62Z","#ff6327","#ffbc32",3)+path("M15 89L57 46L47 66L82 32L51 72Z","#fff079"),1.8)+line("M13 90L77 26","#913148",5)+path("M88 11L76 45L55 26Z","#fff4d4","#ec6340");break;
+ }
+ return glow+svg+flash;
+}
+
+const main=document.querySelector("main");
+const observer=new IntersectionObserver(items=>items.forEach(i=>i.target.classList.toggle("on",i.isIntersecting)));
+for(const [t,r,labelHtml] of entries){
+ const sp="zucΛ".includes(t),key=sp?"sp:"+t:t+":"+r;
+ const card=DCARD_CARDS.face({t,r,key,sp,cat:sp?"spec":t==="6"?"heal":"dmg",name:Array.isArray(NAMES[t])?NAMES[t][r]:NAMES[t],labelHtml});
+ const row=document.createElement("section");
+ row.innerHTML='<strong>Зараз</strong><strong>А · Класика</strong><strong>Б · Фарби</strong>'+card.repeat(3);
+ const [first,a,b]=row.querySelectorAll(".da-object");
+ const base=first.innerHTML;
+ a.innerHTML=draw(t,false,base);
+ b.innerHTML=draw(t,true,base);
+ main.append(row);observer.observe(row);
+}
+const pause=document.getElementById("pause"),low=document.getElementById("low");
+function sync(){
+ const stop=low.getAttribute("aria-pressed")==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
+ document.body.classList.toggle("still",stop);
+ pause.disabled=stop;
+ if(stop)pause.textContent="Рух вимкнено";
+ else pause.textContent="Пауза";
+ document.body.classList.remove("paused");
+}
+pause.onclick=()=>{pause.textContent=document.body.classList.toggle("paused")?"Відтворити":"Пауза"};
+low.onclick=()=>{low.setAttribute("aria-pressed",String(low.getAttribute("aria-pressed")!=="true"));sync()};
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",sync);sync();
+</script></html>

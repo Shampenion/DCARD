@@ -1,0 +1,107 @@
+#market-ov .mkt-shell[data-scene=cases] {max-width:none}
+#market-ov .mkt-shell[data-scene=cases] .mkt-head {
+  width:100%;max-width:calc(1440px - 2 * var(--side));margin-inline:auto
+}
+/* Only the treasury pane expands past the shared market header. */
+#market-ov .mkt-shell[data-scene=cases] #mkt-body {
+  position:relative;isolation:isolate;background:none;
+  padding:clamp(32px,5vh,66px) 2px 44px;
+}
+#market-ov .mkt-shell[data-scene=cases] #mkt-body::before {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  inset:0 calc(-1 * var(--side)) calc(-1 * max(18px,env(safe-area-inset-bottom)));
+  background:linear-gradient(90deg,#0d0e10d9,transparent 64%) top left/85% 100% no-repeat,linear-gradient(90deg,#100d09aa,transparent 9%,#0b0e10ac 25%,#0c1011aa 75%,transparent 91%,#100d09aa),
+    linear-gradient(0deg,#06070b66,transparent 25%),url("treasury-hall.svg") center top/100% 100% no-repeat,#101318;
+}
+#market-ov #mkt-body:has(.mkt-cases-grid) .mkt-pane-head {margin:0 0 18px;padding:0;text-align:left}
+#market-ov #mkt-body:has(.mkt-cases-grid) h3 {
+  font:900 clamp(21px,2.1vw,38px)/1.15 var(--ol-type);letter-spacing:.07em;margin:0 0 6px;
+  color:#ffe3a8;background:linear-gradient(#fff0bc 25%,#d7a266 90%);background-clip:text;
+  -webkit-text-fill-color:transparent;filter:drop-shadow(0 2px #08090a);
+}
+#market-ov #mkt-body:has(.mkt-cases-grid) .mkt-pane-head p {
+  font:500 clamp(13px,1vw,16px)/1.35 system-ui;color:#ded7ca;text-shadow:0 1px 3px black;margin:0;white-space:normal
+}
+#market-ov .mkt-cases-grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(9px,1.1vw,22px);align-items:stretch}
+#market-ov .mkt-case-common {--case-accent:#76edaf;--case-glow:#25895b;--case-border:#438c69;--case-btn-top:#49d895;--case-btn-bottom:#178251}
+#market-ov .mkt-case-rare {--case-accent:#79dfff;--case-glow:#176fbc;--case-border:#427eab;--case-btn-top:#65cbff;--case-btn-bottom:#277bd2}
+#market-ov .mkt-case-epic {--case-accent:#deaaff;--case-glow:#8940c6;--case-border:#9363bc;--case-btn-top:#ce94ff;--case-btn-bottom:#9352dc}
+#market-ov .mkt-case-mythic {--case-accent:#ff8a79;--case-glow:#ae3129;--case-border:#b95a4b;--case-btn-top:#ff9784;--case-btn-bottom:#d24c42}
+#market-ov .mkt-case-legendary {--case-accent:#ffdf83;--case-glow:#bc7615;--case-border:#d69937;--case-btn-top:#ffe181;--case-btn-bottom:#d68b24}
+#market-ov .mkt-case-card {
+  container-type:inline-size;min-width:0;padding:13px clamp(10px,1vw,18px) 15px;
+  border:1px solid var(--case-border)!important;border-radius:10px!important;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--case-glow) 22%,#10151a),#101318 54%,#090b10)!important;
+  box-shadow:inset 0 0 0 3px #090c11,inset 0 0 0 4px #ffffff20,0 14px 24px #000b!important;
+  transform:none;transition:transform .18s ease!important;animation:none!important;
+}
+#market-ov .mkt-case-card::before,#market-ov .mkt-case-art::after,#market-ov .mkt-case-art::before,
+#market-ov .mkt-case-prog-bar i::after {display:none!important}
+#market-ov .mkt-case-meander-bg {opacity:.045;animation:none}
+#market-ov .mkt-case-inner-frame {inset:6px;border-radius:5px;border-color:var(--case-border);opacity:.43}
+#market-ov .mkt-case-corner {border-color:var(--case-accent);width:14px;height:14px}
+#market-ov .mkt-case-top-row {justify-content:center;flex-wrap:wrap;gap:3px}
+#market-ov .mkt-case-rar-tag {font:800 clamp(10px,5.4cqi,13px)/1.1 system-ui;color:var(--case-accent);padding:4px 11px;border:1px solid var(--case-border);background:#090d12}
+#market-ov .mkt-case-art {
+  isolation:isolate;overflow:hidden;height:clamp(128px,min(78cqi,21vh),235px);
+  background:radial-gradient(ellipse at 50% 61%,var(--case-glow),transparent 72%),#090e13;
+  border:1px solid color-mix(in srgb,var(--case-border) 70%,black);
+  box-shadow:inset 0 0 0 3px #090b1180,inset 0 0 0 4px #ffffff13;
+  border-radius:6px;margin:9px 0 12px
+}
+#market-ov .vault-art {width:100%;height:100%;position:relative;z-index:1;display:block}
+#market-ov .mkt-case-aura {position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse,var(--case-accent),transparent 70%);opacity:.12;animation:none!important;transform:none;transition:opacity .2s;filter:none}
+#market-ov .mkt-case-name {font:800 min(8.6cqi,24px)/1.15 var(--ol-type);text-align:center;letter-spacing:0;color:#fff2d6;margin:0;white-space:nowrap}
+#market-ov .mkt-case-sub {font:500 min(6.25cqi,15px)/1.35 system-ui;color:#c9c1b4;text-align:center;white-space:nowrap;margin:4px 0 12px}
+#market-ov .mkt-case-odds {gap:4px;align-content:center;min-height:46px;margin-bottom:14px}
+#market-ov .mkt-odd-chip {font:650 min(5.35cqi,13px)/1.2 system-ui;padding:3px 5px;border-radius:5px;white-space:nowrap}
+#market-ov .mkt-case-prog {gap:6px;margin: auto 0 13px}
+#market-ov .mkt-case-prog-val {font:700 min(6cqi,15px)/1.1 system-ui;font-variant-numeric:tabular-nums;color:#f6e9ce}
+#market-ov .mkt-case-prog-bar {height:9px;background:#07090c!important;border:1px solid #525358!important;box-shadow:inset 0 2px 3px #000!important}
+#market-ov .mkt-case-prog-bar i {background:linear-gradient(var(--case-accent),var(--case-glow))!important;box-shadow:inset 0 1px #fff7;animation:none;transition:none}
+#market-ov .mkt-case-btns button {width:100%;min-height:41px;padding:6px 2px;gap:5px;border-radius:6px!important;font:750 min(6.3cqi,15px)/1.14 system-ui;letter-spacing:0;transition:transform .14s ease-out!important;animation:none!important}
+#market-ov .mkt-case-btns button svg {width:16px;height:16px;flex:none}
+#market-ov .mkt-case-btns .mkt-sec-btn {background:linear-gradient(#2d2c2c,#181a1e)!important;border:1px solid #826d51!important;color:#f6e5ca}
+#market-ov .mkt-case-btns .mkt-buy-btn {min-height:45px;font-size:min(6.05cqi,14px);font-weight:850}
+#market-ov .mkt-case-btns .mkt-buy-btn.ready {background:linear-gradient(var(--case-btn-top),var(--case-btn-bottom))!important;border:1px solid var(--case-accent)!important;color:#100e15!important;text-shadow:none;box-shadow:inset 0 2px #fff6,0 3px var(--case-glow)!important}
+#market-ov .mkt-case-btns .mkt-buy-btn:disabled {cursor:not-allowed;opacity:1!important;filter:none!important;color:#c7c6c4!important;border:1px solid #51535a!important;background:linear-gradient(#30333b,#1e2228)!important;box-shadow:none!important;transform:none!important}
+#market-ov .mkt-case-btns button:focus-visible {outline:2px solid #fff2c8;outline-offset:2px}
+@media(hover:hover){
+  #market-ov .mkt-case-card:hover {transform:translateY(-4px)!important;border-color:var(--case-accent)!important}
+  #market-ov .mkt-case-card:hover .mkt-case-aura {opacity:.56}
+  #market-ov .mkt-case-btns .mkt-sec-btn:hover {background:#393530!important;border-color:#e6bc75!important;transform:none!important}
+  #market-ov .mkt-case-btns .mkt-buy-btn.ready:hover {transform:translateY(-1px)!important;box-shadow:inset 0 2px #fff8,0 3px var(--case-glow),0 0 15px var(--case-glow)!important;filter:saturate(1.18)}
+}
+#market-ov .mkt-case-btns .mkt-sec-btn:active {transform:translateY(1px)!important;box-shadow:inset 0 3px 8px #0009!important}
+#market-ov .mkt-case-btns .mkt-buy-btn.ready:active {transform:translateY(2px)!important;box-shadow:inset 0 2px 4px #0006!important}
+@media(max-width:1100px){#market-ov .mkt-cases-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){#market-ov .mkt-cases-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:490px){
+  #market-ov .mkt-cases-grid {grid-template-columns:minmax(0,1fr);gap:18px}
+  #market-ov .mkt-shell[data-scene=cases] #mkt-body::before {background-size:100% 100%,100% 100%,100% 100%,100% 590px;background-repeat:no-repeat,no-repeat,no-repeat,repeat-y}
+  #market-ov .mkt-shell[data-scene=cases] #mkt-body {padding-top:26px}
+  #market-ov #mkt-body:has(.mkt-cases-grid) .mkt-pane-head {margin-bottom:10px}
+  #market-ov #mkt-body:has(.mkt-cases-grid) .mkt-pane-head p {font-size:12px}
+  #market-ov .mkt-case-art {height:clamp(115px,17vh,170px);margin:5px 0 7px}
+  #market-ov .mkt-case-card {padding-block:10px 13px}
+  #market-ov .mkt-case-name {font-size:20px}
+  #market-ov .mkt-case-sub {font-size:13px;margin:2px 0 7px}
+  #market-ov .mkt-odd-chip {font-size:10px;padding:3px}
+  #market-ov .mkt-case-prog,#market-ov .mkt-case-odds {margin-bottom:8px}
+  #market-ov .mkt-case-prog-val {font-size:13px}
+  #market-ov .mkt-case-btns {gap:5px}
+  #market-ov .mkt-case-odds {min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #market-ov .mkt-case-card,#market-ov .mkt-case-btns button,#market-ov .mkt-case-aura {transition:none!important}
+  #market-ov .mkt-case-card:hover {transform:none!important}
+}
+
+#market-ov .mkt-case-btns button::before,#market-ov .mkt-case-btns button::after {display:none!important}
+#market-ov .mkt-case-top-row .mkt-case-inv-badge {position:static;transform:none;animation:none}
+#market-ov .mkt-case-top-row:has(.mkt-case-inv-badge) .mkt-case-rar-tag {padding-inline:6px;font-size:min(4.9cqi,12px)}
+#market-ov .mkt-case-top-row .mkt-case-inv-badge {font-size:min(4.7cqi,11px);padding:4px 5px}
+@media(min-width:1101px) and (max-height:810px) {
+ #market-ov .mkt-shell[data-scene=cases] #mkt-body {padding-block:30px 18px}
+ #market-ov .mkt-case-art {height:clamp(120px,18vh,150px)}
+}
