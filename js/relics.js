@@ -127,7 +127,8 @@
     const family = variants[t]?.[r] || byKey.get(t);
     if (!svg || !family) return svg;
     const [,tint,edge] = families[family];
-    const motif = originals[t+r] || originals[t] || svg
+    const original = svg.includes("data-card-art") ? null : originals[t+r] || originals[t];
+    const motif = original || svg
       .replace(/^<svg[^>]*>|<\/svg>$/g,"")
       .replace(/<animate(?:Transform)?\b[^>]*\/>/g,"");
     // The SVG cache assigns fresh gradient ids to each instance.
@@ -145,9 +146,11 @@
     </svg>`;
   }
   function play(host, battle = false) {
-    const art = host.querySelector(".relic-glyph");
+    const art = host.querySelector(".relic-glyph, .da-object");
     if (!art?.animate || matchMedia("(prefers-reduced-motion:reduce)").matches || SETTINGS.vfxLevel === "minimal") return;
-    const [, , , wind, peak, settle] = families[art.dataset.school];
+    const family = families[art.dataset.school];
+    if (!family) return;
+    const [, , , wind, peak, settle] = family;
     const full = SETTINGS.vfxLevel === "full";
     const phase = Number(art.dataset.phase);
     const duration = (battle ? 385 : 690) + phase * (battle ? 5 : 14);
@@ -159,11 +162,12 @@
         anim.finished.then(release,release);
       }
     }
-    run(art.querySelector(".rg-heart"),[
+    const shared = art.classList.contains("da-object");
+    run(shared ? art : art.querySelector(".rg-heart"),[
       {transform:wind,opacity:.45},{transform:peak,opacity:1,offset:.42},
       {transform:settle,offset:.72},{transform:"none"}
     ]);
-    if (!full) return;
+    if (shared || !full) return;
     run(art.querySelector(".rg-etch"),[
       {transform:"scaleX(.35)",opacity:0},{transform:"scaleX(1.13)",opacity:1},
       {transform:"scaleX(1)",opacity:.72}

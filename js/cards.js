@@ -48,22 +48,28 @@
   }
 
   const faces=new WeakMap();
-  function face(card){
-    const entry=card.labelHtml ? card : DCARD_RANKED.getCatalogEntry(card);
-    if(!entry)return iconFor(card);
-    if(faces.has(entry))return faces.get(entry);
+  function liveEffect(card,labelHtml,hexed){
+    const cat=hexed?"dmg":DCARD_RANKED.getCardCategory(card);
+    return effect({t:hexed?"d":card.t,cat,labelHtml});
+  }
+  function face(card,live){
+    const entry=card.labelHtml ? card : DCARD_RANKED.getCatalogEntry(card) || {
+      ...card,key:card.t+":"+card.r,sp:isSp(card.t),cat:DCARD_RANKED.getCardCategory(card),
+      name:cardName(card),labelHtml:String(cardLabel(card,100))
+    };
+    if(!live && faces.has(entry))return faces.get(entry);
     const cost=DCARD_RANKED.getCardCost(entry);
     const id=DCARD_ARTIFACTS.symbol(entry);
     const type=entry.sp?"special":"tier"+entry.r;
     const html=`<div class="da-face da-${type}" data-key="${entry.key}" aria-label="${entry.name} · ${cost} б.">
-      <div class="da-stamp">${icon(entry.cat)}<div class="da-cost" title="Бюджет сили · ${cost}">${"<i></i>".repeat(cost)}</div></div>
-      <svg class="da-object" viewBox="0 0 100 100" aria-hidden="true"><use href="#da-art-${id}" width="100" height="100"/></svg>
-      <div class="da-effect">${effect(entry)}</div>
-      <div class="da-name" style="font-size:${Math.min(11.1, 148/Math.max(...entry.name.split(" ").map(w=>w.length)), 207/entry.name.length)}cqi">${entry.name}</div>
+      <div class="da-stamp">${live?.pill || icon(entry.cat)}<div class="da-cost" title="Бюджет сили · ${cost}">${"<i></i>".repeat(cost)}</div></div>
+      <svg class="da-object" data-school="${DCARD_RELICS.school(entry)||""}" data-phase="${entry.t.codePointAt(0)%11}" viewBox="0 0 100 100" aria-hidden="true"><use href="#da-art-${id}" width="100" height="100"/></svg>
+      <div class="da-effect">${live ? liveEffect(card,live.label,live.hexed) : effect(entry)}</div>
+      <div class="da-name" style="--name-size:${Math.min(11.1, 148/Math.max(...entry.name.split(" ").map(w=>w.length)), 207/entry.name.length)}cqi">${entry.name}</div>
     </div>`;
-    faces.set(entry,html);
+    if(!live)faces.set(entry,html);
     return html;
   }
 
-  window.DCARD_CARDS={face};
+  window.DCARD_CARDS={face,liveEffect};
 })();

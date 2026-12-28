@@ -1746,14 +1746,10 @@ function cardEffectMeta(c, hexed = false) {
 }
 
 function buildCardInnerHtml(c, hp, hexed, sp, maxHp = 100) {
- const bdg = c.t === "p" ? `<i class="bdg">${SVG_IC.p}</i>` : c.t === "g" ? `<i class="bdg">${SVG_IC.g}</i>` : "";
  const fx = cardEffectMeta(c, hexed);
  const fxPill = `<span class="fx-pill fx-${fx.kind}" title="${fx.tip}">${fx.ic}</span>`;
  const fpBadge = (sp && typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? FIRST_PRIO_BADGE_HTML : "";
- const specChrome = sp ? `${specOctFrameSvg()}${fpBadge}${SPEC_BADGE_HTML}` : "";
- return DCARD_SANCTUARY.face(c, sp, {
-   name:cardName(c), value:cardLabel(c,hp,maxHp), icon:iconFor(c), effect:fxPill, badge:bdg, chrome:specChrome
- });
+ return DCARD_CARDS.face(c, {label:String(cardLabel(c,hp,maxHp)),hexed,pill:fxPill}) + fpBadge;
 }
 
 function cardEl(c, ownerIdx = 0) {
@@ -7693,10 +7689,9 @@ function patchHandCardInPlace(e, c, hp, isFrozen, hasForge, hasDragon, foe = nul
 
  if (e._valHtml !== valHtml) {
    e._valHtml = valHtml;
-   const vEl = e._vEl || (e._vEl = e.querySelector(".sn-value, .v"));
+   const vEl = e._vEl || (e._vEl = e.querySelector(".da-effect"));
    if (vEl) {
-     if (valHtml.indexOf("<") >= 0) vEl.innerHTML = valHtml;
-     else vEl.textContent = valHtml;
+     vEl.innerHTML = DCARD_CARDS.liveEffect(c,valHtml,hexed);
    }
  }
 

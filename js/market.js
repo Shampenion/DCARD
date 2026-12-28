@@ -3001,101 +3001,7 @@
   }
 
   function treasuryArt(r) {
-    const id = uid("vault");
-    const [light, panel, shadow, edge, metal, patina, glow] = {
-      common:    ["#c2cf80", "#62733a", "#202c19", "#f5e59b", "#9d9954", "#494126", "#90ef81"],
-      rare:      ["#83e9ff", "#146da0", "#0c2348", "#ffe5ae", "#c18a52", "#513225", "#65dfff"],
-      epic:      ["#e6a6ff", "#733499", "#271439", "#ffe4ff", "#a67ac1", "#412654", "#eb80ff"],
-      mythic:    ["#9d8582", "#482f32", "#190f17", "#ffc599", "#aa553c", "#46252a", "#ff6021"],
-      legendary: ["#fffef2", "#f2dca3", "#947043", "#ffffce", "#edb13b", "#814313", "#ffdc58"]
-    }[r.key];
-    const trim = `url(#${id}trim)`;
-    const enamel = `url(#${id}panel)`;
-    const sun = r.key === "legendary";
-    const arcane = r.key === "epic";
-    const iron = r.key === "mythic";
-    const gradient = (name, colors) => `<linearGradient id="${id}${name}" x2="0" y2="1">
-      ${colors.map((color, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join("")}
-    </linearGradient>`;
-
-    // Орнамент у локальних координатах передньої панелі.
-    let ornament;
-    if (r.key === "rare") {
-      ornament = `<path fill="#75e9f8" stroke="#073e69" stroke-width="1.5" d="M0 23C4 1 31 -5 34 11C36 22 20 23 22 13Q25 17 28 13C26 3 10 15 21 23C38 35 44 0 66 3C84 5 77 25 67 19Q61 15 68 11C67 16 74 14 70 10C58 3 53 38 24 33Q9 31 10 19Z"/>`;
-    } else if (arcane) {
-      ornament = `<path fill="none" stroke="#f3bcff" stroke-width="1.7" d="M0 17L19 1L39 17L59 1L78 17L59 33L39 17L19 33Z M0 3L39 33L78 3M0 31L39 1L78 31"/>`;
-    } else if (iron) {
-      const cracks = "M1 3L14 19L24 21L31 33M14 19L9 32M24 21L42 12L51 20L66 15L77 1M42 12L37 0M51 20L48 25L56 34M66 15L77 25";
-      ornament = `<path d="${cracks}" stroke="#ff3900" stroke-width="5" opacity=".58" fill="none"/>
-        <path d="${cracks}" stroke="#ffb24b" stroke-width="1.8" fill="none"/>`;
-    } else {
-      const twig = `<path d="M40 32Q13 27 3 2Q6 24 40 34ZM13 20Q0 20 0 10Q9 11 13 20ZM23 27Q8 31 6 22Q17 21 23 27ZM35 32Q23 38 17 31Q25 28 35 32ZM16 19Q7 9 13 1Q20 7 16 19ZM25 26Q16 17 21 9Q28 13 25 26ZM36 31Q25 25 29 17Q37 20 36 31Z"/>`;
-      ornament = `<g fill="${trim}" stroke="${patina}">${twig}<g transform="translate(78 0) scale(-1 1)">${twig}</g></g>`;
-    }
-
-    let lock;
-    if (sun) {
-      lock = `${Array.from({length: 12}, (_, i) => `<path transform="rotate(${30 * i})" d="M-4 -11L0 -23L4 -11Z" fill="${trim}" stroke="${patina}"/>`).join("")}
-        <circle r="13" fill="${trim}" stroke="${patina}"/><circle r="9" fill="url(#${id}stone)" stroke="#fff5af"/>`;
-    } else if (iron || arcane) {
-      lock = `<path d="M0 -23L16 -9V10L0 23L-16 10V-9Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
-        <path d="M0 -16L10 -6V7L0 16L-10 7V-6Z" fill="${iron ? "#f22e0b" : "#ab36eb"}" stroke="${shadow}" stroke-width="2"/>
-        <path d="M0 -15L10 -6L4 -3L0 10L-5 -3L-10 -6Z" fill="${glow}"/>
-        <path d="M0 -11L4 -3L0 6L-4 -3Z" fill="#fff3cd"/>`;
-    } else {
-      lock = `<circle r="17" fill="${trim}" stroke="${patina}" stroke-width="2"/>
-        <circle r="12" stroke="${patina}" stroke-width="2" fill="${r.key === "rare" ? `url(#${id}stone)` : metal}"/>
-        ${r.key === "common" ? '<path fill="#191b10" d="M-2 0a4 4 0 1 1 4 0L4 8H-4Z"/>' : '<circle cx="-4" cy="-5" r="3" fill="white"/>'}`;
-    }
-
-    const arch = `<path d="M-25 0C-25 -56 25 -47 25 13L16 11C16 -34 -20 -44 -20 2Z" fill="${trim}" stroke="${patina}" stroke-width="1.6"/>
-      <path d="M-22 -12C-16 -48 20 -35 22 7" stroke="${edge}" fill="none" stroke-width="1.6"/>`;
-    const foot = `<path d="M-5 0H5L6 46L10 56L0 60L-10 56L-6 46Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
-      <path d="M-3 5V45L-7 54M-6 47L5 47" stroke="${edge}" fill="none"/>`;
-    return `<svg class="vault-art" viewBox="0 0 216 164" aria-hidden="true" stroke-linejoin="round">
-      <defs>
-        ${gradient("trim", [edge, metal, patina, metal, edge, metal])}
-        ${gradient("panel", [shadow, panel, panel, shadow])}
-        ${gradient("lid", [panel, light, panel, shadow])}
-        <radialGradient id="${id}stone" cx=".34" cy=".28" r=".76">
-          <stop stop-color="white"/><stop offset=".4" stop-color="${glow}"/><stop offset="1" stop-color="${sun ? patina : shadow}"/>
-        </radialGradient>
-        <radialGradient id="${id}halo"><stop stop-color="${glow}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
-      </defs>
-      <ellipse cx="108" cy="77" rx="108" ry="77" fill="url(#${id}halo)" opacity=".72"/>
-      <ellipse cx="108" cy="138" rx="87" ry="13" fill="#04030a" opacity=".55"/>
-      <g fill="${sun ? edge : glow}">
-        ${[[18,49],[73,15],[197,84],[192,29],[16,111],[110,9],[203,60]].map(([x,y], i) =>
-          `<path transform="translate(${x} ${y}) scale(${sun && i < 4 ? 1 : .32})" d="M0 -10L1 -1L8 0L1 1L0 10L-1 1L-8 0L-1 -1Z"/>`).join("")}
-      </g>
-      <path d="M30 72L80 86L183 69V123L80 146L30 127Z" fill="${enamel}" stroke="#120f16" stroke-width="4"/>
-      <path d="M30 72L80 86V146L30 127Z" fill="#080716" opacity=".53"/>
-      <g transform="translate(55 105) skewY(17) scale(.75 1)">
-        <circle r="12" stroke="${patina}" stroke-width="6" fill="none"/>
-        <circle r="12" stroke="${metal}" stroke-width="3" fill="none"/>
-        <circle cy="-11" r="5" fill="${trim}"/>
-      </g>
-      <g transform="translate(92 100) skewY(-11)">${ornament}</g>
-      <path d="M29 118L80 137L184 114V123L80 146L29 127Z" fill="${trim}" stroke="${patina}" stroke-width="2"/>
-      <g transform="translate(30 73) scale(.8 1)">${foot}</g>
-      <g transform="translate(80 88)">${foot}</g>
-      <g transform="translate(183 68)">${foot}</g>
-      <path d="M29 72L135 55L185 69L80 90Z" fill="#16101c" stroke="${metal}" stroke-width="4"/>
-      <g class="vault-lid">
-        <path d="M30 73C30 49 40 35 51 35L154 20Q184 18 183 68L80 86Z" fill="url(#${id}lid)" stroke="#19131d" stroke-width="3"/>
-        <path d="M30 73C30 17 80 26 80 86Z" fill="${enamel}" stroke="${patina}"/>
-        <g transform="translate(70 39) skewY(-9) skewX(21) scale(1 .93)">${ornament}</g>
-        <g transform="translate(55 73)">${arch}</g>
-        <path d="M144 22L155 20Q184 18 183 65L174 66Q173 26 144 22Z" fill="${trim}" stroke="${patina}" stroke-width="1.6"/>
-        <path d="M154 22Q179 25 180 62" fill="none" stroke="${edge}" stroke-width="1.6"/>
-        <path d="M26 66L80 81L188 63V70L80 89L26 73Z" fill="${trim}" stroke="#1b1214" stroke-width="2"/>
-        <path d="M27 73L80 89L187 70" fill="none" stroke="${patina}" stroke-width="3"/>
-        <path d="M80 83L186 65" stroke="${edge}" stroke-width="2"/>
-        ${arcane ? `<g stroke="#f7baff" fill="none" opacity=".85"><path d="M9 97C-3 34 176 162 203 65M20 54C43 -49 132 142 191 27"/></g>` : ""}
-        <g transform="translate(133 79) skewY(-9) scale(.92 1)">${lock}</g>
-      </g>
-      <path class="vault-seam" d="M27 73L80 89L187 70" stroke="currentColor" stroke-width="3" fill="none" opacity="0"/>
-    </svg>`;
+    return `<img class="vault-art" src="assets/vaults/${r.key}.webp" alt="" width="800" height="720">`;
   }
 
   function renderCasesTabHtml() {
@@ -3597,22 +3503,27 @@
     launchCaseOpeningAnimation(res, opts);
   }
 
-  // До руху кришки ефекти нейтральні. Нагороду вже збережено.
+  // Результат уже збережено. Відео керує лише показом і звуком.
   function launchCaseOpeningAnimation({ caseDef, dropRarityKey, item, isDuplicate, refundAmt }, opts = {}) {
     const ov = getCaseOpenOverlay();
+    const previousFocus = document.activeElement;
+    const asset = `assets/vaults/${caseDef.key}`;
     _isOpeningCase = true;
 
     const dropR = RARITY_BY_KEY[dropRarityKey] || RARITIES[0];
-    ov.className = "case-open-ov open phase-charge";
+    ov.className = "case-open-ov open";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", caseDef.caseSub);
+    ov.scrollTop = 0;
     ov.setAttribute("aria-hidden", "false");
     ov.style.setProperty("--drop-b", dropR.bright);
     ov.style.setProperty("--drop-c", dropR.color);
     ov.innerHTML = `
       <div class="vault-scene">
         <div class="vault-stage" aria-hidden="true">
-          ${treasuryArt(caseDef)}
-          ${dropR.key === "legendary" ? '<i class="vault-ring"></i>' : ""}
-          ${Array.from({length:8}, (_, i) => `<i class="vault-spark" style="--angle:${i * 45}deg"></i>`).join("")}
+          <video muted playsinline disablepictureinpicture poster="${asset}.webp"></video>
+          <img hidden src="${asset}-open.webp" alt="">
         </div>
         <div class="vault-prize" hidden>
               <div class="mkt-reveal-badge">${dropR.name} · ${CAT_LABELS[item.type] || ""}</div>
@@ -3636,80 +3547,141 @@
         </div>
         <button type="button" class="mkt-skip-btn" id="btn-co-skip">Пропустити</button>
       </div>`;
-    const timers = [];
-    let finished = false;
+    const stage = ov.querySelector(".vault-stage");
+    const video = stage.querySelector("video");
+    const still = stage.querySelector("img");
+    const prize = ov.querySelector(".vault-prize");
+    const skip = ov.querySelector("#btn-co-skip");
+    const claim = ov.querySelector("#btn-co-claim");
+    const equip = ov.querySelector("#btn-co-equip");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let audioRun;
+    let closed = false;
+    let revealed = false;
+    let frameId;
+    let watchdog;
 
-    const finishAndClose = (equipped = false) => {
-      timers.forEach(t => clearTimeout(t));
+    function stopMovie() {
+      audioRun?.abort();
+      video.onplaying = video.onwaiting = null;
+      clearTimeout(watchdog);
+      cancelAnimationFrame(frameId);
+      video.onended = video.onerror = null;
+      video.pause();
+      video.hidden = true;
+      still.hidden = false;
+    }
+
+    function finishAndClose(equipped) {
+      if (closed || !revealed) return;
+      closed = true;
+      stopMovie();
       _isOpeningCase = false;
-      ov.classList.remove("open", "phase-charge", "phase-tease", "phase-burst", "phase-reveal");
+      ov.onkeydown = null;
+      ov.className = "case-open-ov";
+      ov.replaceChildren();
       ov.setAttribute("aria-hidden", "true");
-      setTimeout(() => { if (!_isOpeningCase) ov.innerHTML = ""; }, 220);
-      if (document.getElementById("market-ov")?.classList.contains("open")) {
-        renderMarketModal();
-      }
+      if (equipped) equipItem(item);
+      if (typeof snd === "function") snd(equipped ? "swap" : "throw");
+      const market = document.getElementById("market-ov");
+      if (market?.classList.contains("open")) renderMarketModal();
       if (typeof renderBentoHub === "function" && document.getElementById("ov")?.style.display !== "none" && !window.TOUR) {
         renderBentoHub("");
       }
       if (equipped) showToastNotification(`Застосовано: «${item.name}»`);
       if (typeof opts.onDone === "function") opts.onDone({ item, dropRarityKey, isDuplicate, refundAmt });
-    };
-
-    const enterReveal = (immediate = false) => {
-      if (finished) return;
-      finished = true;
-      timers.forEach(t => clearTimeout(t));
-      ov.classList.remove("phase-charge", "phase-tease");
-      ov.classList.add("phase-burst", "phase-reveal");
-      ov.classList.toggle("co-instant", immediate);
-      ov.querySelector(".vault-prize").hidden = false;
-      const sk = document.getElementById("btn-co-skip");
-      if (sk) sk.style.display = "none";
-
-      if (typeof snd === "function") {
-        snd(dropR.idx >= 3 ? "win" : "coins");
-        if (!immediate && dropR.idx >= 4 && typeof bell === "function") timers.push(setTimeout(() => bell(), 120));
+      if (!_isOpeningCase && document.activeElement === document.body) {
+        const target = previousFocus?.isConnected && previousFocus !== document.body ? previousFocus :
+          market?.querySelector(`[data-case-inspect="${caseDef.key}"]`);
+        target?.focus({ preventScroll: true });
       }
-
-      const claimBtn = document.getElementById("btn-co-claim");
-      if (claimBtn) {
-        claimBtn.onclick = () => {
-          if (typeof snd === "function") snd("throw");
-          finishAndClose(false);
-        };
-      }
-      const eqBtn = document.getElementById("btn-co-equip");
-      if (eqBtn) {
-        eqBtn.onclick = () => {
-          equipItem(item);
-          if (typeof snd === "function") snd("swap");
-          finishAndClose(true);
-        };
-      }
-    };
-
-    const skipBtn = document.getElementById("btn-co-skip");
-    if (skipBtn) skipBtn.onclick = () => enterReveal(true);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      enterReveal(true);
-      return;
     }
 
-    if (typeof snd === "function") snd("swap");
+    function reveal(immediate) {
+      if (closed || revealed) return;
+      revealed = true;
+      const start = stage.getBoundingClientRect();
+      ov.classList.toggle("co-instant", immediate);
+      ov.classList.add("phase-reveal");
+      skip.hidden = true;
+      prize.hidden = false;
+      if (!immediate && stage.animate) {
+        // Центр отвору спроєктовано з камери Blender для кожної висоти корпусу.
+        const origin = start.top + start.height * [0.5583, 0.5478, 0.5302, 0.5125, 0.5267][caseDef.idx];
+        const end = stage.getBoundingClientRect();
+        const art = prize.querySelector(".mkt-reveal-art");
+        const target = art.getBoundingClientRect();
+        const drift = start.top + start.height / 2 - end.top - end.height / 2;
+        const lift = origin - target.top - target.height / 2;
+        const timing = { duration: 400, easing: "cubic-bezier(.19,.78,.24,1)" };
+        stage.animate([
+          { transform: `translateY(${drift}px) scale(${start.width / end.width})` },
+          { transform: "none" }
+        ], timing);
+        art.animate([
+          { transform: `translateY(${lift}px) scale(.16)`, opacity: 0 },
+          { opacity: 1, offset: .24 },
+          { transform: "none", opacity: 1 }
+        ], timing);
+      }
+      claim.focus({ preventScroll: true });
+    }
 
-    timers.push(setTimeout(() => {
-      ov.classList.remove("phase-charge");
-      ov.classList.add("phase-tease");
-      if (typeof snd === "function") snd("anvil");
-    }, 850));
+    function showStill() {
+      if (closed) return;
+      stopMovie();
+      reveal(true);
+    }
 
-    timers.push(setTimeout(() => {
-      ov.classList.remove("phase-tease");
-      ov.classList.add("phase-burst");
-      if (typeof snd === "function") snd("shatter");
-    }, 1050));
+    skip.onclick = showStill;
+    claim.onclick = () => finishAndClose(false);
+    if (equip) equip.onclick = () => finishAndClose(true);
+    ov.onkeydown = event => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        if (revealed) finishAndClose(false);
+        else showStill();
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        if (!revealed) skip.focus();
+        else if (equip && document.activeElement === claim) equip.focus();
+        else claim.focus();
+      }
+    };
+    if (reduced.matches) {
+      showStill();
+      return;
+    }
+    skip.focus({ preventScroll: true });
 
-    timers.push(setTimeout(() => enterReveal(), 1350));
+    // Спільні мітки Blender для всіх п’яти скринь, 30 кадрів/с, нумерація з нуля.
+    const cues = { land: 3 / 30, latch: 14 / 30, lift: 17 / 30, stop: 24 / 30, prize: 29 / 30 };
+    video.onwaiting = () => audioRun?.abort();
+    video.onplaying = () => {
+      if (typeof snd !== "function" || closed || video.hidden) return;
+      audioRun?.abort();
+      audioRun = new AbortController();
+      snd("vaultSequence", {
+        cues, position: video.currentTime, signal: audioRun.signal,
+        tier: caseDef.idx, prizeTier: dropR.idx
+      });
+    };
+
+    function onFrame() {
+      if (closed || video.hidden) return;
+      if (video.currentTime >= cues.prize) reveal(false);
+      else frameId = requestAnimationFrame(onFrame);
+    }
+
+    video.muted = true;
+    video.onerror = video.onended = showStill;
+    watchdog = setTimeout(showStill, 3200);
+    const lite = document.body.matches(".gfx-no-particles, .gfx-no-glow, .perf-vfx-reduced");
+    video.src = `${asset}${lite ? "-lite" : ""}.mp4`;
+    frameId = requestAnimationFrame(() => {
+      video.play().catch(showStill);
+      onFrame();
+    });
   }
 
   function confirmDailyAction(button) {

@@ -70,7 +70,11 @@ body #market-ov .mkt-tabs button.mkt-tab.act {
   box-shadow:inset 0 0 0 3px #090b1180,inset 0 0 0 4px #ffffff13;
   border-radius:6px;margin:9px 0 12px
 }
-#market-ov .vault-art {width:100%;height:100%;position:relative;z-index:1;display:block}
+#market-ov .vault-art {
+  width:100%;height:100%;position:relative;z-index:1;display:block;
+  object-fit:contain;transform:translateY(-7%) scale(1.16);
+}
+#market-ov .vault-art[src$="/common.webp"] {transform:translateY(-13%) scale(1.25)}
 #market-ov .mkt-case-aura {position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse,var(--case-accent),transparent 70%);opacity:.12;animation:none!important;transform:none;transition:opacity .2s;filter:none}
 #market-ov .mkt-case-name {font:800 min(8.6cqi,24px)/1.15 var(--ol-type);text-align:center;letter-spacing:0;color:#fff2d6;margin:0;white-space:nowrap}
 #market-ov .mkt-case-sub {font:500 min(6.25cqi,15px)/1.35 system-ui;color:#c9c1b4;text-align:center;white-space:nowrap;margin:4px 0 12px}
@@ -162,7 +166,7 @@ body #market-ov .mkt-tabs button.mkt-tab.act {
   #market-ov .mkt-tabs svg {display:none}
   #market-ov #mkt-body:has(.mkt-cases-grid) h3 {font-size:clamp(19px,5.6vw,24px)}
   #market-ov #mkt-body {padding:14px 8vw max(36px,env(safe-area-inset-bottom))}
-  #market-ov .mkt-case-art {height:156px}
+  #market-ov .mkt-case-art {height:184px}
   #market-ov .mkt-case-sub,#market-ov .mkt-case-btns button,#market-ov .mkt-case-btns .mkt-buy-btn {font-size:13px}
   #market-ov .mkt-odd-chip {font-size:11px}
 }
@@ -197,7 +201,7 @@ body #market-ov .mkt-tabs button.mkt-tab.act {
   border:1px solid #d6ad70;border-radius:12px;box-shadow:inset 0 0 0 4px #10111b,inset 0 0 0 5px #846944;
 }
 #mkt-submodal .mkt-cb-head {background:linear-gradient(110deg,var(--rc),transparent 45%),#101522;background-blend-mode:soft-light;padding:12px 18px}
-#mkt-submodal .vault-art {width:clamp(58px,10vw,102px);height:auto;flex:none}
+#mkt-submodal .vault-art {width:clamp(58px,10vw,102px);height:auto;flex:none;transform:translateY(-7%)}
 #mkt-submodal .mkt-cb-title b,#mkt-submodal .mkt-cb-ghead b {font:700 clamp(15px,2vw,22px) Georgia,serif;color:#ffe3ac}
 #mkt-submodal .mkt-cbf-btn {border-radius:5px;background:#29221e;border-color:#967445;color:#ffebc5;min-height:32px}
 #mkt-submodal .mkt-cbf-btn.act {background:#724420;border-color:#ffe0a3}
@@ -274,46 +278,80 @@ body #market-ov .agora .mkt-dc-preview::after {width:70%;height:17px;bottom:7px;
   #market-ov .agora-list button:is(:hover,:focus-visible){transform:translateY(-2px);border-color:#ffe2a1}
 }
 
-#case-open-ov.open {background:#050913ed;overflow:auto;align-items:safe center;--rb:var(--drop-b);--rc:var(--drop-c)}
-.vault-scene {width:min(440px,100%);position:relative;text-align:center;color:#ffedc9;min-height:min(590px,90vh)}
-.vault-stage {position:absolute;left:50%;bottom:58px;width:190px;transform:translate(-50%,-130px) scale(1.55);color:#edf6ff}
-.vault-stage svg {display:block;width:100%;overflow:visible}
-.vault-stage svg>ellipse:first-of-type,.vault-stage svg>g:first-of-type {opacity:0}
-.vault-stage .vault-lid {transform-origin:50% 39%}
-.vault-stage::before {content:"";position:absolute;inset:-25%;background:radial-gradient(ellipse,var(--drop-c),transparent 66%);opacity:0;z-index:-1}
-.vault-prize {position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px}
-.vault-prize[hidden] {display:none}
-.vault-prize .mkt-reveal-art {order:-1;display:grid;place-items:center;height:145px;max-width:100%;margin:0;background:radial-gradient(ellipse,var(--drop-c),transparent 69%)}
-.vault-prize .mkt-reveal-badge {color:var(--drop-b);font:700 15px Georgia,serif}
-.vault-prize .mkt-reveal-name {font:700 24px Georgia,serif}
-.vault-prize .mkt-reveal-actions {margin-top:205px;flex-wrap:wrap}
-#case-open-ov #btn-co-skip {position:absolute;top:85%;left:50%;transform:translateX(-50%);color:white}
-.phase-charge .vault-stage {animation:vault-rise .85s ease-out both}
-.phase-charge .vault-seam {animation:vault-trace .85s both;transform-origin:27px 73px}
-.phase-tease .vault-stage {transform:translate(-50%,-145px) scale(1.55)}
-.phase-burst .vault-stage {color:var(--drop-b);top:auto;bottom:58px;width:190px;transform:translateX(-50%);animation:vault-settle .3s ease-out}
-.phase-burst .vault-lid {transform:translate(-8px,-15px) rotate(-17deg) scaleY(.55);animation:vault-open .3s ease-out}
-.phase-burst .vault-seam {opacity:1}
-.phase-burst .vault-stage::before {opacity:.35;animation:vault-dim .65s ease-out}
-.phase-burst .vault-art {filter:drop-shadow(0 0 3px var(--drop-b))}
-.vault-spark,.vault-ring {position:absolute;top:48%;left:50%;opacity:0;pointer-events:none}
-.vault-spark {width:4px;height:10px;background:currentColor}
-.vault-ring {inset:0 12%;border-radius:50%;border:2px solid #ffdc75}
-.phase-burst .vault-spark {animation:vault-scatter .55s ease-out}
-.phase-burst .vault-ring {animation:vault-wave .6s ease-out}
-.phase-reveal .vault-prize {animation:agora-enter .35s ease-out}
-.co-instant .vault-scene *,.co-instant .vault-stage::before {animation:none!important}
-@keyframes vault-rise {to{transform:translate(-50%,-145px) scale(1.55)}}
-@keyframes vault-trace {0%{transform:scaleX(0);opacity:0}30%,90%{opacity:1}100%{opacity:0;transform:scaleX(1)}}
-@keyframes vault-settle {from{transform:translate(-50%,-145px) scale(1.55)}}
-@keyframes vault-open {from{transform:none}}
-@keyframes vault-dim {from{opacity:1}}
-@keyframes vault-scatter {from{opacity:1;transform:rotate(var(--angle)) translateY(-34px)}to{transform:rotate(var(--angle)) translateY(-125px)}}
-@keyframes vault-wave {from{opacity:1;transform:scale(.45)}to{transform:scale(1.9)}}
-@media(prefers-reduced-motion:reduce){
-  #case-open-ov.co-instant .vault-prize {animation:vault-fade .14s ease-out!important}
+#case-open-ov.open {
+  --rb:var(--drop-b);
+  --rc:var(--drop-c);
+  overflow:hidden auto;
+  align-items:safe center;
+  background:radial-gradient(ellipse at 50% 46%,#101a28 0%,#060b14 54%,#030508 100%);
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+          max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
 }
-@keyframes vault-fade {from{opacity:0}}
+.vault-scene {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  width:min(100%,540px);
+  text-align:center;
+  color:#ffedc9;
+}
+.vault-stage {
+  width:min(100vw,570px,78dvh);
+  aspect-ratio:10/9;
+  flex:none;
+  pointer-events:none;
+  mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 56% 59% at 50% 52%,#000 79%,transparent),
+             linear-gradient(90deg,transparent,#000 15% 87%,transparent),
+             linear-gradient(transparent,#000 10% 91%,transparent);
+  mask-composite:intersect;
+}
+.vault-stage :is(video,img) {width:100%;height:100%;object-fit:contain;display:block}
+.vault-stage [hidden],.vault-prize[hidden] {display:none}
+.vault-prize {display:contents}
+.phase-reveal .vault-stage {width:clamp(154px,31dvh,244px)}
+.vault-prize .mkt-reveal-art {
+  order:-1;
+  display:grid;
+  place-items:center;
+  height:138px;
+  margin:0;
+  width:min(100%,310px);
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--drop-c) 36%,transparent),transparent 69%);
+}
+.vault-prize .mkt-reveal-badge {color:var(--drop-b);font:700 14px/1.35 var(--font-ui)}
+.vault-prize .mkt-reveal-name {font:700 25px/1.12 var(--ol-type);color:#fff1d3}
+.vault-prize .mkt-reveal-actions {gap:10px;margin-top:8px}
+.vault-prize .shield-inner-path {fill:none;stroke:var(--sh-inner);stroke-width:2}
+.vault-prize .shield-bg-path {stroke:var(--sh-stroke);stroke-width:3}
+.vault-prize .mkt-prev-title.sz-xl {width:min(280px,84vw);height:96px}
+.vault-prize .mkt-prev-title.sz-xl .mkt-ttl-txt {padding:0 16%;text-wrap:balance}
+.co-instant .vault-prize * {animation:none!important}
+.gfx-no-glow .vault-prize .mkt-reveal-art {background:none}
+#case-open-ov button {min-height:44px;border-radius:6px}
+#case-open-ov .mkt-claim-btn {
+  background:linear-gradient(#ffe4a0,#dbac5a);
+  border-color:#ffdea0;
+  box-shadow:inset 0 0 0 2px #6c4c27;
+  font:800 14px var(--font-ui);
+}
+#case-open-ov #btn-co-skip {
+  min-width:144px;
+  border:1px solid #9e8462;
+  color:#ffe7c2;
+  background:#101621;
+  font:700 14px var(--font-ui);
+}
+#case-open-ov button:focus-visible {outline:2px solid #ffedd0;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference) {
+  .phase-reveal:not(.co-instant) .vault-prize > :not(.mkt-reveal-art) {animation:agora-enter .21s .17s both}
+}
+@media(max-height:660px) {
+  .vault-scene {gap:6px}
+  .vault-prize .mkt-reveal-art {height:126px}
+  .phase-reveal .vault-stage {width:154px}
+}
 #market-ov .agora .agora-list {padding:0;margin:0;align-self:stretch}
 #market-ov .agora .agora-list button::before {
   content:"";position:absolute;inset:6px auto auto 6px;width:16px;height:16px;

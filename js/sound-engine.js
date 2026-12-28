@@ -1146,6 +1146,39 @@
       RECIPES.cardSlam({ heavy: false });
     },
 
+    vaultSequence({ tier, prizeTier, position, signal, cues }) {
+      // Спільний вихід дозволяє вимкнути всі заплановані шари при пропуску чи буферизації.
+      const dest = ctx.createGain();
+      dest.connect(dryBus);
+      signal.addEventListener("abort", () => dest.disconnect(), { once: true });
+      const h = humanize();
+      const pitch = h.pitch * [1, 1.3, 1.13, .72, .92][tier];
+      const at = (time, play, opts) => {
+        if (time >= position) play({ ...opts, delay: time - position, dest });
+      };
+
+      at(cues.land, playNoise, { color: "pink", filter: "lowpass", f1: 950 + h.fShift, f2: 160, attack: .003, dur: .12, vol: .33 * h.vol });
+      at(cues.land, playFilteredTone, { f1: 155 * h.pitch, f2: 51, cutoff1: 405, attack: .003, dur: .17, vol: .24 * h.vol });
+
+      at(cues.latch, playNoise, { color: "white", f1: 4600 + h.fShift, f2: 1700, q: .9, attack: .001, dur: .041, vol: .32 * h.vol });
+      at(cues.latch, playFilteredTone, { f1: 492 * pitch, f2: 208 * pitch, cutoff1: 1360, attack: .002, dur: .078, vol: .20 * h.vol });
+      at(cues.latch, playFilteredTone, { type: "sine", f1: 1980 * pitch, cutoff1: 3400, attack: .001, dur: .098, vol: .067 * h.vol });
+
+      at(cues.lift, playNoise, { color: "pink", f1: 370 + h.fShift, f2: 2980, q: .76, attack: .085, dur: .258, vol: .4 * h.vol });
+      at(cues.lift, playNoise, { color: "white", f1: 720 * h.pitch, f2: 4850, q: 2, attack: .109, dur: .255, vol: .11 * h.vol });
+
+      at(cues.stop, playNoise, { color: "white", f1: 1820 + h.fShift, f2: 540, attack: .002, dur: .068, vol: .14 * h.vol });
+      at(cues.stop, playFilteredTone, { f1: 301 * h.pitch, f2: 116, cutoff1: 920, attack: .002, dur: .105, vol: .17 * h.vol });
+
+      [1, 1.5, 2.01, 3.02].forEach((ratio, i) => {
+        at(cues.prize, playFilteredTone, {
+          type: "sine", f1: 523.25 * h.pitch * ratio, cutoff1: 2950 + h.fShift,
+          attack: .008 + .012 * i, dur: .38 + .075 * prizeTier - .057 * i,
+          vol: .13 * h.vol / (i + 1)
+        });
+      });
+    },
+
     anvil() {
       const h = humanize();
       const echo = createEchoSend(0.052, 0.2, 2200);

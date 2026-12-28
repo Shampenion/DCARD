@@ -36,7 +36,7 @@
 .da-cleanse {color:#fff0ad}
 .da-name {
   display:grid;place-items:center;box-sizing:border-box;
-  font:700 11.1cqi/1.06 Georgia,"Times New Roman",serif;letter-spacing:.005em;
+  font:700 var(--name-size,11.1cqi)/1.06 Georgia,"Times New Roman",serif;letter-spacing:.005em;
   text-wrap:balance;padding:0 3cqi 3cqi;color:#f6ebd6;text-shadow:none;
 }
 
@@ -98,3 +98,26 @@
 .da-face .da-object {overflow:hidden}
 :is(.gfx-no-card-idle,.gfx-no-particles) #da-masters [class] {animation:none!important}
 @media(prefers-reduced-motion:reduce){#da-masters [class]{animation:none!important}}
+
+/* Спільне обличчя карти в руці, на столі й у драфті. */
+.card:has(>.da-face) {padding:0;border:0;background:transparent;overflow:visible}
+.card:has(>.da-face)::before,.card:has(>.da-face)::after {display:none}
+.card>.da-face {position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto;z-index:1;overflow:hidden}
+.card>.da-face .da-stamp .fx-pill {position:absolute;inset:auto auto auto 5cqi;display:grid;place-items:center;width:14cqi;height:14cqi;padding:0;transform:none;background:none;border:none;box-shadow:none;pointer-events:auto}
+.card>.da-face .da-stamp .fx-pill svg {width:100%;height:100%}
+.card>.da-face .da-cost {pointer-events:auto}
+.card.crimson-hex>.da-face {--tint:#8d1735;--edge:#ff5369}
+
+.card.spec:has(>.da-face),.card.spec.ice:has(>.da-face) {
+  clip-path:none;background:transparent!important;padding:0!important;border-radius:8% / 5.5%!important
+}
+.card.spec:has(>.da-face) .fp-badge {left:auto;right:2px;top:3px;padding:1px 2px}
+.card.spec:has(>.da-face) .fp-badge svg {display:none}
+.card>.da-face {container-type:size}
+.card>.da-face .da-stamp {padding-top:1cqh}
+.card>.da-face .da-name {font-size:min(var(--name-size,11cqi),9cqh);padding-bottom:1.6cqh}
+.card>.da-face .da-effect {max-width:100%;font-size:min(18cqi,14cqh)}
+.card>.da-face .da-effect:has(b+b) {font-size:min(13cqi,12cqh)}
+@media(max-width:767px){
+  #hand .card:has(>.da-face) {flex-basis:clamp(74px,22vw,87px);width:clamp(74px,22vw,87px)!important}
+}

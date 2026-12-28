@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>DCARD — Дуель Артефактів 2.0 · Занепалий Олімп</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+
+
+
+  <link rel="stylesheet" href="css/main.css?v=132">
+  <link rel="stylesheet" href="css/arenas.css?v=112">
+  <link rel="stylesheet" href="css/market.css?v=109">
+  <link rel="stylesheet" href="css/cyber-olympus.css?v=723">
+  <link rel="stylesheet" href="css/ranked.css?v=6">
+  <link rel="stylesheet" href="css/olympus.css?v=16">
+  <link rel="stylesheet" href="css/atlas.css?v=4">
+  <link rel="stylesheet" href="css/sanctuary.css?v=8">
+  <link rel="stylesheet" href="css/halls.css?v=5">
+  <link rel="stylesheet" href="css/relics.css?v=3">
+  <link rel="stylesheet" href="css/forge.css?v=5">
+  <link rel="stylesheet" href="css/motion.css?v=3">
+  <link rel="stylesheet" href="css/marble.css?v=2">
+  <link rel="stylesheet" href="css/altar.css?v=2">
+  <link rel="stylesheet" href="css/temple.css?v=3">
+  <link rel="stylesheet" href="css/gallery.css?v=3">
+  <link rel="stylesheet" href="css/treasury.css?v=8">
+  <link rel="stylesheet" href="css/cards.css?v=12">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="ol-ring" viewBox="0 0 48 48">
+    <path d="M12 39a19 19 0 1 1 24 0M17 36l-3 8m11-8-3 9m11-9-3 8" fill="none" stroke="currentColor" stroke-width="var(--engraving,4)"/>
+  </symbol>
+  <symbol id="dcard-mark" viewBox="0 0 72 64">
+    <path d="M3 24 21 15 32 55 15 51Z M69 24 51 15 40 55 57 51Z" fill="#813513" stroke="#e2a44b" stroke-width="3"/>
+    <path fill="#ffc868" d="m9 27 7-4 4 19zm54 0-7-4-4 19z"/>
+    <path d="M20 11 36 4 52 11 49 49 36 61 23 49Z" fill="#111822" stroke="#ffda88" stroke-width="3"/>
+    <path fill="#e89939" d="m25 17 7 7-3 1 7 7 7-7-3-1 7-7-2 13-9 8-9-8z"/>
+    <path fill="#fff0bb" d="m36 10 5 9-3-1v27l-2 8-2-8V18l-3 1z"/>
+  </symbol>
+</svg>
+<div id="ol-load" role="status"><svg class="ol-mark" viewBox="0 0 72 64" aria-hidden="true"><use href="#dcard-mark"/></svg>DCARD<small>Пробудження Олімпу</small></div>
+
+<div id="arena-bg" aria-hidden="true"></div>
+<div id="hud-ambient-bg" aria-hidden="true">
+  <div class="co-vignette"></div>
+  <div class="co-nebula n1"></div>
+  <div class="co-nebula n2"></div>
+</div>
+
+<div class="ol-lintel"></div>
+<div id="topbar">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="brand"><svg class="ol-ring ui-svg" viewBox="0 0 48 48" aria-hidden="true"><use href="#ol-ring"/></svg>DCARD</div>
+    <button type="button" id="arena-pill" title=""></button>
+    <div id="round-pill" title="Поточний раунд бою" aria-live="polite"></div>
+  </div>
+  <div class="top-btns">
+    <button class="icon-btn tour-skip-btn" id="btn-tour-skip" style="display:none" title="Достроково завершити раунд">
+      <svg class="ui-svg" viewBox="0 0 24 24"><polygon points="4,5 12.5,12 4,19" fill="currentColor"/><polygon points="12.5,5 21,12 12.5,19" fill="currentColor"/></svg> <span class="btn-lbl">Завершити раунд</span>
+    </button>
+    <button class="icon-btn hud-log-btn" id="btn-log-toggle" title="Журнал бою (L)" aria-expanded="false">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 4h11a2.5 2.5 0 0 1 2.5 2.5V8H17v11.5a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 19V6.5A2.5 2.5 0 0 1 6 4z" fill="rgba(212,162,74,0.14)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h6M8 13h6M8 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-lbl"> Лог</span><i class="log-dot" aria-hidden="true"></i>
+    </button>
+    <button class="icon-btn" id="top-codex" title="Кодекс Артефактів">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H7a2 2 0 0 0-2 2V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 19a2 2 0 0 1 2-2h12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="btn-lbl"> Кодекс</span>
+    </button>
+    <button class="icon-btn" id="top-settings" title="Налаштування">
+      <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="btn-lbl"> Налаштування</span>
+    </button>
+    <button type="button" class="icon-btn pause-medallion-btn" id="btn-pause" title="Пауза (Esc)" aria-label="Пауза">
+      <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="pausePillarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#9a6e1c"/>
+          </linearGradient>
+        </defs>
+        <rect x="4.8" y="4" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="6" y="6" width="3" height="12" fill="url(#pausePillarGrad)"/>
+        <line x1="7.5" y1="6.8" x2="7.5" y2="17.2" stroke="#090d16" stroke-width="0.7" stroke-opacity="0.55"/>
+        <rect x="4.8" y="18" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="13.8" y="4" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+        <rect x="15" y="6" width="3" height="12" fill="url(#pausePillarGrad)"/>
+        <line x1="16.5" y1="6.8" x2="16.5" y2="17.2" stroke="#090d16" stroke-width="0.7" stroke-opacity="0.55"/>
+        <rect x="13.8" y="18" width="5.4" height="2" rx="0.6" fill="url(#pausePillarGrad)"/>
+      </svg>
+      <span class="btn-lbl"> Пауза</span>
+    </button>
+    <button class="icon-btn" id="btn-menu" title="Меню">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="btn-lbl"> Меню</span>
+    </button>
+    <button class="icon-btn" id="btn-mute" title="Звук">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="arena-announce"></div>
+
+<div id="vp" style="display:none">
+  <label>Музика<input type="range" id="vm" min="0" max="100" value="50"></label>
+  <label>Ефекти<input type="range" id="vs" min="0" max="100" value="100"></label>
+  <button id="vmute">
+    <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Звук увімкнено
+  </button>
+</div>
+
+<div id="stage">
+  <div id="sn-scene" aria-hidden="true"></div>
+  <div id="world">
+    <div id="tbl"><div id="sn-seal" aria-hidden="true"></div></div>
+    <svg id="ring"></svg>
+    <svg id="arrows"></svg>
+    <div id="seats"></div>
+  </div>
+  <div id="table"></div>
+</div>
+
+<div id="banner"></div>
+<div id="athena-recon" aria-live="polite"></div>
+<div id="reforge-bar" style="display:none">
+  <button class="reforge-btn" id="btn-reforge" title="Раз за матч у Кузні Гефеста: перекувати 1 карту в руці на +1 рідкість вище">
+    <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 11h13l3-2v4c0 2-2 3-5 3h-2l1.5 3v2H7.5v-2L9 16H7c-2 0-3-1-3-3v-2z" fill="#fb923c" stroke="#fed7aa" stroke-width="1.3"/><path d="M13 3l5 3-1.5 2.5-5-3z" fill="#e2e8f0"/></svg> Перекувати (<span id="reforge-cnt">1</span>)
+  </button>
+</div>
+<div id="log"></div>
+<!-- КНОПКА ТА ПАНЕЛЬ ЕМОЦІЙ (DCARD V72) -->
+<button type="button" id="emote-fab" title="Емоції та фрази" aria-label="Емоції">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H9.8L5.5 20.2c-.6.6-1.5.2-1.5-.7V5.5z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <circle cx="8.5" cy="9.5" r="1.4" fill="currentColor"/>
+    <circle cx="12" cy="9.5" r="1.4" fill="currentColor"/>
+    <circle cx="15.5" cy="9.5" r="1.4" fill="currentColor"/>
+  </svg>
+</button>
+
+<div id="emote-panel" aria-hidden="true">
+  <div class="em-head">
+    <span>ЕМОЦІЇ ТА ФРАЗИ</span>
+    <button type="button" id="em-mute-btn" title="Вимкнути емоції ботів">Боти: ВКЛ</button>
+  </div>
+  <div class="em-grid" id="em-svg-grid"></div>
+  <div class="em-phrases" id="em-phrases-grid"></div>
+</div>
+
+<div id="hand" class="off"></div>
+<div id="fl"></div>
+<div id="vfx-layer" aria-hidden="true"></div>
+<div class="lb t"></div>
+<div class="lb b"></div>
+
+<div id="ov" class="bento-ov">
+  <div id="bento-root" class="bento-shell"></div>
+</div>
+<div id="moirai-modal-ov" aria-hidden="true"></div>
+<div id="draft-ov" aria-hidden="true"></div>
+
+<div id="settings-ov" aria-hidden="true">
+  <div class="set-modal set-modal-v59">
+    <div class="set-head">
+      <div class="set-title-wrap">
+        <span class="set-ico-box">
+          <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.4M12 19.6V22M4.93 4.93l1.7 1.7M17.37 17.37l1.7 1.7M2 12h2.4M19.6 12H22M4.93 19.07l1.7-1.7M17.37 6.63l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <div class="set-title">НАЛАШТУВАННЯ</div>
+        </div>
+      </div>
+      <button type="button" class="set-close-x" id="set-close" title="Закрити (Esc)"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="set-tabs" id="set-tabs" role="tablist">
+      <button type="button" class="set-tab act" data-stab="gfx"><svg class="ui-svg" viewBox="0 0 24 24"><polygon points="12,2.5 21,12 12,21.5 3,12" fill="rgba(212,162,74,0.14)" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 2.5V6.5M12 17.5V21.5M3 12H7M17 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Графіка</button>
+      <button type="button" class="set-tab" data-stab="audio"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Звук</button>
+      <button type="button" class="set-tab" data-stab="game"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M6.5 7.5h11l3 6.5-2.8 4.5h-2.8l-1.9-2.8h-2l-1.9 2.8H6.3L3.5 14l3-6.5z" fill="rgba(212,162,74,0.12)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 11v3M7 12.5h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="17.2" cy="13.2" r="1" fill="currentColor"/></svg> Геймплей</button>
+      <button type="button" class="set-tab" data-stab="prof"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 3L4 6.5v6c0 5.5 3.4 9.2 8 10.5 4.6-1.3 8-5 8-10.5v-6L12 3z" fill="rgba(212,162,74,0.16)" stroke="currentColor" stroke-width="1.8"/></svg> Профіль</button>
+    </div>
+
+    <div class="set-body">
+      <div class="set-pane act" data-spane="gfx">
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2.2" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ЛІМІТ КАДРІВ (FPS) <span class="set-preset-pill" id="set-fps-badge">60 FPS</span></div>
+          <div class="set-seg-group" id="set-fps-group" role="group" aria-label="Ліміт кадрів FPS">
+            <button type="button" class="set-seg-btn" data-fps="30"><b>30 FPS</b><span>Економія батареї</span></button>
+            <button type="button" class="set-seg-btn" data-fps="45"><b>45 FPS</b><span>Збалансовано</span></button>
+            <button type="button" class="set-seg-btn act" data-fps="60"><b>60 FPS</b><span>Максимум плавності</span></button>
+          </div>
+        </div>
+
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="#facc15" stroke="#fef9c3" stroke-width="1"/></svg> ЯКІСТЬ ГРАФІКИ <span class="set-preset-pill" id="set-preset-badge">ВИСОКА</span></div>
+          <div class="set-preset-grid set-preset-3" id="set-preset-grid">
+            <button type="button" class="set-preset-btn" data-preset="low">
+              <b><svg class="ui-svg" viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M20 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="6" y="9.8" width="4" height="4.4" rx="0.6" fill="currentColor"/></svg> Низька</b>
+              <span>30 FPS · мін. VFX · без Blur</span>
+            </button>
+            <button type="button" class="set-preset-btn" data-preset="med">
+              <b><svg class="ui-svg" viewBox="0 0 24 24"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="#facc15" stroke="#fef9c3" stroke-width="1"/></svg> Середня</b>
+              <span>45 FPS · 40% VFX · без Blur</span>
+            </button>
+            <button type="button" class="set-preset-btn act" data-preset="high">
+              <b><svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" fill="#fde047"/></svg> Висока</b>
+              <span>60 FPS · повні VFX та сяйво</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><polygon points="9,4.5 11.5,7 9,9.5 6.5,7" fill="currentColor"/><polygon points="15,9.5 17.5,12 15,14.5 12.5,12" fill="currentColor"/><polygon points="10,14.5 12.5,17 10,19.5 7.5,17" fill="currentColor"/></svg> ГРАФІКА ТА ПРОДУКТИВНІСТЬ</div>
+
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Розмиття та сяйво</b>
+              <span>Пом’якшує тло й підсвічує магію карт</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-blur-glow" checked><i></i></label>
+          </div>
+
+          <div class="set-row set-row-stack">
+            <div class="set-row-info">
+              <b>Кількість частинок VFX</b>
+              <span>Щільність іскор, осколків, слідів атак і фонових частинок</span>
+            </div>
+            <div class="set-seg-group compact" id="set-vfx-group" role="group" aria-label="Кількість частинок VFX">
+              <button type="button" class="set-seg-btn act" data-vfx="full"><b>Повна</b><span>100%</span></button>
+              <button type="button" class="set-seg-btn" data-vfx="reduced"><b>Зменшена</b><span>40%</span></button>
+              <button type="button" class="set-seg-btn" data-vfx="minimal"><b>Мінімальна</b><span>Ключові удари</span></button>
+            </div>
+          </div>
+
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Анімація фону арени</b>
+              <span>Обертання рунічних стрілок кола та пульсація вівтаря</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-arena-anim" checked><i></i></label>
+          </div>
+
+
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Анімації карт</b>
+              <span>Постійний рух іконок, відблисків та іскор у руці</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-card-idle" checked><i></i></label>
+          </div>
+
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Анімації кампанії</b>
+              <span>Хвилі моря, течія золотих рейок та пульсація вузлів</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-map-anim" checked><i></i></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-pane" data-spane="audio">
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> АУДІО ТА САУНДТРЕК</div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Загальний звук</b>
+              <span>Увімкнути або вимкнути всі ефекти та музику</span>
+            </div>
+            <button type="button" class="set-toggle-btn act" id="set-mute-btn"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Увімкнено</button>
+          </div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Гучність музики</b>
+              <span class="set-val-pill" id="set-vm-val">50%</span>
+            </div>
+            <input type="range" class="set-slider" id="set-vm" min="0" max="100" value="50">
+          </div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Гучність ефектів</b>
+              <span class="set-val-pill" id="set-vs-val">100%</span>
+            </div>
+            <input type="range" class="set-slider" id="set-vs" min="0" max="100" value="100">
+          </div>
+        </div>
+      </div>
+
+      <div class="set-pane" data-spane="game">
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><rect x="3" y="6.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><polygon points="16,10 21,7 21,17 16,14" fill="currentColor"/></svg> КАМЕРА ТА ДИНАМІКА БОЮ</div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Тряска камери</b>
+              <span>Візуальна віддача столу при критичних атаках</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-shake-chk" checked><i></i></label>
+          </div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Кінематографічні смуги</b>
+              <span>Темні рамки зверху і знизу під час обміну ударами</span>
+            </div>
+            <label class="set-switch"><input type="checkbox" id="set-cine" checked><i></i></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-pane" data-spane="prof">
+        <div class="set-section">
+          <div class="set-sec-lbl"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17l3 3 4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.6 2.6-2.8-2.8 2.4-2.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> КЕРУВАННЯ ДАНИМИ</div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Скинути налаштування</b>
+              <span>Повернути графіку та звук до стандартних (прогрес збережеться)</span>
+            </div>
+            <button type="button" class="set-toggle-btn" id="set-reset-defaults">За замовчуванням</button>
+          </div>
+          <div class="set-row">
+            <div class="set-row-info">
+              <b>Скинути статистику профілю</b>
+              <span>Обнулити лічильник перемог, серію та улюблену карту</span>
+            </div>
+            <button type="button" class="set-danger-btn" id="set-reset-prof">Скинути</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="profile-ov" aria-hidden="true"></div>
+<div id="campaign-ov" aria-hidden="true"></div>
+<div id="glory-ov" aria-hidden="true"></div>
+<div id="reward-reveal-ov" aria-hidden="true"></div>
+<div id="net-ov" aria-hidden="true"></div>
+<div id="leaderboard-ov" aria-hidden="true"></div>
+<div id="elo-ladder-ov" aria-hidden="true"></div>
+<div id="deckbuilder-ov" aria-hidden="true"></div>
+<div id="ranked-setup-ov" aria-hidden="true"></div>
+<div id="market-ov" aria-hidden="true"></div>
+<div id="postmatch-ov" aria-hidden="true"></div>
+
+<div id="codex-ov" aria-hidden="true">
+  <div class="cx-head">
+    <div class="cx-head-left">
+      <div class="cx-title">Кодекс артефактів</div>
+    </div>
+    <div class="cx-head-right">
+      <div class="cx-search-wrap">
+        <span class="cx-search-ico"><svg class="ui-svg" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.8 15.8L20.5 20.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></span>
+        <input type="text" id="cx-search" class="cx-search-inp" placeholder="Пошук карти, ефекту чи арени..." autocomplete="off">
+        <button type="button" id="cx-search-clear" class="cx-search-clr" title="Очистити"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+      <button type="button" class="set-close-x" id="cx-close" title="Закрити (Esc)"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <div class="cx-toolbar">
+    <div class="cx-tabs" id="cx-tabs">
+      <button class="cx-tab act" data-cat="all"><svg class="ui-svg" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2" fill="currentColor" opacity="0.9"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" fill="currentColor" opacity="0.65"/></svg> Усі карти</button>
+      <button class="cx-tab" data-cat="dmg"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M5 19L19 5M15 5h4v4M19 19L5 5M9 5H5v4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg> Атака</button>
+      <button class="cx-tab" data-cat="heal"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-10.5C4 6.4 6.5 4 9.3 4c1.7 0 3.1.9 2.7 2.2C11.6 4.9 13 4 14.7 4 17.5 4 20 6.4 20 9.5 20 15 12 20 12 20z" fill="#34d399" stroke="#a7f3d0" stroke-width="1.2"/></svg> Здоров'я</button>
+      <button class="cx-tab" data-cat="spec"><svg class="ui-svg" viewBox="0 0 24 24"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="#facc15" stroke="#fef9c3" stroke-width="1"/></svg> Спецкарти</button>
+      <button class="cx-tab" data-cat="arenas"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M5 5h14M6 8h12M7 8v10M12 8v10M17 8v10M5 19h14" fill="none" stroke="#e2b86b" stroke-width="1.8" stroke-linecap="round"/></svg> Арени (10)</button>
+      <button class="cx-tab" data-cat="rules"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 4h11a2.5 2.5 0 0 1 2.5 2.5V8H17v11.5a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 19V6.5A2.5 2.5 0 0 1 6 4z" fill="rgba(212,162,74,0.14)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h6M8 13h6M8 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Правила</button>
+    </div>
+    <div class="cx-subbar" id="cx-subbar">
+      <div class="cx-rarity-bar" id="cx-rarity-bar">
+        <button type="button" class="cx-rpill act" data-r="all">Усі рідкості</button>
+        <button type="button" class="cx-rpill" data-r="0" style="--rc:#3e9b5f">Зелена</button>
+        <button type="button" class="cx-rpill" data-r="1" style="--rc:#3b82c4">Синя</button>
+        <button type="button" class="cx-rpill" data-r="2" style="--rc:#9461c9">Фіолетова</button>
+        <button type="button" class="cx-rpill" data-r="3" style="--rc:#c4453f">Червона</button>
+        <button type="button" class="cx-rpill" data-r="4" style="--rc:#e0b02c">Легендарна</button>
+      </div>
+      <div class="cx-count" id="cx-count"></div>
+    </div>
+  </div>
+  <div id="cx-shelves">
+    <div class="cx-grid" id="cx-grid"></div>
+    <aside id="cx-folio" aria-label="Обраний артефакт" hidden></aside>
+  </div>
+  <button type="button" class="cx-top-btn" id="cx-top-btn" title="Догори">↑</button>
+</div>
+
+<div id="win-ov">
+  <div class="win-vignette"></div>
+  <div class="win-slash"></div>
+  <div class="win-coins" id="coins"></div>
+  <div class="win-content">
+    <div class="win-kicker">DCARD · ТРІУМФ</div>
+    <div class="win-title">ПЕРЕМОГА</div>
+    <div class="win-rule"></div>
+    <div class="win-sub" id="win-sub">Арена підкорена</div>
+    <div id="win-trophy-pill" class="match-trophy-delta"></div>
+  </div>
+</div>
+
+<div id="lose-ov">
+  <div class="lose-spotlight-off" aria-hidden="true"></div>
+  <div class="lose-smoke lose-smoke-a" aria-hidden="true"></div>
+  <div class="lose-smoke lose-smoke-b" aria-hidden="true"></div>
+  <div class="lose-vignette" aria-hidden="true"></div>
+  <div class="lose-fissures" id="lose-fissures" aria-hidden="true">
+    <svg class="fissure-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice">
+      <g class="fissure-glow" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="f-branch b1" d="M300 300 L262 236 L214 176 L152 108 L86 42"/>
+        <path class="f-branch b2" d="M300 300 L356 232 L416 174 L488 104 L558 36"/>
+        <path class="f-branch b3" d="M300 300 L384 294 L462 324 L548 358 L596 382"/>
+        <path class="f-branch b4" d="M300 300 L338 386 L378 468 L412 558"/>
+        <path class="f-branch b5" d="M300 300 L236 372 L166 446 L82 536"/>
+        <path class="f-branch b6" d="M300 300 L212 292 L124 274 L32 246"/>
+        <path class="f-branch b7" d="M300 300 L294 206 L316 116 L298 18"/>
+        <path class="f-branch f-sub" d="M262 236 L304 206 L356 232 M384 294 L424 252 L478 242 M236 372 L276 418 L338 386 M212 292 L176 344 L126 362"/>
+      </g>
+      <g class="fissure-core" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="f-branch b1" d="M300 300 L262 236 L214 176 L152 108 L86 42"/>
+        <path class="f-branch b2" d="M300 300 L356 232 L416 174 L488 104 L558 36"/>
+        <path class="f-branch b3" d="M300 300 L384 294 L462 324 L548 358 L596 382"/>
+        <path class="f-branch b4" d="M300 300 L338 386 L378 468 L412 558"/>
+        <path class="f-branch b5" d="M300 300 L236 372 L166 446 L82 536"/>
+        <path class="f-branch b6" d="M300 300 L212 292 L124 274 L32 246"/>
+        <path class="f-branch b7" d="M300 300 L294 206 L316 116 L298 18"/>
+        <path class="f-branch f-sub" d="M262 236 L304 206 L356 232 M384 294 L424 252 L478 242 M236 372 L276 418 L338 386 M212 292 L176 344 L126 362"/>
+      </g>
+    </svg>
+  </div>
+  <div class="lose-ash-field" id="lose-ash-field" aria-hidden="true"></div>
+  <div class="lose-content">
+    <div class="lose-kicker">КРАХ У ТАРТАРІ</div>
+    <div class="lose-title">ПОРАЗКА</div>
+    <div class="lose-rule"></div>
+    <div class="lose-sub" id="lose-sub">Ти вибув із цього раунду</div>
+    <div id="lose-trophy-pill" class="match-trophy-delta"></div>
+    <div class="lose-actions" id="lose-actions" style="display:none">
+      <button type="button" class="lose-act-btn watch" id="btn-lose-watch">
+        <span class="act-ico"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M2 12C5 6.8 8.5 4.5 12 4.5S19 6.8 22 12c-3 5.2-6.5 7.5-10 7.5S5 17.2 2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
+        <span class="act-txt">Залишитись і дивитися</span>
+      </button>
+      <button type="button" class="lose-act-btn exit" id="btn-lose-exit">
+        <span class="act-ico"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="act-txt">Вийти</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- МЕНЮ ПАУЗИ ТА ПІДТВЕРДЖЕННЯ ВИХОДУ (DCARD V86) -->
+<div id="pause-ov" class="guard-modal-ov" aria-hidden="true">
+  <div class="guard-modal-card pause-card">
+    <div class="pause-crest" aria-hidden="true">
+      <svg class="ui-svg pause-crest-svg" viewBox="0 0 72 56" aria-hidden="true">
+        <defs>
+          <linearGradient id="pauseCrestGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="48%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#8c6218"/>
+          </linearGradient>
+          <linearGradient id="pauseCrestObs" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#192236"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 18c-3.5 5-4 13 0 20M8 24c-2.5 4-2.5 10 1 15" fill="none" stroke="url(#pauseCrestGold)" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+        <path d="M60 18c3.5 5 4 13 0 20M64 24c2.5 4 2.5 10-1 15" fill="none" stroke="url(#pauseCrestGold)" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+        <path d="M36 5L54 11.5V26.5C54 38 46.2 46.5 36 51C25.8 46.5 18 38 18 26.5V11.5L36 5Z" fill="url(#pauseCrestObs)" stroke="url(#pauseCrestGold)" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M36 8.8L50.4 14V26.3C50.4 35.8 44.2 43 36 47C27.8 43 21.6 35.8 21.6 26.3V14L36 8.8Z" fill="none" stroke="rgba(212,175,55,0.34)" stroke-width="1"/>
+        <rect x="28.6" y="19" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="29.6" y="20.8" width="2.8" height="12.4" fill="url(#pauseCrestGold)"/>
+        <rect x="28.6" y="33.2" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="38.6" y="19" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+        <rect x="39.6" y="20.8" width="2.8" height="12.4" fill="url(#pauseCrestGold)"/>
+        <rect x="38.6" y="33.2" width="4.8" height="1.8" rx="0.5" fill="url(#pauseCrestGold)"/>
+      </svg>
+    </div>
+    <h2 class="gm-title pause-title">ПАУЗА</h2>
+    <p class="gm-sub pause-arena-sub" id="pause-arena-sub">Бій призупинено. Обери наступну дію.</p>
+    <div class="pause-toggles">
+      <div class="pause-toggle-row">
+        <span class="pause-toggle-lbl">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Звукові ефекти</span>
+        </span>
+        <label class="set-switch pause-gold-switch" aria-label="Звукові ефекти">
+          <input type="checkbox" id="pause-sfx-toggle" checked>
+          <i></i>
+        </label>
+      </div>
+      <div class="pause-toggle-row">
+        <span class="pause-toggle-lbl">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.3 5.8 5.9 2.2-5.9 2.2L12 18.5l-2.3-5.8-5.9-2.2 5.9-2.2L12 2.5z" fill="currentColor"/><path d="M19 15.5l1.1 2.4 2.4 1.1-2.4 1.1L19 22.5l-1.1-2.4-2.4-1.1 2.4-1.1L19 15.5z" fill="currentColor" opacity="0.8"/></svg>
+          <span>Анімації / VFX</span>
+        </span>
+        <label class="set-switch pause-gold-switch" aria-label="Анімації та VFX">
+          <input type="checkbox" id="pause-vfx-toggle" checked>
+          <i></i>
+        </label>
+      </div>
+    </div>
+    <p class="gm-note" id="pause-online-note" style="display:none">В онлайн-матчі таймер ходу суперників триває на сервері.</p>
+    <p class="gm-note pause-penalty-warn" id="pause-penalty-warn" style="display:none"></p>
+    <div class="gm-actions pause-actions">
+      <button type="button" class="gm-btn primary pause-btn-resume" id="pause-resume-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,5 19,12 7,19" fill="currentColor"/></svg>
+        <span>ПРОДОВЖИТИ БІЙ</span>
+      </button>
+      <button type="button" class="gm-btn danger pause-btn-leave" id="pause-leave-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5L20.5 12 17 15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>ЗДАТИСЯ І ВИЙТИ</span>
+      </button>
+      <button type="button" class="gm-btn subtle pause-btn-settings" id="pause-settings-btn">
+        <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Усі налаштування</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm-exit-ov" class="guard-modal-ov" aria-hidden="true">
+  <div class="guard-modal-card confirm-card">
+    <div class="gm-ico warn-ico">
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 3L2.8 19.5A1.2 1.2 0 0 0 3.85 21h16.3a1.2 1.2 0 0 0 1.05-1.5L12 3z" fill="rgba(239,68,68,0.16)" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.2v4.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
+    </div>
+    <h2 class="gm-title" id="confirm-exit-title">Покинути бій?</h2>
+    <p class="gm-sub" id="confirm-exit-msg">Покинути бій? Поточний прогрес матчу буде втрачено</p>
+    <div class="gm-actions row">
+      <button type="button" class="gm-btn secondary" id="confirm-exit-stay">Залишитись</button>
+      <button type="button" class="gm-btn danger" id="confirm-exit-go">Вийти в меню</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="global-settings-fab" title="Налаштування (завжди доступні)" aria-label="Налаштування">
+  <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.4M12 19.6V22M4.93 4.93l1.7 1.7M17.37 17.37l1.7 1.7M2 12h2.4M19.6 12H22M4.93 19.07l1.7-1.7M17.37 6.63l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+
+
+
+<script src="js/vendor/gsap.min.js?v=3151"></script>
+<script src="js/firebase-config.js?v=75"></script>
+<script src="js/data.js?v=127"></script>
+<script src="js/market.js?v=128"></script>
+<script src="js/perf.js?v=112"></script>
+<script src="js/icons.js?v=107"></script>
+<script src="js/foley-bank.js?v=1"></script>
+<script src="js/foley-extra.js?v=1"></script>
+<script src="js/sound-engine.js?v=15"></script>
+<script src="js/audio.js?v=102"></script>
+<script src="js/sanctuary.js?v=7"></script>
+<script src="js/relics.js?v=9"></script>
+<script src="js/signatures.js?v=3"></script>
+<script src="js/rites.js?v=10"></script>
+<script src="js/arena-art.js?v=2"></script>
+<script src="js/fx.js?v=146"></script>
+<script src="js/cloud.js?v=115"></script>
+<script src="js/match-sync.js?v=3"></script>
+<script src="js/net.js?v=114"></script>
+<script src="js/artifacts.js?v=12"></script>
+<script src="js/cards.js?v=9"></script>
+<script src="js/olympus.js?v=26"></script>
+<script src="js/atlas.js?v=5"></script>
+<script src="js/engine.js?v=174"></script>
+<script src="js/ranked.js?v=19"></script>
+<script src="js/draft.js?v=100"></script>
+<script src="js/ui-fx.js?v=112" defer></script>
+<script>let errors=[]
+function report(s){let box=document.createElement('pre');box.style.cssText='position:fixed;inset:0 0 auto;z-index:2147483647;background:#121924;color:white;font:14px monospace;white-space:pre-wrap;pointer-events:none';box.innerText=s;document.body.append(box)}
+window.addEventListener('error',e=>report(e.message+' '+e.filename+':'+e.lineno))
+window.addEventListener('unhandledrejection',e=>report(String(e.reason)))
+window.addEventListener("load",()=>setTimeout(()=>{
+try{
+openCodex()
+const keys=[...'λпκvwxLZ']
+const handCards=keys.map(t=>({t,r:CODEX_ENTRIES.find(e=>e.t===t).r}))
+const grid=[...document.querySelectorAll('#cx-grid .cx-item')]
+let modern=0
+const ref=e=>e.querySelector('use[href^="#da-art-"]')?.getAttribute("href")
+for(let row of grid){
+ let {t,r}=CODEX_ENTRIES[row.dataset.entry],c={t,r}
+ try{
+ let test=cardEl(c),id=ref(row),svg=cardArtwork(t,r)
+ if(!id||ref(test)!==id||/undefined|NaN/.test(test.textContent))errors.push(t+r+' mismatch')
+ if(svg.includes('data-card-art')){
+ modern++
+ const grad=svg.match(/id="([^"]+)"/)[1]
+ if(!document.querySelector(id).innerHTML.includes(grad)||!iconFor(c).includes(grad))errors.push(t+r+' old')
+ }
+ }catch(e){errors.push(t+r+' '+e.message)}
+}
+let msg=grid.length+' / '+CODEX_ENTRIES.length+' modern '+modern+' errors '+errors.join(' ')
+if(location.hash==='#sheet'){
+let deck=document.createElement('section');deck.style.cssText='position:fixed;inset:0;background:#101420;z-index:2147483646;display:grid;grid-template-columns:repeat(9,1fr);gap:9px;padding:14px;align-content:start'
+deck.style.gridTemplateColumns='repeat(4,1fr)';deck.style.padding='16px';deck.style.gap='12px';deck.style.alignItems='start'
+for(let t of keys){
+let row=grid.find(row=>CODEX_ENTRIES[row.dataset.entry].t===t)
+deck.append(row.firstElementChild.cloneNode(true))
+}
+document.body.append(deck)
+if(errors.length)report(msg)
+return
+}
+if(location.hash==='#codex'){return}
+if(location.hash==='#inspect'){
+let sheet=document.createElement('article')
+sheet.style.cssText='display:grid;position:fixed;inset:0;align-content:start;grid-template-columns:repeat(4,1fr);background:#14182a;z-index:2147483646'
+for(let t of keys){
+let cell=document.createElement('div')
+cell.style.cssText='display:flex;align-items:center'
+cell.innerHTML=[208,36].map(n=>uniquifySvgIds(SVG_IC[t]).replace('<svg ','<svg style="width:'+n+'px;height:'+n+'px" ')).join('')
+sheet.append(cell)
+}
+document.body.append(sheet);if(errors.length)report(msg);return
+}
+document.querySelector('#codex-ov').classList.remove('open')
+start(2)
+setTimeout(()=>{
+try{
+let hand=document.querySelector('#hand')
+msg+=' hand '+hand.querySelectorAll('.da-face').length+' old '+hand.querySelectorAll('.sn-face').length
+if(location.hash!=='#natural'){
+P[0].hand=handCards
+renderHand()
+for(let [i,e] of [...hand.children].entries()){if(!document.querySelector(ref(e)).innerHTML.includes(SVG_IC[keys[i]].match(/id="([^"]+)"/)[1]))errors.push('bad '+i)}
+}
+throwCard(0,P[0].hand[0],0,false);throwCard(1,P[0].hand[5],1,false);msg+=' table '+document.querySelectorAll('#table .da-face').length;if(location.hash!=='#clean'||errors.length)report(msg+errors.join())
+}catch(e){report(e.stack)}
+},2000)
+}catch(e){report(e.stack)}
+},150))</script></body>
+</html>

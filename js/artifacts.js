@@ -262,13 +262,13 @@
     art["d:3"]=turn(28,handle(57,.9)+path("wine","M43 62C96 48 91 2 19 5Q62 20 38 56Z","#351524",2)+
       line("#fff4d2","M24 6C87 6 95 41 51 58",3)+group("translate(0 20)",socket));
   }
-  function relief(c,id){
-    const raw=engravedIcon(c.t,c.r);
+  function relief(c,id,source){
+    const raw=source || engravedIcon(c.t,c.r);
     let motif=raw.match(/<g class="rg-heart">([\s\S]*)<\/g>\s*<\/svg>/)?.[1] || raw.replace(/<\/?svg[^>]*>/g,"");
     motif=motif.replace(/<animate\w*\b[^>]*\/>/g,"")
       .replace(/<rect class="(?:mid-shine|hl-moon-glint|sp-mirror-glint)"[^>]*\/>/g,"")
       .replace(/(id="|url\(#|href="#)([\w-]+)/g,"$1da-m"+id+"-$2");
-    const factor=({U:2.56,G:2.38,ξ:2.46,Ψ:2.55})[c.t] || (c.key==="h:4"?2.55:2.72);
+    const factor=source ? 2.93 : ({U:2.56,G:2.38,ξ:2.46,Ψ:2.55})[c.t] || (c.key==="h:4"?2.55:2.72);
     return group("translate(50 50) scale("+factor+") translate(-18 -18)",motif);
   }
   function install(){
@@ -284,7 +284,9 @@
     install();
     if(ids.has(c.key))return ids.get(c.key);
     const id=ids.size;
-    const body=art[c.key] || art[c.t] || relief(c,id);
+    // Нові малюнки з data.js мають пріоритет над старими моделями.
+    const source=cardArtwork(c.t,c.r);
+    const body=source.includes("data-card-art") ? relief(c,id,source) : art[c.key] || art[c.t] || relief(c,id);
     document.querySelector("#da-masters defs").insertAdjacentHTML("beforeend",
       '<symbol id="da-art-'+id+'" viewBox="-10 -10 120 120" stroke-linejoin="round" stroke-linecap="round">'+body+'</symbol>');
     ids.set(c.key,id);
