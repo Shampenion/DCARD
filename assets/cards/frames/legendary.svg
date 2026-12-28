@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="uk" width="240" height="336" viewBox="0 0 240 336" preserveAspectRatio="none">
+  <title>Легендарна рамка</title>
+  <defs>
+    <radialGradient id="dcf-legendary-field" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#1F1710"/><stop offset="30%" stop-color="#1F1710" stop-opacity="0.8"/><stop offset="100%" stop-color="#110D09"/></radialGradient>
+    <linearGradient id="dcf-legendary-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD785"/>
+      <stop offset="13%" stop-color="#E5B55A"/>
+      <stop offset="28%" stop-color="#AB6121"/>
+      <stop offset="46%" stop-color="#F5C060"/>
+      <stop offset="56%" stop-color="#FFE197"/>
+      <stop offset="77%" stop-color="#BB712A"/>
+      <stop offset="89%" stop-color="#E5B55A"/>
+      <stop offset="100%" stop-color="#FFD785"/>
+    </linearGradient>
+    <radialGradient id="dcf-legendary-corner" cx="0" cy="0" r="1"><stop offset="0%" stop-color="#FFDC8C"/><stop offset="30%" stop-color="#E5B55A" stop-opacity="0.88"/><stop offset="72%" stop-color="#E5B55A" stop-opacity="0.23"/><stop offset="100%" stop-color="#E5B55A" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="#110D09"/>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="url(#dcf-legendary-field)"/>
+  <g fill="none" stroke="url(#dcf-legendary-rim)">
+    <rect x="5" y="5" width="230" height="326" rx="13" stroke-width="10" opacity="0.1"/>
+    <rect x="1.7" y="1.7" width="236.6" height="332.6" rx="16.3" stroke-width="3.4"/>
+  </g>
+  <rect x="9.5" y="9.5" width="221" height="317" rx="8.5" fill="none" stroke="url(#dcf-legendary-rim)" stroke-width="1.7" opacity="0.94"/>
+    <g><path d="M1.7 116V18A16.3 16.3 0 0 1 18 1.7H116" fill="none" stroke="url(#dcf-legendary-corner)" stroke-width="3.4"/><path d="M9.5 96V18A8.5 8.5 0 0 1 18 9.5H96" stroke="url(#dcf-legendary-corner)" stroke-width="1.7" fill="none"/></g>
+    <g transform="translate(240 0) scale(-1 1)"><path d="M1.7 116V18A16.3 16.3 0 0 1 18 1.7H116" fill="none" stroke="url(#dcf-legendary-corner)" stroke-width="3.4"/><path d="M9.5 96V18A8.5 8.5 0 0 1 18 9.5H96" stroke="url(#dcf-legendary-corner)" stroke-width="1.7" fill="none"/></g>
+    <g transform="translate(0 336) scale(1 -1)"><path d="M1.7 116V18A16.3 16.3 0 0 1 18 1.7H116" fill="none" stroke="url(#dcf-legendary-corner)" stroke-width="3.4"/><path d="M9.5 96V18A8.5 8.5 0 0 1 18 9.5H96" stroke="url(#dcf-legendary-corner)" stroke-width="1.7" fill="none"/></g>
+    <g transform="translate(240 336) scale(-1 -1)"><path d="M1.7 116V18A16.3 16.3 0 0 1 18 1.7H116" fill="none" stroke="url(#dcf-legendary-corner)" stroke-width="3.4"/><path d="M9.5 96V18A8.5 8.5 0 0 1 18 9.5H96" stroke="url(#dcf-legendary-corner)" stroke-width="1.7" fill="none"/></g>
+  <g>
+    <g transform="translate(0 336) scale(1 -1)"><path d="M1.3 96V18A16.7 16.7 0 0 1 18 1.3H96V96Z" fill="url(#dcf-legendary-corner)" opacity="0.16"/></g>
+    <g transform="translate(240 336) scale(-1 -1)"><path d="M1.3 96V18A16.7 16.7 0 0 1 18 1.3H96V96Z" fill="url(#dcf-legendary-corner)" opacity="0.16"/></g>
+  </g>
+  <g fill="none" stroke="currentColor" color="#F5C469" stroke-width="1.7">
+    <g><path d="M9.5 66V35L15 29 24 24 29 15 35 9.5H66M14 51V37L20 31 27 27 31 20 37 14H51"/><path d="M15 8.5L16.8 13.2 21.5 15 16.8 16.8 15 21.5 13.2 16.8 8.5 15 13.2 13.2Z" fill="#FFD77E" stroke="none"/></g>
+    <g transform="translate(240 0) scale(-1 1)"><path d="M9.5 66V35L15 29 24 24 29 15 35 9.5H66M14 51V37L20 31 27 27 31 20 37 14H51"/><path d="M15 8.5L16.8 13.2 21.5 15 16.8 16.8 15 21.5 13.2 16.8 8.5 15 13.2 13.2Z" fill="#FFD77E" stroke="none"/></g>
+    <g transform="translate(0 336) scale(1 -1)"><path d="M9.5 66V35L15 29 24 24 29 15 35 9.5H66M14 51V37L20 31 27 27 31 20 37 14H51"/><path d="M15 8.5L16.8 13.2 21.5 15 16.8 16.8 15 21.5 13.2 16.8 8.5 15 13.2 13.2Z" fill="#FFD77E" stroke="none"/></g>
+    <g transform="translate(240 336) scale(-1 -1)"><path d="M9.5 66V35L15 29 24 24 29 15 35 9.5H66M14 51V37L20 31 27 27 31 20 37 14H51"/><path d="M15 8.5L16.8 13.2 21.5 15 16.8 16.8 15 21.5 13.2 16.8 8.5 15 13.2 13.2Z" fill="#FFD77E" stroke="none"/></g>
+    <path d="M1.3 144L5.5 151V160L14 168 5.5 176V185L1.3 192M238.7 144L234.5 151V160L226 168 234.5 176V185L238.7 192"/>
+    <path d="M80 5.5H103L111 13.5H115L120 18.5 125 13.5H129L137 5.5H160" stroke-width="1.4"/><path d="M110 1.3L120 11.3 130 1.3Z" fill="#412810" stroke-width="1.4"/><path d="M115 1.3L120 6.3 125 1.3Z" fill="#FFDA84" stroke="none"/><g transform="translate(0 336) scale(1 -1)"><path d="M80 5.5H103L111 13.5H115L120 18.5 125 13.5H129L137 5.5H160" stroke-width="1.4"/><path d="M110 1.3L120 11.3 130 1.3Z" fill="#412810" stroke-width="1.4"/><path d="M115 1.3L120 6.3 125 1.3Z" fill="#FFDA84" stroke="none"/></g>
+  </g>
+</svg>

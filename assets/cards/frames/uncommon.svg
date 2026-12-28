@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="uk" width="240" height="336" viewBox="0 0 240 336" preserveAspectRatio="none">
+  <title>Незвичайна рамка</title>
+  <defs>
+    <radialGradient id="dcf-uncommon-field" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#152C4C"/><stop offset="30%" stop-color="#152C4C" stop-opacity="0.8"/><stop offset="100%" stop-color="#0A101E"/></radialGradient>
+    <linearGradient id="dcf-uncommon-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#559EFF"/>
+      <stop offset="28%" stop-color="#559EFF" stop-opacity="0.85"/>
+      <stop offset="49%" stop-color="#559EFF" stop-opacity="0.62"/>
+      <stop offset="76%" stop-color="#559EFF" stop-opacity="0.83"/>
+      <stop offset="100%" stop-color="#559EFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="#0A101E"/>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="url(#dcf-uncommon-field)"/>
+  <g fill="none" stroke="url(#dcf-uncommon-rim)">
+    <rect x="5" y="5" width="230" height="326" rx="13" stroke-width="10" opacity="0.055"/>
+    <rect x="1.7" y="1.7" width="236.6" height="332.6" rx="16.3" stroke-width="3.4"/>
+  </g>
+  <rect x="9.5" y="9.5" width="221" height="317" rx="8.5" fill="none" stroke="url(#dcf-uncommon-rim)" stroke-width="1.7" opacity="0.62"/>
+  <g fill="none" stroke="currentColor" color="#559EFF" stroke-width="1.7">
+    <g><path d="M9.5 48V27L27 9.5H48M5.5 34V24L24 5.5H34"/></g>
+    <g transform="translate(240 0) scale(-1 1)"><path d="M9.5 48V27L27 9.5H48M5.5 34V24L24 5.5H34"/></g>
+    <g transform="translate(0 336) scale(1 -1)"><path d="M9.5 48V27L27 9.5H48M5.5 34V24L24 5.5H34"/></g>
+    <g transform="translate(240 336) scale(-1 -1)"><path d="M9.5 48V27L27 9.5H48M5.5 34V24L24 5.5H34"/></g>
+  </g>
+</svg>

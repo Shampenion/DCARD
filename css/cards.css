@@ -1,25 +1,30 @@
 .da-face {
-  --edge:#55b690;--tint:#163f34;
+  --edge:#5ee6b4;--diamonds:#f0e6d2;
+  --frame:url("../assets/cards/frames/common.svg");
   position:relative;isolation:isolate;container-type:inline-size;
-  width:100%;aspect-ratio:78/114;box-sizing:border-box;
-  display:grid;grid-template-rows:14% 48% 16% 22%;grid-template-columns:100%;
-  background:linear-gradient(139deg,var(--edge),color-mix(in srgb,var(--edge),white 38%) 14%,var(--edge) 22%,color-mix(in srgb,var(--edge),black 58%) 64%,var(--edge));
-  border-radius:6% / 4.1%;color:#f3e9d9;text-align:center;
+  width:100%;aspect-ratio:5/7;box-sizing:border-box;
+  display:grid;grid-template-rows:17% 44% 16% 23%;grid-template-columns:100%;
+  background:var(--frame) center/100% 100% no-repeat;
+  border-radius:7.5% / 5.357%;color:#f3e9d9;text-align:center;
   text-transform:none;letter-spacing:0;pointer-events:none;
 }
-.da-face::before {
-  content:"";position:absolute;inset:max(1.4px,1.1cqi);border-radius:inherit;z-index:-1;
-  background:radial-gradient(ellipse at 46% 34%,var(--tint),transparent 67%),linear-gradient(155deg,#111a22,#090d14 86%);
-}
-.da-tier4 {background:linear-gradient(125deg,#d49942,#fff0ab 14%,#c88739 30%,#8a552e 66%,#ffe6a0 84%,#93642c)}
-.da-tier4::before,.da-special::before {inset:max(1.6px,1.5cqi)}
+.da-tier1 {--edge:#559eff;--frame:url("../assets/cards/frames/uncommon.svg")}
+.da-tier2 {--edge:#9b6bff;--frame:url("../assets/cards/frames/epic.svg")}
+.da-tier3 {--edge:#ff706d;--frame:url("../assets/cards/frames/rare.svg")}
+.da-tier4 {--frame:url("../assets/cards/frames/legendary.svg");box-shadow:0 0 13px #e5a03942}
+.da-tier4,.da-special {--edge:#e5b55a;--diamonds:var(--edge)}
+.da-special {--frame:url("../assets/cards/frames/special-4.svg");box-shadow:0 0 12px #9051ff42}
+.da-special[data-cost="3"] {--frame:url("../assets/cards/frames/special-3.svg");box-shadow:0 0 10px #9051ff33}
+.da-special[data-cost="5"] {--frame:url("../assets/cards/frames/special-5.svg");box-shadow:0 0 15px #9051ff55}
+:is(.gfx-no-glow,.perf-no-blur) .da-face {box-shadow:none}
 .da-stamp,.da-cost,.da-effect,.da-effect b {display:flex;align-items:center;justify-content:center}
-.da-stamp {position:relative;padding-top:2cqi}
+.da-stamp {position:relative;box-sizing:border-box;padding-top:6cqi}
 .da-face .da-glyph {width:13cqi;height:13cqi;flex:none;display:block}
-.da-stamp>.da-glyph {position:absolute;left:7cqi}
+.da-stamp .da-glyph {color:var(--edge)}
+.da-stamp>.da-glyph {position:absolute;left:9cqi;width:12cqi;height:12cqi}
 
-.da-cost {gap:3.35cqi}
-.da-cost i {display:block;width:4.4cqi;height:4.4cqi;transform:rotate(45deg);background:#f7e1ae}
+.da-cost {gap:3.8cqi}
+.da-cost i {display:block;width:4cqi;height:4cqi;transform:rotate(45deg);background:var(--diamonds)}
 .da-face .da-object {width:100%;height:100%;display:block;overflow:visible;transform:scale(1.09);align-self:center}
 .da-face[data-key="o:4"] .da-object {transform:translateY(4%) scale(1.01)}
 .da-effect {gap:3cqi;font:750 18cqi/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -37,7 +42,7 @@
 .da-name {
   display:grid;place-items:center;box-sizing:border-box;
   font:700 var(--name-size,11.1cqi)/1.06 Georgia,"Times New Roman",serif;letter-spacing:.005em;
-  text-wrap:balance;padding:0 3cqi 3cqi;color:#f6ebd6;text-shadow:none;
+  text-wrap:balance;padding:0 6cqi 6cqi;color:#f6ebd6;text-shadow:none;
 }
 
 #cx-grid .cx-item:has(.da-face) {padding:2px}
@@ -62,18 +67,6 @@
   .ol-home .ol-fan .ol-relic[aria-pressed=true] {--zoom:1.03}
   .ol-home .ol-fan .ol-relic:not([aria-pressed=true]) {--zoom:.93}
 }
-.da-face,.da-face::before {clip-path:none;border-radius:8% / 5.5%}
-.da-face {--edge:#46c892;--tint:#165845}
-.da-tier1 {--edge:#459bf3;--tint:#194e89}
-.da-tier2 {--edge:#b771ef;--tint:#562b83}
-.da-tier3 {--edge:#f46656;--tint:#842730}
-.da-tier4 {--edge:#efbf65;--tint:#714320}
-.da-face::before {inset:1.7cqi;background:radial-gradient(ellipse 75% 55% at 48% 37%,var(--tint),#0b101b)}
-.da-cost i {background:#ede5d4}
-.da-stamp>.da-glyph {left:7cqi}
-.da-face::after {content:"";position:absolute;inset:56% 18% 37%;background:radial-gradient(ellipse,#03040a99,transparent 68%);z-index:-1}
-.da-special {background:linear-gradient(130deg,#ffe88b,#ffa928 22%,#bd50ff 52%,#8940ea 68%,#ffcd5e 89%);box-shadow:0 0 14px #a33efe66}
-.da-special::before {inset:2.2cqi;background:radial-gradient(ellipse at 50% 42%,#763cb1,#221337 57%,#541386 85%,#ffad46)}
 .da-spec {color:#ffda78}
 .da-face[data-key="v:4"] .da-object {transform:translateY(5%) scale(.96)}
 .da-effect b {white-space:nowrap}
@@ -82,7 +75,6 @@
 #deckbuilder-ov .db-card-stage:has(.da-face) {width:100%;height:auto;transform:translate(-50%,-50%)}
 .da-face .da-object {filter:drop-shadow(0 3cqi 1.5cqi #03051299)}
 :is(.gfx-no-glow,.perf-no-blur) .da-face .da-object {filter:none}
-.gfx-no-glow .da-special {box-shadow:none}
 .da-face[data-key^="μ:"] .da-effect {font-size:11.5cqi}
 .da-effect .v-dmg {color:#ff8279}
 .da-effect .v-heal {color:#73e6b4}
@@ -100,22 +92,28 @@
 @media(prefers-reduced-motion:reduce){#da-masters [class]{animation:none!important}}
 
 /* Спільне обличчя карти в руці, на столі й у драфті. */
-.card:has(>.da-face) {padding:0;border:0;background:transparent;overflow:visible}
+.card:not(.back):has(>.da-face) {
+  padding:0;border:0;background:transparent;overflow:visible;border-radius:7.5% / 5.357%;
+  box-shadow:none;
+}
+#hand .card:has(>.da-face) {aspect-ratio:5/7;height:auto!important}
 .card:has(>.da-face)::before,.card:has(>.da-face)::after {display:none}
 .card>.da-face {position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto;z-index:1;overflow:hidden}
-.card>.da-face .da-stamp .fx-pill {position:absolute;inset:auto auto auto 5cqi;display:grid;place-items:center;width:14cqi;height:14cqi;padding:0;transform:none;background:none;border:none;box-shadow:none;pointer-events:auto}
+.card>.da-face .da-stamp .fx-pill {position:absolute;inset:auto auto auto 9cqi;display:grid;place-items:center;min-width:0;width:12cqi;height:12cqi;padding:0;transform:none;background:none;border:none;box-shadow:none;pointer-events:auto}
 .card>.da-face .da-stamp .fx-pill svg {width:100%;height:100%}
 .card>.da-face .da-cost {pointer-events:auto}
-.card.crimson-hex>.da-face {--tint:#8d1735;--edge:#ff5369}
+.card.crimson-hex>.da-face .da-stamp .da-glyph {color:#ff5369}
 
 .card.spec:has(>.da-face),.card.spec.ice:has(>.da-face) {
-  clip-path:none;background:transparent!important;padding:0!important;border-radius:8% / 5.5%!important
+  clip-path:none;background:transparent!important;padding:0!important;border-radius:7.5% / 5.357%!important
 }
-.card.spec:has(>.da-face) .fp-badge {left:auto;right:2px;top:3px;padding:1px 2px}
+.card.spec:has(>.da-face) .fp-badge {
+  left:auto;right:7%;top:7%;padding:1px 2px;
+  color:#ffdc96;border-color:#e5b55a88;background:#281842;box-shadow:none;
+}
 .card.spec:has(>.da-face) .fp-badge svg {display:none}
 .card>.da-face {container-type:size}
-.card>.da-face .da-stamp {padding-top:1cqh}
-.card>.da-face .da-name {font-size:min(var(--name-size,11cqi),9cqh);padding-bottom:1.6cqh}
+.card>.da-face .da-name {font-size:min(var(--name-size,11cqi),8cqh)}
 .card>.da-face .da-effect {max-width:100%;font-size:min(18cqi,14cqh)}
 .card>.da-face .da-effect:has(b+b) {font-size:min(13cqi,12cqh)}
 @media(max-width:767px){

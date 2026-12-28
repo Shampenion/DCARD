@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="uk" width="240" height="336" viewBox="0 0 240 336" preserveAspectRatio="none">
+  <title>Епічна рамка</title>
+  <defs>
+    <radialGradient id="dcf-epic-field" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#2A1C49"/><stop offset="30%" stop-color="#2A1C49" stop-opacity="0.8"/><stop offset="100%" stop-color="#110D20"/></radialGradient>
+    <linearGradient id="dcf-epic-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9B6BFF"/>
+      <stop offset="28%" stop-color="#9B6BFF" stop-opacity="0.85"/>
+      <stop offset="49%" stop-color="#9B6BFF" stop-opacity="0.62"/>
+      <stop offset="76%" stop-color="#9B6BFF" stop-opacity="0.83"/>
+      <stop offset="100%" stop-color="#9B6BFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="#110D20"/>
+  <rect x="0" y="0" width="240" height="336" rx="18" fill="url(#dcf-epic-field)"/>
+  <g fill="none" stroke="url(#dcf-epic-rim)">
+    <rect x="5" y="5" width="230" height="326" rx="13" stroke-width="10" opacity="0.065"/>
+    <rect x="1.7" y="1.7" width="236.6" height="332.6" rx="16.3" stroke-width="3.4"/>
+  </g>
+  <rect x="9.5" y="9.5" width="221" height="317" rx="8.5" fill="none" stroke="url(#dcf-epic-rim)" stroke-width="1.7" opacity="0.65"/>
+  <g fill="none" stroke="currentColor" color="#9B6BFF" stroke-width="1.7">
+    <g><path d="M9.5 58V27L27 9.5H58M14 38V29L29 14H38"/><path d="M6.5 15L15 6.5" stroke-width="2"/></g>
+    <g transform="translate(240 0) scale(-1 1)"><path d="M9.5 58V27L27 9.5H58M14 38V29L29 14H38"/><path d="M6.5 15L15 6.5" stroke-width="2"/></g>
+    <g transform="translate(0 336) scale(1 -1)"><path d="M9.5 58V27L27 9.5H58M14 38V29L29 14H38"/><path d="M6.5 15L15 6.5" stroke-width="2"/></g>
+    <g transform="translate(240 336) scale(-1 -1)"><path d="M9.5 58V27L27 9.5H58M14 38V29L29 14H38"/><path d="M6.5 15L15 6.5" stroke-width="2"/></g>
+    <path d="M1.3 143L5.5 150V159L15 168 5.5 177V186L1.3 193M238.7 143L234.5 150V159L225 168 234.5 177V186L238.7 193"/>
+  </g>
+</svg>

@@ -251,7 +251,15 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
       const panel={"btn-online-open":"net","btn-open-glory":"glory","btn-open-profile":"profile","btn-campaign-open":"campaign","card-settings":"settings","card-codex":"codex","btn-ranked-play":"ranked-setup","btn-ranked-deck":"deckbuilder"}[id];
       if(panel)check(q("#"+panel+"-ov").getBoundingClientRect().height>20,"invisible "+panel);
       if(id==="btn-open-profile")check(!getFavoriteCard() && q(".pst-fav-name")?.textContent==="Ще немає","empty profile");
-      if(id==="card-codex")check(document.querySelectorAll(".cx-item .da-face").length>120,"card gallery");
+      if(id==="card-codex"){
+        const faces=[...document.querySelectorAll(".cx-item .da-face")];
+        check(faces.length>120,"card gallery");
+        for(const cost of [3,4,5]){
+          const face=faces.find(el=>el.classList.contains("da-special") && el.dataset.cost===String(cost));
+          check(face && getComputedStyle(face).backgroundImage.includes("special-"+cost+".svg") &&
+            face.querySelectorAll(".da-cost i").length===cost,"special frame "+cost);
+        }
+      }
       return;
     }
     click(".ol-play");
@@ -292,7 +300,11 @@ const html = fs.readFileSync(path.join(root,"index.html"),"utf8")
     check(P.length===(mode==="four"?4:2),"player count");
     check(P.every(p=>[10,12].includes(p.hand.length)),"initial hands");
     if(mode==="battle"){
-      check(cardEl({t:"d",r:0},0).querySelector(".sn-face"),"classic battle face");
+      for(const card of [{t:"d",r:0},{t:"h",r:1},{t:"m",r:3}]){
+        const face=cardEl(card,0).querySelector(".da-face");
+        check(face?.querySelector(".fx-pill .da-"+DCARD_RANKED.getCardCategory(card)) &&
+          face.querySelectorAll(".da-cost i").length===DCARD_RANKED.getCardCost(card),"battle header "+card.t);
+      }
     }
     if(mode==="hud"){
       const statuses=q("#p1 .pl-side-sts");

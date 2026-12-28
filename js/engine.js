@@ -1747,7 +1747,7 @@ function cardEffectMeta(c, hexed = false) {
 
 function buildCardInnerHtml(c, hp, hexed, sp, maxHp = 100) {
  const fx = cardEffectMeta(c, hexed);
- const fxPill = `<span class="fx-pill fx-${fx.kind}" title="${fx.tip}">${fx.ic}</span>`;
+ const fxPill = `<span class="fx-pill fx-${fx.kind}" title="${fx.tip}">${DCARD_CARDS.categoryIcon(c,hexed)}</span>`;
  const fpBadge = (sp && typeof isFirstPrioritySpec === "function" && isFirstPrioritySpec(c.t)) ? FIRST_PRIO_BADGE_HTML : "";
  return DCARD_CARDS.face(c, {label:String(cardLabel(c,hp,maxHp)),hexed,pill:fxPill}) + fpBadge;
 }
@@ -7676,7 +7676,7 @@ function patchHandCardInPlace(e, c, hp, isFrozen, hasForge, hasDragon, foe = nul
      const fx = cardEffectMeta(c, hexed);
      fxEl.className = `fx-pill fx-${fx.kind}`;
      fxEl.title = fx.tip;
-     fxEl.innerHTML = fx.ic;
+     fxEl.innerHTML = DCARD_CARDS.categoryIcon(c,hexed);
    }
  }
 

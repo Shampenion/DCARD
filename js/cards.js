@@ -3,7 +3,7 @@
   const glyphs={
     dmg:"M2 2L7 3L17 13L20 10L22 12L18 16L22 20L20 22L16 18L12 22L10 20L13 17L3 7Z",
     heal:"M12 22L3 13C-4 4 7 -2 12 5C17 -2 28 4 21 13Z",
-    spec:"M12 0L15 8L23 12L15 15L12 24L9 15L1 12L9 8Z",
+    spec:"M12 0C14.3 8.5 15.5 9.7 24 12C15.5 14.3 14.3 15.5 12 24C9.7 15.5 8.5 14.3 0 12C8.5 9.7 9.7 8.5 12 0Z",
     shield:"M12 1L22 5V11Q22 18 12 23Q2 18 2 11V5ZM12 5V19Q19 15 19 8Z",
     blood:"M12 0Q-6 22 12 23Q30 22 12 0Z",
     regen:"M2 12A10 10 0 1 0 6 4L3 1V10H12L9 7A6 6 0 1 1 6 12Z",
@@ -48,6 +48,9 @@
   }
 
   const faces=new WeakMap();
+  function categoryIcon(card,hexed){
+    return icon(hexed ? "dmg" : DCARD_RANKED.getCardCategory(card));
+  }
   function liveEffect(card,labelHtml,hexed){
     const cat=hexed?"dmg":DCARD_RANKED.getCardCategory(card);
     return effect({t:hexed?"d":card.t,cat,labelHtml});
@@ -61,7 +64,7 @@
     const cost=DCARD_RANKED.getCardCost(entry);
     const id=DCARD_ARTIFACTS.symbol(entry);
     const type=entry.sp?"special":"tier"+entry.r;
-    const html=`<div class="da-face da-${type}" data-key="${entry.key}" aria-label="${entry.name} · ${cost} б.">
+    const html=`<div class="da-face da-${type}" data-cost="${cost}" data-key="${entry.key}" aria-label="${entry.name} · ${cost} б.">
       <div class="da-stamp">${live?.pill || icon(entry.cat)}<div class="da-cost" title="Бюджет сили · ${cost}">${"<i></i>".repeat(cost)}</div></div>
       <svg class="da-object" data-school="${DCARD_RELICS.school(entry)||""}" data-phase="${entry.t.codePointAt(0)%11}" viewBox="0 0 100 100" aria-hidden="true"><use href="#da-art-${id}" width="100" height="100"/></svg>
       <div class="da-effect">${live ? liveEffect(card,live.label,live.hexed) : effect(entry)}</div>
@@ -71,5 +74,5 @@
     return html;
   }
 
-  window.DCARD_CARDS={face,liveEffect};
+  window.DCARD_CARDS={face,liveEffect,categoryIcon};
 })();
