@@ -331,25 +331,35 @@
   width: 34px !important;
   height: 34px !important;
 }
-.hpp-av-wrap .av-frame-svg {
-  position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
+/* Рамка має внутрішній діаметр 64/80. Малюнок не масштабує сам портрет. */
+.av-frame-svg {
+  display: block;
   pointer-events: none;
-  z-index: 3;
 }
-.pl-disc .av-frame-svg {
+.pl-disc > .av-frame-svg, .ls-av > .av-frame-svg {
   position: absolute;
-  inset: -5px;
-  width: calc(100% + 10px);
-  height: calc(100% + 10px);
-  pointer-events: none;
+  inset: -12.5%;
+  width: 125%;
+  height: 125%;
   z-index: 6;
 }
-.av-frame-svg.fr-anim-gold {
-  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.72));
+.ls-av:has(> .av-frame-svg) { position: relative; overflow: visible; }
+.ls-av > .av-svg, .lb-av-wrap .lb-av > .av-svg, .mkt-pf-inner > .av-svg {
+  padding: 0;
+  border: none;
+  border-radius: 50%;
 }
+.lb-av-wrap .av-frame-svg {
+  width: 104%;
+  height: 104%;
+  inset: -2%;
+}
+.hpp-av-wrap .av-frame-svg {
+  width: 107%;
+  height: 107%;
+  inset: -3.5%;
+}
+.prof-id-disc .prof-id-frame { inset: -2%; }
 
 /* ==========================================================================
    3. ПІСЛЯМАТЧЕВИЙ ЕКРАН (#postmatch-ov) — НЕМОЖЛИВО ВИПАДКОВО ЗАКРИТИ
@@ -1449,8 +1459,8 @@ body.gfx-perf .mkt-buy-btn.ready::after {
 .mkt-prev-frame.sz-lg { width: 86px; height: 86px; }
 .mkt-prev-frame.sz-xl { width: 108px; height: 108px; }
 .mkt-pf-inner {
-  width: 78%;
-  height: 78%;
+  width: 80%;
+  height: 80%;
   border-radius: 50%;
   overflow: hidden;
   opacity: 0.72;
@@ -2136,14 +2146,6 @@ body.gfx-perf .mkt-buy-btn.ready::after {
   background: linear-gradient(100deg, rgba(45, 212, 191, 0.32), rgba(192, 132, 252, 0.32), rgba(56, 189, 248, 0.26));
 }
 
-.av-frame-svg.fr-anim-pulse {
-  animation: frPulseGpu 2.4s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-@keyframes frPulseGpu {
-  0% { transform: scale(0.985); opacity: 0.88; }
-  100% { transform: scale(1.025); opacity: 1; }
-}
 
 /* Прев'ю щита бою у Ринку та Ревілі */
 .mkt-prev-shield {
@@ -3237,23 +3239,23 @@ body.gfx-perf .pm-win-sparks {
 }
 
 /* 6 силуетів для .mkt-pf-hp-preview */
-.mkt-pf-hp-preview.hp-shape-pill { border-radius: 99px; }
-.mkt-pf-hp-preview.hp-shape-chamfer {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-pill { border-radius: 99px; }
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-chamfer {
   border-radius: 3px;
   padding: 2px 8px;
   clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%);
 }
-.mkt-pf-hp-preview.hp-shape-crystal {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-crystal {
   border-radius: 4px;
   padding: 2px 8px;
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 34%, 100% 66%, calc(100% - 6px) 100%, 6px 100%, 0 66%, 0 34%);
 }
-.mkt-pf-hp-preview.hp-shape-crest { border-radius: 6px 6px 10px 10px; }
-.mkt-pf-hp-preview.hp-shape-flame { border-radius: 9px 9px 5px 5px; }
-.mkt-pf-hp-preview.hp-shape-rune { border-radius: 4px; }
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-crest { border-radius: 6px 6px 10px 10px; }
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-flame { border-radius: 9px 9px 5px 5px; }
+:is(.mkt-pf-hp-preview,.sn-hp).hp-shape-rune { border-radius: 4px; }
 
 /* GPU-блік на міні-капсулі в Ринку */
-.mkt-pf-hp-preview[class*="hp-fx-"]::after {
+:is(.mkt-pf-hp-preview,.sn-hp)[class*="hp-fx-"]::after {
   content: "";
   position: absolute;
   inset: -2px -30%;
@@ -3261,39 +3263,39 @@ body.gfx-perf .pm-win-sparks {
   opacity: 0;
   will-change: transform, opacity;
 }
-.mkt-pf-hp-preview.hp-fx-flame::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-flame::after {
   background: radial-gradient(ellipse at 50% 90%, rgba(251, 146, 60, 0.52), transparent 72%);
   animation: dcHpFlame 2.2s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-frost::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-frost::after {
   background: linear-gradient(105deg, transparent 30%, rgba(224, 242, 254, 0.65) 50%, transparent 70%);
   animation: dcHpSheen 3.6s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-aurora::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-aurora::after {
   background: linear-gradient(95deg, rgba(45, 212, 191, 0.38), rgba(192, 132, 252, 0.42), rgba(56, 189, 248, 0.34));
   animation: dcHpAurora 4.2s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-cosmic::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-cosmic::after {
   background: linear-gradient(110deg, transparent 35%, rgba(192, 132, 252, 0.5) 50%, transparent 65%);
   animation: dcHpSheen 4.4s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-cyber::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-cyber::after {
   background: linear-gradient(90deg, transparent 42%, rgba(56, 189, 248, 0.82) 50%, transparent 58%);
   animation: dcHpScan 2.6s linear infinite;
 }
-.mkt-pf-hp-preview.hp-fx-imperial::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-imperial::after {
   background: linear-gradient(112deg, transparent 32%, rgba(254, 240, 138, 0.65) 50%, transparent 68%);
   animation: dcHpSheen 3.8s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-emerald::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-emerald::after {
   background: linear-gradient(100deg, transparent 35%, rgba(52, 211, 153, 0.44) 50%, transparent 65%);
   animation: dcHpSheen 4.5s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-crimson::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-crimson::after {
   background: radial-gradient(ellipse at 50% 80%, rgba(244, 63, 94, 0.46), transparent 70%);
   animation: dcHpFlame 2.6s ease-in-out infinite;
 }
-.mkt-pf-hp-preview.hp-fx-carbon::after {
+:is(.mkt-pf-hp-preview,.sn-hp).hp-fx-carbon::after {
   background: linear-gradient(115deg, transparent 38%, rgba(226, 232, 240, 0.4) 50%, transparent 62%);
   animation: dcHpSheen 4.8s ease-in-out infinite;
 }
@@ -3306,60 +3308,57 @@ body.gfx-perf .pm-win-sparks {
   overflow: visible;
 }
 
-/* 3. GPU-only тематичні анімації рамок аватара (.av-frame-svg.fr-anim-*) */
-@keyframes frCyberPulse {
-  0%, 100% { opacity: 0.86; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.022); }
+/* Кожна рухома група має власну вісь. Сам портрет завжди нерухомий. */
+.av-frame-svg :is(.fr-orbit,.fr-reverse,.fr-burn) {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
 }
-@keyframes frFlameBreathe {
-  0%, 100% { opacity: 0.88; transform: translate3d(0, 0.5px, 0) scale(0.99); }
-  50% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1.028); }
+.av-frame-svg .fr-orbit { animation: dcFrameOrbit 17s linear infinite; }
+.av-frame-svg .fr-reverse { animation: dcFrameOrbit 11s linear infinite reverse; }
+.av-frame-svg .fr-glint { animation: dcFrameTrace 8s linear infinite alternate; }
+.av-frame-svg .fr-gleam { animation: dcFrameGleam 2.1s ease-in-out infinite alternate; }
+.av-frame-svg .fr-burn { animation: dcFrameBurn 1.3s ease-in-out infinite alternate; }
+.av-frame-svg .fr-sparks { animation: dcFrameSparks 1.6s ease-out infinite; }
+.av-frame-svg .fr-scan { animation: dcFrameScan 1.7s ease-in-out infinite alternate; }
+.fr-mythic .fr-gleam { animation-duration: .95s; }
+.fr-epic .fr-glint { animation-duration: 17s; }
+@keyframes dcFrameOrbit { to { transform: rotate(360deg); } }
+@keyframes dcFrameTrace { to { stroke-dashoffset: -200; } }
+@keyframes dcFrameGleam { from { opacity: .48; } to { opacity: 1; } }
+@keyframes dcFrameBurn {
+  from { transform: scale(.95,.89); opacity: .76; }
+  to { transform: scale(1); opacity: 1; }
 }
-@keyframes frCosmicSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+@keyframes dcFrameSparks {
+  0% { transform: translateY(4px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-7px); opacity: 0; }
 }
-@keyframes frAuroraSway {
-  0%, 100% { opacity: 0.86; transform: rotate(-2deg) scale(0.995); }
-  50% { opacity: 1; transform: rotate(2deg) scale(1.022); }
-}
-@keyframes frEmeraldDash {
-  0% { stroke-dashoffset: 0; opacity: 0.78; }
-  50% { opacity: 1; }
-  100% { stroke-dashoffset: -44; opacity: 0.78; }
+@keyframes dcFrameScan {
+  from { transform: translateY(-10px); }
+  to { transform: translateY(10px); }
 }
 
-.av-frame-svg.fr-anim-cyber {
-  animation: frCyberPulse 2.2s ease-in-out infinite;
-  will-change: transform, opacity;
+/* Бічний лічильник HP у широкій дуелі. */
+.sn-stat .sn-hp {
+  position: relative;
+  flex: none;
+  border-radius: 20px;
+  background: var(--frame-hp-bg);
+  border: 1px solid var(--frame-hp-border);
+  box-shadow: 0 0 8px var(--frame-hp-glow);
+  padding: 1px 8px;
+  overflow: hidden;
 }
-.av-frame-svg.fr-anim-flame {
-  animation: frFlameBreathe 2.1s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-.av-frame-svg.fr-anim-cosmic {
-  animation: frPulseGpu 3.2s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-.av-frame-svg.fr-anim-cosmic .fr-orbit-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: frCosmicSpin 14s linear infinite;
-}
-.av-frame-svg.fr-anim-aurora {
-  animation: frAuroraSway 3.8s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-.av-frame-svg.fr-anim-emerald {
-  animation: frPulseGpu 2.8s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-.av-frame-svg.fr-anim-emerald .fr-rune-ring {
-  animation: frEmeraldDash 5s linear infinite;
-}
-.av-frame-svg.fr-anim-frost {
-  animation: frPulseGpu 3s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+.sn-hp .pl-hp-decor-svg { position: absolute; inset: 0; }
+.sn-stat .sn-hp:has(.pl-hp-decor-svg) { padding-inline: 14px; }
+.mkt-prev-frame .mkt-pf-hp-preview:has(.pl-hp-decor) { padding-inline: 12px; }
+.sn-stat .sn-hp strong { position: relative; z-index: 1; font-size: 13px; }
+.sn-legend .sn-stat { flex-wrap: wrap; }
+.mkt-pf-hp-preview .pl-hp-decor { inset: 0; }
+.pl-hp-decor-svg .hp-diadem { animation: dcFrameGleam 1.5s ease-in-out infinite alternate; }
+body.gfx-no-glow :is(.sn-hp,.mkt-pf-hp-preview,.pl-hp-pill) {
+  --frame-hp-glow: transparent !important;
 }
 
 /* 4. 3-колонкова сітка рамок у Профілі дуелянта без перекриття з .mkt-pf-hp-preview */
@@ -3407,29 +3406,15 @@ body.gfx-perf .pm-win-sparks {
 }
 
 /* 5. Захист FPS та prefers-reduced-motion */
-body.gfx-perf .av-frame-svg,
-body.gfx-perf .av-frame-svg .fr-orbit-ring,
-body.gfx-perf .av-frame-svg .fr-rune-ring,
-body.gfx-perf .mkt-pf-hp-preview::after,
-body.gfx-no-card-idle .av-frame-svg,
-body.gfx-no-card-idle .av-frame-svg .fr-orbit-ring,
-body.gfx-no-card-idle .av-frame-svg .fr-rune-ring,
-body.gfx-no-card-idle .mkt-pf-hp-preview::after,
-body.gfx-no-glow .av-frame-svg,
-body.gfx-no-glow .av-frame-svg .fr-orbit-ring,
-body.gfx-no-glow .av-frame-svg .fr-rune-ring,
-body.gfx-no-glow .mkt-pf-hp-preview::after,
-body.perf-no-blur .av-frame-svg,
-body.perf-no-blur .av-frame-svg .fr-orbit-ring,
-body.perf-no-blur .av-frame-svg .fr-rune-ring,
-body.perf-no-blur .mkt-pf-hp-preview::after {
+body:is(.gfx-perf,.gfx-no-card-idle,.gfx-no-glow,.perf-no-blur) :is(.av-frame-svg g,.pl-hp-decor-svg *),
+body:is(.gfx-perf,.gfx-no-card-idle,.gfx-no-glow,.perf-no-blur) :is(.mkt-pf-hp-preview,.sn-hp)::after {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .av-frame-svg,
-  .av-frame-svg .fr-orbit-ring,
-  .av-frame-svg .fr-rune-ring,
+  .av-frame-svg g,
+  .pl-hp-decor-svg *,
+  .sn-hp::after,
   .mkt-pf-hp-preview::after,
   .mkt-case-aura,
   .mkt-case-sparks i,
@@ -3439,4 +3424,39 @@ body.perf-no-blur .mkt-pf-hp-preview::after {
   .pm-tok-enter {
     animation: none !important;
   }
+}
+
+/* Портрети Ринку. Власне коло обмежує також рухомі відблиски. */
+.av-svg.mkt-portrait {
+  clip-path: circle(50% at center);
+  overflow: hidden;
+}
+.mkt-portrait .portrait-spin { transform-origin: 32px 32px; animation: portraitOrbit 16s linear infinite; }
+.mkt-portrait .portrait-sway { transform-origin: 32px 38px; animation: portraitSway 3.6s ease-in-out infinite alternate; }
+.mkt-portrait .portrait-pulse { animation: portraitPulse 2s ease-in-out infinite alternate; }
+.mkt-portrait .portrait-rise { animation: portraitRise 2.6s ease-in-out infinite; }
+.mkt-portrait .portrait-flare { transform-origin: 32px 48px; animation: portraitFlare 1.2s ease-in-out infinite alternate; }
+.mkt-portrait .portrait-shine { animation: portraitShine 5.4s ease-in-out infinite; }
+.portrait-mythic .portrait-pulse { animation-duration: .85s; }
+.portrait-mythic .portrait-rise { animation-duration: 1.8s; }
+@keyframes portraitOrbit { to { transform: rotate(360deg); } }
+@keyframes portraitSway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes portraitPulse { from { opacity: .58; } to { opacity: 1; } }
+@keyframes portraitRise {
+  0% { transform: translateY(3px); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+@keyframes portraitFlare {
+  from { transform: scale(.97,.92) rotate(-2deg); opacity: .78; }
+  to { transform: scale(1.04,1.08) rotate(2deg); opacity: 1; }
+}
+@keyframes portraitShine {
+  0%, 65% { transform: translateX(0); opacity: 0; }
+  78% { opacity: .38; }
+  92%, 100% { transform: translateX(128px); opacity: 0; }
+}
+body:is(.gfx-no-glow,.gfx-perf,.gfx-no-card-idle,.perf-no-blur) .mkt-portrait g { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .av-svg.mkt-portrait g { animation: none; }
 }

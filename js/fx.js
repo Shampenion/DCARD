@@ -27,8 +27,6 @@ async function altarAwakeningIntro(myGame) {
  reveal(table,"scale(.84)",420);
  reveal(ringEl,"rotate(-24deg) scale(.9)",520);
  seats.forEach((seat,i) => {
-   const arc = seat.querySelector(".hp-fill-arc");
-   if (arc) arc.setAttribute("stroke-dasharray","169.65 226.2");
    reveal(seat,"translate(-50%,-50%) scale(.75)",300,140+i*55);
  });
  if (quiet) {
@@ -2102,7 +2100,6 @@ function stoneSkinHitFx(defIdx) {
 
 function clearGhosts() {
  document.querySelectorAll(".pl .gh, .pl .gt").forEach(x => { x.style.display = "none"; });
- document.querySelectorAll(".pl .hp-ghost-arc").forEach(a => { a.style.opacity = "0"; });
 }
 function setGhost(i, amt, kind, label) {
  const e = $("p" + i); if (!e || !P[i]) return;
@@ -2110,17 +2107,6 @@ function setGhost(i, amt, kind, label) {
  const hp = Math.max(0, P[i].hp);
  const w = kind === "heal" ? Math.min(amt, maxH - hp) : Math.min(amt, hp);
  if (w <= 0) return;
- const arcLen = 169.65;
- const ghArc = e.querySelector(".hp-ghost-arc");
- if (ghArc) {
-  const startHp = kind === "heal" ? hp : (hp - w);
-  const startLen = (startHp / maxH) * arcLen;
-  const spanLen = (w / maxH) * arcLen;
-  ghArc.setAttribute("stroke", kind === "heal" ? "#4ade80" : kind === "pz" ? "#a3e635" : "#ff3b3b");
-  ghArc.setAttribute("stroke-dasharray", `${spanLen.toFixed(1)} 226.2`);
-  ghArc.setAttribute("stroke-dashoffset", (-startLen).toFixed(1));
-  ghArc.style.opacity = "0.92";
- }
  const g = e.querySelector(".gh"), t = e.querySelector(".gt"); if (!g || !t) return;
  const lPct = ((kind === "heal" ? hp : hp - w) / maxH) * 100;
  const wPct = (w / maxH) * 100;

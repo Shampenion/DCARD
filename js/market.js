@@ -539,264 +539,8 @@
     legendary: ["Безкінечність", "Суверен", "Пантеон", "Сотворіння", "Зеніт", "Етерніум", "Небесний Трон", "Тріумфатор", "Першоджерело"]
   };
 
-  // SVG-генератор для різноманітних аватарів (9 унікальних векторних мотивів × 5 рівнів деталізації)
-  function buildThemedAvatarSvg(theme, motifIdx, rarIdx) {
-    const bgId = uid("avThBg");
-    const fgId = uid("avThFg");
-    const acId = uid("avThAc");
-    const ringOp = (0.35 + rarIdx * 0.14).toFixed(2);
-    const tierDeco = rarIdx >= 3
-      ? `<circle cx="32" cy="32" r="27" fill="none" stroke="${theme.hi}" stroke-width="1.3" stroke-dasharray="5 3" opacity="0.72"/>
-         <circle cx="11" cy="11" r="1.8" fill="${theme.stroke}"/><circle cx="53" cy="11" r="1.8" fill="${theme.stroke}"/>
-         <circle cx="11" cy="53" r="1.8" fill="${theme.hi}"/><circle cx="53" cy="53" r="1.8" fill="${theme.hi}"/>`
-      : rarIdx >= 1
-      ? `<circle cx="32" cy="32" r="25" fill="none" stroke="${theme.c3}" stroke-width="1" opacity="${ringOp}"/>`
-      : "";
-    const crownStar = rarIdx === 4
-      ? `<polygon points="32,3 34.4,8.2 40,8.7 35.8,12.4 37,17.8 32,14.9 27,17.8 28.2,12.4 24,8.7 29.6,8.2" fill="#fef08a" stroke="#92400e" stroke-width="0.6"/>`
-      : "";
-
-    let shape = "";
-    switch (motifIdx % 9) {
-      case 0: // Кібер-гексагон + процесорне око
-        shape = `
-          <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M13 21l19 11 19-11M32 32v22" stroke="${theme.c1}" stroke-width="1.6" opacity="0.7"/>
-          <polygon points="32,20 42,26 42,38 32,44 22,38 22,26" fill="${theme.c1}" stroke="${theme.hi}" stroke-width="1.4"/>
-          <circle cx="32" cy="32" r="4.5" fill="url(#${acId})"/>`;
-        break;
-      case 1: // Неонова маска клинка
-        shape = `
-          <path d="M16 14l16 8 16-8-4 24-12 16-12-16-4-24z" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.5" stroke-linejoin="round"/>
-          <path d="M21 28l9 4-8 4zM43 28l-9 4 8 4z" fill="${theme.stroke}"/>
-          <path d="M32 22v28" stroke="${theme.hi}" stroke-width="1.6" opacity="0.8"/>`;
-        break;
-      case 2: // Астральна сфера з орбітами
-        shape = `
-          <ellipse cx="32" cy="32" rx="24" ry="9" transform="rotate(-32 32 32)" fill="none" stroke="${theme.hi}" stroke-width="1.8"/>
-          <ellipse cx="32" cy="32" rx="24" ry="9" transform="rotate(32 32 32)" fill="none" stroke="${theme.c3}" stroke-width="1.5" opacity="0.85"/>
-          <circle cx="32" cy="32" r="11" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.5"/>
-          <circle cx="28" cy="28" r="3" fill="#ffffff" opacity="0.7"/>`;
-        break;
-      case 3: // Крижана призма-кристал
-        shape = `
-          <polygon points="32,8 49,26 42,52 22,52 15,26" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-          <polygon points="32,8 41,28 32,52 23,28" fill="#ffffff" fill-opacity="0.22"/>
-          <path d="M15 26h34M32 8v44" stroke="${theme.stroke}" stroke-width="1.1" opacity="0.75"/>`;
-        break;
-      case 4: // Око Безодні / Вихор
-        shape = `
-          <path d="M10 32c6-13 38-13 44 0-6 13-38 13-44 0z" fill="${theme.c1}" stroke="${theme.hi}" stroke-width="2"/>
-          <circle cx="32" cy="32" r="10.5" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.4"/>
-          <polygon points="32,23 35.5,32 32,41 28.5,32" fill="${theme.c1}"/>
-          <circle cx="30" cy="29" r="2" fill="#ffffff"/>`;
-        break;
-      case 5: // Імперська корона-щит
-        shape = `
-          <path d="M15 16h34v18c0 11-7.5 18-17 21-9.5-3-17-10-17-21V16z" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M21 26l5 6 6-9 6 9 5-6-2 13H23l-2-13z" fill="${theme.c1}" stroke="${theme.hi}" stroke-width="1.2" stroke-linejoin="round"/>`;
-        break;
-      case 6: // Вулканічне полум'я / Ядро
-        shape = `
-          <path d="M32 9c10 11 16 19 16 28a16 16 0 1 1-32 0c0-9 6-17 16-28z" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.6"/>
-          <path d="M32 22c5 6 8 10 8 15a8 8 0 1 1-16 0c0-5 3-9 8-15z" fill="url(#${acId})"/>
-          <polygon points="32,30 36,37 32,42 28,37" fill="#ffffff" opacity="0.9"/>`;
-        break;
-      case 7: // Карбоновий медальйон крил
-        shape = `
-          <path d="M8 22l16 6 8-13 8 13 16-6-7 15 4 11-21-7-21 7 4-11-7-15z" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.5" stroke-linejoin="round"/>
-          <polygon points="32,21 39,32 32,43 25,32" fill="${theme.c1}" stroke="${theme.hi}" stroke-width="1.4"/>
-          <circle cx="32" cy="32" r="3" fill="${theme.stroke}"/>`;
-        break;
-      default: // Північне сяйво / Кристалічна зірка
-        shape = `
-          <path d="M6 42C16 26 28 48 38 30s14-14 20-8" fill="none" stroke="${theme.hi}" stroke-width="3" opacity="0.55" stroke-linecap="round"/>
-          <polygon points="32,9 38,24 54,26 42,36 45,52 32,44 19,52 22,36 10,26 26,24" fill="url(#${fgId})" stroke="${theme.stroke}" stroke-width="1.5" stroke-linejoin="round"/>
-          <circle cx="32" cy="32" r="5" fill="url(#${acId})"/>`;
-        break;
-    }
-
-    return `<svg class="av-svg" viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id="${bgId}" cx="45%" cy="32%" r="72%">
-          <stop offset="0%" stop-color="${theme.c2}"/><stop offset="72%" stop-color="${theme.c1}"/><stop offset="100%" stop-color="#03050a"/>
-        </radialGradient>
-        <linearGradient id="${fgId}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${theme.stroke}"/><stop offset="48%" stop-color="${theme.c3}"/><stop offset="100%" stop-color="${theme.c2}"/>
-        </linearGradient>
-        <radialGradient id="${acId}" cx="40%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="${theme.hi}"/><stop offset="100%" stop-color="${theme.c3}"/>
-        </radialGradient>
-      </defs>
-      <rect width="64" height="64" fill="url(#${bgId})"/>
-      ${tierDeco}
-      ${shape}
-      ${crownStar}
-    </svg>`;
-  }
-
-  // SVG-генератор для рамок аватара (3 осі: 9 тематичних силуетів × 9 суфікс-емблем × 5 рівнів рідкості)
-  const FRAME_ANIM_BY_THEME = {
-    cyber:    "fr-anim-cyber",
-    crimson:  "fr-anim-flame",
-    astral:   "fr-anim-cosmic",
-    frost:    "fr-anim-frost",
-    emerald:  "fr-anim-emerald",
-    imperial: "fr-anim-gold",
-    magma:    "fr-anim-flame",
-    carbon:   "fr-anim-pulse",
-    aurora:   "fr-anim-aurora"
-  };
-
   function sanitizeCtx(ctxUid) {
     return String(ctxUid || "c").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 18) || "c";
-  }
-
-  function buildThemedFrameSvg(theme, motifIdx, rarIdx, suffixIdx = 0, ctxUid = "fr") {
-    const sc = sanitizeCtx(ctxUid);
-    const g1 = uid(`fr_${sc}_a`);
-    const g2 = uid(`fr_${sc}_b`);
-    const thKey = (theme && theme.key) ? theme.key : THEME_KEYS[motifIdx % THEME_KEYS.length];
-    const themeAnim = FRAME_ANIM_BY_THEME[thKey] || "fr-anim-pulse";
-    const animCls = rarIdx >= 4
-      ? ` fr-anim-gold ${themeAnim}`
-      : rarIdx === 3
-      ? ` ${themeAnim}`
-      : rarIdx === 2 && (thKey === "aurora" || thKey === "frost" || thKey === "cyber")
-      ? ` ${themeAnim}`
-      : "";
-
-    // Вісь 1: Тематичний силует (9 унікальних геометрій)
-    let silhouette = "";
-    switch (thKey) {
-      case "cyber": // Гексагональна фаска + мікросхемні вузли
-        silhouette = `
-          <polygon points="40,2 73,21 73,59 40,78 7,59 7,21" fill="none" stroke="url(#${g1})" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M40 2v8M40 70v8M7 21l7 4M73 21l-7 4M7 59l7-4M73 59l-7-4" stroke="${theme.stroke}" stroke-width="1.9" stroke-linecap="round"/>
-          <rect x="37.5" y="1" width="5" height="3.2" rx="0.8" fill="${theme.hi}"/>
-          <rect x="37.5" y="75.8" width="5" height="3.2" rx="0.8" fill="${theme.hi}"/>`;
-        break;
-      case "crimson": // Гострі багряні леза-ікла
-        silhouette = `
-          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g1})" stroke-width="3.2"/>
-          <path d="M40 0l5.5 11-5.5 3-5.5-3zM40 80l5.5-11-5.5-3-5.5 3zM0 40l11-5.5 3 5.5-3 5.5zM80 40l-11-5.5-3 5.5 3 5.5z" fill="url(#${g2})" stroke="${theme.stroke}" stroke-width="0.6"/>
-          <path d="M12 12l9 4-5 5zM68 12l-9 4 5 5zM12 68l9-4-5-5zM68 68l-9-4 5-5z" fill="${theme.c3}"/>`;
-        break;
-      case "astral": // Подвійні орбіти та зоряні вузли
-        silhouette = `
-          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g1})" stroke-width="3"/>
-          <ellipse cx="40" cy="40" rx="38.2" ry="29" transform="rotate(-26 40 40)" fill="none" stroke="${theme.hi}" stroke-width="1.15" stroke-dasharray="6 3.5" opacity="0.82"/>
-          <ellipse cx="40" cy="40" rx="38.2" ry="29" transform="rotate(26 40 40)" fill="none" stroke="${theme.c3}" stroke-width="1" stroke-dasharray="4 4" opacity="0.72"/>
-          <circle cx="40" cy="4" r="3.2" fill="${theme.stroke}"/><circle cx="40" cy="76" r="2.6" fill="${theme.hi}"/>`;
-        break;
-      case "frost": // 8-променеві крижані уламки
-        silhouette = `
-          <circle cx="40" cy="40" r="34.8" fill="none" stroke="url(#${g1})" stroke-width="3.2"/>
-          <polygon points="40,1 45,10 40,14 35,10" fill="${theme.stroke}" stroke="${theme.c2}" stroke-width="0.7"/>
-          <polygon points="40,79 45,70 40,66 35,70" fill="${theme.stroke}" stroke="${theme.c2}" stroke-width="0.7"/>
-          <polygon points="1,40 10,35 14,40 10,45" fill="${theme.hi}" stroke="${theme.c2}" stroke-width="0.6"/>
-          <polygon points="79,40 70,35 66,40 70,45" fill="${theme.hi}" stroke="${theme.c2}" stroke-width="0.6"/>
-          <polygon points="12,12 20,16 16,20" fill="${theme.stroke}"/><polygon points="68,12 60,16 64,20" fill="${theme.stroke}"/>
-          <polygon points="12,68 20,64 16,60" fill="${theme.hi}"/><polygon points="68,68 60,64 64,60" fill="${theme.hi}"/>`;
-        break;
-      case "emerald": // Рунічна спіраль та смарагдові дуги
-        silhouette = `
-          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g1})" stroke-width="3.2"/>
-          <path d="M16 11c7-5.5 16-7.5 24-7.5s17 2 24 7.5M16 69c7 5.5 16 7.5 24 7.5s17-2 24-7.5" fill="none" stroke="${theme.stroke}" stroke-width="2" stroke-linecap="round"/>
-          <path d="M7 30l4 4-4 4M73 30l-4 4 4 4M7 42l4 4-4 4M73 42l-4 4 4 4" fill="none" stroke="${theme.hi}" stroke-width="1.5" stroke-linecap="round"/>`;
-        break;
-      case "imperial": // Лаврова діадема та царські медальйони
-        silhouette = `
-          <circle cx="40" cy="40" r="35.2" fill="none" stroke="url(#${g1})" stroke-width="3.5"/>
-          <path d="M24 11l5-8 5.5 5 5.5-7 5.5 7 5.5-5 5 8-16 3-16-3z" fill="url(#${g2})" stroke="${theme.stroke}" stroke-width="0.9" stroke-linejoin="round"/>
-          <circle cx="5" cy="40" r="3.2" fill="${theme.hi}" stroke="${theme.c2}" stroke-width="0.8"/>
-          <circle cx="75" cy="40" r="3.2" fill="${theme.hi}" stroke="${theme.c2}" stroke-width="0.8"/>`;
-        break;
-      case "magma": // Вулканічні ікла та лавові розколини
-        silhouette = `
-          <circle cx="40" cy="40" r="34.8" fill="none" stroke="url(#${g1})" stroke-width="3.5"/>
-          <path d="M11 16l10 3-4.5 7.5L11 16zM69 16l-10 3 4.5 7.5L69 16zM11 64l10-3-4.5-7.5L11 64zM69 64l-10-3 4.5-7.5L69 64z" fill="url(#${g2})"/>
-          <polygon points="40,1 45,10 40,13 35,10" fill="${theme.stroke}"/>
-          <polygon points="40,79 44,71 36,71" fill="${theme.c3}"/>`;
-        break;
-      case "carbon": // Клепана карбонова броня з фаскою
-        silhouette = `
-          <polygon points="24,4 56,4 76,24 76,56 56,76 24,76 4,56 4,24" fill="none" stroke="url(#${g1})" stroke-width="3.4" stroke-linejoin="round"/>
-          <circle cx="24" cy="6" r="1.9" fill="${theme.stroke}"/><circle cx="56" cy="6" r="1.9" fill="${theme.stroke}"/>
-          <circle cx="24" cy="74" r="1.9" fill="${theme.hi}"/><circle cx="56" cy="74" r="1.9" fill="${theme.hi}"/>
-          <circle cx="6" cy="24" r="1.9" fill="${theme.hi}"/><circle cx="74" cy="24" r="1.9" fill="${theme.hi}"/>
-          <circle cx="6" cy="56" r="1.9" fill="${theme.stroke}"/><circle cx="74" cy="56" r="1.9" fill="${theme.stroke}"/>`;
-        break;
-      default: // aurora: подвійні дуги північного сяйва + зоря
-        silhouette = `
-          <circle cx="40" cy="40" r="35.2" fill="none" stroke="url(#${g1})" stroke-width="3.1"/>
-          <path d="M8 26A34 34 0 0 1 72 26" fill="none" stroke="${theme.hi}" stroke-width="2.1" stroke-linecap="round"/>
-          <path d="M8 54A34 34 0 0 0 72 54" fill="none" stroke="${theme.c3}" stroke-width="2.1" stroke-linecap="round"/>
-          <polygon points="40,1 42.6,6.4 48,7.4 43.6,11 44.6,16 40,13 35.4,16 36.4,11 32,7.4 37.4,6.4" fill="${theme.stroke}" transform="scale(0.62) translate(24.5 0)"/>`;
-        break;
-    }
-
-    // Вісь 2: Унікальна емблема/рельєф за suffixIdx (0..8) — прибирає візуальні клони
-    let subEmblem = "";
-    switch (suffixIdx % 9) {
-      case 0: // Чотири ромбові самоцвіти
-        subEmblem = `<polygon points="40,5 42.5,8 40,11 37.5,8" fill="${theme.stroke}"/><polygon points="40,69 42.5,72 40,75 37.5,72" fill="${theme.hi}"/>`;
-        break;
-      case 1: // Парні шевронні крила з боків
-        subEmblem = `<path d="M3 33l5 7-5 7M77 33l-5 7 5 7" fill="none" stroke="${theme.stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-        break;
-      case 2: // Внутрішнє пунктирне рунічне кільце
-        subEmblem = `<circle cx="40" cy="40" r="31.2" fill="none" stroke="${theme.hi}" stroke-width="1.2" stroke-dasharray="4 3.5" opacity="0.85"/>`;
-        break;
-      case 3: // Верхній і нижній списові наконечники
-        subEmblem = `<path d="M35 6L40 0.5 45 6M35 74L40 79.5 45 74" fill="none" stroke="${theme.stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-        break;
-      case 4: // 4 кутові зоряні призми
-        subEmblem = `<g fill="${theme.stroke}"><rect x="13" y="13" width="4.4" height="4.4" transform="rotate(45 15.2 15.2)"/><rect x="62.6" y="13" width="4.4" height="4.4" transform="rotate(45 64.8 15.2)"/><rect x="13" y="62.6" width="4.4" height="4.4" transform="rotate(45 15.2 64.8)"/><rect x="62.6" y="62.6" width="4.4" height="4.4" transform="rotate(45 64.8 64.8)"/></g>`;
-        break;
-      case 5: // Бокові дужки-півмісяці
-        subEmblem = `<path d="M6 25a24 24 0 0 0 0 30M74 25a24 24 0 0 1 0 30" fill="none" stroke="${theme.hi}" stroke-width="1.8" stroke-linecap="round"/>`;
-        break;
-      case 6: // Трійний верхній гребінь
-        subEmblem = `<path d="M29 9l4-5 7 3 7-3 4 5" fill="none" stroke="${theme.stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
-        break;
-      case 7: // Діагональні розсічені фаски
-        subEmblem = `<path d="M16 7l8 4M64 7l-8 4M16 73l8-4M64 73l-8-4" stroke="${theme.hi}" stroke-width="1.7" stroke-linecap="round"/>`;
-        break;
-      default: // 8-променевий ореол по периметру
-        subEmblem = `<g stroke="${theme.stroke}" stroke-width="1.3" opacity="0.85"><line x1="40" y1="1" x2="40" y2="6"/><line x1="40" y1="74" x2="40" y2="79"/><line x1="1" y1="40" x2="6" y2="40"/><line x1="74" y1="40" x2="79" y2="40"/></g>`;
-        break;
-    }
-
-    // Вісь 3: Ескалація деталізації за рідкістю (0..4)
-    let tierLayer = "";
-    if (rarIdx === 1) {
-      tierLayer = `<circle cx="40" cy="40" r="32.2" fill="none" stroke="${theme.hi}" stroke-width="0.9" opacity="0.65"/>`;
-    } else if (rarIdx === 2) {
-      tierLayer = `<circle cx="40" cy="40" r="31.8" fill="none" stroke="${theme.stroke}" stroke-width="1.1" stroke-dasharray="6 3" opacity="0.72"/>
-        <circle cx="40" cy="3.5" r="2.2" fill="${theme.stroke}"/>`;
-    } else if (rarIdx === 3) {
-      tierLayer = `<circle cx="40" cy="40" r="31.5" fill="none" stroke="${theme.hi}" stroke-width="1.2" stroke-dasharray="8 3 2 3" opacity="0.82"/>
-        <circle cx="40" cy="40" r="38.2" fill="none" stroke="${theme.c3}" stroke-width="0.95" stroke-dasharray="5 5" opacity="0.62"/>`;
-    } else if (rarIdx >= 4) {
-      tierLayer = `<circle cx="40" cy="40" r="31.4" fill="none" stroke="#fef08a" stroke-width="1.25" opacity="0.78"/>
-        <circle cx="40" cy="40" r="38.4" fill="none" stroke="${theme.stroke}" stroke-width="1.1" stroke-dasharray="7 3" opacity="0.85"/>
-        <polygon points="40,0.5 42.4,5.4 47.6,6.1 43.8,9.6 44.7,14.8 40,12.2 35.3,14.8 36.2,9.6 32.4,6.1 37.6,5.4" fill="#fef08a" stroke="${theme.c2}" stroke-width="0.6" transform="scale(0.56) translate(31.4 -0.5)"/>`;
-    }
-
-    return `<svg class="av-frame-svg${animCls}" viewBox="0 0 80 80" aria-hidden="true">
-      <defs>
-        <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${theme.stroke}"/><stop offset="50%" stop-color="${theme.c3}"/><stop offset="100%" stop-color="${theme.c2}"/>
-        </linearGradient>
-        <linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${theme.stroke}"/><stop offset="100%" stop-color="${theme.hi}"/>
-        </linearGradient>
-      </defs>
-      ${tierLayer}
-      ${silhouette}
-      ${subEmblem}
-    </svg>`;
   }
 
   // ===== 3A. ПЛАШКИ ПРОФІЛЮ (47 шт: 1 базова + 1 бос Глави 1 + 45 Ринку = по 9 на кожну рідкість) =====
@@ -901,250 +645,572 @@
     }
   });
 
-  // ===== 3B. РАМКИ АВАТАРА (47 шт: 1 базова + 6 тематичних + 40 Ринку) =====
-  const AVATAR_FRAMES = [
-    {
-      id: "none",
-      name: "Класичне кільце",
-      rarity: "common",
-      theme: "default",
-      free: true,
-      desc: "Стандартна золота оправа дуелянта",
-      renderSvg: () => ""
-    },
-    {
-      id: "fr_bronze_wreath",
-      name: "Оливковий Вінок",
-      rarity: "common",
-      theme: "emerald",
-      desc: "Смарагдові оливкові листки переможця Агори",
-      renderSvg: (ctxUid = "fr") => {
-        const g = uid(`frOli_${sanitizeCtx(ctxUid)}`);
-        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
-          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
-          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g})" stroke-width="2.6"/>
-          <g fill="url(#${g})">
-            <ellipse cx="11" cy="52" rx="5" ry="2.6" transform="rotate(-48 11 52)"/>
-            <ellipse cx="8" cy="40" rx="5.2" ry="2.6" transform="rotate(-85 8 40)"/>
-            <ellipse cx="12" cy="27" rx="5" ry="2.6" transform="rotate(-122 12 27)"/>
-            <ellipse cx="69" cy="52" rx="5" ry="2.6" transform="rotate(48 69 52)"/>
-            <ellipse cx="72" cy="40" rx="5.2" ry="2.6" transform="rotate(85 72 40)"/>
-            <ellipse cx="68" cy="27" rx="5" ry="2.6" transform="rotate(122 68 27)"/>
-          </g>
-          <polygon points="40,2 44,9 36,9" fill="#bbf7d0"/>
-        </svg>`;
+  // Діаметр портрета — 64 з 80 одиниць. Центральна ділянка залишається прозорою.
+  const AVATAR_FRAMES = (() => {
+    const ink = "#171423", ice = "#e1fcff", sun = "#fff6bd";
+    const metal = "@metal", gold = "@gold", opal = "@opal";
+    const path = (d, fill, stroke = "none", w = 1.4) =>
+      `<path fill-rule="evenodd" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+    const line = (d, color, w = 2) => path(d, "none", color, w);
+    const bead = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+    const rim = (color, width, radius = 32, dash = "") =>
+      `<circle cx="40" cy="40" r="${radius}" fill="none" stroke="${color}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const mirror = art => art + `<g transform="translate(80 0) scale(-1 1)">${art}</g>`;
+    const turn = (angle, art) => `<g transform="rotate(${angle} 40 40)">${art}</g>`;
+    const radial = (n, art) => Array.from({ length: n }, (_, i) => turn(360 * i / n, art)).join("");
+    const fx = (motion, art) => `<g class="fr-${motion}">${art}</g>`;
+    const star = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})">${path("M0-1 .22-.23 1 0 .22.23 0 1-.22.23-1 0-.22-.23Z", "#fff")}</g>`;
+    const jewel = (x, y, r, color) => bead(x,y,r+1,ink) + bead(x,y,r,color) + bead(x-r*.28,y-r*.33,r*.34,"#fff");
+    const materials = {
+      gold: ["#fffad2","#ffcc52","#bc5715","#fff5a1","#f89b18","#ffeeb6"],
+      opal: ["#ffeb94","#45fff1","#678cff","#e088ff","#ff556e","#fff39d"]
+    };
+    function renderFrame(art, rarity, theme, ctxUid) {
+      const th = THEMES[theme];
+      const sc = sanitizeCtx(ctxUid);
+      let defs = "";
+      for (const key of ["metal", "gold", "opal"]) {
+        if (!art.includes("@" + key)) continue;
+        const id = uid(`fr_${sc}_${key}`);
+        const colors = materials[key] || [th.stroke, th.c3, th.hi, th.c2, th.c3, th.stroke];
+        const stops = colors.map((color, i) =>
+          `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join("");
+        defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="16" y1="3" x2="57" y2="77">${stops}</linearGradient>`;
+        art = art.replaceAll("@" + key, `url(#${id})`);
       }
-    },
-    {
-      id: "fr_azure_meander",
-      name: "Сапфіровий Меандр",
-      rarity: "rare",
-      theme: "frost",
-      desc: "Античний орнамент у блакитному кришталі",
-      renderSvg: (ctxUid = "fr") => {
-        const g = uid(`frAzu_${sanitizeCtx(ctxUid)}`);
-        return `<svg class="av-frame-svg" viewBox="0 0 80 80" aria-hidden="true">
-          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
-          <circle cx="40" cy="40" r="36" fill="none" stroke="url(#${g})" stroke-width="3"/>
-          <circle cx="40" cy="40" r="32" fill="none" stroke="#bae6fd" stroke-width="1.2" stroke-dasharray="5 3"/>
-          <polygon points="40,1 45,8 40,12 35,8" fill="#e0f2fe" stroke="#0284c7" stroke-width="0.8"/>
-          <polygon points="40,79 45,72 40,68 35,72" fill="#e0f2fe" stroke="#0284c7" stroke-width="0.8"/>
-          <polygon points="1,40 8,35 12,40 8,45" fill="#7dd3fc"/>
-          <polygon points="79,40 72,35 68,40 72,45" fill="#7dd3fc"/>
-        </svg>`;
-      }
-    },
-    {
-      id: "fr_moirai_halo",
-      name: "Ореол Мойр",
-      rarity: "epic",
-      theme: "astral",
-      desc: "Аметистові сузір'я та золоті нитки долі",
-      renderSvg: (ctxUid = "fr") => {
-        const g = uid(`frMoi_${sanitizeCtx(ctxUid)}`);
-        return `<svg class="av-frame-svg fr-anim-cosmic" viewBox="0 0 80 80" aria-hidden="true">
-          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient></defs>
-          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g})" stroke-width="3.2"/>
-          <circle cx="40" cy="40" r="38.2" fill="none" stroke="#e879f9" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="7 4"/>
-          <path d="M40 1l3.2 7.5L51 11l-7.8 2.5L40 20l-3.2-6.5L29 11l7.8-2.5z" fill="#fae8ff" transform="scale(0.55) translate(33 -2)"/>
-          <circle cx="14" cy="14" r="2.6" fill="#f0abfc"/><circle cx="66" cy="14" r="2.6" fill="#f0abfc"/>
-          <circle cx="14" cy="66" r="2.6" fill="#fde047"/><circle cx="66" cy="66" r="2.6" fill="#fde047"/>
-        </svg>`;
-      }
-    },
-    {
-      id: "fr_tartarus_fang",
-      name: "Щит Полум'я Тартару",
-      rarity: "mythic",
-      theme: "magma",
-      desc: "Гострі багряні шипи та вогняний контур безодні",
-      renderSvg: (ctxUid = "fr") => {
-        const g = uid(`frTar_${sanitizeCtx(ctxUid)}`);
-        return `<svg class="av-frame-svg fr-anim-flame" viewBox="0 0 80 80" aria-hidden="true">
-          <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs>
-          <circle cx="40" cy="40" r="35" fill="none" stroke="url(#${g})" stroke-width="3.4"/>
-          <path d="M40 1l5 9-5 3-5-3 5-9zM40 79l5-9-5-3-5 3 5 9zM1 40l9-5 3 5-3 5-9-5zM79 40l-9-5-3 5 3 5 9-5z" fill="url(#${g})" stroke="#fef2f2" stroke-width="0.7"/>
-          <path d="M13 13l9 4-5 5-4-9zM67 13l-9 4 5 5 4-9zM13 67l9-4-5-5-4 9zM67 67l-9-4 5-5 4 9z" fill="#fb923c"/>
-        </svg>`;
-      }
-    },
-    {
-      id: "fr_hyperborea_frost",
-      name: "Іній Гіпербореї",
-      rarity: "epic",
-      theme: "frost",
-      campaignChapter: 2,
-      campaignChestId: "ch2_9",
-      desc: "Кришталева рамка вічного морозу за 9 зірок у Главі II «Піки Гіпербореї»",
-      renderSvg: (ctxUid = "fr") => {
-        const sc = sanitizeCtx(ctxUid);
-        const g1 = uid(`frHypA_${sc}`), g2 = uid(`frHypB_${sc}`);
-        return `<svg class="av-frame-svg fr-anim-frost" viewBox="0 0 80 80" aria-hidden="true">
-          <defs>
-            <linearGradient id="${g1}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="42%" stop-color="#bae6fd"/>
-              <stop offset="78%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#0369a1"/>
-            </linearGradient>
-            <linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#e0f2fe"/>
-              <stop offset="100%" stop-color="#0284c7"/>
-            </linearGradient>
-          </defs>
-          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g1})" stroke-width="3.2"/>
-          <circle cx="40" cy="40" r="31.8" fill="none" stroke="#bae6fd" stroke-opacity="0.58" stroke-width="1.1" stroke-dasharray="6 3"/>
-          <polygon points="40,1 45,9.5 40,14 35,9.5" fill="url(#${g2})" stroke="#ffffff" stroke-width="0.9"/>
-          <polygon points="31,4 35,10 31.5,12 28.5,8.5" fill="#bae6fd" stroke="#ffffff" stroke-width="0.6"/>
-          <polygon points="49,4 45,10 48.5,12 51.5,8.5" fill="#bae6fd" stroke="#ffffff" stroke-width="0.6"/>
-          <polygon points="40,79 44.5,71 40,67 35.5,71" fill="url(#${g2})" stroke="#e0f2fe" stroke-width="0.8"/>
-          <polygon points="1,40 9,35.5 13,40 9,44.5" fill="#7dd3fc" stroke="#ffffff" stroke-width="0.7"/>
-          <polygon points="79,40 71,35.5 67,40 71,44.5" fill="#7dd3fc" stroke="#ffffff" stroke-width="0.7"/>
-          <path d="M13 13l7 3-4 4-3-7zM67 13l-7 3 4 4 3-7zM13 67l7-3-4-4-3 7zM67 67l-7-3 4-4 3 7z" fill="#e0f2fe" opacity="0.9"/>
-        </svg>`;
-      }
-    },
-    {
-      id: "fr_olympus_crown",
-      name: "Корона Сонця Олімпу",
-      rarity: "legendary",
-      theme: "imperial",
-      desc: "Анімована царська золота корона з лаврами та променями",
-      renderSvg: (ctxUid = "fr") => {
-        const g = uid(`frOly_${sanitizeCtx(ctxUid)}`);
-        return `<svg class="av-frame-svg fr-anim-gold" viewBox="0 0 80 80" aria-hidden="true">
-          <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>
-          <circle cx="40" cy="40" r="35.5" fill="none" stroke="url(#${g})" stroke-width="3.6"/>
-          <circle cx="40" cy="40" r="31.5" fill="none" stroke="#fffbeb" stroke-opacity="0.65" stroke-width="1"/>
-          <path d="M24 13l5-9 6 6 5-9 5 9 6-6 5 9-16 3-16-3z" fill="url(#${g})" stroke="#fffbeb" stroke-width="1" stroke-linejoin="round"/>
-          <polygon points="40,79 45,70 40,66 35,70" fill="#fde047" stroke="#fffbeb" stroke-width="0.9"/>
-          <circle cx="6" cy="40" r="3.4" fill="#fde047" stroke="#fffbeb" stroke-width="1"/>
-          <circle cx="74" cy="40" r="3.4" fill="#fde047" stroke="#fffbeb" stroke-width="1"/>
-        </svg>`;
-      }
+      return `<svg class="av-frame-svg fr-${rarity}" viewBox="0 0 80 80" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${defs ? "<defs>" + defs + "</defs>" : ""}${art}</svg>`;
     }
-  ];
 
-  // Генеруємо ще по 8 рамок на кожну з 5 рідкостей (40 нових -> 9 на рідкість у Ринку)
-  RARITY_KEYS.forEach((rk, rIdx) => {
-    for (let i = 0; i < 8; i++) {
-      const thKey = THEME_KEYS[(i + rIdx * 2) % THEME_KEYS.length];
-      const th = THEMES[thKey];
-      const suffixIdx = (i + 1) % 9;
-      const suf = RARITY_SUFFIXES[rk][suffixIdx];
-      const motifIdx = (i + rIdx) % 9;
-      AVATAR_FRAMES.push({
-        id: `fr_${rk}_${thKey}_${i}`,
-        name: `Оправа · ${th.label} (${suf})`,
-        rarity: rk,
-        theme: thKey,
-        rarIdx: rIdx,
-        suffixIdx,
-        variantIdx: i,
-        desc: `Векторна оправа аватара у стилі «${th.label}»`,
-        renderSvg: (ctxUid = "fr") => buildThemedFrameSvg(th, motifIdx, rIdx, suffixIdx, ctxUid)
-      });
+    // Ключі є частиною збережених профілів. Тема задає матеріал оправи й палітру HP.
+    const frames = [{
+      id: "none", name: "Класичне кільце", rarity: "common", theme: "default",
+      free: true, desc: "Стандартна золота оправа дуелянта", renderSvg: () => ""
+    }];
+    function add(id, rarity, theme, name, desc, art, unlock = {}) {
+      frames.push({ id, rarity, theme, name, desc, ...unlock,
+        renderSvg: (ctxUid = "fr") => renderFrame(art, rarity, theme, ctxUid) });
     }
-  });
+
+    // Початкова п’ятірка й нагорода за Піки Гіпербореї.
+    add("fr_bronze_wreath", "common", "emerald", "Оливковий вінок", "Гілки оливи, перев’язані бронзовою стрічкою",
+      rim("#96774b",2.5) + mirror(
+        line("M45 75Q4 69 6 37Q7 21 21 12","#b49a64",2.5) +
+        path("M7 42Q0 33 5 24L9 36Q8 20 21 13Q20 22 10 29Q16 26 13 35L8 44Q13 37 12 46L10 51Q13 48 17 54L20 62Q22 57 27 65L31 71Q18 71 12 65L21 66Q7 63 4 53L12 58Q2 49 2 41L8 47Z","#879657")) +
+      path("M33 69L47 75M47 69L33 75","none","#bc8c53",3));
+
+    add("fr_azure_meander", "rare", "frost", "Сапфіровий меандр", "Срібна стежка на синій емалі завжди повертає до початку",
+      rim("#122e5c",8) + rim(metal,1.8,36) + rim("#b6edff",1.3,28.5) +
+      radial(12,line("M32 9L35 8L35 11L42 10L42 6L39 6L39 8M42 6L47 7L47 10",ice,1.65)));
+
+    add("fr_moirai_halo", "epic", "astral", "Ореол Мойр", "Три нитки долі сходяться у вузлах з аметисту",
+      rim("#462178",4) + radial(3,`<ellipse cx="40" cy="40" rx="37" ry="30" fill="none" stroke="${gold}" stroke-width="1.8"/>`) +
+      radial(3,jewel(40,7,4,"#c468ff")) + fx("gleam",radial(3,star(40,7,5)+star(60,68,3))));
+
+    add("fr_tartarus_fang", "mythic", "magma", "Ікла Тартару", "Обсидіанова паща стискається над вогняним проваллям",
+      rim("#470e19",7) + mirror(path("M7 20L17 9L36 4L40 9L24 15L14 26L8 50L18 63L32 70L40 77L15 70L3 53Z",metal,ink) +
+        path("M8 22L18 14L13 35ZM20 13L27 10L21 23ZM6 52L16 61L13 45ZM19 65L27 69L20 55Z",sun,"#85251a")) +
+      fx("burn",mirror(path("M5 45Q0 32 6 17L7 29L12 24ZM22 12L17 2L30 8Z","#ff5d1b"))) +
+      fx("glint",rim("#ffe052",2,31,"12 9 2 8")));
+
+    add("fr_hyperborea_frost", "epic", "frost", "Іній Гіпербореї", "Крижаний водоспад за 9 зірок у Главі II «Піки Гіпербореї»",
+      rim(metal,5) + mirror(path("M6 32L9 17L18 15L24 6L38 4L40 10L29 11L24 20L21 14L13 24L11 40Z",metal,ice) +
+        path("M5 47L13 55L18 62L32 70L28 77L23 68L18 74L15 64L11 69Z","#60c6fa",ice)) +
+      fx("gleam",mirror(line("M6 49L16 63L27 70M16 19L27 9L38 7",ice)+star(18,15,5))),
+      { campaignChapter: 2, campaignChestId: "ch2_9" });
+
+    add("fr_olympus_crown", "legendary", "imperial", "Корона Сонця Олімпу", "Золоті зубці над сонячним диском і пурпурова мантія володаря",
+      rim("#761a55",7) + rim(gold,2,29) + mirror(path("M11 26L3 34L3 57L12 50L9 67L25 61L18 48L14 55L9 42Z",opal,gold,2)) +
+      fx("orbit",rim(gold,3,35,"2 4 9 4")+radial(4,star(40,5,4))) +
+      path("M15 5L28 11L29 3L36 8L40 1L44 8L51 3L52 11L65 5L60 17Q40 9 20 17Z",gold,ink) +
+      mirror(line("M20 12L32 9M11 52Q16 72 38 74",gold,3)+jewel(24,12,2,"#db2360")) +
+      jewel(40,8,4,opal)+fx("gleam",star(40,7,6)+star(61,12,4))+
+      fx("glint",rim(sun,1.8,31,"17 32")));
+
+    // Матові матеріали, без анімації.
+    add("fr_common_cyber_0", "common", "carbon", "Клепане залізо", "Чотири квадратні накладки тримають ковану смугу",
+      rim("#373943",6)+rim("#868487",3.5)+radial(4,path("M34 4H46L48 9L44 12H36L32 9Z","#747176",ink)+bead(40,8,2,"#cec4ac")));
+    add("fr_common_crimson_1", "common", "crimson", "Рятувальний круг", "Потертий круг із чотирма червоними латками",
+      rim("#997767",1.8,38)+rim("#ddd2b7",8)+turn(45,radial(4,line("M34 9Q40 7 46 9","#b34f44",8)+line("M40 3V12","#a7413b",2))));
+    add("fr_common_astral_2", "common", "carbon", "Камінь розлому", "Базальтовий кант, розколотий ударом молота",
+      path("M6 26L20 9L43 4L66 13L76 35L72 56L53 74L27 74L6 57Z M11 35L14 51L30 68H50L66 53L69 34L59 19L40 11L24 16Z","#837f77","#494849",2) +
+      line("M29 8L33 13L27 13L31 17M74 42L68 43L72 49L67 51M12 61L18 58L16 65",ink,2.4));
+    add("fr_common_frost_3", "common", "frost", "Бинти новачка", "Полотняна стрічка з недбалим вузлом на скроні",
+      rim("#ded0ae",7)+radial(13,line("M37 5L43 11","#897663",1.7))+
+      path("M5 15L20 9L17 19L24 12L20 24L13 21L4 29L8 20Z","#ddcdb0","#88715d")+line("M12 16L18 21","#917759",3));
+    add("fr_common_emerald_4", "common", "emerald", "Дубова бочка", "Шість дубових клепок під темними обручами",
+      rim("#503929",8)+radial(6,path("M24 12Q40 3 56 12L54 16Q40 9 26 16Z","#a16b40","#503929")+
+        line("M28 12L39 10","#c59158",1.6))+rim("#433e36",2,35));
+    add("fr_common_imperial_5", "common", "imperial", "Вузол моряка", "Груба конопляна линва з подвійним вузлом",
+      rim("#775330",6)+radial(23,line("M37 10Q37 6 43 5","#d8ae71",3.6))+
+      line("M51 70Q70 58 68 70Q63 76 57 60Q55 54 65 59L74 66","#e1bb7e",3.6));
+    add("fr_common_magma_6", "common", "magma", "Котячі вушка", "Рудий кіт причаївся за портретом",
+      rim("#ad6d45",4)+mirror(path("M7 26L9 4L27 13Z","#c58253","#633d30",2)+
+        path("M12 18L13 9L20 13Z","#edb694")+line("M11 48L2 46M13 52L3 54","#c7ac8b",2.4)));
+    add("fr_common_carbon_7", "common", "carbon", "Шкіряний ремінь", "Темна шкіра зі старою латунною пряжкою",
+      rim("#654636",6)+rim("#be906b",1.4,32,"3 5")+path("M4 32H14V48H4Z","none","#c8a36a",3)+line("M5 40H12","#d8b785",2.6));
+
+    // Полірований метал, скло та емаль.
+    add("fr_rare_astral_0", "rare", "carbon", "Привід годинникаря", "Сталеві зубці та вороновані пази годинникового колеса",
+      radial(12,path("M34 10L36 1H44L46 10Z","#9aaabe",ink)+line("M37 3H43",ice,1.5))+
+      rim("#384354",5,31)+rim(metal,3,31)+rim(ice,1.2,28.5));
+    add("fr_rare_frost_1", "rare", "frost", "Скло лагуни", "Грановане бірюзове скло з двома срібними затискачами",
+      path("M7 27L26 7H54L73 27V53L54 73H26L7 53Z","none",metal,5)+
+      line("M10 25L26 9H46M70 55L54 71H36",ice,2)+
+      radial(2,path("M4 30L12 36V44L4 50Z",ice,"#276389")));
+    add("fr_rare_emerald_2", "rare", "emerald", "Сова дозору", "Пара срібних крил із зеленими кінчиками пір’їн",
+      rim("#2b676a",4)+mirror(path("M20 15L3 8L5 22L1 19L6 37L2 35L9 51L14 26Z",ice,"#16484c",2)+
+        path("M5 12L16 19L12 23ZM5 24L12 29L10 34ZM5 38L10 40L9 46Z",metal))+
+      line("M26 10L40 4L54 10","#98ded3",3));
+    add("fr_rare_imperial_3", "rare", "imperial", "Ліра Аполлона", "Дві мідні дуги тримають золотий місток струн",
+      rim("#b9763f",3)+mirror(path("M20 12Q18 3 9 7Q1 12 8 28Q-1 51 20 67L39 76L34 68Q4 60 13 25Q8 14 14 13Z",gold,"#753515")+
+        bead(14,11,3,"#71362c"))+line("M14 12Q40 4 66 12","#ffca75",3)+line("M32 7V11M40 6V10M48 7V11",sun,2.5));
+    add("fr_rare_magma_4", "rare", "crimson", "Ковпак блазня", "Червоно-синій ковпак із трьома мідними бубонцями",
+      rim("#873349",4)+path("M8 19Q12 1 32 9Q42 0 52 9Q69 4 72 19L55 15Q40 9 25 16Z","#de344d",ink)+
+      path("M15 14L26 7L30 14L39 4L45 12L56 8L62 15Q38 8 15 18Z","#4a83dd")+
+      line("M17 18Q40 6 63 18",gold,3)+jewel(40,5,3,gold)+mirror(jewel(8,20,3.5,gold)));
+    add("fr_rare_carbon_5", "rare", "carbon", "Кажан дзвіниці", "Темні перетинки між срібними ребрами крил",
+      rim(metal,3)+mirror(path("M16 20Q10 11 2 10L4 50Q7 38 12 38L17 24L27 11Z","#322348","#b7a3eb",1.8)+
+        line("M4 13L10 37M4 13L15 26","#8a79bc",2)+path("M14 58L20 69L40 76L29 68Z",metal)));
+    add("fr_rare_aurora_6", "rare", "aurora", "Щит капітана", "Широкі плечі морського щита сходяться біля кіля",
+      path("M6 14L40 5L74 14V41Q74 63 40 76Q6 63 6 41Z","none","#143c50",7)+
+      path("M6 14L40 5L74 14V41Q74 63 40 76Q6 63 6 41Z","none",metal,4)+
+      mirror(path("M6 14L24 10L8 28Z",ice,"#13586f")+bead(11,17,2,"#20647b"))+line("M40 70V77",ice,3));
+    add("fr_rare_cyber_7", "rare", "cyber", "Мідний компас", "Стрілка мандрівника в оправі з чотирма напрямками світу",
+      rim("#ad562f",4)+rim("#ffd1a0",1.6,30)+turn(22.5,radial(8,line("M40 5V9","#e4b489",2)))+
+      radial(4,path("M40 1L48 10L40 13L32 10Z","#dc9756","#56273b")+path("M40 2V12L46 10Z","#82eeff")));
+
+    // Прикраси з рухомими деталями.
+    add("fr_epic_emerald_0", "epic", "emerald", "Уроборос", "Смарагдовий змій ловить кінчик власного хвоста",
+      line("M28 10A32 32 0 1 0 52 10L35 6","#183c37",9)+
+      line("M28 10A32 32 0 1 0 52 10L35 6",metal,6.5)+rim("#c9f76e",1.6,32,"2 6")+
+      path("M16 14L26 5L39 3L48 10L37 14L29 12L18 19Z","#16986e",gold,2)+
+      fx("gleam",jewel(34,8,2.7,"#e5ff42")+line("M42 11L54 15L56 13M54 15L56 18","#ff647e")));
+    add("fr_epic_imperial_1", "epic", "imperial", "Ланцюг Прометея", "Ланки з чорного заліза скуті розпеченими золотими скобами",
+      radial(8,path("M34 4H46Q51 8 46 12H34Q29 8 34 4Z","none",metal,3)+
+        turn(22.5,line("M33 9Q40 6 47 9",ink,5)+line("M33 9Q40 6 47 9",gold,3)))+
+      fx("glint",rim(sun,1.7,32,"4 21")));
+    add("fr_epic_magma_2", "epic", "magma", "Карти долі", "Чотири карти з мастями, вкритими вогняною емаллю",
+      rim("#8d3648",5)+rim(gold,1.5,30)+
+      radial(4,turn(45,path("M34 1H46V15H34Z",sun,"#873747",2)))+
+      fx("gleam",turn(45,path("M40 4L44 8L40 13L36 8Z","#d91d43")+
+        turn(90,path("M40 4Q48 11 41 10L42 13H38L39 10Q32 11 40 4",ink))+
+        turn(180,path("M40 12C28 3 40 2 40 6C41 2 51 4 40 12","#d91d43"))+
+        turn(270,bead(40,6,2.5,ink)+bead(38,9,2.4,ink)+bead(42,9,2.4,ink)+line("M40 9V12",ink,2)))));
+    add("fr_epic_carbon_3", "epic", "carbon", "Кістяний шолом", "Сиві роги й пластини зі слонової кістки під черепом звіра",
+      rim("#5f475d",5)+mirror(path("M28 12Q6 15 4 2Q0 21 20 22L12 31L11 46L4 60L3 39L10 20Z","#eee1bd","#584458")+
+        line("M11 14L15 19M6 10L9 15M9 30L5 40","#b18470"))+
+      path("M28 6L40 2L52 6L49 13L43 14L40 21L37 14L31 13Z",sun,ink)+
+      fx("gleam",mirror(path("M31 8L39 10Q36 16 31 8","#cd2358"))));
+    add("fr_epic_aurora_4", "epic", "aurora", "Сад німфи", "Кучеряві пагони з бірюзовими бутонами і рожевим цвітом",
+      rim(metal,3)+mirror(line("M40 74Q8 68 8 49Q2 27 19 28Q10 29 7 17","#86ed82",2.5)+
+        path("M12 52Q0 49 2 35Q11 39 12 52M9 31Q10 14 26 13Q23 24 9 31M15 57Q25 55 28 68Q14 68 8 59Z",metal,"#122e40"))+
+      fx("gleam",radial(5,bead(40,6,4,"#f66dac")+bead(40,6,1.8,sun)))+
+      mirror(jewel(8,31,3,"#3fffe3")));
+    add("fr_epic_cyber_5", "epic", "cyber", "Нульовий сектор", "Розімкнені голографічні панелі проєктора",
+      rim("#2572be",2,31,"32 17")+
+      radial(4,path("M19 10L29 4H51L61 10L49 9H31Z",metal,"#75fcff")+line("M28 11H49","#ab76ff",2))+
+      fx("glint",rim("#adffff",3,34,"7 4 2 28")));
+    add("fr_epic_crimson_6", "epic", "crimson", "Печатка чаклунки", "Знаки на багряному воску спалахують під кутами п’ятикутника",
+      path("M40 3L76 28L63 71H17L4 28Z","none","#762043",6)+rim(metal,2.5,30)+
+      radial(5,path("M33 6L40 1L47 6L44 13H36Z","#871c4e","#fc88a5"))+
+      fx("gleam",radial(5,line("M37 6L40 9L43 6M40 4V11",sun,1.7))));
+    add("fr_epic_astral_7", "epic", "astral", "Друза аметисту", "Фіолетові кристали ростуть навскіс із двох розломів",
+      rim("#8357dd",4)+rim("#dab2ff",1.5,30)+
+      radial(2,path("M4 31L3 10L14 18L16 3L24 12L34 3L30 12L18 19L11 35Z",metal,"#d2baff")+
+        path("M5 14L12 22L9 29ZM17 6L22 14L17 17Z","#f4b5ff"))+
+      fx("gleam",radial(2,star(15,18,6)+star(30,8,3))));
+
+    // Два незалежні шари руху.
+    add("fr_mythic_magma_0", "mythic", "magma", "Роги Інферно", "Закручені роги демона обіймають потоки лави",
+      rim("#721027",6)+rim("#ff8a19",2,30)+
+      fx("burn",mirror(path("M19 28Q0 20 10 2L14 14L19 6L25 17L38 8L26 5L29 15Z","#ff6122")))+
+      mirror(path("M23 18Q4 21 4 3Q0 27 15 33L4 39L11 54L19 63L11 35L31 12Z",metal,ink,2)+
+        line("M7 19L15 26M11 18L20 22M17 18L22 19",sun,1.7))+
+      fx("sparks",mirror(star(7,41,4)+star(19,11,3)+star(13,54,3))));
+    add("fr_mythic_carbon_1", "mythic", "carbon", "Тіньові клинки", "Чотири вигнуті леза женуться за примарною іскрою",
+      rim("#50288b",3)+fx("orbit",radial(4,path("M6 38Q10 10 42 2L35 12L24 12L15 24Z",metal,"#b897ff",1.6)+
+        path("M12 23L37 5L27 12Z",ice)))+
+      fx("glint",rim("#e06bff",2.6,31,"7 6 2 34")));
+    add("fr_mythic_aurora_2", "mythic", "aurora", "Розлом часу", "Дві половини порталу зсуваються на межі епох",
+      rim("#1b2850",6)+radial(2,path("M40 9L24 15L16 23L10 36L12 54L3 40L9 18L26 5L52 4Z",metal,ice)+
+        path("M20 14L24 6L12 8L6 20Z","#6276ff","#aafaff"))+
+      fx("glint",rim("#78fff1",2.4,29,"20 6 3 15"))+
+      fx("reverse",radial(2,line("M9 26Q19 1 47 4","#ed9eff",2.6)+star(47,4,3))));
+    add("fr_mythic_cyber_3", "mythic", "cyber", "Візор мисливця", "Бічні далекоміри та лазерний приціл стежать за ціллю",
+      rim("#0b656f",4,32,"42 8")+mirror(path("M3 25L10 20L14 29L11 44L14 52L6 59L2 48Z","#142942",metal,2)+
+        line("M14 19L25 8H36M12 60L26 72H34","#33fafd",3)+jewel(8,39,4,"#ff205c"))+
+      fx("scan",mirror(line("M4 38H12","#fff",2.5)))+
+      fx("gleam",path("M29 4L40 13L51 4Z","#e43270")+mirror(line("M16 16L24 10","#fff",3))));
+    add("fr_mythic_crimson_4", "mythic", "crimson", "Крила суккуба", "Рвані багряні крила на шипастих кістяних дугах",
+      rim(metal,4)+fx("burn",mirror(path("M19 15L2 3L6 27L2 21L7 55L12 33L22 20L34 9Z","#eb2355","#ffc194",1.8)))+
+      mirror(path("M4 5L18 19L11 20L8 38L5 16L11 17ZM12 52L3 61L22 66L16 55L15 59Z",ink,"#ff688d"))+
+      fx("gleam",mirror(jewel(15,18,4,"#ff1834")+line("M11 32L8 47","#ff7860",3))));
+    add("fr_mythic_astral_5", "mythic", "astral", "Горизонт подій", "Над чорною дірою схрещуються два акреційні диски",
+      rim("#060217",9)+rim("#c78afe",2,29)+rim("#705ff9",1.5,36)+
+      fx("orbit",`<ellipse cx="40" cy="40" rx="38" ry="29" stroke="${metal}" fill="none" stroke-width="3"/>`+star(3,40,3))+
+      fx("reverse",`<ellipse cx="40" cy="40" rx="28" ry="38" stroke="#fe9966" fill="none" stroke-width="2.5"/>`+star(40,3,3)));
+    add("fr_mythic_frost_6", "mythic", "frost", "Фаланга Борея", "Чотири крижані списи охороняють щит північного вітру",
+      rim("#244e96",6)+rim(ice,1.4,29)+radial(4,path("M2 2L19 8L26 15L19 19L15 26L8 19Z",metal,ice)+
+        path("M4 4L19 18L10 17Z","#dcffff")+line("M22 9L32 6L28 11","#72eaff",3))+
+      fx("gleam",radial(4,star(13,13,6)))+fx("glint",rim("#66eeff",3,33,"14 12 2 24")));
+    add("fr_mythic_emerald_7", "mythic", "emerald", "Терни Медузи", "Отруйні колючки пробиваються крізь смарагдову броню",
+      rim("#164a48",7)+fx("orbit",radial(9,path("M29 10L37 7L35 2L49 7L43 12Z",metal,"#92f365")))+
+      mirror(path("M2 33L12 39L4 45L14 47L10 58L19 60L16 68L3 54Z","#164b40","#8fff96"))+
+      fx("gleam",mirror(bead(8,46,3,"#d4ff47")+star(16,62,4))+rim("#deff52",1.6,29,"3 7")));
+
+    // Золото, опал, незалежні орбіти й локальні відблиски.
+    add("fr_legendary_aurora_0", "legendary", "aurora", "Крила серафима", "Шість крил із перламутру несуть золотий німб",
+      rim(gold,5)+fx("reverse",rim(opal,2.5,29,"14 4 2 4")+radial(3,star(40,11,4)))+
+      fx("burn",mirror(path("M18 27Q3 22 3 3L20 14L28 11L16 32L3 23L9 35L2 32L8 51L13 40L19 61L6 53L20 70L24 62Z",opal,gold,2)))+
+      mirror(path("M5 8L21 19L16 22ZM5 27L14 33L10 39ZM10 58L23 65L20 68Z",sun)+
+        line("M9 41L14 51L9 48M20 16L30 10",gold,2.5))+
+      `<ellipse cx="40" cy="7" rx="17" ry="4.5" stroke="${gold}" stroke-width="3" fill="none"/>`+
+      jewel(40,10,4,"#36daee")+fx("gleam",star(40,9,6)+mirror(star(10,22,4))));
+    add("fr_legendary_cyber_1", "legendary", "cyber", "Механізм Хроноса", "Три золоті циферблати відлічують секунди до зупинки часу",
+      rim(ink,8)+rim(gold,2,28.5)+fx("orbit",rim(opal,4,33,"1 4.18")+rim(gold,1.6,36))+
+      radial(3,jewel(40,9,7,gold)+bead(40,9,5,"#142d49")+
+        line("M40 5V9L43 11",sun,1.8)+path("M27 7L21 17L33 12ZM53 7L59 17L47 12Z",gold))+
+      fx("reverse",radial(3,turn(60,star(40,6,5)+bead(46,7,1.8,ice))))+
+      fx("gleam",radial(3,star(35,6,4))));
+    add("fr_legendary_crimson_2", "legendary", "crimson", "Рубінова троянда", "Пелюстки з рубінового скла розкриваються на золотій лозі",
+      rim(gold,3)+fx("reverse",rim(opal,2.2,30,"11 4 1 7"))+
+      radial(5,path("M22 14Q29 2 37 10Q40 0 43 10Q51 2 58 14L48 12L40 17L32 12Z",metal,gold,1.7)+
+        path("M35 7L40 2L45 7L40 14Z","#fb3861",gold)+
+        turn(36,path("M32 8Q40 1 48 9L40 12Z",opal,gold)))+
+      fx("gleam",radial(5,star(40,8,4)))+fx("orbit",radial(5,bead(40,3,1.8,sun))));
+    add("fr_legendary_astral_3", "legendary", "astral", "Карта небосхилу", "Сім зірок Великої Ведмедиці над рухомим зодіаком",
+      rim("#19205d",7)+rim(gold,1.5,29)+rim(opal,2,35)+
+      fx("reverse",radial(12,line("M37 9L40 6L43 9M40 6V11",gold,1.6)))+
+      path("M4 22L16 8L29 11L40 4L52 6L65 5L59 15L52 6","none",gold,2)+
+      [[4,22],[16,8],[29,11],[40,4],[52,6],[65,5],[59,15]].map(([x,y])=>jewel(x,y,2.4,opal)).join("")+
+      fx("orbit",radial(3,star(40,4,4)+bead(47,5,1.6,ice)))+
+      fx("gleam",star(16,8,6)+star(59,15,5)+star(41,4,4)));
+    add("fr_legendary_frost_4", "legendary", "frost", "Діадема Скаді", "Семипроменева крижана діадема зі скандинавськими рунами",
+      rim(metal,5)+fx("glint",rim(sun,2.2,30,"6 3 2 13"))+
+      mirror(path("M2 39L11 14L15 23L17 5L25 14L29 2L35 11L40 1L40 13L21 19L10 36L6 55Z",opal,gold,2)+
+        path("M10 22L5 36L13 28ZM18 8L25 15L20 17ZM29 5L33 12L27 13Z",ice)+
+        path("M6 48L21 65L35 70L26 75L12 63Z",metal,gold))+
+      jewel(40,10,5,metal)+fx("gleam",mirror(star(17,12,6)+star(10,55,4))+star(40,9,6))+
+      fx("orbit",radial(6,bead(40,4,1.7,ice)+bead(45,5,1,sun))));
+    add("fr_legendary_emerald_5", "legendary", "emerald", "Дракони раю", "Два нефритові дракони сперечаються за перлину безсмертя",
+      rim(gold,5)+fx("glint",rim(opal,3,32,"6 3"))+
+      mirror(path("M31 70L16 70L20 65Q-2 52 7 32L2 28L10 24L5 9L19 14L16 3L29 10L36 8L33 16L22 17L13 29Q1 55 31 70Z",metal,gold,1.8)+
+        path("M14 24L5 8L17 17L12 2L23 13ZM9 42L2 53L13 50Z",gold)+
+        path("M19 14L28 12L24 16Z",sun)+line("M34 12Q18 23 10 16",sun,1.5))+
+      fx("orbit",radial(4,star(40,4,3)+bead(46,5,1.5,"#80ffcb")))+
+      jewel(40,8,6,opal)+fx("gleam",star(40,7,6)+mirror(star(21,14,3))));
+    add("fr_legendary_imperial_6", "legendary", "imperial", "Брама Пантеону", "Золоте склепіння спирається на опалові колони",
+      rim(gold,3)+fx("reverse",rim(opal,2,29,"18 6")+radial(4,star(40,11,3)))+
+      mirror(path("M3 23H14L11 30V52L15 62H2L6 52V30Z",gold,ink)+
+        line("M8 31V52",opal,3)+path("M3 23L12 11L40 2V10L22 14L14 23Z",gold,ink)+
+        line("M8 19L19 12L36 7","#fff1a9",2)+path("M3 65H19L40 73V77L12 71Z",gold))+
+      fx("glint",rim(sun,1.4,30,"4 9 2 8"))+
+      jewel(40,8,5,"#ea2b52")+fx("gleam",mirror(star(9,24,5)+star(8,57,4))+star(40,7,5)));
+    add("fr_legendary_magma_7", "legendary", "magma", "Вінець наднової", "Золоті спалахи вириваються за межі райдужної корони зорі",
+      rim("#a32f2a",6)+fx("orbit",radial(12,path("M32 9L41 1L43 7L48 10L40 12Z",gold,"#fc7d29",1)+
+        path("M38 8L41 3L42 9Z",sun)))+
+      fx("reverse",rim(opal,3,30,"12 4")+radial(6,star(40,10,4)))+
+      radial(4,path("M30 11L40 3L50 11L40 15Z",gold,ink)+jewel(40,9,3.8,"#ff381e"))+
+      fx("gleam",radial(4,star(40,9,6))));
+    return frames;
+  })();
 
   // ===== 3C. АВАТАРИ РИНКУ (45 шт = по 9 на рідкість) =====
-  const MARKET_AVATARS = [
-    {
-      id: "av_mkt_laurel",
-      name: "Щит Лавра",
-      rarity: "common",
-      marketOnly: true,
-      desc: "Бронзовий щит з оливковим вінком переможця",
-      svg: (() => {
-        const bg = uid("avM0b"), sh = uid("avM0s");
-        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="40%" cy="30%"><stop offset="0%" stop-color="#15803d"/><stop offset="68%" stop-color="#052e16"/><stop offset="100%" stop-color="#02140a"/></radialGradient><linearGradient id="${sh}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="50%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><circle cx="32" cy="32" r="21" fill="none" stroke="#86efac" stroke-width="2" stroke-dasharray="4 3" opacity="0.7"/><path d="M32 12L49 18v13c0 11-7 18-17 22-10-4-17-11-17-22V18l17-6z" fill="url(#${sh})" stroke="#ecfdf5" stroke-width="1.6" stroke-linejoin="round"/><path d="M32 21v22M24 34c2-4 5-6 8-7 3 1 6 3 8 7" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="27" r="3" fill="#fef08a"/></svg>`;
-      })()
-    },
-    {
-      id: "av_mkt_poseidon",
-      name: "Тризуб Посейдона",
-      rarity: "rare",
-      marketOnly: true,
-      desc: "Емблема володаря глибин Егейського моря",
-      svg: (() => {
-        const bg = uid("avM1b"), tr = uid("avM1t");
-        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="35%"><stop offset="0%" stop-color="#0284c7"/><stop offset="68%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#041526"/></radialGradient><linearGradient id="${tr}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><path d="M8 46c8-5 16 5 24 0s16 5 24 0" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0.55"/><path d="M32 10v44M18 16v11c0 6.5 6 10.5 14 10.5s14-4 14-10.5V16" fill="none" stroke="url(#${tr})" stroke-width="3.6" stroke-linecap="round"/><polygon points="32,7 27,16 37,16" fill="#e0f2fe"/><polygon points="18,12 14,19 22,19" fill="#bae6fd"/><polygon points="46,12 42,19 50,19" fill="#bae6fd"/><circle cx="32" cy="37.5" r="3.4" fill="#fde047"/></svg>`;
-      })()
-    },
-    {
-      id: "av_mkt_athena_owl",
-      name: "Сова Афіни",
-      rarity: "epic",
-      marketOnly: true,
-      desc: "Священна мудрість та погляд крізь темряву",
-      svg: (() => {
-        const bg = uid("avM2b"), ow = uid("avM2o");
-        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="32%"><stop offset="0%" stop-color="#7e22ce"/><stop offset="65%" stop-color="#2e1065"/><stop offset="100%" stop-color="#0a0318"/></radialGradient><linearGradient id="${ow}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="55%" stop-color="#a855f7"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><circle cx="32" cy="32" r="24" fill="none" stroke="#e879f9" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M16 14l10 8h12l10-8-2 16c0 12-6 21-14 24-8-3-14-12-14-24l-2-16z" fill="url(#${ow})" stroke="#fae8ff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="24.5" cy="29" r="5.5" fill="#0f0720" stroke="#fde047" stroke-width="1.5"/><circle cx="39.5" cy="29" r="5.5" fill="#0f0720" stroke="#fde047" stroke-width="1.5"/><circle cx="24.5" cy="29" r="2.3" fill="#fde047"/><circle cx="39.5" cy="29" r="2.3" fill="#fde047"/><polygon points="32,33 36,40 32,44 28,40" fill="#f59e0b"/></svg>`;
-      })()
-    },
-    {
-      id: "av_mkt_cerberus",
-      name: "Маска Цербера",
-      rarity: "mythic",
-      marketOnly: true,
-      desc: "Гнівний вартовий воріт Тартару",
-      svg: (() => {
-        const bg = uid("avM3b"), cb = uid("avM3c");
-        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="40%"><stop offset="0%" stop-color="#b91c1c"/><stop offset="62%" stop-color="#450a0a"/><stop offset="100%" stop-color="#0d0203"/></radialGradient><linearGradient id="${cb}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="50%" stop-color="#dc2626"/><stop offset="100%" stop-color="#3f0808"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><path d="M12 10l9 14h22l9-14 3 22-10 17-13 6-13-6L9 32l3-22z" fill="url(#${cb})" stroke="#fecaca" stroke-width="1.5" stroke-linejoin="round"/><path d="M19 30l9 3.5-8 3.5zM45 30l-9 3.5 8 3.5z" fill="#fef08a"/><path d="M23 43l3 5 3-4 3 4 3-4 3 4 3-5" fill="none" stroke="#fffbeb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      })()
-    },
-    {
-      id: "av_mkt_aegis_gold",
-      name: "Егіда Олімпу",
-      rarity: "legendary",
-      marketOnly: true,
-      desc: "Нездоланна золота печатка верховного пантеону",
-      svg: (() => {
-        const bg = uid("avM4b"), gd = uid("avM4g");
-        return `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="${bg}" cx="50%" cy="40%"><stop offset="0%" stop-color="#b45309"/><stop offset="60%" stop-color="#451a03"/><stop offset="100%" stop-color="#120701"/></radialGradient><linearGradient id="${gd}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><rect width="64" height="64" fill="url(#${bg})"/><g stroke="#fde047" stroke-width="1.6" opacity="0.6"><line x1="32" y1="4" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="60"/><line x1="4" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="60" y2="32"/></g><polygon points="32,8 52,18 48,44 32,56 16,44 12,18" fill="url(#${gd})" stroke="#fffbeb" stroke-width="1.7" stroke-linejoin="round"/><polygon points="32,16 44,24 41,40 32,48 23,40 20,24" fill="#451a03" stroke="#fef08a" stroke-width="1.2"/><polygon points="34,20 26,33 32,33 29,44 39,30 33,30" fill="#fffbeb"/></svg>`;
-      })()
-    }
-  ];
+  // Окремі ілюстрації. Спільні лише векторні примітиви, матеріали й освітлення.
+  const MARKET_AVATARS = (() => {
+    const ink = "#171426", white = "#fff8db", gold = "@gold", prism = "@prism";
+    const p = (fill, d, stroke = "none", width = 2) =>
+      `<path fill="${fill}" d="${d}" stroke="${stroke}" stroke-width="${width}"/>`;
+    const line = (color, d, width = 2) => p("none", d, color, width);
+    const dot = (fill, cx, cy, r) => `<circle fill="${fill}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+    const motion = (kind, art) => `<g class="portrait-${kind}">${art}</g>`;
+    const glint = (x, y, r) => `<path transform="translate(${x} ${y}) scale(${r})" fill="#fff" d="M0-1 .2-.2 1 0 .2.2 0 1-.2.2-1 0-.2-.2Z"/>`;
+    const common = [
+      ["Щит Лавра", "Бронзовий щит переможця першої дуелі", "#354440",
+        dot("#d4b478",32,32,24)+dot("#875938",32,32,21)+dot("#b88750",32,32,17)+
+        p("#58412f","M32 15L37 26L46 28L39 36L40 44L32 40L24 44L25 36L18 28L27 26Z")+
+        p("#e5c68b","M32 19L35 29L42 30L32 36L22 30L29 29Z")+
+        p("#e5c68b","M31 51Q13 48 13 29L20 37L19 31L26 44L25 39ZM33 51Q51 48 51 29L44 37L45 31L38 44L39 39Z")],
+      ["Глек із тріщиною", "Остання вціліла амфора в залі тренувань", "#3e363b",
+        line("#d39772","M22 20C-2 9 9 39 20 36M42 20C66 9 55 39 44 36",4) +
+        p("#bb7053","M20 11H44L40 21C62 33 40 45 40 50L43 54H21L24 50C24 45 2 33 24 21Z") +
+        line("#edb98a","M20 12H44M16 30H48",4) + p("#3e363b","M29 10H35L30 23L37 27L27 42L32 28L26 24Z")],
+      ["Жабка Квася", "Проковтнула муху й замислилася", "#394850",
+        dot("#94ac70",19,22,12)+dot("#94ac70",45,22,12)+p("#94ac70","M4 39Q5 18 32 21Q59 18 60 39Q57 55 32 56Q7 55 4 39")+
+        dot("#e4dfa9",19,22,8)+dot("#e4dfa9",45,22,8)+dot("#283530",23,23,4)+dot("#283530",41,20,4)+line("#283530","M14 39Q28 48 50 37",3)],
+      ["Сірий муркотун", "Проспав початок дуелі", "#665653",
+        p("#a2a4ab","M8 41L11 9L26 20H38L54 9L56 42Q35 67 8 41")+
+        p("#585967","M23 19L27 28L30 18L33 29L37 18L41 24L43 17")+
+        line("#292936","M14 32Q19 38 25 32M39 32Q45 38 50 32M29 39H35L32 42ZM32 42Q29 48 24 44M32 42Q36 48 40 44M16 41L4 39M48 41L60 39",2.5)],
+      ["Іржавий клинок", "Защерблений меч із підвалу зброяра", "#374149",
+        line("#91573d","M13 51L25 39",7)+p("#b6b8ac","M18 35L39 14L52 12L50 25L42 33L41 28L37 37L29 45Z")+
+        p("#91573d","M25 41L50 15L37 32L35 38L29 44ZM34 21L40 17L37 24") + line("#d1a970","M13 32L32 51M11 48L16 53",5)],
+      ["Мумія навиворіт", "Заплуталася у власних бинтах", "#4d5654",
+        dot("#c6b493",32,32,24)+p("#2c2930","M8 26L54 18L56 34L10 40Z")+dot("#eee1c2",23,32,6)+dot("#eee1c2",42,28,4)+dot("#2c2930",25,32,2)+dot("#2c2930",43,27,1.6)+
+        line("#87755e","M16 15L37 20M9 39L50 48M19 53L36 45M29 10L48 18") + line("#eee1c2","M7 24L53 16M10 42L58 34",5)],
+      ["Миша в сирі", "Запаслася провізією на весь турнір", "#454254",
+        dot("#bca39c",16,20,10)+dot("#bca39c",44,16,9)+dot("#bca39c",31,29,16)+dot(ink,25,25,2.6)+dot(ink,38,24,2.6)+dot(ink,32,32,3.6)+
+        p("#dbad55","M6 41L53 31V50L14 55Z")+dot("#94623a",22,46,4)+dot("#94623a",42,40,3)],
+      ["Чобіт велетня", "Один крок до перемоги", "#45504f",
+        p("#936245","M12 11H37L34 32Q51 29 55 44L51 50H12Z")+p("#583f36","M12 43Q34 47 55 42V51H30L25 47V51H11Z")+
+        line("#d9b98a","M12 15H38M23 23L34 25M22 30L33 32M21 37L32 39",4)],
+      ["Равлик-спринтер", "Ще долає перше коло", "#443d42",
+        line("#a7ad78","M45 37L41 17M48 35L55 20",3)+dot("#d1cf9c",41,17,4)+dot("#d1cf9c",54,20,4)+
+        p("#a7ad78","M6 47L38 36Q49 20 55 34Q56 50 42 50Z")+dot("#bd7951",24,30,16)+line("#5e4035","M29 43C7 47 6 16 26 20C41 22 33 39 24 35Q18 32 24 28",3)]
+    ];
+    const rare = [
+      ["Тризуб припливу", "Піднімає хвилі над списами гоплітів", "#147eab",
+        p("#07335b","M0 36Q18 20 34 42Q49 54 64 29V64H0")+line("#66e5ff","M0 36Q15 26 31 42T66 28",4)+
+        p(gold,"M29 58V39Q10 38 10 17L19 25H16Q19 32 29 33V21H24L32 6L40 21H35V33Q45 32 48 25H45L54 17Q54 38 35 39V58Z",ink,1.5)+glint(32,16,5)],
+      ["Качка-гопліт", "Вимагає поєдинку за останню крихту", "#168899",
+        p("#bd3445","M14 22Q12 0 44 6L51 15Q32 9 30 23Z",ink)+
+        p(white,"M13 56Q24 51 18 29L47 22Q56 47 39 50L43 64Z",ink)+
+        p("#efa22b","M36 39Q46 33 58 37Q61 46 45 46L34 43Z",ink)+line("#9c471d","M40 41H57")+
+        dot(ink,41,31,4)+dot(white,42,30,1.4)+p(gold,"M9 31Q13 6 36 13Q48 14 53 26H29L25 46L13 42L16 31Z",ink)+line(white,"M16 24Q20 17 29 17")],
+      ["Король Отетерій", "Корона з’їхала від подиву", "#874478",
+        p("#d3bbae","M24 56V46Q10 43 13 28Q18 12 40 17Q55 21 52 36L43 46V56Z",ink)+dot(white,31,32,17)+
+        dot(ink,23,33,7)+dot(ink,42,31,8)+dot(white,25,31,2)+dot(white,40,29,2)+dot(ink,33,49,5)+p(ink,"M29 42L32 36L36 42Z")+
+        p(gold,"M13 26L7 13L19 16L23 6L31 12L39 5L38 19Z",ink)+dot("#b72552",24,16,3)],
+      ["Блазень арени", "Уже знає, хто сміятиметься останнім", "#287693",
+        dot("#f45b38",12,23,12)+dot("#ff9844",22,13,10)+dot("#e34043",47,15,12)+dot("#ff853b",55,29,11)+dot("#ee4541",9,39,10)+
+        p("#ffe8c6","M11 35Q11 12 32 14Q54 12 54 34Q52 57 32 59Q13 56 11 35",ink)+
+        p("#23609a","M15 35L22 16L28 34ZM37 33L44 17L50 35Z")+line(ink,"M17 26L25 30M39 30L47 26",3)+
+        p(white,"M15 37Q34 46 50 35Q34 65 15 37Z","#bb213e",3)+dot("#f62638",32,34,7)+dot(white,30,31,2)],
+      ["Поштова ворона", "Несе виклик із печаткою арени", "#c58147",
+        p("#24223e","M6 52L16 31Q10 11 31 9Q44 8 47 21L57 29L39 32L47 58Z",ink)+p("#555583","M12 48Q18 29 31 32L23 40L28 40Z")+
+        dot(white,36,20,5)+dot(ink,38,20,3)+p(gold,"M43 21L60 30L39 29Z")+p(white,"M27 33L55 29L57 46L29 50Z",ink)+line("#ad7051","M28 34L43 42L55 30")+dot("#c53248",43,42,4)],
+      ["Краб на варті", "Грізно клацає обома клешнями", "#126387",
+        line("#ed6651","M13 25Q11 42 30 37T52 25M22 40L12 45L10 52M42 40L52 45L54 52M27 44L21 53M37 44L43 53",4)+
+        p("#fc7347","M17 10L13 22L6 17Q2 36 19 30Q30 21 17 10M47 10L51 22L58 17Q62 36 45 30Q34 21 47 10",ink)+
+        p("#c83046","M15 37Q32 19 49 37Q43 55 21 47Z",ink)+dot(white,26,29,6)+dot(white,38,29,6)+dot(ink,28,30,3)+dot(ink,36,30,3)+line(white,"M26 40Q32 45 38 40")],
+      ["Крила вісника", "Срібний знак гінців Гермеса на чорненій сталі", "#325085",
+        p("#162036","M4 17L25 24L32 17L39 24L60 17L55 34L44 45L32 54L20 45L9 34Z",ink)+
+        p("#d4f4ff","M4 16L26 23L28 41L14 37L10 31L21 33L8 27L6 23L20 27ZM60 16L38 23L36 41L50 37L54 31L43 33L56 27L58 23L44 27Z")+
+        p("#769aca","M14 38L27 41L31 48L21 45ZM50 38L37 41L33 48L43 45Z")+
+        dot(gold,32,31,11)+dot("#202545",32,31,8)+p(white,"M35 23L26 32H31L29 39L38 29H33Z")+glint(39,23,4)],
+      ["Циклоп-сміхотун", "Підморгнув і на мить осліп", "#bc5047",
+        dot("#538983",32,36,25)+dot("#8abb94",29,33,21)+p(white,"M23 17L34 4L39 17Z",ink)+
+        p("#254352","M12 26Q32 6 52 26Q31 14 12 26")+line(ink,"M21 31Q32 23 43 31",4)+p(ink,"M16 36Q33 43 48 35Q38 64 16 36")+p(white,"M25 39L32 40V46L25 45Z")+p("#ee7069","M25 48Q33 43 40 48Q34 56 25 48")],
+      ["Лицар реп’яха", "Замість пера носить польову квітку", "#477654",
+        line("#99df66","M32 21Q28 10 42 11",3)+p("#f791cf","M41 15L34 7L43 8L47 3L49 10L55 12L46 17Z")+
+        p("#97b1c6","M13 26Q30 3 50 23L51 43L32 57L14 44Z",ink)+p("#46537a","M32 16L50 25V43L32 56Z")+
+        p(ink,"M10 23L32 28L55 22L51 34L32 38L13 34Z")+line(white,"M11 23L32 28L54 22M20 39L21 43M26 40L27 47M33 41V50",2.5)+dot(gold,46,40,4)]
+    ];
+    const epic = [
+      ["Сова Афіни", "Читає наміри ворога в місячному сяйві", "#673db7",
+        dot("#b6adff",32,29,24)+p("#392652","M6 11L26 21H38L58 11L52 35L55 55L32 63L9 55L12 35Z",ink)+
+        p("#9575db","M9 21L31 29L55 21L48 39L32 52L15 38Z")+dot(ink,21,32,10)+dot(ink,43,32,10)+
+        motion("pulse",dot("#ffce39",21,32,8)+dot("#ffce39",43,32,8))+dot(ink,23,31,4)+dot(ink,41,31,4)+
+        p(gold,"M26 36L32 32L38 36L32 46ZM20 19L32 6L44 19L32 26Z")+line(white,"M14 23L30 29M50 23L34 29M24 48L32 54L40 48")],
+      ["Капітан Вісім Рук", "Загубив око, але втримав штурвал", "#086ba7",
+        line("#6df3e0","M0 21Q32 43 64 21M0 15Q32 37 64 15")+
+        motion("sway",line("#fa5589","M22 36Q10 54 6 36M27 41Q15 62 13 48M36 42Q50 68 51 45M43 37Q57 52 59 32M32 40Q24 54 33 57",6))+
+        dot("#ad225a",32,32,19)+dot("#ff7490",30,30,16)+dot(white,24,31,7)+dot(ink,26,32,4)+dot(ink,41,31,8)+line(ink,"M17 20L45 31",3)+
+        p("#222142","M6 24L14 12L20 15Q33-4 44 15L54 11L58 23Z",gold)+line(white,"M28 12L36 19M36 12L28 19",3)+dot(ink,32,42,4)],
+      ["Сфінкс на канікулах", "Сховав загадку за темними окулярами", "#e46549",
+        dot("#ffc445",32,30,23)+p("#184b95","M2 57L11 18Q32-4 53 18L62 57L42 53H22Z",gold)+
+        line("#43d7ef","M9 27L19 30M7 35L17 38M6 44L18 46M55 27L45 30M57 35L47 38M58 44L46 46",4)+
+        p(gold,"M15 18Q32 9 49 18L47 41L32 54L17 41ZM28 12L32 4L36 12L32 22Z",ink)+
+        p(ink,"M9 24H55L51 36Q36 42 34 29H30Q27 42 13 36Z")+motion("pulse",line("#6dfaff","M16 33L23 26M22 34L29 27M39 33L46 26",2.5))+
+        line("#873523","M26 42Q33 46 39 40",2.5)],
+      ["Астральна сфера", "Два супутники прокладають шлях між сузір’ями", "#4527a2",
+        dot("#a3e9ff",32,32,20)+dot("#15205f",32,32,18.5)+
+        p("#5350d4","M15 35Q14 16 34 14L41 18L31 22L35 28L26 31L22 42Z")+
+        p("#33d6df","M17 30Q22 14 35 16L23 23L26 26ZM39 29L49 28L47 37L40 44L37 41L42 35Z")+
+        motion("spin",line("#ffc2fa","M12 33C-8 64 73 25 53 19",2.6)+dot(white,12,43,4)+dot("#ff9bdc",50,23,3))+
+        motion("pulse",glint(26,22,6)+glint(47,47,4)+glint(14,13,3))],
+      ["Хом’як-берсерк", "За останню насінину б’ється до кінця", "#dc3136",
+        p("#ffb337","M0 45L11 26L7 9L24 22L32 0L40 21L59 9L53 30L64 48Z")+
+        dot("#b24c28",16,19,10)+dot("#b24c28",48,19,10)+dot("#f18f40",32,34,23)+dot("#ffdea2",18,41,13)+dot("#ffdea2",46,41,13)+
+        p("#395484","M11 21L22 10H42L53 21L35 19L32 29L29 19Z",ink)+dot(gold,32,14,5)+
+        p(ink,"M12 23L29 29Q20 42 12 23M52 23L35 29Q44 42 52 23M27 35H37L32 40ZM21 50Q32 30 43 50Z")+
+        motion("pulse",line("#ff5021","M18 28L24 30M46 28L40 30",3))+p(white,"M27 42H37V49H27Z")+line(ink,"M32 42V49",1)],
+      ["Меч у камені", "Вибере того, хто зрушить скелю", "#4b3197",
+        p("#ab8cff","M31 41L0 20L28 31L16 0L33 30L58 2L40 31L64 19Z")+
+        p("#453c72","M3 51L17 37L39 34L53 40L64 58L29 64Z",ink)+p("#887abc","M6 49L17 37L39 34L50 40L30 46Z")+
+        motion("sway",line("#763344","M32 8V20",6)+p("#c6faff","M25 20H39L35 40H29Z",ink)+p("#398ddc","M32 21H38L34 40H32Z")+
+        p(gold,"M13 14L30 18L51 14L46 23H18Z",ink)+dot(gold,32,8,4))+motion("pulse",line("#56faff","M32 41L22 46L26 49L16 55M34 41L40 46L38 51"))],
+      ["Лисиця чарівниці", "Заманює мандрівників блакитним вогником", "#204283",
+        motion("sway",p("#54ffee","M5 47Q-2 31 10 22L8 37Q20 23 16 10Q33 36 5 47M51 47Q65 40 55 19Q71 35 58 49"))+
+        p("#fb542d","M10 8L29 20L39 17L55 7L49 30L54 38L32 56L9 38L15 32Z",ink)+
+        p("#82224a","M15 15L24 22L19 28ZM50 15L41 22L46 28Z")+p(white,"M10 33L26 38L32 47L38 38L54 33L48 43L32 56L14 43Z")+
+        line(ink,"M16 29L26 34M48 29L38 34",3)+p(ink,"M26 46H38L32 52Z")+p(gold,"M28 24L32 15L36 24L32 34Z")],
+      ["Мандрівний гриб", "Виростив цілий ліс на власному капелюсі", "#008570",
+        line("#84ff98","M1 49L10 31L14 47M50 48L57 27L63 51")+
+        p("#ffdab1","M21 28H43Q39 38 49 51Q31 60 15 51Q25 38 21 28Z",ink)+
+        p("#ec2364","M5 32Q8 12 31 9Q51 7 59 29Q52 38 32 33Q15 39 5 32Z",ink)+p("#ff8160","M10 27Q19 5 40 13Q23 12 18 26Z")+
+        dot(white,22,22,5)+dot(white,39,17,3)+dot(white,47,26,4)+line(ink,"M27 39V43M37 39V43",3)+line("#98383a","M29 47Q32 50 35 47")+
+        motion("rise",glint(13,40,5)+glint(51,13,4)+glint(34,26,4))],
+      ["Лютня сирени", "Її струни підкорюють морські течії", "#0b6288",
+        p("#15b5bc","M0 38Q15 14 27 34Q10 30 17 49Q36 60 64 27V64H0")+
+        motion("sway",p("#bf4475","M36 26Q36 43 26 52Q9 59 8 41Q8 26 36 26Z",gold,3)+
+        dot(ink,23,39,7)+line(gold,"M24 38L47 11M39 12L48 20M45 8L53 15",5)+line(white,"M16 43L43 13M20 47L48 16",1.4)+line(gold,"M14 40L23 48",3))+
+        motion("rise",line("#9fffff","M17 19V12L25 10V17M47 43V30L55 34",2.5)+dot(white,14,19,3)+dot(white,22,17,3)+dot(white,44,43,4))]
+    ];
+    const mythic = [
+      ["Цербер Тартару", "Три пащі пильнують єдиний вихід", "#ea2539",
+        motion("flare",p("#ff9831","M0 53L5 14L17 28L24 3L32 19L47 2L46 21L60 12L63 54Z"))+
+        p("#76223e","M2 34L8 27L9 13L22 24L32 19L44 24L55 13L56 27L62 34L56 45L46 43L40 61H24L18 43L8 45Z",ink)+
+        p(ink,"M3 34L8 30L11 34L18 35L11 44L8 38ZM61 34L56 30L53 34L46 35L53 44L56 38Z")+
+        p(ink,"M16 14L26 21L32 18L38 21L48 14L45 36L42 51L32 58L22 51L19 36Z","#ff6440")+
+        p("#9c2846","M23 24L32 28L41 24L32 37Z")+
+        motion("pulse",p("#ffe266","M9 29L17 27L15 32ZM55 29L47 27L49 32ZM19 30L30 34L26 37ZM45 30L34 34L38 37Z"))+
+        p(white,"M5 35L15 37L11 42L10 38ZM59 35L49 37L53 42L54 38ZM22 43L32 46L42 43L38 54L36 48H28L26 54Z")+p("#ff4952","M26 39H38L32 44Z")],
+      ["Крижаний рев", "Білий ведмідь розколює льодовик", "#117cd9",
+        motion("rise",p("#68ffff","M2 50L7 12L14 36L30 1L43 30L60 10L57 45Z"))+
+        dot("#6582db",16,18,9)+dot("#6582db",48,18,9)+p("#ddffff","M8 34L19 14L34 10L48 18L57 36L46 52L31 59L14 49Z",ink)+
+        p("#63b9ed","M32 11L48 18L57 36L46 52L31 59L40 31Z")+p("#132250","M12 23L27 27L25 32ZM52 23L37 27L39 32ZM23 30H41L32 38ZM18 36Q32 42 46 36L40 53L32 56L24 53Z")+
+        p(white,"M21 38L27 40L24 47ZM43 38L37 40L40 47Z")+motion("pulse",p("#3affff","M25 51Q32 41 39 51L32 54Z")+line("#fff","M6 42L15 40M47 43L57 46"))],
+      ["Неонова маска клинка", "Два плазмові леза сходяться на переніссі", "#6024ac",
+        motion("pulse",line("#ff45a8","M3 36L17 52L14 39M61 36L47 52L50 39",3))+
+        p("#171434","M6 12L25 20L32 8L39 20L58 12L51 34L46 46L32 57L18 46L13 34Z","#70ffff")+
+        p("#593594","M7 14L26 23L32 33L18 29ZM57 14L38 23L32 33L46 29ZM19 39L29 42L32 55Z")+
+        p("#b646bb","M32 10L37 21L32 30L27 21ZM45 39L35 42L32 55Z")+
+        motion("pulse",p("#62ffff","M12 23L30 33L21 34ZM52 23L34 33L43 34Z"))+
+        line("#ff62c3","M22 38L32 42L42 38M26 44L32 47L38 44")+glint(32,19,4)],
+      ["Вулканічний титан", "Його кулак прокидається разом із вулканом", "#e93b19",
+        motion("flare",p("#ffc327","M0 43L12 8L17 26L37 0L43 21L56 7L63 54Z"))+
+        p("#54253c","M16 62L20 46L8 31L12 17L21 18L25 10L33 13L39 9L46 15L52 16L55 36L43 48L48 62Z",ink,3)+
+        p("#9f3950","M11 28L13 18L20 19L18 31ZM24 13L32 14L29 29L21 30ZM38 12L45 16L41 30L33 27ZM48 17L53 19L51 32L45 30Z")+
+        motion("pulse",line("#ffbf26","M21 17L19 31L27 41L33 37L42 45M33 13L30 28L50 34M44 16L41 31M28 46L33 51L29 60",2.5))+
+        p("#813051","M9 32L18 26L36 31L30 39L21 37L17 43Z",ink)+line("#ff7154","M12 31L19 28L32 32")],
+      ["Вісник чуми", "Збирає зелені випари в дзьобі з міді", "#008974",
+        motion("rise",line("#80ff6e","M7 51Q19 42 7 34T9 11M51 56Q65 46 56 34T55 11",4))+
+        p("#192639","M4 61L20 38L18 23L49 17L52 44L63 60Z","#57fddb")+
+        p("#dfb66c","M45 24Q45 40 32 42L8 51Q13 27 29 22Z",ink)+p("#9b5739","M9 50L22 38L39 35L30 42Z")+
+        dot(ink,32,31,10)+motion("pulse",dot("#9aff44",32,31,7)+glint(30,29,4))+
+        p(ink,"M5 25L19 18L17 9L42 5L46 16L59 19Z","#ae71ff")+line(gold,"M20 16L44 13",3)+line("#58f5cd","M32 45L44 53L50 40",3)],
+      ["Пекельний баран", "Висікає іскри спіральними рогами", "#a61965",
+        motion("flare",p("#ff5341","M6 44L3 17L24 23L31 0L39 22L60 10L57 49Z"))+
+        p("#401536","M13 24L32 14L51 24L40 53L32 58L24 53Z","#ff8954")+
+        line(gold,"M23 25C24 3 0 11 8 32Q14 44 18 28M41 25C40 3 64 11 56 32Q50 44 46 28",6)+
+        p("#c22d49","M25 22L32 12L39 22L32 44ZM23 46L32 42L41 46L32 54Z")+
+        motion("pulse",line("#fff366","M18 32L27 36M46 32L37 36",3))+line(ink,"M27 46L32 49L37 46",3)],
+      ["Грім морів", "Корабель-привид пливе просто на блискавку", "#3e36a6",
+        motion("pulse",p("#91ffff","M18 0L3 26L14 23L6 47L24 15L13 19ZM52 4L43 26L54 23L47 38L64 15L51 20Z"))+
+        motion("sway",line(gold,"M32 6V47M17 17H48M11 30H54",3)+
+        p("#14e4e7","M18 18H46L51 28H14ZM15 31H51L55 40H10Z",ink)+p("#266aa3","M32 18H46L51 28H32ZM32 31H51L55 40H32Z")+
+        p(ink,"M5 39L36 45L59 37L46 54H18Z",gold)+p("#ff428c","M33 5L49 10L33 14Z"))+
+        line("#5cfaff","M4 52Q13 46 22 52T40 52T60 52",4)],
+      ["Скорпіон помсти", "Заніс розпечене жало над пісками", "#c01c44",
+        line("#ff7133","M10 46L22 37L9 31M14 52L24 43L30 54M37 42L45 49L51 44",3)+
+        line("#311439","M27 43C64 66 70 2 34 12",10)+line("#ff9364","M44 43L47 51M51 37L59 40M51 27L59 25M44 17L48 10",3)+
+        motion("sway",p(gold,"M39 8Q21 3 23 24L39 15Z",ink))+
+        p("#8f2451","M17 38L24 26L36 30L39 42L26 49ZM21 30Q1 32 10 14L14 22L19 15ZM34 29L40 18L41 25L48 20Q49 36 34 34Z",ink)+
+        motion("pulse",dot("#fff64c",26,32,2.5)+dot("#fff64c",32,34,2.5))],
+      ["Банші затемнення", "Її крик гасить останній промінь сонця", "#732cbd",
+        dot("#ed58bd",32,28,25)+dot("#221541",35,25,22)+
+        motion("flare",p("#59f8fa","M0 48Q15 41 8 12L19 20Q30-5 46 14L56 7Q50 26 64 38L52 35L59 57L35 52L9 60L14 42Z"))+
+        p("#382364","M9 49L18 19Q34 3 47 21L57 50L32 64Z")+p("#beb6ff","M17 29L36 14L47 29L42 45L32 54L22 45Z")+
+        p("#23123d","M17 28L29 30L24 42ZM47 28L35 30L40 42ZM27 46Q32 26 37 46Q32 54 27 46")+
+        motion("pulse",line("#ff43bd","M20 30L26 32M44 30L38 32",2.6)+glint(32,22,5))]
+    ];
+    const legendary = [
+      ["Егіда Горгони", "Живі змії охороняють золоту егіду Афіни", "#037876",
+        dot(gold,32,32,24)+dot("#102346",32,32,21)+
+        motion("sway",line(prism,"M20 40C-5 22 30 28 13 12M26 27Q15 11 30 8M40 31Q57 13 42 10M45 47C67 22 39 33 54 19",5)+
+        dot(gold,13,12,4)+dot(gold,54,19,4)+dot(ink,13,12,1.5)+dot(ink,54,19,1.5))+
+        p("#299690","M14 28L32 15L50 28L43 45L32 54L21 45Z",gold,2.5)+p("#174559","M32 17L48 28L42 44L32 51L37 39L32 37Z")+
+        p(gold,"M11 20L27 24L32 10L37 24L53 20L42 30L32 26L22 30Z",ink)+
+        motion("pulse",line("#eaff61","M19 32L28 35M45 32L36 35",3))+line(gold,"M27 44L32 42L37 44M29 47H35")+glint(32,20,5)],
+      ["Фенікс світанку", "Розпалює крила над попелом старого сонця", "#c02854",
+        dot("#ffba32",32,25,18)+dot("#fff1a8",32,25,14)+
+        motion("flare",p(prism,"M32 58Q4 43 1 12L15 28L10 4L33 32L55 3L50 27L63 11Q58 48 32 58",gold))+
+        p("#d32a46","M31 53L10 33L25 39L15 20L33 34L50 19L41 38L56 30Z",gold)+
+        p(gold,"M19 60Q40 43 27 32Q21 24 38 20L44 12L32 16L28 10L24 19L17 25L26 26Q39 34 19 60Z",ink,1.5)+
+        p("#ff7034","M28 61Q42 43 33 31Q53 44 28 61")+dot(ink,29,21,2)+motion("rise",glint(12,34,5)+glint(46,35,6)+glint(32,52,4))],
+      ["Зевс Громовержець", "Кує блискавку в грозових хмарах Олімпу", "#2444b6",
+        motion("pulse",p("#86ffff","M11 8L1 36L13 31L5 58L22 22L10 26ZM54 4L43 32L54 29L47 57L64 20L53 24Z"))+
+        dot("#9ca7ed",31,27,21)+p("#b46d56","M15 25L28 15L47 22L43 39L31 48L18 37Z",ink)+
+        p("#fcaf69","M18 24L29 19L32 27L29 33L34 35L24 38Z")+
+        motion("sway",p(white,"M14 20L9 33L15 31L13 46L20 42L23 55L28 50L33 62L40 48L44 52L51 30L45 34L44 27L39 37L32 35L24 37Z","#879fe0"))+
+        p(white,"M9 25L17 12L27 13L34 5L50 13L54 26L33 17Z")+
+        p(gold,"M10 12L26 18L32 7L38 18L54 12L46 24L32 20L18 24Z",ink)+
+        line(ink,"M18 25L28 29M46 25L36 29M26 41L32 39L38 41",3)+line("#83ffff","M20 28L26 30M44 28L38 30")+line("#929ede","M25 44L30 51M39 44L34 55")],
+      ["Дракон небозводу", "Кусає комету за вогняний хвіст", "#68219d",
+        motion("spin",p(prism,"M3 36Q0 0 45 6Q11 10 13 39ZM60 32Q57 63 20 58Q51 50 50 33Z"))+
+        p("#15577c","M15 57Q49 47 33 35L20 38L6 32L17 21L14 12L29 16L46 5L42 18L57 13L49 28L59 30L51 36L55 48L44 44L43 56Z",gold,2.4)+
+        p(prism,"M10 31L23 20L39 18L26 27L42 31L31 32L20 36Z")+
+        p("#071b36","M19 24L33 20L26 27ZM14 33L35 30L22 37Z")+dot("#fff349",25,24,2)+dot(ink,14,30,1.5)+
+        line(gold,"M35 36L45 33M38 41L47 39M35 47L43 46M28 52L35 53",2.5)+
+        motion("flare",p("#ff5943","M29 39L5 37L11 43L1 50L20 46L16 51Z")+glint(15,42,6))],
+      ["Володарка ночі", "Тримає молодий місяць на долоні", "#383293",
+        motion("sway",p(gold,"M45 6A26 26 0 1 0 57 43Q22 55 21 25Q21 10 45 6"))+
+        p("#291849","M17 46Q8 20 32 10Q52 7 51 36L58 52L40 60Z",prism,2)+
+        p("#c87ebb","M38 16L46 25L45 30L51 35L46 36Q47 44 39 42L36 50L25 43L33 33L29 29Z",ink)+
+        p(gold,"M18 26L15 12L25 19L27 5L33 15L44 6L40 20L28 23Z",ink)+line(ink,"M37 28Q43 31 46 26",2.4)+
+        line(prism,"M17 36Q18 46 40 55M19 29Q21 39 30 41",3)+dot(gold,31,29,4)+line(gold,"M31 32V39")+
+        motion("pulse",glint(31,38,5)+glint(51,18,5)+glint(21,47,4))],
+      ["Сонячний скарабей", "Штовхає сонце над золотими пісками", "#09577c",
+        motion("pulse",dot("#ff7c23",32,14,10)+dot(gold,32,14,8)+glint(32,14,7))+
+        motion("sway",p(prism,"M26 39Q3 40 3 12L24 28ZM38 39Q61 40 61 12L40 28Z",gold)+
+        line(ink,"M5 21L21 31M10 31L21 35M59 21L43 31M54 31L43 35"))+
+        line(gold,"M27 28L18 19L21 12M37 28L46 19L43 12M21 38L11 45L16 51M43 38L53 45L48 51M27 49L23 58M37 49L41 58",3)+
+        p("#0c2853","M19 37Q32 10 45 37Q47 52 32 56Q17 52 19 37",gold,3)+
+        p(prism,"M22 36L30 33V52Q21 48 22 36M42 36L34 33V52Q43 48 42 36")+line(gold,"M21 35L32 31L43 35M32 32V55")+glint(26,40,4)],
+      ["Зоря полярного сяйва", "На кінчиках крижаної зорі танцює північне сяйво", "#08547c",
+        motion("sway",p(prism,"M0 15Q12 31 23 14T44 13T64 11V38Q48 21 40 36T19 40T0 48Z"))+
+        p("#11224e","M11 12L32 21L53 12L43 32L53 52L32 43L11 52L21 32Z",gold)+
+        motion("spin",p(prism,"M32 5L39 25L57 32L39 39L32 59L25 39L7 32L25 25Z",gold,2.4)+
+        p(white,"M32 7V32L25 25ZM55 32H32L39 25ZM32 57V32L39 39ZM9 32H32L25 39Z"))+
+        dot(gold,32,32,8)+dot("#4032b3",32,32,5)+motion("pulse",glint(32,32,9)+glint(16,16,4)+glint(48,48,4))],
+      ["Пегас веселки", "Розсікає грозу крилом із семи барв", "#263487",
+        motion("sway",p(prism,"M17 54Q31 33 5 23L15 22L8 10L26 16L32 3L42 17L33 41Z",gold)+line(white,"M15 17L26 25M12 26L23 32M16 37L24 39"))+
+        p(white,"M15 55Q31 38 25 26L21 12L33 18L41 10L40 22L54 38L49 45L34 39L41 57Z",ink)+
+        p("#a6b7fa","M16 55L30 32L34 47L41 57ZM36 28L51 41L48 44L37 38Z")+
+        p(gold,"M23 16L35 21L43 17L41 25L34 25L28 31Z",ink,1.4)+dot(ink,39,29,2.5)+dot(ink,49,38,1.6)+
+        line(gold,"M30 33L43 43L50 35M21 48L37 52",3)+motion("pulse",glint(33,22,5)+glint(14,29,6)+glint(43,44,4))],
+      ["Лев нескінченності", "Зоряна грива спалахує на межі світів", "#ae3a30",
+        motion("flare",p(prism,"M0 40L9 32L1 17L16 20L14 4L28 13L36 0L43 14L57 7L53 23L64 20L55 36L64 46L46 48L42 64L31 56L19 63L17 49Z",gold))+
+        p("#832444","M9 29L15 13L30 20L47 12L56 28L47 49L32 60L16 48Z",ink)+
+        p(gold,"M13 18L25 22L32 13L39 22L51 18L45 32L49 40L39 49L32 55L25 49L15 40L19 32Z",ink)+
+        p("#b34c28","M17 22L30 29L25 38ZM47 22L34 29L39 38Z")+
+        dot(white,26,41,7)+dot(white,38,41,7)+p(ink,"M25 36H39L32 43ZM20 28L30 32L25 34ZM44 28L34 32L39 34Z")+
+        line(ink,"M23 44Q28 48 32 42Q36 48 41 44",2.5)+
+        motion("pulse",p(prism,"M20 9L28 16L32 5L36 16L44 9L39 20H25Z",ink)+glint(32,16,6))]
+    ];
 
-  const AV_PREFIXES = ["Емблема", "Печатка", "Око", "Призма", "Вартовий", "Знак", "Маска", "Ядро", "Аватар"];
-  RARITY_KEYS.forEach((rk, rIdx) => {
-    for (let i = 0; i < 8; i++) {
-      const thKey = THEME_KEYS[(i + rIdx * 3) % THEME_KEYS.length];
-      const th = THEMES[thKey];
-      const suf = RARITY_SUFFIXES[rk][(i + 2) % 9];
-      const pref = AV_PREFIXES[(i + rIdx) % AV_PREFIXES.length];
-      MARKET_AVATARS.push({
-        id: `av_${rk}_${thKey}_${i}`,
-        name: `${pref}: ${th.label.split(" ")[0]} ${suf}`,
-        rarity: rk,
-        theme: thKey,
-        marketOnly: true,
-        desc: `Векторний аватар із серії «${th.label}»`,
-        svg: buildThemedAvatarSvg(th, (i + rIdx) % 9, rIdx)
-      });
+    function portrait([name, desc, background, drawing], tier, slot) {
+      // Перші п’ять ключів та наступні блоки по вісім збережено для PROFILE.crest.
+      const originals = ["laurel", "poseidon", "athena_owl", "cerberus", "aegis_gold"];
+      const rarity = RARITY_KEYS[tier];
+      const theme = slot ? THEME_KEYS[(slot - 1 + tier * 3) % THEME_KEYS.length] : undefined;
+      const id = slot ? `av_${rarity}_${theme}_${slot - 1}` : `av_mkt_${originals[tier]}`;
+      const stops = colors => colors.map((color, i) =>
+        `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join("");
+      let defs = "";
+      let layers = dot(background,32,32,32);
+      if (tier) {
+        defs += `<radialGradient id="ID_bg" cx="40%" cy="35%" r="72%">${stops([background,background,"#100d28"])}</radialGradient>`;
+        layers = dot("@bg",32,32,32);
+      }
+      if (tier === 2) {
+        layers += '<g opacity=".22">' + line("#fff", "M2 24L62 40M2 40L62 24M10 10L54 54M10 54L54 10M24 2L40 62M40 2L24 62",3) + "</g>";
+      }
+      if (tier === 3) {
+        defs += `<linearGradient id="ID_light" y2="50%"><stop stop-color="#55eeff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ff247e" stop-opacity=".48"/></linearGradient>`;
+        drawing += dot("@light",32,32,32) + motion("rise",glint(10,34,3)+glint(49,16,3)+glint(52,46,2));
+      }
+      if (tier === 4) {
+        defs += `<linearGradient id="ID_prism" gradientUnits="userSpaceOnUse" x2="48" y2="64">${stops(["#fffca2","#51ffde","#3286ff","#e97aff","#ff7840"])}</linearGradient>`;
+        drawing += motion("spin",`<circle cx="32" cy="32" r="27" fill="none" stroke="@gold" stroke-width="1.6" stroke-dasharray="31 4 3 5 9 5"/>` +
+          glint(32,5,4)+glint(32,59,3)+dot(white,59,32,1.7)+dot(white,5,32,1.7)) +
+          motion("shine",p("#fff","M-32 0H-22L-49 64H-59ZM-18 0H-15L-42 64H-45Z"));
+      }
+      if (drawing.includes(gold)) {
+        defs += `<linearGradient id="ID_gold" gradientUnits="userSpaceOnUse" x2="18" y2="60">${stops(["#fffbc5","#ffbf39","#fff5ad","#bb5c12","#ffdf62"])}</linearGradient>`;
+      }
+      const body = (layers + drawing).replace(/@(gold|prism|bg|light)/g, "url(#ID_$1)");
+      const svg = `<svg class="av-svg mkt-portrait portrait-${rarity}" viewBox="0 0 64 64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${defs ? "<defs>" + defs + "</defs>" : ""}${body}</svg>`;
+      return {
+        id, name, desc, rarity, theme, marketOnly: true,
+        get svg() { return defs ? svg.replace(/ID_/g, uid("portrait") + "_") : svg; }
+      };
     }
-  });
-
+    const rows = [common, rare, epic, mythic, legendary].map((row, tier) =>
+      row.map((entry, slot) => portrait(entry, tier, slot)));
+    return [...rows.map(row => row[0]), ...rows.flatMap(row => row.slice(1))];
+  })();
   // ===== 3D. ЩИТИ БОЮ РИНКУ (45 шт = по 9 на рідкість, реєструються в PL_BANNERS) =====
   const SHIELD_SHAPES_BY_THEME = {
     cyber:    ["chamfer", "chamfer", "faceted"],
@@ -1411,7 +1477,12 @@
     MARKET_AVATARS.forEach(av => {
       if (!AVATARS.some(x => x.id === av.id)) {
         AVATARS.push(av);
-        if (typeof AV_SVG !== "undefined" && Array.isArray(AV_SVG)) AV_SVG.push(av.svg);
+        if (typeof AV_SVG !== "undefined" && Array.isArray(AV_SVG)) {
+          // Лобі й бій можуть одночасно показувати кілька копій портрета.
+          Object.defineProperty(AV_SVG, AV_SVG.length, {
+            enumerable: true, configurable: true, get: () => av.svg
+          });
+        }
       }
     });
   }
@@ -1627,7 +1698,7 @@
     carbon:   "hp-fx-carbon"
   };
 
-  function buildHpDecorSvg(themeKey, borderCol, hiCol, c3Col, ctxUid) {
+  function buildHpDecorSvg(themeKey, borderCol, hiCol, c3Col, ctxUid, tier) {
     if (!themeKey || themeKey === "default") return "";
     const sc = sanitizeCtx(ctxUid);
     const gId = uid(`hpDec_${sc}`);
@@ -1635,23 +1706,23 @@
     switch (themeKey) {
       case "magma":
         art = `
-          <path class="sh-anim-ember" d="M2 18c2-6 5-10 9-13-1 5 2 7 5 9-3 1-5 4-6 7H2z" fill="url(#${gId})" opacity="0.88"/>
-          <path class="sh-anim-ember" d="M108 18c-2-6-5-10-9-13 1 5-2 7-5 9 3 1 5 4 6 7h8z" fill="url(#${gId})" opacity="0.88"/>
-          <circle class="sh-anim-ember" cx="12" cy="5" r="1.4" fill="${hiCol}"/>
-          <circle class="sh-anim-ember" cx="98" cy="5" r="1.4" fill="${hiCol}"/>`;
+          <path d="M2 18c2-6 5-10 9-13-1 5 2 7 5 9-3 1-5 4-6 7H2z" fill="url(#${gId})" opacity="0.88"/>
+          <path d="M108 18c-2-6-5-10-9-13 1 5-2 7-5 9 3 1 5 4 6 7h8z" fill="url(#${gId})" opacity="0.88"/>
+          <circle cx="12" cy="5" r="1.4" fill="${hiCol}"/>
+          <circle cx="98" cy="5" r="1.4" fill="${hiCol}"/>`;
         break;
       case "frost":
         art = `
           <polygon points="1,12 8,5 14,12 8,19" fill="url(#${gId})" stroke="${hiCol}" stroke-width="0.7" opacity="0.9"/>
           <polygon points="109,12 102,5 96,12 102,19" fill="url(#${gId})" stroke="${hiCol}" stroke-width="0.7" opacity="0.9"/>
-          <path class="sh-anim-shimmer" d="M15 3l4 3-4 3M95 3l-4 3 4 3" fill="none" stroke="${hiCol}" stroke-width="1" stroke-linecap="round"/>`;
+          <path d="M15 3l4 3-4 3M95 3l-4 3 4 3" fill="none" stroke="${hiCol}" stroke-width="1" stroke-linecap="round"/>`;
         break;
       case "cyber":
         art = `
           <path d="M1 8L7 2H17M1 16L7 22H17M109 8L103 2H93M109 16L103 22H93" fill="none" stroke="${borderCol}" stroke-width="1.5" stroke-linecap="square"/>
           <rect x="3" y="10" width="4" height="4" fill="${hiCol}"/>
           <rect x="103" y="10" width="4" height="4" fill="${hiCol}"/>
-          <line class="sh-anim-scan" x1="18" y1="2.5" x2="92" y2="2.5" stroke="${hiCol}" stroke-width="0.9" opacity="0.65"/>`;
+          <line x1="18" y1="2.5" x2="92" y2="2.5" stroke="${hiCol}" stroke-width="0.9" opacity="0.65"/>`;
         break;
       case "imperial":
         art = `
@@ -1662,20 +1733,20 @@
       case "astral":
         art = `
           <path d="M2 12c5-6 10-8 16-8M2 12c5 6 10 8 16 8M108 12c-5-6-10-8-16-8M108 12c-5 6-10 8-16 8" fill="none" stroke="${borderCol}" stroke-width="1.2" opacity="0.8"/>
-          <circle class="sh-anim-orbit" cx="8" cy="12" r="2.2" fill="${hiCol}"/>
-          <circle class="sh-anim-orbit" cx="102" cy="12" r="2.2" fill="${hiCol}"/>
+          <circle cx="8" cy="12" r="2.2" fill="${hiCol}"/>
+          <circle cx="102" cy="12" r="2.2" fill="${hiCol}"/>
           <circle cx="15" cy="5" r="1.1" fill="#ffffff" opacity="0.85"/>
           <circle cx="95" cy="19" r="1.1" fill="#ffffff" opacity="0.85"/>`;
         break;
       case "emerald":
         art = `
-          <path class="sh-anim-rune" d="M4 12l6-7 4 7-4 7zM106 12l-6-7-4 7 4 7z" fill="url(#${gId})" stroke="${hiCol}" stroke-width="0.8"/>
+          <path d="M4 12l6-7 4 7-4 7zM106 12l-6-7-4 7 4 7z" fill="url(#${gId})" stroke="${hiCol}" stroke-width="0.8"/>
           <path d="M14 5h6M14 19h6M90 5h6M90 19h6" stroke="${borderCol}" stroke-width="1.1" stroke-linecap="round"/>`;
         break;
       case "aurora":
         art = `
-          <path class="sh-anim-wave" d="M2 16C7 6 13 18 19 8" fill="none" stroke="url(#${gId})" stroke-width="2" stroke-linecap="round"/>
-          <path class="sh-anim-wave" d="M108 16C103 6 97 18 91 8" fill="none" stroke="url(#${gId})" stroke-width="2" stroke-linecap="round"/>
+          <path d="M2 16C7 6 13 18 19 8" fill="none" stroke="url(#${gId})" stroke-width="2" stroke-linecap="round"/>
+          <path d="M108 16C103 6 97 18 91 8" fill="none" stroke="url(#${gId})" stroke-width="2" stroke-linecap="round"/>
           <circle cx="8" cy="6" r="1.3" fill="${hiCol}"/><circle cx="102" cy="6" r="1.3" fill="${hiCol}"/>`;
         break;
       case "crimson":
@@ -1691,6 +1762,12 @@
           <circle cx="6" cy="12" r="1.8" fill="${hiCol}"/><circle cx="104" cy="12" r="1.8" fill="${hiCol}"/>`;
         break;
     }
+    const trim = tier === 4 ? "#ffdf74" : hiCol;
+    const armor = tier >= 3 ? `
+      <path d="M18 2H7L1 8V16L7 22H18L10 18L6 12L10 6ZM92 2H103L109 8V16L103 22H92L100 18L104 12L100 6Z"
+        fill="url(#${gId})" stroke="${trim}" stroke-width="1"/>
+      <path d="M14 1H37L42 3H18ZM96 1H73L68 3H92Z" fill="${trim}"/>
+      ${tier === 4 ? '<path class="hp-diadem" d="M39 2L49 1L55 4L61 1L71 2L55 7ZM12 22H44L50 20H17ZM98 22H66L60 20H93Z" fill="#ffdf74"/>' : ""}` : "";
     return `<svg class="pl-hp-decor-svg" viewBox="0 0 110 24" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1">
@@ -1699,53 +1776,32 @@
           <stop offset="100%" stop-color="${borderCol}"/>
         </linearGradient>
       </defs>
-      ${art}
+      ${armor}${art}
     </svg>`;
   }
 
   function getFrameHpTheme(frameId, ctxUid = "p") {
-    const fId = (typeof frameId === "string" && frameId) ? frameId : "none";
-    const frame = AVATAR_FRAMES.find(f => f.id === fId) || AVATAR_FRAMES[0];
-    if (!frame || frame.id === "none") {
-      const cssVars = {
-        "--frame-hp-bg": "linear-gradient(180deg, rgba(16, 22, 34, 0.94) 0%, rgba(6, 9, 16, 0.96) 100%)",
-        "--frame-hp-border": "rgba(212, 162, 74, 0.56)",
-        "--frame-hp-glow": "rgba(212, 162, 74, 0.22)",
-        "--frame-hp-accent": "#fffbeb",
-        "--frame-hp-icon": "#fde047"
-      };
-      const styleAttr = Object.entries(cssVars).map(([k, v]) => `${k}:${v}`).join(";");
-      return {
-        frameId: "none",
-        themeKey: "default",
-        shapeClass: "hp-shape-pill",
-        animClass: "",
-        cssVars,
-        styleAttr,
-        decorSvg: ""
-      };
-    }
-
-    const thKey = (frame.theme && THEMES[frame.theme]) ? frame.theme : "imperial";
-    const th = THEMES[thKey] || THEMES.imperial;
-    const rIdx = RARITY_KEYS.indexOf(frame.rarity || "common");
-    const borderCol = rIdx >= 3 ? th.stroke : th.hi;
+    const frame = getAvatarFrameById(frameId);
+    const tier = RARITY_KEYS.indexOf(frame.rarity);
+    const th = THEMES[frame.theme];
+    const plain = tier === 0;
+    const border = plain ? "#a28b65" : tier === 4 ? "#ffda72" : tier === 3 ? th.stroke : th.hi;
     const cssVars = {
-      "--frame-hp-bg": `linear-gradient(180deg, ${th.c2}ee 0%, ${th.c1}f7 100%)`,
-      "--frame-hp-border": borderCol,
-      "--frame-hp-glow": th.glow,
-      "--frame-hp-accent": "#f8fafc",
-      "--frame-hp-icon": th.hi
+      "--frame-hp-bg": plain ? "#10141d" : `linear-gradient(180deg, ${th.c2}ee, ${th.c1}f7)`,
+      "--frame-hp-border": border,
+      "--frame-hp-glow": tier < 2 ? "transparent" : tier === 2 ? th.c3 + "40" : th.glow,
+      "--frame-hp-accent": "#fffbeb",
+      "--frame-hp-icon": plain ? "#d7be8c" : th.hi
     };
-    const styleAttr = Object.entries(cssVars).map(([k, v]) => `${k}:${v}`).join(";");
     return {
       frameId: frame.id,
-      themeKey: thKey,
-      shapeClass: HP_SHAPE_BY_THEME[thKey] || "hp-shape-pill",
-      animClass: HP_FX_BY_THEME[thKey] || "",
+      themeKey: frame.theme,
+      rarity: frame.rarity,
+      shapeClass: plain ? "hp-shape-pill" : HP_SHAPE_BY_THEME[frame.theme],
+      animClass: tier >= 3 ? HP_FX_BY_THEME[frame.theme] : "",
       cssVars,
-      styleAttr,
-      decorSvg: buildHpDecorSvg(thKey, borderCol, th.hi, th.c3, ctxUid)
+      styleAttr: Object.entries(cssVars).map(([k, v]) => `${k}:${v}`).join(";"),
+      decorSvg: tier >= 2 ? buildHpDecorSvg(frame.theme, border, th.hi, th.c3, ctxUid, tier) : ""
     };
   }
 
@@ -3266,6 +3322,12 @@
   }
 
   function bindMarketEvents(ov) {
+    for (const btn of ov.querySelectorAll("[data-case-buy],[data-case-inv]")) {
+      const warm = () => DCARD_STRIKE.prepare(btn.dataset.caseBuy || btn.dataset.caseInv);
+      btn.addEventListener("pointerenter", warm);
+      btn.addEventListener("focus", warm);
+      btn.addEventListener("pointerdown", warm);
+    }
     for (const tab of ov.querySelectorAll("[data-mtab]")) tab.setAttribute("aria-pressed",String(tab.dataset.mtab === _activeTab));
     const displays = ov.querySelectorAll("[data-display]");
     const items = ov.querySelectorAll(".mkt-daily-card");
@@ -3503,185 +3565,106 @@
     launchCaseOpeningAnimation(res, opts);
   }
 
-  // Результат уже збережено. Відео керує лише показом і звуком.
-  function launchCaseOpeningAnimation({ caseDef, dropRarityKey, item, isDuplicate, refundAmt }, opts = {}) {
-    const ov = getCaseOpenOverlay();
-    const previousFocus = document.activeElement;
-    const asset = `assets/vaults/${caseDef.key}`;
+  // Нагорода вже збережена. Пропуск і закриття керують лише показом.
+  function launchCaseOpeningAnimation(result, opts = {}) {
+    if (_isOpeningCase) return;
     _isOpeningCase = true;
-
-    const dropR = RARITY_BY_KEY[dropRarityKey] || RARITIES[0];
-    ov.className = "case-open-ov open";
-    ov.setAttribute("role", "dialog");
-    ov.setAttribute("aria-modal", "true");
-    ov.setAttribute("aria-label", caseDef.caseSub);
-    ov.scrollTop = 0;
-    ov.setAttribute("aria-hidden", "false");
-    ov.style.setProperty("--drop-b", dropR.bright);
-    ov.style.setProperty("--drop-c", dropR.color);
-    ov.innerHTML = `
-      <div class="vault-scene">
-        <div class="vault-stage" aria-hidden="true">
-          <video muted playsinline disablepictureinpicture poster="${asset}.webp"></video>
-          <img hidden src="${asset}-open.webp" alt="">
-        </div>
-        <div class="vault-prize" hidden>
-              <div class="mkt-reveal-badge">${dropR.name} · ${CAT_LABELS[item.type] || ""}</div>
-              <div class="mkt-reveal-art">${renderItemPreviewHtml(item, "xl")}</div>
-              <div class="mkt-reveal-name">${esc(item.name)}</div>
-              <div class="mkt-reveal-desc">${esc(item.desc)}</div>
-              ${isDuplicate
-                ? `<div class="mkt-dup-pill">
-                    ${tokenSvg(caseDef.key, "sm")}
-                    <span>Дублікат: +${refundAmt} ${caseDef.pluralGen}</span>
-                  </div>`
-                : `<div class="mkt-new-pill">НОВИЙ ПРЕДМЕТ У КОЛЕКЦІЇ</div>`
-              }
-              <div class="mkt-reveal-actions">
-                ${!isDuplicate
-                  ? `<button type="button" class="mkt-sec-btn mkt-equip-now" id="btn-co-equip">Одягнути зараз</button>`
-                  : ""
-                }
-                <button type="button" class="mkt-claim-btn" id="btn-co-claim">ЗАБРАТИ</button>
-              </div>
-        </div>
-        <button type="button" class="mkt-skip-btn" id="btn-co-skip">Пропустити</button>
-      </div>`;
-    const stage = ov.querySelector(".vault-stage");
-    const video = stage.querySelector("video");
-    const still = stage.querySelector("img");
-    const prize = ov.querySelector(".vault-prize");
-    const skip = ov.querySelector("#btn-co-skip");
-    const claim = ov.querySelector("#btn-co-claim");
-    const equip = ov.querySelector("#btn-co-equip");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let audioRun;
-    let closed = false;
-    let revealed = false;
-    let frameId;
-    let watchdog;
-
-    function stopMovie() {
-      audioRun?.abort();
-      video.onplaying = video.onwaiting = null;
-      clearTimeout(watchdog);
-      cancelAnimationFrame(frameId);
-      video.onended = video.onerror = null;
-      video.pause();
-      video.hidden = true;
-      still.hidden = false;
+    const { caseDef, dropRarityKey, item } = result;
+    const ov = getCaseOpenOverlay();
+    const market = document.getElementById("market-ov");
+    const active = market?.classList.contains("open");
+    const previousFocus = document.activeElement;
+    const body = document.getElementById("mkt-body");
+    const head = document.getElementById("mkt-head");
+    const scroll = {
+      left: window.scrollX, top: window.scrollY, market: market?.scrollTop,
+      x: body?.scrollLeft, y: body?.scrollTop, collapsed: head?.classList.contains("is-collapsed"),
+      inert: market?.inert
+    };
+    if (active) {
+      clearMarketHeaderBinding();
+      market.inert = true;
     }
+    const lock = "vault-locked";
+    document.documentElement.classList.add(lock);
+    const asset = "assets/vaults/" + caseDef.key;
+    const rarity = RARITY_BY_KEY[dropRarityKey];
+    ov.className = "case-open-ov open";
+    ov.setAttribute("role","dialog");
+    ov.setAttribute("aria-modal","true");
+    ov.setAttribute("aria-hidden","false");
+    ov.setAttribute("aria-label",caseDef.caseSub);
+    ov.style.setProperty("--drop-c",rarity.color);
+    ov.style.setProperty("--drop-b",rarity.bright);
+    ov.innerHTML = `
+      <div class="vault-veil" aria-hidden="true"></div>
+      <div class="vault-scene" aria-hidden="true">
+        <canvas class="vault-pedestal" width="960" height="234"></canvas>
+        <div class="vault-stage">
+          <img class="vault-closed" src="${asset}.webp" alt="">
+          <img class="vault-open" src="${asset}-open.webp" alt="">
+          <canvas class="vault-hinge" width="480" height="432"></canvas>
+        </div>
+        <canvas class="vault-particles"></canvas>
+      </div>
+      <div class="vault-prize" inert aria-hidden="true">
+        <div class="vault-item">
+          <div class="vault-glint"></div>
+          <div class="vault-artwork">${renderItemPreviewHtml(item,"xl")}</div>
+        </div>
+        <div class="vault-details">
+          <div class="vault-tier">${esc(rarity.name)}</div>
+          <h2 id="vault-name"${item.type === "title" ? " hidden" : ""}>${esc(item.name)}</h2>
+          <div class="vault-actions">
+            <button type="button" id="btn-co-equip">Одягнути</button>
+            <button type="button" id="btn-co-claim">Закрити</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="btn-co-skip">Пропустити</button>`;
 
-    function finishAndClose(equipped) {
-      if (closed || !revealed) return;
-      closed = true;
-      stopMovie();
+    function restoreScroll() {
+      document.documentElement.classList.remove(lock);
+      if (active) {
+        const current = document.getElementById("mkt-body");
+        market.scrollTop = scroll.market;
+        current?.scrollTo({left:scroll.x, top:scroll.y, behavior:"instant"});
+        document.getElementById("mkt-head")?.classList.toggle("is-collapsed",scroll.collapsed);
+      }
+      window.scrollTo({top:scroll.top,left:scroll.left,behavior:"instant"});
+    }
+    function finish(equipped) {
       _isOpeningCase = false;
-      ov.onkeydown = null;
       ov.className = "case-open-ov";
+      ov.setAttribute("aria-hidden","true");
+      ov.removeAttribute("aria-labelledby");
+      delete ov.dataset.phase;
       ov.replaceChildren();
-      ov.setAttribute("aria-hidden", "true");
-      if (equipped) equipItem(item);
+      const applied = equipped && equipItem(item);
+      if (active) {
+        market.inert = scroll.inert;
+        renderMarketModal();
+      }
+      restoreScroll();
       if (typeof snd === "function") snd(equipped ? "swap" : "throw");
-      const market = document.getElementById("market-ov");
-      if (market?.classList.contains("open")) renderMarketModal();
-      if (typeof renderBentoHub === "function" && document.getElementById("ov")?.style.display !== "none" && !window.TOUR) {
+      if (!equipped && typeof renderBentoHub === "function" && document.getElementById("ov")?.style.display !== "none" && !window.TOUR) {
         renderBentoHub("");
       }
-      if (equipped) showToastNotification(`Застосовано: «${item.name}»`);
-      if (typeof opts.onDone === "function") opts.onDone({ item, dropRarityKey, isDuplicate, refundAmt });
+      if (applied) showToastNotification(`Застосовано: «${item.name}»`);
+      if (typeof opts.onDone === "function") opts.onDone(result);
       if (!_isOpeningCase && document.activeElement === document.body) {
         const target = previousFocus?.isConnected && previousFocus !== document.body ? previousFocus :
           market?.querySelector(`[data-case-inspect="${caseDef.key}"]`);
-        target?.focus({ preventScroll: true });
+        target?.focus({preventScroll:true});
       }
     }
-
-    function reveal(immediate) {
-      if (closed || revealed) return;
-      revealed = true;
-      const start = stage.getBoundingClientRect();
-      ov.classList.toggle("co-instant", immediate);
-      ov.classList.add("phase-reveal");
-      skip.hidden = true;
-      prize.hidden = false;
-      if (!immediate && stage.animate) {
-        // Центр отвору спроєктовано з камери Blender для кожної висоти корпусу.
-        const origin = start.top + start.height * [0.5583, 0.5478, 0.5302, 0.5125, 0.5267][caseDef.idx];
-        const end = stage.getBoundingClientRect();
-        const art = prize.querySelector(".mkt-reveal-art");
-        const target = art.getBoundingClientRect();
-        const drift = start.top + start.height / 2 - end.top - end.height / 2;
-        const lift = origin - target.top - target.height / 2;
-        const timing = { duration: 400, easing: "cubic-bezier(.19,.78,.24,1)" };
-        stage.animate([
-          { transform: `translateY(${drift}px) scale(${start.width / end.width})` },
-          { transform: "none" }
-        ], timing);
-        art.animate([
-          { transform: `translateY(${lift}px) scale(.16)`, opacity: 0 },
-          { opacity: 1, offset: .24 },
-          { transform: "none", opacity: 1 }
-        ], timing);
+    DCARD_STRIKE.play(ov,result,{
+      ...opts,
+      onReveal(value) {
+        restoreScroll();
+        opts.onReveal?.(value);
       }
-      claim.focus({ preventScroll: true });
-    }
-
-    function showStill() {
-      if (closed) return;
-      stopMovie();
-      reveal(true);
-    }
-
-    skip.onclick = showStill;
-    claim.onclick = () => finishAndClose(false);
-    if (equip) equip.onclick = () => finishAndClose(true);
-    ov.onkeydown = event => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        if (revealed) finishAndClose(false);
-        else showStill();
-      } else if (event.key === "Tab") {
-        event.preventDefault();
-        if (!revealed) skip.focus();
-        else if (equip && document.activeElement === claim) equip.focus();
-        else claim.focus();
-      }
-    };
-    if (reduced.matches) {
-      showStill();
-      return;
-    }
-    skip.focus({ preventScroll: true });
-
-    // Спільні мітки Blender для всіх п’яти скринь, 30 кадрів/с, нумерація з нуля.
-    const cues = { land: 3 / 30, latch: 14 / 30, lift: 17 / 30, stop: 24 / 30, prize: 29 / 30 };
-    video.onwaiting = () => audioRun?.abort();
-    video.onplaying = () => {
-      if (typeof snd !== "function" || closed || video.hidden) return;
-      audioRun?.abort();
-      audioRun = new AbortController();
-      snd("vaultSequence", {
-        cues, position: video.currentTime, signal: audioRun.signal,
-        tier: caseDef.idx, prizeTier: dropR.idx
-      });
-    };
-
-    function onFrame() {
-      if (closed || video.hidden) return;
-      if (video.currentTime >= cues.prize) reveal(false);
-      else frameId = requestAnimationFrame(onFrame);
-    }
-
-    video.muted = true;
-    video.onerror = video.onended = showStill;
-    watchdog = setTimeout(showStill, 3200);
-    const lite = document.body.matches(".gfx-no-particles, .gfx-no-glow, .perf-vfx-reduced");
-    video.src = `${asset}${lite ? "-lite" : ""}.mp4`;
-    frameId = requestAnimationFrame(() => {
-      video.play().catch(showStill);
-      onFrame();
-    });
+    },finish);
   }
 
   function confirmDailyAction(button) {

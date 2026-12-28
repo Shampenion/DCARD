@@ -1892,18 +1892,11 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
   const avSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
   const safeIcicles = (iciclesHtml && window.uniquifySvgIds) ? window.uniquifySvgIds(iciclesHtml) : iciclesHtml;
   const activeFrameId = frameId !== null ? frameId : (isMenuPreview ? (PROFILE.avatarFrame || "none") : "none");
-  const rawFrameSvg = (window.DCARD_MARKET && activeFrameId && activeFrameId !== "none")
-    ? window.DCARD_MARKET.getAvatarFrameById(activeFrameId).renderSvg()
-    : "";
-  const frameSvgHtml = (rawFrameSvg && window.uniquifySvgIds) ? window.uniquifySvgIds(rawFrameSvg) : rawFrameSvg;
-  const uid = id || "prev";
   const seq = ++_plaqueMaskSeq;
   const ctxUid = id === "p0"
     ? `player_${seq}`
     : (id && /^p\d+$/.test(id) ? `enemy-${id.slice(1)}_${seq}` : `${isMenuPreview ? "preview" : "pl"}_${seq}`);
-  // 10 сегментів по 10 HP на дузі 270° (r=36, довжина дуги 169.65px: 10 сегментів × (13.465px заповнення + 3.5px проміжок))
-  const arcLen = 169.65;
-  const segMaskId = `hp-seg-mask-${uid}-${seq}`;
+  const frameSvgHtml = window.DCARD_MARKET?.getAvatarFrameById(activeFrameId).renderSvg(ctxUid) || "";
   const shieldSvgHtml = resolveShieldSvgHtml(bnObj, ctxUid);
   const hpT = resolveFrameHpTheme(activeFrameId, ctxUid);
   const hpPillCls = `pl-hp-pill hp-bar--frame-${hpT.frameId || "none"}${hpT.shapeClass ? " " + hpT.shapeClass : ""}${hpT.animClass ? " " + hpT.animClass : ""}`;
@@ -1919,21 +1912,8 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       <div class="thorn-vine-sh"></div>
       ${id ? '<span class="tar-mark" role="status">ПЕРЕХОПЛЕННЯ</span>' : ""}
 
-      <!-- Круглий медальйон: декоративна оправа + 10-сегментна дуга HP + круглий аватар -->
+      <!-- Аватар заповнює всю внутрішню площу медальйона. -->
       <div class="pl-disc">
-        <svg class="pl-hp-svg" viewBox="0 0 84 84" aria-hidden="true">
-          <defs>
-            <mask id="${segMaskId}">
-              <circle cx="42" cy="42" r="36" fill="none" stroke="#ffffff" stroke-width="7" stroke-dasharray="13.465 3.5" transform="rotate(135 42 42)"/>
-            </mask>
-          </defs>
-          <!-- Підкладка на 10 поділок -->
-          <circle class="hp-track" cx="42" cy="42" r="36" fill="none" stroke="rgba(5, 8, 15, 0.9)" stroke-width="6" stroke-dasharray="${arcLen} 226.2" mask="url(#${segMaskId})" transform="rotate(135 42 42)"/>
-          <!-- Привид попереднього перегляду шкоди/хілу на дузі -->
-          <circle class="hp-ghost-arc" id="gh-arc-${uid}" cx="42" cy="42" r="36" fill="none" stroke="#ff3b3b" stroke-width="6" stroke-dasharray="0 226.2" mask="url(#${segMaskId})" transform="rotate(135 42 42)" style="opacity:0"/>
-          <!-- Активна 10-сегментна дуга HP (1 сегмент = 10 HP) -->
-          <circle class="hp-fill-arc" cx="42" cy="42" r="36" fill="none" stroke="hsl(120, 82%, 48%)" stroke-width="6" stroke-dasharray="${arcLen} 226.2" mask="url(#${segMaskId})" transform="rotate(135 42 42)"/>
-        </svg>
         <div class="pl-av-wrap" ${isMenuPreview ? 'id="prof-medallion" title="Натисни, щоб змінити аватар"' : ""}>${avSvg}</div>
         ${frameSvgHtml}
         ${safeIcicles}
@@ -1957,7 +1937,7 @@ function buildPlayerPlaqueHtml({ id = "", nick = "ТИ", crestIdx = 0, bannerIdx
       <!-- Статус-ефекти вертикальним стовпчиком по правому краю щита -->
       <div class="sts pl-side-sts"></div>
       <span class="ol-life" aria-hidden="true"></span>
-      ${!isMenuPreview ? DCARD_SANCTUARY.seatReadout(cxEscHtml(nick)) : ""}
+      ${!isMenuPreview ? DCARD_SANCTUARY.seatReadout(cxEscHtml(nick), hpT) : ""}
 
       <!-- Покращення вівтаря (Дари Вівтаря) по лівому краю щита -->
       <div class="relic-slots pl-altar-relics">${relicsHtml}</div>
@@ -6744,8 +6724,6 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  seats.forEach(s => {
  s.style.opacity = "0";
  s.style.transform = "translate(-50%, -50%) scale(0.55)";
- const fillArc = s.querySelector(".hp-fill-arc");
- if (fillArc) fillArc.setAttribute("stroke-dasharray", "0 226.2");
  });
  handCards.forEach(c => { c.style.opacity = "0"; });
  }
@@ -7083,8 +7061,6 @@ function upd() {
       small.innerHTML = `<span class="hp-num"></span> ${UI_IC.heart}<span class="sh-wrap" style="display:none"> ${UI_IC.shield}<span class="sh-num"></span></span> · <span class="hc-num"></span> ${UI_IC.card}`;
     }
     e._refs = {
-
-      fillArc: e.querySelector(".hp-fill-arc"),
       barFill: e.querySelector("i"),
       sts: e.querySelector(".sts"),
       hpNum: small ? small.querySelector(".hp-num") : null,
@@ -7112,16 +7088,10 @@ function upd() {
       refs.hpNum?.animate?.([{opacity:.45, transform:"scale(1.35)"},{opacity:1,transform:"scale(1)"}], {duration:240});
     }
   }
-  const fillDash = ((pct / 100) * 169.65).toFixed(1);
-  const arcCol = `hsl(${Math.round(pct * 1.2)}, 82%, 48%)`;
-  const arcSig = fillDash + "|" + arcCol;
-  if (e._arcSig !== arcSig) {
-    e._arcSig = arcSig;
-    if (refs.fillArc) {
-      refs.fillArc.setAttribute("stroke-dasharray", `${fillDash} 226.2`);
-      refs.fillArc.setAttribute("stroke", arcCol);
-    }
-    if (refs.barFill) { refs.barFill.style.width = pct + "%"; refs.barFill.style.background = arcCol; }
+  if (refs.barFill && e._barPct !== pct) {
+    e._barPct = pct;
+    refs.barFill.style.width = pct + "%";
+    refs.barFill.style.background = `hsl(${Math.round(pct * 1.2)}, 82%, 48%)`;
   }
   const sts = refs.sts, shtml = stsHtml(i, p);
   if (sts && e._sig !== shtml) { e._sig = shtml; sts.innerHTML = shtml; }

@@ -110,9 +110,14 @@
       <div class="sn-effect">${effect}</div>
     </div>${chrome}`;
   }
-  function seatReadout(name) {
+  function seatReadout(name, hp) {
+    // У широкій дуелі лічильник винесено з медальйона на бічну панель.
+    const decor = hp.decorSvg ? window.uniquifySvgIds(hp.decorSvg) : "";
     return `<div class="sn-legend">
-      <b>${name}</b><div class="sn-stat"><strong></strong><span></span></div>
+      <b>${name}</b><div class="sn-stat">
+        <div class="sn-hp ${hp.shapeClass} ${hp.animClass}" style="${hp.styleAttr}">${decor}<strong></strong></div>
+        <span></span>
+      </div>
       <div class="sn-track"></div>
     </div>`;
   }

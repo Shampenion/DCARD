@@ -4988,21 +4988,6 @@ body.gfx-perf .fac-ring-orbit {
   box-shadow: 0 10px 24px rgba(0,0,0,0.88), 0 0 18px rgba(245,158,11,0.55), inset 0 1px 2px rgba(254,243,199,0.55);
 }
 
-/* SVG-дуга здоров'я по обідку медальйона */
-.pl-hp-svg {
-  position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  pointer-events: none;
-  z-index: 4;
-  filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.85));
-}
-.pl-hp-svg .hp-fill-arc {
-  transition: stroke-dasharray 0.45s ease-out, stroke 0.45s ease;
-}
-
-/* Повноцінний круглий аватар 52×52 px у центрі диска */
 .pl-av-wrap {
   width: 46px;
   height: 46px;
@@ -5622,9 +5607,11 @@ body.gfx-perf .fac-ring-orbit {
   height: 66px;
   z-index: 4;
 }
-.pl.pl-medallion .pl-av-wrap {
-  width: 42px;
-  height: 42px;
+.pl.pl-medallion .pl-disc > .pl-av-wrap {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
 }
 
 /* Капсула HP та табличка нікнейму поверх широкого полотна щита */
@@ -5710,10 +5697,6 @@ body.gfx-perf .fac-ring-orbit {
   .pl.pl-medallion .pl-disc {
     width: 58px;
     height: 58px;
-  }
-  .pl.pl-medallion .pl-av-wrap {
-    width: 36px;
-    height: 36px;
   }
   .pl.pl-medallion .pl-nick {
     max-width: 74px;
@@ -7424,9 +7407,6 @@ button.cf-ms-row.claimed {
 .cback-blizzard_heart .cb-bh-glyph {
   animation: bhRunePulse 2.6s ease-in-out infinite;
 }
-.av-frame-svg.fr-anim-frost {
-  animation: bhRunePulse 3.4s ease-in-out infinite;
-}
 
 /* Режим 60 FPS / мобільна оптимізація: вимикаємо важкі повторювані анімації фону */
 #campaign-ov.cf-lite-mode .cf-rail-flow-gold,
@@ -7609,7 +7589,7 @@ button.cf-ms-row.claimed {
 @media (prefers-reduced-motion: reduce) {
   .cf-rail-flow-gold, .cf-rail-flow-side, .cf-sea-wave, .cf-foam,
   .cf-mote, .cf-hero-token, .cf-ht-aura, .cf-blizz-flake, .hb-aurora-wave, .hb-floe-drift,
-  .cback-blizzard_heart .cb-bh-glyph, .av-frame-svg.fr-anim-frost, .pl.banner-aegis_permafrost .pl-banner-shield,
+  .cback-blizzard_heart .cb-bh-glyph, .pl.banner-aegis_permafrost .pl-banner-shield,
   .cf-ow-node.is-current .cf-nd-halo, .cf-map-chest.ready {
     animation: none !important;
   }

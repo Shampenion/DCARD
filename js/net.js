@@ -1548,6 +1548,7 @@
         const isReadyNow = isPostMatch ? !!votes[s.uid] : !!s.ready;
         if (!s.isBot && !s.isHost && !isReadyNow) allReady = false;
         const av = (typeof AV_SVG !== "undefined" && AV_SVG[s.crest || 0]) ? AV_SVG[s.crest || 0] : "";
+        const frame = window.DCARD_MARKET?.getAvatarFrameById(s.avatarFrame)?.renderSvg("lobby") || "";
         const isMe = s.uid === DCARD_FB.uid;
         const inBattleNow = matchRunning && !s.inLobby && !leftUids[s.uid];
 
@@ -1570,7 +1571,7 @@
 
         seatCards.push(`
           <div class="lobby-seat filled ${isReadyNow && !matchRunning ? "is-ready" : ""} ${isMe ? "is-me" : ""}">
-            <div class="ls-av">${av}</div>
+            <div class="ls-av">${av}${frame}</div>
             <div class="ls-meta">
               <b>${esc(s.nick)}${s.isHost ? ` <span class="ls-host">${UI_IC.crown}</span>` : ""}</b>
               <span>${s.isBot ? "ШІ-суперник" : `${s.trophies || 0} ${UI_IC.trophy}`}</span>
