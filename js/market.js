@@ -1212,16 +1212,17 @@
     return [...rows.map(row => row[0]), ...rows.flatMap(row => row.slice(1))];
   })();
   // ===== 3D. ЩИТИ БОЮ РИНКУ (45 шт = по 9 на рідкість, реєструються в PL_BANNERS) =====
+  // Силуети йдуть від звичайного до легендарного незалежно від індексу в id.
   const SHIELD_SHAPES_BY_THEME = {
-    cyber:    ["chamfer", "chamfer", "faceted"],
-    crimson:  ["kite", "baroque", "chamfer"],
-    astral:   ["baroque", "faceted", "imperial"],
-    frost:    ["faceted", "kite", "imperial"],
-    emerald:  ["kite", "heater", "baroque"],
-    imperial: ["imperial", "heater", "baroque"],
-    magma:    ["baroque", "kite", "chamfer"],
-    carbon:   ["chamfer", "heater", "kite"],
-    aurora:   ["faceted", "baroque", "heater"]
+    cyber:    ["heater", "chamfer", "faceted", "chamfer", "faceted"],
+    crimson:  ["kite", "heater", "baroque", "kite", "chamfer"],
+    astral:   ["baroque", "kite", "faceted", "imperial", "baroque"],
+    frost:    ["heater", "faceted", "kite", "faceted", "imperial"],
+    emerald:  ["kite", "heater", "imperial", "baroque", "kite"],
+    imperial: ["imperial", "chamfer", "heater", "baroque", "imperial"],
+    magma:    ["chamfer", "kite", "faceted", "chamfer", "baroque"],
+    carbon:   ["heater", "chamfer", "kite", "heater", "chamfer"],
+    aurora:   ["faceted", "baroque", "heater", "kite", "faceted"]
   };
 
   const SHIELD_FX_BY_THEME = {
@@ -1236,6 +1237,34 @@
     aurora:   "sh-fx-aurora"
   };
 
+  // Змішуємо кольори один раз при створенні каталогу. SVG отримує готові RGB.
+  function shieldPalette(th, tier) {
+    function mix(from, to, amount) {
+      return "#" + [1, 3, 5].map(i => {
+        const a = parseInt(from.slice(i, i + 2), 16);
+        const b = parseInt(to.slice(i, i + 2), 16);
+        return Math.round(a + (b - a) * amount).toString(16).padStart(2, "0");
+      }).join("");
+    }
+    switch (tier) {
+      case 1:
+        return { fill: th.c2, stroke: mix(th.hi, "#c6c3be", .48), inner: th.hi + "90",
+          glow: th.c3 + "32", disc1: mix(th.c3, th.c2, .35), disc2: th.c1 };
+      case 2:
+        return { fill: mix(th.c2, th.c3, .22), stroke: th.hi, inner: th.stroke + "ba",
+          glow: th.c3 + "78", disc1: th.c3, disc2: mix(th.c1, th.c2, .24) };
+      case 3:
+        return { fill: mix(th.c2, th.c1, .2), stroke: th.stroke, inner: th.hi,
+          glow: th.c3 + "a8", disc1: mix(th.c3, th.hi, .4), disc2: mix(th.c1, "#000008", .55) };
+      case 4:
+        return { fill: mix(th.c2, th.c3, .36), stroke: mix("#ffdf88", th.stroke, .2), inner: "#fff4c6eb",
+          glow: th.c3 + "d6", disc1: mix(th.hi, "#fff6d1", .32), disc2: mix(th.c1, "#200b2f", .32) };
+      default:
+        return { fill: mix(th.c2, "#29323d", .55), stroke: mix(th.hi, "#777c80", .65), inner: th.hi + "60",
+          glow: "transparent", disc1: mix(th.c3, "#495262", .69), disc2: mix(th.c1, "#161a25", .6) };
+    }
+  }
+
   const MARKET_BATTLE_SHIELDS = [];
   RARITY_KEYS.forEach((rk, rIdx) => {
     for (let i = 0; i < 9; i++) {
@@ -1244,9 +1273,9 @@
       const sufIdx = (i + 3) % 9;
       const suf = RARITY_SUFFIXES[rk][sufIdx];
       const id = `sh_${rk}_${thKey}_${i}`;
-      const shapePool = SHIELD_SHAPES_BY_THEME[thKey] || ["heater"];
-      const shape = shapePool[(rIdx + i) % shapePool.length];
-      const fxClass = rIdx >= 1 ? (SHIELD_FX_BY_THEME[thKey] || "") : (i % 2 === 0 ? (SHIELD_FX_BY_THEME[thKey] || "") : "");
+      const shape = SHIELD_SHAPES_BY_THEME[thKey][rIdx];
+      const fxClass = rIdx ? SHIELD_FX_BY_THEME[thKey] : "";
+      const shieldColors = shieldPalette(th, rIdx);
       MARKET_BATTLE_SHIELDS.push({
         id,
         name: `Щит · ${th.label} (${suf})`,
@@ -1258,16 +1287,9 @@
         variantIdx: i,
         suffixIdx: sufIdx,
         marketOnly: true,
-        desc: `Геральдичний щит бою у стилі «${th.label}» із сяючим контуром`,
-        preview: `linear-gradient(155deg, ${th.c3} 0%, ${th.c2} 52%, ${th.c1} 100%)`,
-        shieldColors: {
-          fill: th.c2,
-          stroke: rIdx >= 3 ? th.stroke : th.hi,
-          inner: `${th.hi}99`,
-          glow: th.glow,
-          disc1: th.c3,
-          disc2: th.c1
-        }
+        desc: `Геральдичний щит бою у стилі «${th.label}»`,
+        preview: `linear-gradient(155deg, ${shieldColors.disc1}, ${shieldColors.fill} 52%, ${shieldColors.disc2})`,
+        shieldColors
       });
     }
   });
@@ -1805,219 +1827,202 @@
     };
   }
 
-  // 6 скульптурних силуетів щитів бою (viewBox="0 0 92 98")
-  const SHIELD_GEOMETRY = {
-    heater: {
-      bgD: "M 10,1 H 82 A 9,9 0 0 1 91,10 V 69 L 46,96 L 1,69 V 10 A 9,9 0 0 1 10,1 Z",
-      inD: "M 12,5 H 80 A 7,7 0 0 1 87,12 V 66.5 L 46,91.5 L 5,66.5 V 12 A 7,7 0 0 1 12,5 Z"
-    },
-    chamfer: {
-      bgD: "M 14,1 H 78 L 91,14 V 68 L 76,84 L 46,96 L 16,84 L 1,68 V 14 Z",
-      inD: "M 16,5 H 76 L 87,16 V 66 L 73,80 L 46,91 L 19,80 L 5,66 V 16 Z"
-    },
-    kite: {
-      bgD: "M 16,2 L 46,1 L 76,2 L 90,14 L 84,60 L 46,96 L 8,60 L 2,14 Z",
-      inD: "M 18,6 L 46,5 L 74,6 L 85,16 L 80,58 L 46,91 L 12,58 L 7,16 Z"
-    },
-    faceted: {
-      bgD: "M 22,2 L 46,1 L 70,2 L 91,16 L 85,54 L 72,78 L 46,96 L 20,78 L 7,54 L 1,16 Z",
-      inD: "M 24,6 L 46,5 L 68,6 L 86,18 L 81,52 L 69,74 L 46,91 L 23,74 L 11,52 L 6,18 Z"
-    },
-    imperial: {
-      bgD: "M 10,6 L 28,2 L 46,1 L 64,2 L 82,6 L 91,14 L 88,68 L 46,96 L 4,68 L 1,14 Z",
-      inD: "M 13,10 L 30,6 L 46,5 L 62,6 L 79,10 L 86,16 L 84,65 L 46,91 L 8,65 L 6,16 Z"
-    },
-    baroque: {
-      bgD: "M 6,3 L 26,6 L 46,1 L 66,6 L 86,3 L 91,18 L 84,34 L 90,64 L 46,96 L 2,64 L 8,34 L 1,18 Z",
-      inD: "M 10,8 L 27,10 L 46,6 L 65,10 L 82,8 L 86,19 L 80,34 L 85,62 L 46,91 L 7,62 L 12,34 L 6,19 Z"
-    }
-  };
-
-  const BASE_SHIELD_PALETTE = {
-    obsidian:         { themeKey: "carbon",   shape: "heater",   fxClass: "",               rarity: "common",    colors: { fill: "#111622", stroke: "#94a3b8", inner: "rgba(148,163,184,0.42)", glow: "rgba(148,163,184,0.35)", disc1: "#334155", disc2: "#07090f" } },
-    marble:           { themeKey: "imperial", shape: "heater",   fxClass: "",               rarity: "common",    colors: { fill: "#283548", stroke: "#e2e8f0", inner: "rgba(226,232,240,0.45)", glow: "rgba(226,232,240,0.35)", disc1: "#64748b", disc2: "#0f172a" } },
-    crimson:          { themeKey: "crimson",  shape: "kite",     fxClass: "sh-fx-crimson",  rarity: "rare",      colors: { fill: "#5a0e16", stroke: "#fca5a5", inner: "rgba(252,165,165,0.45)", glow: "rgba(239,68,68,0.52)",   disc1: "#b91c1c", disc2: "#1c0404" } },
-    sapphire:         { themeKey: "frost",    shape: "faceted",  fxClass: "",               rarity: "rare",      colors: { fill: "#172d6e", stroke: "#93c5fd", inner: "rgba(147,197,253,0.45)", glow: "rgba(59,130,246,0.5)",   disc1: "#2563eb", disc2: "#04091a" } },
-    jade:             { themeKey: "emerald",  shape: "kite",     fxClass: "sh-fx-emerald",  rarity: "rare",      colors: { fill: "#064e3b", stroke: "#6ee7b7", inner: "rgba(110,231,183,0.45)", glow: "rgba(16,185,129,0.5)",   disc1: "#10b981", disc2: "#01130f" } },
-    bronze:           { themeKey: "imperial", shape: "chamfer",  fxClass: "",               rarity: "common",    colors: { fill: "#5c280a", stroke: "#fdba74", inner: "rgba(253,186,116,0.45)", glow: "rgba(217,119,6,0.48)",   disc1: "#b45309", disc2: "#1c0a01" } },
-    frost:            { themeKey: "frost",    shape: "faceted",  fxClass: "sh-fx-frost",    rarity: "epic",      colors: { fill: "#074b78", stroke: "#bae6fd", inner: "rgba(186,230,253,0.58)", glow: "rgba(56,189,248,0.62)",  disc1: "#38bdf8", disc2: "#062035" } },
-    magma:            { themeKey: "magma",    shape: "baroque",  fxClass: "sh-fx-flame",    rarity: "epic",      colors: { fill: "#7f1d1d", stroke: "#fdba74", inner: "rgba(253,186,116,0.58)", glow: "rgba(249,115,22,0.66)",  disc1: "#f97316", disc2: "#1c0505" } },
-    astral:           { themeKey: "astral",   shape: "baroque",  fxClass: "sh-fx-cosmic",   rarity: "mythic",    colors: { fill: "#312066", stroke: "#f0abfc", inner: "rgba(240,171,252,0.58)", glow: "rgba(168,85,247,0.64)",  disc1: "#a855f7", disc2: "#09061a" } },
-    imperial:         { themeKey: "imperial", shape: "imperial", fxClass: "sh-fx-imperial", rarity: "legendary", colors: { fill: "#7c4707", stroke: "#fef08a", inner: "rgba(254,240,138,0.64)", glow: "rgba(250,204,21,0.7)",   disc1: "#fde047", disc2: "#2e1503" } },
-    glacial_bastion:  { themeKey: "frost",    shape: "faceted",  fxClass: "sh-fx-frost",    rarity: "epic",      colors: { fill: "#0c4a6e", stroke: "#e0f2fe", inner: "rgba(224,242,254,0.68)", glow: "rgba(56,189,248,0.68)",  disc1: "#7dd3fc", disc2: "#082f49" } },
-    aegis_permafrost: { themeKey: "frost",    shape: "imperial", fxClass: "sh-fx-frost",    rarity: "legendary", colors: { fill: "#0c4a6e", stroke: "#fef08a", inner: "rgba(254,240,138,0.66)", glow: "rgba(250,204,21,0.66)",  disc1: "#38bdf8", disc2: "#1e1b08" } }
-  };
-
   function getBattleShieldMeta(bannerObjOrId) {
-    let bn = null;
-    if (bannerObjOrId && typeof bannerObjOrId === "object") {
-      bn = bannerObjOrId;
-    } else if (typeof bannerObjOrId === "string") {
-      bn = getBattleShieldById(bannerObjOrId);
-    }
-    if (!bn) bn = (typeof PL_BANNERS !== "undefined" && PL_BANNERS[0]) ? PL_BANNERS[0] : { id: "obsidian" };
-    const id = bn.id || "obsidian";
-    const base = BASE_SHIELD_PALETTE[id];
-    if (base) {
-      return {
-        id,
-        themeKey: bn.theme || base.themeKey,
-        shape: bn.shape || base.shape,
-        fxClass: bn.fxClass !== undefined ? bn.fxClass : base.fxClass,
-        rarity: bn.rarity || base.rarity,
-        variantIdx: 0,
-        colors: bn.shieldColors || base.colors
-      };
-    }
-    const thKey = (bn.theme && THEMES[bn.theme]) ? bn.theme : "carbon";
-    const th = THEMES[thKey] || THEMES.carbon;
-    const sc = bn.shieldColors || {
-      fill: th.c2,
-      stroke: th.hi,
-      inner: `${th.hi}99`,
-      glow: th.glow,
-      disc1: th.c3,
-      disc2: th.c1
-    };
+    const obj = bannerObjOrId && typeof bannerObjOrId === "object" ? bannerObjOrId : null;
+    const bn = obj?.theme ? obj : getBattleShieldById(obj?.id || bannerObjOrId) || {};
+    const themeKey = Object.hasOwn(THEMES, bn.theme) ? bn.theme : "carbon";
+    const rarity = RARITY_KEYS[bn.rarIdx] || bn.rarity || "common";
+    const rarIdx = Math.max(0, RARITY_KEYS.indexOf(rarity));
     return {
-      id,
-      themeKey: thKey,
-      shape: (bn.shape && SHIELD_GEOMETRY[bn.shape]) ? bn.shape : "heater",
-      fxClass: bn.fxClass || SHIELD_FX_BY_THEME[thKey] || "",
-      rarity: bn.rarity || "common",
-      variantIdx: typeof bn.variantIdx === "number" ? bn.variantIdx : 0,
-      colors: sc
+      id: bn.id || "obsidian",
+      themeKey,
+      shape: bn.shape || "heater",
+      fxClass: rarIdx ? (bn.fxClass ?? SHIELD_FX_BY_THEME[themeKey]) : "",
+      rarity,
+      rarIdx,
+      variantIdx: bn.variantIdx || 0,
+      colors: bn.shieldColors || shieldPalette(THEMES[themeKey], rarIdx)
     };
   }
 
   function buildShieldReliefSvg(meta, sheenId) {
-    const c = meta.colors;
-    const stroke = c.stroke || "#fde047";
-    const hi = c.disc1 || stroke;
-    const v = meta.variantIdx % 4;
+    const { id, rarIdx: tier, themeKey: theme, colors: c, variantIdx } = meta;
+    if (!tier) return "";
+    const metal = `url(#${sheenId})`;
+    const edge = c.stroke, dark = c.disc2;
+    const light = THEMES[theme].hi;
+    const v = variantIdx % 3;
+    const pair = svg => `${svg}<g transform="translate(92 0) scale(-1 1)">${svg}</g>`;
+    const plate = (d, fill = metal, stroke = edge, width = 1) =>
+      `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+    const line = (d, color = edge, width = 1.4) => plate(d, "none", color, width);
+    const fx = (name, svg) => meta.fxClass ? `<g class="sh-anim-${name}">${svg}</g>` : svg;
+    const glint = (x, y, r) =>
+      `<path transform="translate(${x} ${y}) scale(${r})" fill="#fffdf5" d="M0 -1L.22 -.21L1 0L.22 .21L0 1L-.22 .21L-1 0L-.22 -.21Z"/>`;
+    const gem = (x, y, w, h, color = light) => `<g transform="translate(${x} ${y})">
+      ${plate(`M0 -${h}L${w} 0L0 ${h}L-${w} 0Z`, color, edge, 1.5)}
+      <path d="M0 0L${w} 0L0 ${h}L-${w} 0Z" fill="${dark}" opacity=".68"/>
+      <path d="M0 0L-${w} 0L0 -${h}Z" fill="#fff" opacity=".8"/>
+    </g>`;
+    const rivet = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" stroke="${dark}" fill="${metal}"/>`;
+    const layer = svg => `<g class="shield-relief-layer" stroke-linejoin="round" stroke-linecap="round">${svg}</g>`;
 
-    // Особливі кампанійні щити Глави II
-    if (meta.id === "glacial_bastion") {
-      return `<g class="shield-relief-layer" aria-hidden="true">
-        <g class="shield-ice-facets" fill="none" stroke="#e0f2fe" stroke-opacity="0.52" stroke-width="0.95">
-          <polygon points="46,6 84,18 68,54 46,88 24,54 8,18" fill="rgba(224,242,254,0.12)"/>
-          <path d="M46 6V88M8 18L46 42L84 18M24 54L46 42L68 54"/>
-        </g>
-        <path class="sh-anim-shimmer" d="M16 20L76 62" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.48" stroke-linecap="round"/>
-      </g>`;
-    }
-    if (meta.id === "aegis_permafrost") {
-      return `<g class="shield-relief-layer" aria-hidden="true">
-        <polygon points="46,8 82,22 72,62 46,88 20,62 10,22" fill="rgba(186,230,253,0.12)" stroke="#fef08a" stroke-opacity="0.5" stroke-width="1"/>
-        <path d="M46 8V88M10 22L46 44L82 22" stroke="#bae6fd" stroke-opacity="0.42" stroke-width="0.95"/>
-        <path class="sh-anim-laurel" d="M26 12l6-5 8 4 6-6 6 6 8-4 6 5" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="sh-anim-shimmer" d="M18 16L74 68" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
-      </g>`;
+    // Відкриті ділянки довкола портрета: наплічники, ребра та кіль під іменем.
+    if (tier === 1) {
+      const shoulder = [
+        plate("M1 16L12 5H24L13 11L5 29Z") + rivet(9, 14),
+        line("M5 28L4 12L21 9M7 23L16 14", edge, 2) + rivet(9, 16),
+        plate("M2 8L24 12L12 18L7 29Z") + rivet(10, 14)
+      ][v];
+      return layer(pair(shoulder) + plate("M34 85L46 91L58 85L46 98Z") +
+        fx("shimmer", pair(glint(10, 14, 2.8))));
     }
 
-    let pattern = "";
-    let fxEl = "";
-    switch (meta.themeKey) {
+    const embers = () => fx("ember", pair(`<path fill="#ffb12d" d="M-4 65L-6 59L-2 55L-1 62ZM7 72L4 66L8 64Z"/>`)) +
+      fx("ember", pair(`<path fill="#fff499" d="M1 43L-1 36L3 39ZM-5 29L-7 24L-4 26Z"/>`));
+    const orbit = (radius, color, dash = "none") =>
+      `<circle cx="46" cy="47" r="${radius}" fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="${dash}"/>`;
+    const stardust = () => fx("orbit", orbit(54, light, "19 8 2 5") + glint(46, -7, 3) + glint(46, 101, 3));
+    const twinkle = (x, y) => fx("shimmer", pair(glint(x, y, 4.5)));
+    const laurel = (color, rim) => pair(
+      line("M29 85Q-13 61 0 14", rim, 2) +
+      [ [0,25,-2], [-2,38,-10], [0,51,-23], [6,64,-37], [16,75,-45] ].map(([x,y,a]) =>
+        `<g transform="translate(${x} ${y}) rotate(${a})">${plate("M0 2Q-10 -1 -11 -14Q-1 -11 0 2M0 2Q0 -10 8 -14Q10 -5 0 2",color,rim,.85)}</g>`
+      ).join("")
+    );
+    const ice = (x, y, angle, scale) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
+      ${plate("M0 -18L7 -7L5 8L0 14L-6 7L-7 -7Z", "#208ac9", "#d5fcff", 1.2)}
+      <path d="M0 -18L7 -7L0 -3L-7 -7Z" fill="#e1fbff"/>
+      <path d="M0 -18V14L-6 7L-7 -7Z" fill="#88eaff"/>
+      <path d="M0 -3L7 -7L0 14Z" fill="#0c468e"/>
+    </g>`;
+    const crown = (stone, style = v) => {
+      const profile = [
+        "M26 -6L38 -1L46 -13L54 -1L66 -6L60 5L46 2L32 5Z",
+        "M21 -5L34 -2L38 -8L42 -6L46 -14L50 -6L54 -8L58 -2L71 -5L61 5L46 1L31 5Z",
+        "M23 -10L34 -3L40 -10H52L58 -3L69 -10L64 3L55 6L46 2L37 6L28 3Z",
+        "M20 -8L32 -2L34 -11L40 -5L46 -14L52 -5L58 -11L60 -2L72 -8L64 6Q46 -2 28 6Z"
+      ][style];
+      return plate(profile, metal, "#ffdf88", 1.5) + gem(46, -5, 4, 6, stone) + fx("shimmer", glint(44, -8, 4));
+    };
+    const keel = color => plate("M28 84L40 87L46 83L52 87L64 84L46 109Z") + gem(46, 96, 6, 9, color);
+
+    // Дорога Олімпу й Глава II мають власні композиції незалежно від ринкових серій.
+    switch (id) {
+      case "frost":
+        return layer(pair(ice(6, 10, -28, 1.08) + ice(19, 6, 10, .72) + ice(4, 36, 6, .58)) +
+          ice(46, 94, 180, .92) + twinkle(4, 5));
       case "magma":
-        pattern = v % 2 === 0
-          ? `<path d="M14 26L34 44L22 68L46 88M78 26L58 44L70 68L46 88" fill="none" stroke="${hi}" stroke-width="1.2" stroke-opacity="0.5"/>`
-          : `<path d="M46 12L30 40L46 58L62 40Z" fill="${hi}" fill-opacity="0.14" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1"/>`;
-        fxEl = `
-          <path class="sh-anim-ember" d="M26 84c3-7 7-11 10-16 1 5 4 8 6 12M66 84c-3-7-7-11-10-16-1 5-4 8-6 12" fill="none" stroke="${hi}" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
-          <circle class="sh-anim-ember" cx="24" cy="64" r="1.6" fill="#fef08a"/>
-          <circle class="sh-anim-ember" cx="68" cy="58" r="1.5" fill="${hi}"/>
-          <circle class="sh-anim-ember" cx="46" cy="84" r="1.8" fill="#fef08a"/>`;
+        return layer(pair(
+          plate("M15 30L1 24L-8 -6L8 9L20 -3L23 9L12 17L6 33L10 54L-2 70L-5 44L2 35Z", "#24142a", "#ff8c33", 1.8) +
+          line("M-5 2L6 15L17 7M6 15L4 23M2 42L6 52L1 61", "#ff5421", 3.4) +
+          line("M-5 2L6 15L17 7M2 42L6 52L1 61", "#ffe168", 1.2)
+        ) + embers() + gem(46, 94, 6, 9, "#ff5120"));
+      case "astral":
+        return layer(orbit(51, "#ccabff") + stardust() + pair(gem(0, 24, 4, 6) + glint(4, 76, 6)) +
+          fx("shimmer", glint(46, -4, 10) + glint(46, 98, 10)) + pair(glint(-5, 51, 4)));
+      case "imperial":
+        return layer(laurel(metal, "#fff0ae") + crown("#d81043", 3) +
+          pair(gem(9, 12, 5, 7, "#cf173f")) + keel("#c41342") + twinkle(2, 53));
+      case "glacial_bastion":
+        return layer(pair(
+          plate("M-5 29L-3 -3L8 3L17 -7L25 6L18 17L10 13L6 35L9 64L0 58Z", "#338bc6", "#ddfcff") +
+          plate("M-3 -3L10 13L-5 29ZM17 -7L18 17L8 3ZM0 58L6 35L9 64Z", "#a9f2ff") +
+          line("M-5 29L6 35L10 13L17 -7M6 35L0 58", "#e8fdff")
+        ) + ice(46, 93, 180, .86) + twinkle(10, 13));
+      case "aegis_permafrost":
+        return layer(laurel("#8deaff", edge) + pair(ice(6, 8, -22, 1.06) + ice(19, 6, 6, .74)) +
+          crown("#12c2ff") + keel("#58e5ff") + twinkle(-2, 32) + fx("laurel", pair(glint(13, 69, 5))));
+    }
+
+    const corner = [
+      plate("M0 7L26 7L10 15L5 27Z") + rivet(7, 12),
+      plate("M1 11L12 3L24 8L12 11L7 24Z") + gem(10, 10, 3, 5),
+      plate("M0 4L16 12L5 25Z") + line("M5 11L7 17M11 8L24 4", light, 2)
+    ][v];
+    if (tier === 2) {
+      let inlay;
+      switch (theme) {
+        case "cyber": case "carbon":
+          inlay = line("M4 22V34L10 40V53L5 59M1 31V43L5 47V53", light, 2) + rivet(5, 59);
+          break;
+        case "frost": case "astral":
+          inlay = gem(6, 32, 4, 9) + gem(8, 51, 3, 6) + glint(6, 22, 3);
+          break;
+        case "magma": case "crimson":
+          inlay = plate("M2 20L11 28L5 43L-2 33ZM5 42L13 51L6 65L1 54Z", c.disc1);
+          break;
+        case "imperial":
+          inlay = line("M4 21V39H11V29H8V35M5 44H11V59H5V50H8V55", light, 2);
+          break;
+        case "emerald":
+          inlay = plate("M9 57Q-1 54 2 44Q10 49 9 57M6 42Q0 29 11 22Q14 34 6 42", light);
+          break;
+        case "aurora":
+          inlay = line("M8 22Q-1 31 6 43T7 62M12 22Q5 31 11 42", light, 2.6);
+          break;
+      }
+      return layer(pair(corner + inlay + glint(6, 58, 3)) + gem(46, 93, 5, 8) + twinkle(7, 12));
+    }
+
+    // Міфічні отримують зовнішнє оздоблення, легендарні також мають вінець і підвіску.
+    const royal = tier === 4;
+    const jewel = THEMES[theme].c3;
+    let sides = "";
+    switch (theme) {
+      case "imperial": case "aurora": {
+        const feather = theme === "aurora" ? "#7de8ec" : "#ffdc8a";
+        const feathers = plate("M12 49Q-10 31 -13 -5L16 14L8 24L19 23Z", metal, edge, 1.5) +
+          plate("M10 42Q-4 37 -12 19L5 25L-9 9L9 18L16 14Z", feather, dark, 1.2) +
+          plate("M9 57Q-4 51 -11 34L6 42L14 34Z", metal, edge) +
+          line("M-8 3L12 19M-6 25L7 34M-5 40L5 47", "#fff8d6") +
+          gem(9, 27, 5, 9, theme === "aurora" ? light : "#a83668");
+        sides = pair(feathers) + fx(theme === "aurora" ? "wave" : "laurel",
+          pair(line("M-9 7L7 22M-5 28L5 35M-3 44L6 49", "#fff", 1.8)));
+        break;
+      }
+      case "magma": case "crimson":
+        sides = pair(plate("M18 16L7 31L-8 22L-11 -10L4 10L9 -4L14 9L28 1Z", "#200f21", edge, 1.7) +
+          plate("M13 46L15 69L29 85L5 76L-8 45L6 57Z", "#250f22", edge, 1.7) +
+          plate("M-11 -10L-3 18L7 31L-8 22ZM-8 45L8 70L29 85L5 76Z", jewel, light) +
+          line("M-4 8L6 17L9 5M4 58L11 69", "#ffad44", 2) + gem(7, 19, 3, 6, jewel)) + embers();
         break;
       case "frost":
-        pattern = v % 2 === 0
-          ? `<polygon points="46,8 80,24 68,62 46,88 24,62 12,24" fill="url(#${sheenId})" fill-opacity="0.18" stroke="${stroke}" stroke-opacity="0.45" stroke-width="0.95"/>`
-          : `<path d="M46 8V88M12 36H80M22 18L70 72M70 18L22 72" stroke="${stroke}" stroke-opacity="0.34" stroke-width="0.9"/>`;
-        fxEl = `
-          <path class="sh-anim-shimmer" d="M16 18L74 64M24 12L78 52" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.45" stroke-linecap="round"/>
-          <polygon class="sh-anim-shimmer" points="46,10 50,18 46,23 42,18" fill="${stroke}" opacity="0.78"/>`;
-        break;
-      case "aurora":
-        pattern = `<path d="M8 32C28 16 64 48 84 26M8 62C28 46 64 78 84 56" fill="none" stroke="${stroke}" stroke-opacity="0.42" stroke-width="1.6"/>`;
-        fxEl = `
-          <path class="sh-anim-wave" d="M10 46C30 28 62 62 82 40" fill="none" stroke="${hi}" stroke-width="2.2" stroke-opacity="0.6" stroke-linecap="round"/>
-          <circle class="sh-anim-wave" cx="26" cy="20" r="1.4" fill="#ffffff" opacity="0.8"/>
-          <circle class="sh-anim-wave" cx="66" cy="22" r="1.3" fill="${stroke}" opacity="0.8"/>`;
+        sides = ice(5, 10, -28, 1.34) + ice(19, 5, 10, .76) +
+          ice(83, 8, 14, 1.11) + ice(93, 20, 30, .86) +
+          pair(ice(2, 47, 166, .9)) + ice(46, 89, 180, 1.1) + twinkle(4, 11);
+        if (royal) sides += fx("wave", pair(line("M-2 39L5 46L0 56", "#f1fdff", 2)));
         break;
       case "astral":
-        pattern = `<circle cx="46" cy="46" r="30" fill="none" stroke="${stroke}" stroke-opacity="0.34" stroke-width="1" stroke-dasharray="4 4"/>`;
-        fxEl = `
-          <ellipse class="sh-anim-orbit" cx="46" cy="46" rx="34" ry="13" transform="rotate(-28 46 46)" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-opacity="0.65"/>
-          <circle class="sh-anim-orbit" cx="20" cy="22" r="1.5" fill="#ffffff"/>
-          <circle class="sh-anim-orbit" cx="74" cy="28" r="1.4" fill="${hi}"/>
-          <circle class="sh-anim-orbit" cx="46" cy="84" r="1.6" fill="${stroke}"/>`;
+        sides = orbit(55, edge) + stardust() +
+          pair(gem(5, 10, 5, 8, jewel) + glint(3, 81, 7) + glint(-9, 47, 5)) +
+          fx("shimmer", pair(glint(5, 10, 6)));
         break;
-      case "cyber":
-        pattern = v % 2 === 0
-          ? `<path d="M12 22H28L36 30H56L64 22H80M12 64H26L34 56H58L66 64H80" fill="none" stroke="${stroke}" stroke-opacity="0.42" stroke-width="1.15"/>`
-          : `<polygon points="46,12 78,28 78,62 46,82 14,62 14,28" fill="none" stroke="${hi}" stroke-opacity="0.42" stroke-width="1.1"/>`;
-        fxEl = `
-          <line class="sh-anim-scan" x1="10" y1="42" x2="82" y2="42" stroke="${stroke}" stroke-width="1.8" stroke-opacity="0.62"/>
-          <rect x="42" y="8" width="8" height="2.4" rx="1" fill="${stroke}" opacity="0.85"/>`;
+      case "cyber": case "carbon": {
+        const gear = `<g transform="translate(1 ${v === 1 ? 36 : 28})">
+          ${plate("M-3 -13H3L4 -9L8 -11L12 -7L9 -3L13 -2V3L9 4L11 8L7 12L3 9L2 13H-3L-4 9L-8 11L-12 7L-9 3L-13 2V-3L-9 -4L-11 -8L-7 -12L-3 -9Z", metal)}
+          <circle r="7.4" fill="${dark}" stroke="${edge}" stroke-width="1.5"/>
+          ${plate("M-5 0L-3 -4H3L5 0L3 4H-3Z", jewel, light)}
+        </g>`;
+        sides = pair(plate("M-4 11L10 5H22L7 22V55L14 67L6 71L-4 57Z", dark, edge, 1.7) +
+          rivet(3, 14) + rivet(3, 55) + gear) +
+          fx("scan", pair(line("M-7 34H10", "#e6ffff", 2.5)));
         break;
-      case "imperial":
-        pattern = `<path d="M16 14h60M18 72L46 88L74 72" fill="none" stroke="${stroke}" stroke-opacity="0.46" stroke-width="1.2"/>`;
-        fxEl = `
-          <path class="sh-anim-laurel" d="M26 11l6-5 8 4 6-6 6 6 8-4 6 5" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-          <polygon class="sh-anim-laurel" points="46,78 50,84 46,89 42,84" fill="${stroke}" opacity="0.8"/>`;
-        break;
+      }
       case "emerald":
-        pattern = `<path d="M46 10L74 44L46 86L18 44Z" fill="none" stroke="${stroke}" stroke-opacity="0.38" stroke-width="1.15" stroke-dasharray="5 3"/>`;
-        fxEl = `
-          <path class="sh-anim-rune" d="M22 24l6 4-6 4M70 24l-6 4 6 4M22 64l6-4-6-4M70 64l-6-4 6-4" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" opacity="0.78"/>
-          <circle class="sh-anim-rune" cx="46" cy="83" r="2" fill="${hi}"/>`;
-        break;
-      case "crimson":
-        pattern = `<path d="M14 16L46 46L78 16M14 66L46 88L78 66" fill="none" stroke="${stroke}" stroke-opacity="0.44" stroke-width="1.25"/>`;
-        fxEl = `
-          <polygon class="sh-anim-ember" points="46,8 51,18 46,22 41,18" fill="${hi}" opacity="0.82"/>
-          <path class="sh-anim-ember" d="M16 58l8 12M76 58l-8 12" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>`;
-        break;
-      default: // carbon
-        pattern = `<path d="M14 26L46 12L78 26M14 64L46 84L78 64" fill="none" stroke="${stroke}" stroke-opacity="0.36" stroke-width="1.15"/>`;
-        fxEl = `<line class="sh-anim-shimmer" x1="18" y1="16" x2="74" y2="70" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.28" stroke-linecap="round"/>`;
+        sides = laurel("#1bc688", edge) + pair(gem(4, 11, 5, 9, "#56ffb7")) +
+          fx("rune", pair(line("M-4 27L1 32L-2 37M1 47L6 52L4 57", "#f2ffbe", 2.5)));
         break;
     }
-
-    const subCorner = v === 1
-      ? `<circle cx="14" cy="14" r="1.8" fill="${stroke}" opacity="0.7"/><circle cx="78" cy="14" r="1.8" fill="${stroke}" opacity="0.7"/>`
-      : v === 2
-      ? `<path d="M12 12h8M72 12h8" stroke="${stroke}" stroke-width="1.4" opacity="0.7"/>`
-      : v === 3
-      ? `<polygon points="46,83 51,88 46,92 41,88" fill="${stroke}" opacity="0.72"/>`
-      : "";
-
-    return `<g class="shield-relief-layer" aria-hidden="true">${pattern}${subCorner}${fxEl}</g>`;
+    const crest = royal ? crown(jewel) : pair(corner);
+    const point = royal ? keel(jewel) : gem(46, 95, 5 + v, 8, jewel);
+    return layer(sides + crest + point + (royal ? twinkle(8, 14) : ""));
   }
 
   function renderBattleShieldSvg(bannerObjOrId, ctxUid = "sh") {
     const meta = getBattleShieldMeta(bannerObjOrId);
-    const geo = SHIELD_GEOMETRY[meta.shape] || SHIELD_GEOMETRY.heater;
     const sc = sanitizeCtx(ctxUid);
-    const bgId = uid(`shBg_${sc}`);
-    const shId = uid(`shHi_${sc}`);
-    const col = meta.colors;
-    const relief = buildShieldReliefSvg(meta, shId);
-    return `<svg class="shield-frame-svg sh-shape-${meta.shape}" viewBox="0 0 92 98" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="${bgId}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${col.disc1 || col.fill}"/>
-          <stop offset="52%" stop-color="${col.fill}"/>
-          <stop offset="100%" stop-color="${col.disc2 || "#05070e"}"/>
-        </linearGradient>
-        <linearGradient id="${shId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
-          <stop offset="100%" stop-color="${col.stroke || "#fde047"}" stop-opacity="0.05"/>
-        </linearGradient>
-      </defs>
-      <path class="shield-bg-path" d="${geo.bgD}" fill="url(#${bgId})"/>
-      ${relief}
-      <path class="shield-inner-path" d="${geo.inD}"/>
-    </svg>`;
+    return window.DCARD_SHIELDS.render(meta, prefix => uid(`${prefix}_${sc}`), buildShieldReliefSvg);
   }
 
   const BASE_CARDBACK_META = {
@@ -3322,11 +3327,14 @@
   }
 
   function bindMarketEvents(ov) {
-    for (const btn of ov.querySelectorAll("[data-case-buy],[data-case-inv]")) {
-      const warm = () => DCARD_STRIKE.prepare(btn.dataset.caseBuy || btn.dataset.caseInv);
-      btn.addEventListener("pointerenter", warm);
-      btn.addEventListener("focus", warm);
-      btn.addEventListener("pointerdown", warm);
+    for (const button of ov.querySelectorAll("[data-case-inv], [data-case-buy]:enabled")) {
+      const prepare = () => {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          DCARD_VAULT.prepare(button.dataset.caseInv || button.dataset.caseBuy);
+        }
+      };
+      button.addEventListener("pointerenter", prepare, {once:true});
+      button.addEventListener("focus", prepare, {once:true});
     }
     for (const tab of ov.querySelectorAll("[data-mtab]")) tab.setAttribute("aria-pressed",String(tab.dataset.mtab === _activeTab));
     const displays = ov.querySelectorAll("[data-display]");
@@ -3587,7 +3595,6 @@
     }
     const lock = "vault-locked";
     document.documentElement.classList.add(lock);
-    const asset = "assets/vaults/" + caseDef.key;
     const rarity = RARITY_BY_KEY[dropRarityKey];
     ov.className = "case-open-ov open";
     ov.setAttribute("role","dialog");
@@ -3596,15 +3603,14 @@
     ov.setAttribute("aria-label",caseDef.caseSub);
     ov.style.setProperty("--drop-c",rarity.color);
     ov.style.setProperty("--drop-b",rarity.bright);
+    ov.style.setProperty("--case-glow", caseDef.bright);
     ov.innerHTML = `
       <div class="vault-veil" aria-hidden="true"></div>
       <div class="vault-scene" aria-hidden="true">
         <canvas class="vault-pedestal" width="960" height="234"></canvas>
-        <div class="vault-stage">
-          <img class="vault-closed" src="${asset}.webp" alt="">
-          <img class="vault-open" src="${asset}-open.webp" alt="">
-          <canvas class="vault-hinge" width="480" height="432"></canvas>
-        </div>
+        <div class="vault-reflection"><i></i></div>
+        <div class="vault-shadow"></div>
+        <div class="vault-stage"></div>
         <canvas class="vault-particles"></canvas>
       </div>
       <div class="vault-prize" inert aria-hidden="true">

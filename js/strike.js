@@ -2,34 +2,20 @@
 (function () {
   "use strict";
 
-  const TIERS = {
-    common:    { beam: .10, sparks: 28, shake:  4, pause:  0, pulses: 0, rings: 1, end: 1470, seam: .614, lid: .38 },
-    rare:      { beam: .13, sparks: 38, shake:  5, pause:  0, pulses: 0, rings: 1, end: 1510, seam: .600, lid: .33 },
-    epic:      { beam: .16, sparks: 50, shake:  7, pause: 45, pulses: 1, rings: 2, end: 1560, seam: .580, lid: .29 },
-    mythic:    { beam: .20, sparks: 64, shake:  9, pause: 60, pulses: 2, rings: 2, end: 1620, seam: .564, lid: .27 },
-    legendary: { beam: .25, sparks: 84, shake: 11, pause: 75, pulses: 2, rings: 3, end: 1700, seam: .576, lid: .33 }
+  const IMPACT = 420, SEAT = 500, REST = 650, TAP = 1130, JUMP = 1720;
+  const OPEN = 2000, BEAM = 2050, STOP = 2140, EXIT = 2160, RISE = 2350;
+  const GONE = 2550, DETAIL = 2580, STILL = 2870, REVEAL = 3200;
+  const cues = {
+    land: IMPACT / 1000, seat: SEAT / 1000, pressure: .9, tap: TAP / 1000,
+    surge: 1.48, jump: JUMP / 1000, tension: 1.78, latch: OPEN / 1000,
+    lift: OPEN / 1000, beam: BEAM / 1000, stop: STOP / 1000, prize: DETAIL / 1000
   };
-  const IMPACT = 360, CHARGE = 520, BREACH = 940, REVEAL = 1340;
   const clamp = n => Math.max(0, Math.min(1, n));
   const progress = (t, from, to) => clamp((t - from) / (to - from));
   const out = n => 1 - (1 - n) ** 3;
   const mix = (a, b, p) => a + (b - a) * p;
   const TAU = 2 * Math.PI;
-  const sheets = new Map();
   const sprites = new Map();
-
-  // Аркуш 4×4 — кадри 11–26 вихідного ролика, 480×432 кожен.
-  // Один декодований аркуш займає ~13 МБ. Тримаємо останній використаний.
-  function prepare(key) {
-    if (!TIERS[key]) return;
-    if (sheets.has(key)) return sheets.get(key);
-    const sheet = new Image();
-    sheet.src = "assets/vaults/" + key + "-hinge.webp";
-    sheet.decode().catch(() => {});
-    sheets.clear();
-    sheets.set(key, sheet);
-    return sheet;
-  }
 
   function sprite(color) {
     if (!sprites.has(color)) {
@@ -65,220 +51,224 @@
     bg.addColorStop(1,"#0a0a0a00");
     c.fillStyle = bg;
     c.fillRect(-480,-480,960,960);
+    c.save();
+    c.beginPath();
+    c.arc(0,0,458,0,TAU);
+    c.clip();
+    function polish(colors) {
+      const g = c.createLinearGradient(-432,-100,432,100);
+      colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+      return g;
+    }
+    c.fillStyle = polish(["#524456","#191522","#362631","#191320","#191621","#604239","#18141d","#383249"]);
+    c.fillRect(-480,-480,960,960);
+    for(let i=0;i<940;i++){
+      c.strokeStyle = i%3 ? "#08051030" : "#e5ccb915";
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.arc(0,0,i*.49,i*2.4,i*2.4+1.4);
+      c.stroke();
+    }
+    c.restore();
+    const gold = polish(["#87522b","#fff4c9","#b5793c","#653a21","#d09a52","#fff2ba","#9c5925","#ffe8a7","#7e492b"]);
+    c.shadowColor = "#000b";
+    c.shadowOffsetY = 1.4;
+    c.shadowBlur = 1;
     for (const radius of [305,348,360,430,440,458]) {
-      c.strokeStyle = radius === 440 ? "#ffe3a6" : "#ad7541";
+      c.strokeStyle = gold;
       c.lineWidth = radius === 440 ? 6 : 3;
       c.beginPath();
       c.arc(0,0,radius,0,TAU);
       c.stroke();
     }
-    c.strokeStyle = "#edc580";
+    c.strokeStyle = gold;
+    c.beginPath();
     c.lineWidth = 6;
     for (let i = 0; i < 40; i++) {
       c.rotate(TAU/40);
-      c.beginPath();
       if (i%5) {
         c.moveTo(-31,374); c.lineTo(22,374); c.lineTo(22,414);
         c.lineTo(-16,414); c.lineTo(-16,392); c.lineTo(4,392);
       } else {
         c.moveTo(-20,396); c.lineTo(0,365); c.lineTo(20,396); c.lineTo(0,425); c.closePath();
       }
-      c.stroke();
     }
+    c.setTransform(1,0,0,.24,480,117);
+    c.stroke();
     return seal;
   }
 
-  // Час є аргументом кривої Безьє по X, падіння — її значенням по Y.
-  function fall(p) {
-    const cubic = (u, a, b) => 3*u*(1-u)*((1-u)*a + u*b) + u*u*u;
-    let lo=0, hi=1;
-    for (let i=0; i<12; i++) {
-      const mid = (lo+hi)/2;
-      if (cubic(mid,.55,.85) < p) lo=mid;
-      else hi=mid;
-    }
-    return cubic((lo+hi)/2,.05,.25);
+  const pulse = (t, start, end) => Math.sin(Math.PI * progress(t, start, end));
+  const arc = p => 4 * p * (1 - p);
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  function poseAt(t, model, view) {
+    const fall = clamp(t / IMPACT);
+    const seat = progress(t, IMPACT, SEAT);
+    const rock = pulse(t, SEAT, REST);
+    const tap = arc(progress(t, 965, TAP));
+    const hop = arc(progress(t, 1540, JUMP));
+    const recoil = arc(progress(t, OPEN, EXIT));
+    const lift = (hop * .039 + recoil * .055) * model.height * view.scale;
+    const leave = progress(t, EXIT, GONE);
+    const drop = view.distance * (1 - .46 * fall - .54 * fall * fall);
+    const pitch = (8 + 4 * (1 - fall)) * (1 - seat * seat) + 1.18 * rock + 2.2 * tap;
+    const opening = progress(t, OPEN, STOP);
+    const angle = 101 * Math.sin(opening * Math.PI / 2) - 6 * out(progress(t, STOP, 2230))
+      + .95 * tap + 1.65 * hop + .75 * pulse(t, 1770, OPEN);
+    const power = .34 * progress(t, REST, 930) + .25 * progress(t, 1160, 1780)
+      + .45 * pulse(t, 900, TAP) + .58 * pulse(t, 1450, JUMP) + .54 * progress(t, 1730, 1980);
+    return {
+      fall, lift, leave, pitch:pitch * Math.PI/180, angle:angle * Math.PI/180,
+      yaw:.44 + .31 * (1 - fall) ** 2,
+      offset:2 * (drop + lift - view.height * 1.12 * leave * leave) / view.height,
+      release:out(progress(t, OPEN - 26, OPEN + 78)),
+      wave:mix(-.3, 3.9, progress(t, 1320, 1730)),
+      power:power * (1 - progress(t, OPEN, STOP)),
+      flash:progress(t, OPEN, BEAM) * (1 - progress(t, EXIT, GONE))
+    };
   }
 
-  // Кожна іскра має власну траєкторію. Пул однаковий для всіх рівнів і запусків.
-  const particles = Array.from({length:84}, (_,i) => {
-    const a = i*2.39996;
-    return {x:Math.cos(a),y:Math.sin(a),speed:.38+(i*47%83)/110,
-      delay:(i*13%23)*2,life:240+(i*43%315),radius:.0025+(i*17%9)*.00064};
-  });
-
-  function effects(canvas, rarity, cfg) {
-    const c = canvas.getContext("2d");
-    const noDust = document.body.matches(".gfx-no-particles");
-    const lite = document.body.matches(".perf-vfx-reduced,.perf-no-blur,.gfx-no-glow");
-    const count = noDust ? 0 : Math.round(cfg.sparks*(lite ? .5 : 1));
+  function effects(canvas, rarity, tier, lite) {
+    const ctx = canvas.getContext("2d");
     const hue = rarity.bright;
-    const gold = sprite("#f4a339"), light = sprite(hue);
-    const base = pedestal();
-    const {seam,lid}=cfg;
-    let width, height, size, top, floor, mouth, beam, trail;
-
-    function resize(w,h,s,y) {
-      width=w; height=h; size=s; top=y;
-      floor = top + s*.79;
-      mouth = top + s*seam*.9;
-      const ratio = Math.min(devicePixelRatio || 1, lite ? 1 : 1.6, Math.sqrt(2100000/(w*h)));
-      canvas.width = Math.round(w*ratio);
-      canvas.height = Math.round(h*ratio);
-      c.setTransform(ratio,0,0,ratio,w*ratio/2,0);
-      c.globalCompositeOperation = "lighter";
-      beam = c.createLinearGradient(-1,0,1,0);
-      beam.addColorStop(0,hue+"00");
-      beam.addColorStop(.32,hue+"66");
-      beam.addColorStop(.48,"#fff6cc");
-      beam.addColorStop(.52,"#fffefa");
-      beam.addColorStop(.68,hue+"66");
-      beam.addColorStop(1,hue+"00");
-      trail = c.createLinearGradient(0,-s,0,0);
-      trail.addColorStop(0,hue+"00");
-      trail.addColorStop(.78,hue+"98");
-      trail.addColorStop(1,"#fff2c500");
+    const light = sprite(hue);
+    let painted = false;
+    function glow(img, x, y, rx, ry, alpha) {
+      ctx.globalAlpha = clamp(alpha);
+      ctx.drawImage(img, x-rx, y-ry, 2*rx, 2*ry);
     }
-    function glow(img,x,y,rx,ry,alpha) {
-      c.globalAlpha = clamp(alpha);
-      c.drawImage(img,x-rx,y-ry,2*rx,2*ry);
-    }
-    function burst(age, ground) {
-      if (age<0 || age>610) return;
-      for (let i=0; i<count; i++) {
-        const b=particles[i], p=(age-b.delay)/b.life;
-        if (p<=0 || p>=1) continue;
-        const d = size*b.speed*(.08+.65*out(p));
-        const x=b.x*d;
-        const y=ground ? floor+b.y*d*.18-size*.32*p*(1-p) :
-          mouth-d*(.43+.86*b.y)+size*.17*p*p;
-        const r=size*b.radius*(1-.7*p);
-        if (ground && i%4===0) {
-          glow(gold,x,y,size*.09,size*.042,.27*(1-p));
-        } else {
-          glow(i%3===0 ? gold : light,x,y,3*r,3*r,1-p);
-          c.globalAlpha=1-p;
-          c.fillStyle=i%2 ? "#fff3be" : hue;
-          c.fillRect(x-r*.45,y-r,.9*r,r*(ground?1.1:2.8));
+    function beam(t, view, pose) {
+      const s = view.scale;
+      const y = view.mouth - pose.lift + (view.floor - view.mouth) * out(progress(t, EXIT, 2460));
+      const length = (y + 60) * out(progress(t, BEAM, 2250));
+      const fade = 1 - progress(t, 2440, 2980);
+      const width = s * (.12 + .38 * out(progress(t, BEAM, 2220)) + .42 * progress(t, EXIT, 2650));
+      ctx.save();
+      ctx.translate(view.width/2, y);
+      // Промені згасають біля вістря та по краях, усі сходяться в отворі.
+      const rays = lite ? 5 : 16;
+      for (let i=0; i<rays; i++) {
+        const d = (i%2 ? -1 : 1) * (i+1) / rays;
+        const reach = out(progress(t, BEAM + i*5, 2260 + i*6));
+        const tip = (y + 90) * reach;
+        if (!tip) continue;
+        const x = d * s * (1.47 + .32*Math.sin(i*13)) * reach;
+        const spread = s * (.017 + (i%4)*.024);
+        const streak = ctx.createLinearGradient(0,0,0,-tip);
+        streak.addColorStop(0, "#fffde2");
+        streak.addColorStop(.35, i%3 ? hue : "#fff6c8");
+        streak.addColorStop(1, hue+"00");
+        ctx.beginPath();
+        ctx.moveTo(d * width * .36, 0);
+        ctx.lineTo(x - spread, -tip);
+        ctx.lineTo(x + spread, -tip);
+        ctx.closePath();
+        ctx.fillStyle = streak;
+        ctx.globalAlpha = (.24 + .18 * Math.cos(i*13 + t*.014)) * fade * fade;
+        ctx.fill();
+      }
+      if (length > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-width*.4,0);
+        ctx.lineTo(-width,-length);
+        ctx.lineTo(width,-length);
+        ctx.lineTo(width*.4,0);
+        ctx.closePath();
+        ctx.clip();
+        const shaft = ctx.createLinearGradient(-width,0,width,0);
+        shaft.addColorStop(0,hue+"00");
+        shaft.addColorStop(.23,hue+"55");
+        shaft.addColorStop(.45,hue+"cc");
+        shaft.addColorStop(.5,"#fffee4");
+        shaft.addColorStop(.55,hue+"cc");
+        shaft.addColorStop(.77,hue+"55");
+        shaft.addColorStop(1,hue+"00");
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = shaft;
+        ctx.fillRect(-width, -length, width*2, length);
+        ctx.restore();
+        glow(light,0,-length,width*.9,s*.52,fade*.76);
+        glow(light,0,0,s*1.45,s*.33,.85*fade);
+        if (!lite) {
+          glow(light,0,-length*.48,s*1.65,length*.85,.56*fade);
+          glow(light,0,0,s*1.95,s*.88,.44*fade);
         }
       }
+      ctx.restore();
     }
-    function charge(t, intensity) {
-      const p=out(progress(t,CHARGE,BREACH-cfg.pause));
-      const lockX=-size*.106, lockY=mouth+size*.046;
-      c.save();
-      c.translate(lockX,lockY);
-      // Лінія стику огинає передню та бічну грані скрині.
-      c.scale(size,size);
-      c.strokeStyle=hue;
-      c.lineWidth=.004;
-      c.globalAlpha=intensity;
-      c.beginPath();
-      c.moveTo(-.20,-.068); c.lineTo(.29,.033); c.lineTo(.399,-.112);
-      c.stroke();
-      c.beginPath();
-      c.lineWidth=.0026;
-      const rise = (seam-lid)*.77;
-      for(let i=0;i<5;i++){
-        const dx = (i-2)*.072;
-        c.moveTo(0,-.018);
-        c.lineTo(dx*p*.56,-.04-.34*rise*p);
-        c.lineTo(dx*p*.43,-.04-.53*rise*p);
-        c.lineTo(dx*p,-.04-rise*p*(.6+i%2*.22));
+    return (t, view, pose) => {
+      if (painted) ctx.clearRect(0,0,view.width,view.height);
+      painted = t >= IMPACT && t < 3050;
+      if (!painted) return;
+      if (t >= BEAM) beam(t,view,pose);
+      if (t >= RISE && !lite) {
+        glow(light,view.width/2,view.target,view.scale*1.5,view.scale*.62,.78*pulse(t,2440,2710));
       }
-      c.stroke();
-      c.restore();
-      glow(light,lockX,lockY,.119*size,.119*size,intensity);
-      glow(light,lockX,lockY,.36*size,.025*size,intensity);
-      glow(light,0,mouth,.53*size,.28*size,intensity*.38);
-    }
-    function draw(t,drop,pulse) {
-      c.clearRect(-width/2,0,width,height);
-      const fade=1-progress(t,1160,REVEAL);
-      if (t>=REVEAL) return;
-      if (t<IMPACT) {
-        c.save();
-        const tail = mouth - .23*size - 1.1*height*(1-drop);
-        // Перед падінням вузькі смуги позначають траєкторію до п'єдесталу.
-        c.save();
-        c.translate(0,mouth*progress(t,70,IMPACT));
-        c.fillStyle=trail;
-        c.globalAlpha=.46*Math.sin(Math.PI*progress(t,70,IMPACT));
-        for(let i=-4;i<=4;i++) c.fillRect(i*size*.074,-size*(1+Math.abs(i%3)*.08),1.8,size*1.2);
-        c.restore();
-        c.translate(0,tail);
-        glow(light,0,0,size*.43,size*.94,.64*drop);
-        c.fillStyle=trail;
-        for (let i=0; i<19; i++){
-          c.globalAlpha=drop*(.42+i%3*.27);
-          c.fillRect((i-9)*size*.033,-size*(1+i%4*.07),i%3+1,1.29*size);
-        }
-        c.restore();
-      }
-      for(let i=0;i<cfg.rings;i++){
-        const p=(t-IMPACT-i*67)/465;
-        if(p<=0 || p>=1)continue;
-        const r=size*(.24+out(p)*.66);
-        c.strokeStyle=i===0?"#ffd68c":hue;
-        c.globalAlpha=(1-p)**2;
-        c.lineWidth=size*(.002+.01*(1-p)**3);
-        c.beginPath(); c.ellipse(0,floor,r,.195*r,0,0,TAU); c.stroke();
-      }
-      const hit=1-progress(t,IMPACT,CHARGE);
-      if(t>=IMPACT && hit>0)glow(gold,0,floor,size*.61,size*.12,hit);
-      burst(t-IMPACT,true);
-      if(t>=CHARGE && t<BREACH)charge(t,.2+.54*progress(t,CHARGE,BREACH)+pulse*.38);
-      if(t<BREACH)return;
-      const p=progress(t,BREACH,REVEAL);
-      const up=out(clamp(p*3.4));
-      c.save();
-      c.globalAlpha=up*fade;
-      c.translate(0,mouth);
-      c.scale(size*cfg.beam*(.65+.4*up),1);
-      c.fillStyle=beam;
-      c.fillRect(-1,-mouth*up,2,mouth*up);
-      c.restore();
-      glow(light,0,mouth,size*.47,size*.39,up*fade);
-      glow(gold,0,mouth,size*.75,size*.048,Math.sin(Math.PI*p));
-      burst(t-BREACH,false);
-    }
-    return {draw,resize,base};
+    };
   }
 
   function play(ov, result, opts, finish) {
     const {caseDef,dropRarityKey}=result;
     const rarity=DCARD_MARKET.RARITY_BY_KEY[dropRarityKey];
-    const cfg=TIERS[caseDef.key];
-    const shake=document.body.classList.contains("no-shake") ? 0 : cfg.shake;
+    const shake = document.body.matches(".no-shake,.gfx-no-particles") ? 0 : 7;
     const frameMs=window.FrameLimiter?.getFrameMs() || 1000/60;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const lifetime=new AbortController();
     const audio=new AbortController();
     const listen=(el,event,fn,capture=false)=>el.addEventListener(event,fn,{signal:lifetime.signal,capture});
     const get=s=>ov.querySelector(s);
-    const scene=get(".vault-scene"), chest=get(".vault-stage"), dim=get(".vault-veil");
-    const base=get(".vault-pedestal"), layer=get(".vault-particles"), lid=get(".vault-hinge");
-    const shut=get(".vault-closed"), still=get(".vault-open"), glint=get(".vault-glint");
+    const scene = get(".vault-scene"), stage = get(".vault-stage"), dim = get(".vault-veil");
+    const base = get(".vault-pedestal"), layer = get(".vault-particles");
+    const reflection = get(".vault-reflection"), shadow = get(".vault-shadow");
+    const lite = document.body.matches(".perf-vfx-reduced,.perf-no-blur,.gfx-no-glow,.gfx-no-particles");
+    const glint = get(".vault-glint"), artPreview = get(".vault-artwork");
     const prize=get(".vault-prize"), art=get(".vault-item"), panel=get(".vault-details");
     const skip=get("#btn-co-skip"), close=get("#btn-co-claim"), equip=get("#btn-co-equip");
     const hooks = name => {
       try { opts[name]?.(result); } catch (e) { console.error(e); }
     };
-    let width,height,size,top,origin;
-    let frame=0,started=null,previous=-1,hingeFrame=-1,lastStep=-1;
-    let finished=false,closed=false,useStill=false;
-    let fx,sheet,ctx;
-
-    function setPhase(name) { ov.dataset.phase=name; }
-    function measure() {
-      width=ov.clientWidth; height=ov.clientHeight;
-      size=chest.offsetWidth;
-      top=chest.offsetTop;
-      const mouth=top+size*.9*cfg.seam;
-      origin=mouth-(prize.offsetTop+art.offsetTop+art.offsetHeight/2);
-      fx.resize(width,height,size,top);
+    const feet = Array.from({length:4},()=>shadow.appendChild(document.createElement("i")));
+    function ground(pose) {
+      const s = view.scale, cy = Math.cos(pose.yaw), sy = Math.sin(pose.yaw);
+      const air = clamp((1-pose.fall)*4+pose.lift/s*4);
+      const spread = 1+.48*air;
+      shadow.style.transform = "translate(-50%,-50%) scale("+spread+")";
+      shadow.style.opacity = (1-.83*air)*(1-clamp(pose.leave*2.5));
+      feet.forEach((foot,i)=>{
+        const x = (i%2 ? 1 : -1)*(model.width/2-.25), y = i<2 ? -.88 : .88;
+        const depth = x*sy-y*cy, k = s/(1-.96*depth/11)/spread;
+        const h = clamp((y-model.foot)*pose.pitch*4+air);
+        foot.style.opacity = 1-h;
+        foot.style.transform = "translate(-50%,-50%) translate("+((x*cy+y*sy)*k)+"px,"+(.28*depth*k)+"px) rotate(7deg) scale("+(1+h)+")";
+      });
     }
-    function reveal(skipped, animate=false) {
+    let model, renderer, view, fx;
+    let frame = 0, started = null, previous = -1, lastStep = -1;
+    let finished = false, closed = false;
+
+    function setPhase(name) { ov.dataset.phase = name; }
+    function measure() {
+      if (!renderer || finished) return;
+      const width = ov.clientWidth, height = ov.clientHeight;
+      const floor = base.offsetTop;
+      const scale = Math.min(base.offsetWidth / 6.1, height * .155);
+      const mouth = floor - scale * (model.hinge[2] - model.bottom) * .96;
+      const target = prize.offsetTop + art.offsetTop + art.offsetHeight/2;
+      const ratio = Math.min(devicePixelRatio || 1, lite ? 1 : 1.7, Math.sqrt(2200000 / (width*height)));
+      view = {width, height, floor, scale, mouth, target, distance:floor + scale * .88};
+      for(const foot of feet) {
+        foot.style.width = scale*.84+"px";
+        foot.style.height = scale*.27+"px";
+      }
+      renderer.resize(width, height, floor, scale, ratio);
+      layer.width = Math.round(width*ratio);
+      layer.height = Math.round(height*ratio);
+      const ctx = layer.getContext("2d");
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.globalCompositeOperation = "lighter";
+    }
+    function reveal(skipped) {
       if(finished || closed)return;
       finished=true;
       cancelAnimationFrame(frame);
@@ -287,10 +277,14 @@
         hooks("onSkip");
       }
       setPhase("reveal");
-      dim.style.opacity="1";
-      scene.hidden=true;
+      dim.style.opacity = "1";
+      scene.style.opacity = ".16";
+      scene.style.transform = "none";
+      renderer?.release();
+      renderer = null;
       skip.hidden=true;
       glint.style.opacity="0";
+      artPreview.classList.remove("vault-silhouette");
       art.style.transform=panel.style.transform="none";
       prize.style.opacity=art.style.opacity=panel.style.opacity="1";
       prize.inert=false;
@@ -298,11 +292,8 @@
       ov.setAttribute("aria-labelledby","vault-name");
       close.focus({preventScroll:true});
       // Звільняємо великі буфери ще до вибору дії на картці.
-      layer.width=lid.width=1;
-      fx=ctx=sheet=null;
-      if(animate) panel.animate?.([
-        {opacity:0,transform:"translateY(10px)"}, {opacity:1,transform:"translateY(0)"}
-      ],{duration:cfg.end-REVEAL,easing:"cubic-bezier(.333,1,.667,1)"});
+      layer.width = layer.height = 1;
+      fx = null;
       hooks("onReveal");
     }
     function done(equipped) {
@@ -313,77 +304,43 @@
       finish(equipped);
       hooks("onComplete");
     }
-    function hinge(t) {
-      // Падіння та удар використовують нерухомий кадр 11 з тієї самої камери.
-      const index=Math.floor(progress(t,CHARGE,BREACH-cfg.pause)*6);
-      const next=t<BREACH ? Math.min(5,index) : Math.min(15,6+Math.floor((t-BREACH)/23));
-      if(next===hingeFrame)return;
-      if(!useStill && sheet.naturalWidth && sheet.complete) {
-        ctx.clearRect(0,0,480,432);
-        ctx.drawImage(sheet,(next%4)*480,Math.floor(next/4)*432,480,432,0,0,480,432);
-        lid.style.opacity="1";
-        shut.style.opacity="0";
-        hingeFrame=next;
-      } else if(t>=BREACH) {
-        // Миттєве відкриття після холодного старту або недоступності атласу.
-        const p=out(progress(t,BREACH,BREACH+190));
-        useStill=true;
-        shut.style.opacity=1-p;
-        still.style.opacity=p;
-        still.style.transform="perspective(600px) rotateX("+(-55*(1-p))+"deg)";
-      }
-    }
     function render(t) {
       if (closed || finished) return;
-      if(previous<IMPACT && t>=IMPACT) {
+      if (previous < IMPACT && t >= IMPACT) {
         setPhase("impact");
         hooks("onImpact");
       }
-      if(previous<CHARGE && t>=CHARGE)setPhase("charge");
-      if(previous<BREACH && t>=BREACH)setPhase("breach");
-      if(t>=REVEAL){reveal(false,t<cfg.end);return;}
-      previous=t;
-      const drop=t<IMPACT ? fall(t/IMPACT) : 1;
-      const landed=progress(t,IMPACT,CHARGE);
-      const breach=progress(t,BREACH,REVEAL);
-      const stop=BREACH-cfg.pause;
-      const wind=progress(t,CHARGE,stop);
-      const pulse=cfg.pulses ? Math.sin(Math.PI*cfg.pulses*wind)**4 : 0;
-      const jolt=progress(t,IMPACT,IMPACT+58);
-      const kick=(jolt<1 ? Math.sin(TAU*jolt)*(1-jolt) : 0)
-        + (wind<1 ? .23*pulse*Math.sin(t*.152) : 0)
-        + Math.sin(breach*TAU*3)*.22*(1-breach)**6;
-      scene.style.transform="translate3d("+kick*shake+"px,"+(-kick*shake*.62)+"px,0)";
-      dim.style.opacity=out(progress(t,0,320));
-      base.style.opacity=.84*progress(t,20,330)*(1-progress(t,1080,REVEAL));
-      hinge(t);
-      let sx=1, sy=1, y=0;
-      if(t<IMPACT){
-        y=-1.1*height*(1-drop);
-        sx=sy=mix(1.28,1,drop);
-      } else if (t<CHARGE) {
-        const squash=out(clamp(landed/.17));
-        const bounce=out(progress(landed,.17,.62));
-        const settle=out(progress(landed,.62,1));
-        sx+=.18*squash-.23*bounce+.05*settle;
-        sy+=-.24*squash+.29*bounce-.05*settle;
-        y=6*(squash-bounce);
-      } else {
-        sx=sy=1+.014*pulse-.12*out(breach);
+      if (previous < REST && t >= REST) setPhase("charge");
+      if (previous < OPEN && t >= OPEN) setPhase("breach");
+      if (previous < RISE && t >= RISE) {
+        setPhase("rise");
+        artPreview.classList.add("vault-silhouette");
       }
-      chest.style.transform="translate3d(0,"+y+"px,0) scale("+sx+","+sy+")";
-      chest.style.opacity=1-progress(t,1110,REVEAL);
-      fx.draw(t<BREACH ? Math.min(t,stop) : t,drop,pulse);
-      if(t>=BREACH){
-        const lift=progress(t,BREACH,REVEAL);
-        const rise=out(progress(lift,.09,.65));
-        const settle=out(progress(lift,.65,1));
-        const scale=.32+.83*rise-.15*settle;
-        // На малих екранах компенсуємо відстань до фактичного отвору скрині.
-        const offset=mix(Math.max(48,origin),-14,rise)+14*settle;
-        art.style.transform="translate3d(0,"+offset+"px,0) scale("+scale+")";
-        art.style.opacity=progress(lift,.085,.27);
-        glint.style.opacity=Math.sin(Math.PI*lift);
+      if (previous < DETAIL && t >= DETAIL) artPreview.classList.remove("vault-silhouette");
+      if (t >= REVEAL) return reveal(false);
+      previous = t;
+      const pose = poseAt(t, model, view);
+      const jolt = progress(t, IMPACT, IMPACT + 128);
+      const kick = shake * Math.sin(TAU * jolt) * (1 - jolt) ** 2;
+      scene.style.transform = "translateY(" + kick + "px)";
+      const blend = progress(t,1320,1730);
+      dim.style.opacity = blend;
+      reflection.style.opacity = (lite ? .23 : .57) * Math.max(pose.power,pose.flash,
+        progress(t,BEAM,EXIT)*(1-progress(t,2440,2980)));
+      reflection.firstElementChild.style.opacity = blend;
+      ground(pose);
+      renderer.draw(model,pose,t,lite);
+      fx(t,view,pose);
+      if (t >= RISE) {
+        const lift = progress(t, RISE, STILL);
+        const rise = out(lift);
+        const offset = (view.mouth - view.target + view.scale*.23) * (1 - rise);
+        art.style.transform = "translateY(" + offset + "px) scale(" + mix(.56, 1, rise) + ")";
+        art.style.opacity = progress(t, RISE, 2510) * (.84 + .16 * progress(t, DETAIL, 2690));
+        glint.style.opacity = .46 * pulse(t, RISE, STILL);
+        scene.style.opacity = 1 - .84 * progress(t, 2590, 3040);
+        panel.style.opacity = progress(t, STILL, REVEAL);
+        panel.style.transform = "translateY(" + 10 * (1-out(progress(t,STILL,REVEAL))) + "px)";
       }
     }
     function tick(now) {
@@ -391,7 +348,7 @@
         started=now;
         if(typeof snd==="function")snd("vaultSequence",{
           tier:caseDef.idx,prizeTier:rarity.idx,position:0,signal:audio.signal,
-          cues:{land:IMPACT/1000,latch:.74,lift:BREACH/1000,stop:1.13,prize:REVEAL/1000}
+          cues
         });
       }
       const t=now-started, step=Math.floor((t+.75)/frameMs);
@@ -420,7 +377,7 @@
     },true);
     listen(reduced,"change",()=>{ if(reduced.matches)reveal(true); });
     listen(window,"resize",()=>{if(!finished)measure();});
-    setPhase("descent");
+    setPhase("loading");
     skip.focus({preventScroll:true});
     hooks("onStart");
     if(finished)return;
@@ -429,13 +386,26 @@
       prize.animate?.([{opacity:0},{opacity:1}],{duration:90});
       return;
     }
-    ctx=lid.getContext("2d");
-    if(!ctx || !layer.getContext("2d")) {reveal(false);return;}
-    sheet=prepare(caseDef.key);
-    fx=effects(layer,rarity,cfg);
-    base.getContext("2d").drawImage(fx.base,0,0);
-    measure();
-    frame=requestAnimationFrame(tick);
+    if (!base.getContext("2d") || !layer.getContext("2d")) return reveal(false);
+    base.getContext("2d").drawImage(pedestal(), 0, 0);
+    DCARD_VAULT.prepare(caseDef.key).then(asset => {
+      if (finished || closed) return;
+      if (!asset) return reveal(false);
+      model = asset;
+      renderer = DCARD_VAULT.attach(stage, model, rgb(caseDef.color), rgb(rarity.color));
+      if (!renderer) return reveal(false);
+      listen(renderer.canvas, "webglcontextlost", () => reveal(true));
+      fx = effects(layer, rarity, caseDef.idx, lite);
+      measure();
+      renderer.draw(model, poseAt(0, model, view));
+      frame = requestAnimationFrame(() => {
+        setPhase("descent");
+        frame = requestAnimationFrame(tick);
+      });
+    }).catch(error => {
+      console.warn("Помилка показу скрині", error);
+      reveal(false);
+    });
   }
-  window.DCARD_STRIKE={prepare,play};
+  window.DCARD_STRIKE = {play};
 })();

@@ -1805,14 +1805,16 @@ function resolveShieldMeta(bnObj) {
   if (window.DCARD_MARKET && typeof window.DCARD_MARKET.getBattleShieldMeta === "function") {
     return window.DCARD_MARKET.getBattleShieldMeta(bnObj);
   }
-  const bId = (typeof bnObj === "string" ? bnObj : (bnObj && bnObj.id)) || "obsidian";
+  const id = typeof bnObj === "string" ? bnObj : bnObj?.id;
+  const banner = PL_BANNERS.find(b => b.id === id) || PL_BANNERS[0];
   return {
-    id: bId,
-    themeKey: "default",
-    shape: "heater",
+    id: banner.id,
+    themeKey: banner.theme,
+    shape: banner.shape,
     fxClass: "",
-    rarity: (bnObj && bnObj.rarity) || "common",
-    colors: (bnObj && bnObj.shieldColors) || null
+    rarity: banner.rarity,
+    rarIdx: ["common", "rare", "epic", "mythic", "legendary"].indexOf(banner.rarity),
+    colors: banner.shieldColors
   };
 }
 
@@ -1826,42 +1828,8 @@ function resolveShieldSvgHtml(bnObj, ctxUid) {
   if (window.DCARD_MARKET && typeof window.DCARD_MARKET.renderBattleShieldSvg === "function") {
     return window.DCARD_MARKET.renderBattleShieldSvg(bnObj, ctxUid);
   }
-  const bId = (typeof bnObj === "string" ? bnObj : (bnObj && bnObj.id)) || "obsidian";
-  return `<svg class="shield-frame-svg" viewBox="0 0 92 98" preserveAspectRatio="none" aria-hidden="true">${
-    bId === "glacial_bastion" ? `
-      <defs>
-        <linearGradient id="shGlac_${ctxUid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
-          <stop offset="46%" stop-color="#38bdf8" stop-opacity="0.46"/>
-          <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.86"/>
-        </linearGradient>
-      </defs>
-      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shGlac_${ctxUid})"/>
-      <g class="shield-ice-facets" fill="none" stroke="#e0f2fe" stroke-opacity="0.5" stroke-width="0.95">
-        <polygon points="46,6 84,18 68,54 46,88 24,54 8,18" fill="rgba(224,242,254,0.12)"/>
-        <path d="M46 6V88M8 18L46 42L84 18M24 54L46 42L68 54"/>
-      </g>
-      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-    ` : bId === "aegis_permafrost" ? `
-      <defs>
-        <linearGradient id="shAegP_${ctxUid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
-          <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.72"/>
-          <stop offset="78%" stop-color="#0c4a6e" stop-opacity="0.94"/>
-          <stop offset="100%" stop-color="#451a03" stop-opacity="0.96"/>
-        </linearGradient>
-      </defs>
-      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z" style="fill:url(#shAegP_${ctxUid})"/>
-      <g class="shield-ice-facets" fill="none">
-        <polygon points="46,7 82,20 70,56 46,89 22,56 10,20" fill="rgba(186,230,253,0.16)" stroke="#fde047" stroke-opacity="0.7" stroke-width="1"/>
-        <path d="M46 7V89M10 20L46 44L82 20M22 56L46 44L70 56" stroke="#e0f2fe" stroke-opacity="0.58" stroke-width="0.9"/>
-        <polygon points="46,16 54,28 46,38 38,28" fill="#fef08a" fill-opacity="0.32" stroke="#fffbeb" stroke-width="0.8"/>
-      </g>
-      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-    ` : `
-      <path class="shield-bg-path" d="M 10,1 H 82 A 9,9 0 0 1 91,10 V 73 L 46,96 L 1,73 V 10 A 9,9 0 0 1 10,1 Z"/>
-      <path class="shield-inner-path" d="M 12,5 H 80 A 7,7 0 0 1 87,12 V 70.5 L 46,91.5 L 5,70.5 V 12 A 7,7 0 0 1 12,5 Z"/>
-    `}</svg>`;
+  const uid = prefix => `${prefix}_fallback_${++_plaqueMaskSeq}`;
+  return window.DCARD_SHIELDS.render(resolveShieldMeta(bnObj), uid);
 }
 
 function resolveFrameHpTheme(frameId, ctxUid) {
@@ -2400,7 +2368,7 @@ function getRewardMiniVisual(node) {
   }
   if (node.rewardType === "banner") {
     const bn = PL_BANNERS.find(b => b.id === node.rewardId);
-    return `<span class="cf-rw-swatch" style="background:${bn ? bn.preview : "linear-gradient(135deg,#475569,#0f172a)"}"></span>`;
+    return `<span class="cf-rw-swatch">${resolveShieldSvgHtml(bn, "campaign")}</span>`;
   }
   if (node.rewardType === "avatar") {
     const av = AVATARS.find(a => a.id === node.rewardId);
@@ -4350,7 +4318,7 @@ function renderProfileModal() {
       <button type="button" class="bn-pick-btn banner-${bn.id} ${(PROFILE.banner || 0) === idx ? "act" : ""} ${lock.locked ? "is-locked" + clsSrc : ""}"
               data-banner="${idx}" data-locked="${lockDataAttr(lock)}" title="${tip}">
         <span class="${shCls}"${shStyleCss ? ` style="${shStyleCss}"` : ""} aria-hidden="true">${miniShieldSvg}</span>
-        <span class="bn-lbl">${bn.name}</span>
+        <span class="bn-lbl">${cxEscHtml(bn.name.replace(/^Щит · /, ""))}</span>
         ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${lock.badge}</span>` : ""}
       </button>`;
   }).join("") : "";
@@ -4917,15 +4885,14 @@ function showRewardRevealModal(reward, opts = {}) {
         </div>
       </div>`;
   } else if (type === "banner") {
-    const bn = PL_BANNERS.find(b => b.id === itemId);
-    accentCol = "#f59e0b";
+    const bn = PL_BANNERS.find(b => b.id === itemId) || PL_BANNERS[0];
+    const shMeta = resolveShieldMeta(bn);
+    accentCol = shMeta.colors.stroke;
     showcaseHtml = `
       <div class="rr-stage rr-type-banner">
         <div class="rr-burst-ring"></div>
-        <div class="rr-shield-drop banner-${itemId}">
-          <div class="rr-shield-body" style="background:${bn ? bn.preview : "#1e293b"}">
-            <span class="rr-shield-sheen"></span>
-          </div>
+        <div class="rr-shield-drop banner-${bn.id}" style="${resolveShieldStyleAttr(bn, shMeta)}">
+          ${resolveShieldSvgHtml(bn, "reward")}
         </div>
       </div>`;
   } else {
@@ -5166,7 +5133,7 @@ function renderGloryRewardPreview(m) {
   }
   if (m.type === "banner") {
     const bn = PL_BANNERS.find(b => b.id === m.itemId);
-    return `<div class="gn-prev gn-prev-bn"><div class="gn-shield-mini banner-${m.itemId}" style="background:${bn ? bn.preview : "#111"}"></div></div>`;
+    return `<div class="gn-prev gn-prev-bn"><div class="gn-shield-mini">${resolveShieldSvgHtml(bn, "glory")}</div></div>`;
   }
   if (m.type === "cardBack") {
     return `<div class="gn-prev gn-prev-cb"><div class="gn-card-mini cback-${m.itemId}">${backSvg("s", m.itemId)}</div></div>`;
@@ -6765,9 +6732,13 @@ function getPlayerPos(i, S) {
  const a = i * 2 * Math.PI / n;
  const baseRad = innerWidth < 520 ? 0.34 : 0.36;
  const rad = (n >= 5 ? baseRad - 0.03 : baseRad) * S;
+ // На широкому столі лишаємо місце для двох зіграних карт і смужок HP над ними.
+ const wide = innerWidth > 520 && n >= 5;
+ const radX = wide ? Math.max(rad, Math.min(S * .45, 228, innerWidth / 2 - 112)) : rad;
+ const radY = wide && n === 5 && (i === 2 || i === 3) ? Math.max(rad, Math.min(S * .43, 218)) : rad;
  return [
- S / 2 - rad * Math.sin(a),
- S / 2 + rad * Math.cos(a)
+ S / 2 - radX * Math.sin(a),
+ S / 2 + radY * Math.cos(a)
  ];
 }
 

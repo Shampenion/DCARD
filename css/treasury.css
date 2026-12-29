@@ -286,48 +286,77 @@ html.vault-locked,html.vault-locked body {
 html.vault-locked #market-ov .mkt-head,
 html.vault-locked #market-ov .mkt-head * {transition:none!important}
 #case-open-ov.open {
-  --chest:min(104vw,88dvh,680px);
-  --chest-y:45%;
+  --chest:min(54vw,54dvh,440px);
+  --chest-y:calc(50% + var(--chest) * .31);
   --drop-light:color-mix(in srgb,var(--drop-b) 24%,transparent);
   padding:0;display:grid;place-items:center;
   height:100vh;height:100dvh;box-sizing:border-box;
   overflow:hidden;overscroll-behavior:none;touch-action:none;
-  background:transparent;isolation:isolate;perspective:none;
+  isolation:isolate;perspective:none;
+  background:
+    radial-gradient(ellipse 52% 58% at 50% 46%,color-mix(in srgb,var(--case-glow) 15%,transparent),transparent 73%),
+    radial-gradient(ellipse 83% 84% at 50% 108%,#4b0f19b8,transparent 64%),
+    linear-gradient(180deg,#030508,#0c0810 62%,#07060b);
   color:#fff1d3;cursor:pointer;
 }
 #case-open-ov .vault-veil,#case-open-ov .vault-scene,.vault-particles {
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 }
 .vault-veil {
+  opacity:0;
   background:
-    radial-gradient(ellipse 52% 58% at 50% 46%,var(--drop-light),transparent 73%),
+    radial-gradient(ellipse 58% 64% at 50% 48%,var(--drop-light),transparent 75%),
     radial-gradient(ellipse 83% 84% at 50% 108%,#4b0f19b8,transparent 64%),
     linear-gradient(180deg,#030508,#0c0810 62%,#07060b);
+}
+.vault-scene {will-change:transform,opacity}
+.vault-pedestal {
+  position:absolute;left:50%;top:var(--chest-y);
+  width:calc(var(--chest) * 1.8);height:auto;
+  transform:translate3d(-50%,-50%,0);opacity:1;
+}
+.vault-shadow {
+  position:absolute;left:50%;top:var(--chest-y);opacity:0;
+  width:calc(var(--chest) * 1.58);height:calc(var(--chest) * .39);
+  background:radial-gradient(closest-side,#010105 39%,#020109b0 64%,transparent);
+}
+.vault-shadow i {
+  position:absolute;left:50%;top:50%;border-radius:50%;
+  background:radial-gradient(closest-side,#000 30%,#000c 53%,transparent);
+}
+.vault-scene::before {
+  content:"";position:absolute;left:50%;top:var(--chest-y);
+  width:calc(var(--chest) * 1.71);height:calc(var(--chest) * .405);
+  transform:translate(-50%,-49%);border-radius:50%;
+  background:linear-gradient(105deg,#161520,#2b1d21 40%,#14121a);
+  box-shadow:0 .38vmin #a27a4c,0 .65vmin #402617,0 1.1vmin #211a22,
+    0 1.9vmin #0a090f,0 2.1vmin #855427,0 2.26vmin #cb995b,
+    0 2.7vmin #100c12,0 3.4vmin 2.5vmin 1.1vmin #000d;
+}
+.vault-stage,.vault-model {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vault-reflection {
+  position:absolute;left:50%;top:var(--chest-y);opacity:0;
+  width:calc(var(--chest) * 1.55);height:calc(var(--chest) * .35);
+  transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,var(--case-glow),transparent);
+}
+.vault-reflection i {
+  position:absolute;inset:0;
+  background:radial-gradient(closest-side,var(--drop-b),transparent);
   opacity:0;
 }
-.vault-scene {will-change:transform}
-.vault-pedestal {
-  position:absolute;left:50%;top:calc(var(--chest-y) + var(--chest) * .34);
-  width:calc(var(--chest) * .94);height:auto;
-  transform:translate3d(-50%,-50%,0);opacity:0;
-}
-.vault-stage {
-  position:absolute;left:calc(50% - var(--chest) * .5);
-  top:calc(var(--chest-y) - var(--chest) * .45);
-  width:var(--chest);aspect-ratio:10/9;
-  transform-origin:50% 89%;transform:translate3d(0,-110vh,0) scale(1.28);
-  will-change:transform,opacity;
-}
-.vault-stage>* {position:absolute;inset:0;width:100%;height:100%;display:block}
-.vault-open,.vault-hinge {
-  opacity:0;transform-origin:50% 68%;
-}
-.vault-open {
-  mask-image:radial-gradient(ellipse 52% 58% at 50% 51%,black 78%,transparent);
+.vault-model {display:block}
+#case-open-ov[data-phase="reveal"] .vault-scene {opacity:.16}
+#case-open-ov[data-phase="reveal"] .vault-shadow,
+#case-open-ov[data-phase="reveal"] .vault-reflection {display:none}
+#case-open-ov:not([data-phase="reveal"]) .vault-details {pointer-events:none}
+#case-open-ov .vault-artwork {max-width:100%}
+@media(max-height:450px) {
+  #case-open-ov.open {--chest:min(54vw,49dvh)}
 }
 .vault-prize {
   position:relative;display:grid;justify-items:center;align-content:center;
-  width:min(510px,100%);padding:0 max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+  width:min(510px,100%);padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-left),env(safe-area-inset-right)) env(safe-area-inset-bottom);
   box-sizing:border-box;text-align:center;pointer-events:none;
 }
 .vault-item {
@@ -347,6 +376,7 @@ html.vault-locked #market-ov .mkt-head * {transition:none!important}
   position:relative;display:grid;place-items:center;
   transform:scale(1.52);
 }
+.vault-artwork.vault-silhouette {filter:brightness(.12)}
 .vault-artwork:has(.mkt-prev-banner,.mkt-prev-title) {transform:scale(1.22)}
 .vault-artwork .mkt-ttl-txt {text-wrap:balance}
 .vault-artwork .shield-inner-path {fill:none;stroke:var(--sh-inner);stroke-width:2}

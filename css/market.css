@@ -2149,19 +2149,19 @@ body.gfx-perf .mkt-buy-btn.ready::after {
 
 /* Прев'ю щита бою у Ринку та Ревілі */
 .mkt-prev-shield {
-  width: 66px;
-  height: 74px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 78px;
+  height: 82px;
+  padding: 10px;
+  overflow: visible;
 }
-.mkt-prev-shield.sz-sm { width: 48px; height: 54px; }
-.mkt-prev-shield.sz-lg { width: 82px; height: 92px; }
-.mkt-prev-shield.sz-xl { width: 108px; height: 120px; }
-.mkt-shield-svg {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+.mkt-prev-shield.sz-sm { width: 54px; height: 58px; padding: 7px; }
+.mkt-prev-shield.sz-lg { width: 108px; height: 114px; padding: 14px; }
+.mkt-prev-shield.sz-xl { width: 138px; height: 146px; padding: 18px; }
+body:not(.gfx-no-glow, .perf-no-blur, .gfx-perf) .mkt-prev-shield:is(.sz-lg, .sz-xl) {
+  filter: drop-shadow(0 0 7px var(--sh-glow));
+}
 }
 
 /* Інвентар кейсів на вкладці «Кейси» */
@@ -3300,13 +3300,6 @@ body.gfx-perf .pm-win-sparks {
   animation: dcHpSheen 4.8s ease-in-out infinite;
 }
 
-/* 2. Скульптурні щити у прев'ю Ринку та Ревілі */
-.mkt-prev-shield .shield-frame-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
 
 /* Кожна рухома група має власну вісь. Сам портрет завжди нерухомий. */
 .av-frame-svg :is(.fr-orbit,.fr-reverse,.fr-burn) {

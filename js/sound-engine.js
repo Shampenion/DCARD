@@ -1159,6 +1159,15 @@
 
       at(cues.land, playNoise, { color: "pink", filter: "lowpass", f1: 950 + h.fShift, f2: 160, attack: .003, dur: .12, vol: .33 * h.vol });
       at(cues.land, playFilteredTone, { f1: 155 * h.pitch, f2: 51, cutoff1: 405, attack: .003, dur: .17, vol: .24 * h.vol });
+      at(cues.land, playNoise, {color:"white", f1:3200, f2:410, attack:.001, dur:.035, vol:.14 * h.vol});
+      for (const [time, strength] of [[cues.seat,.13], [cues.tap,.07], [cues.jump,.15]]) {
+        at(time, playFilteredTone, {f1:184, f2:65, cutoff1:560, attack:.002, dur:.095, vol:strength});
+        at(time, playNoise, {color:"pink", f1:1600, f2:300, attack:.002, dur:.06, vol:strength});
+      }
+      for (const time of [cues.pressure, cues.surge, cues.tension]) {
+        at(time, playFilteredTone, {type:"sine", f1:98, f2:175, cutoff1:480, attack:.085, dur:.22, vol:.09});
+        at(time, playNoise, {color:"pink", f1:340, f2:1530, q:3, attack:.09, dur:.2, vol:.1});
+      }
 
       at(cues.latch, playNoise, { color: "white", f1: 4600 + h.fShift, f2: 1700, q: .9, attack: .001, dur: .041, vol: .32 * h.vol });
       at(cues.latch, playFilteredTone, { f1: 492 * pitch, f2: 208 * pitch, cutoff1: 1360, attack: .002, dur: .078, vol: .20 * h.vol });
@@ -1166,6 +1175,8 @@
 
       at(cues.lift, playNoise, { color: "pink", f1: 370 + h.fShift, f2: 2980, q: .76, attack: .085, dur: .258, vol: .4 * h.vol });
       at(cues.lift, playNoise, { color: "white", f1: 720 * h.pitch, f2: 4850, q: 2, attack: .109, dur: .255, vol: .11 * h.vol });
+      at(cues.beam, playFilteredTone, {type:"sine",f1:210,f2:1250,cutoff1:2100,attack:.025,dur:.32,vol:.075});
+      at(cues.beam, playNoise, {color:"pink",f1:630,f2:4900,q:1.4,attack:.035,dur:.42,vol:.15});
 
       at(cues.stop, playNoise, { color: "white", f1: 1820 + h.fShift, f2: 540, attack: .002, dur: .068, vol: .14 * h.vol });
       at(cues.stop, playFilteredTone, { f1: 301 * h.pitch, f2: 116, cutoff1: 920, attack: .002, dur: .105, vol: .17 * h.vol });

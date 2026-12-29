@@ -2013,33 +2013,194 @@ const AVATARS = [
     gloryReq: 400,
     svg: `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="avBgZeu" cx="50%" cy="35%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="65%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#09071a"/></radialGradient><linearGradient id="avZeuGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><rect width="64" height="64" fill="url(#avBgZeu)"/><polygon points="34,5 25,22 32,22 28,36 41,18 33,18" fill="#fde047" opacity=".35"/><path d="M10 24l14 4 8-12 8 12 14-4-8 14 4 10-18-5-18 5 4-10-8-14z" fill="url(#avZeuGold)" stroke="#fffbeb" stroke-width="1.4" stroke-linejoin="round"/><polygon points="32,21 37,30 32,37 27,30" fill="#fef08a"/><circle cx="28.5" cy="27" r="1.6" fill="#0f172a"/><circle cx="35.5" cy="27" r="1.6" fill="#0f172a"/></svg>`
   },
-  {
-    id: "hades_helm",
-    name: "Шолом Аїда",
-    gloryReq: 850,
-    svg: `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="avBgHad" cx="50%" cy="35%"><stop offset="0%" stop-color="#581c87"/><stop offset="65%" stop-color="#1e0936"/><stop offset="100%" stop-color="#07020e"/></radialGradient><linearGradient id="avHadMet" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="50%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect width="64" height="64" fill="url(#avBgHad)"/><path d="M14 14l8 10 10-14 10 14 8-10-3 18v16l-15 7-15-7V32l-3-18z" fill="url(#avHadMet)" stroke="#e9d5ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M21 34l9 3-4 4-5-3zM43 34l-9 3 4 4 5-3z" fill="#38bdf8"/><path d="M32 22v28" stroke="#d8b4fe" stroke-width="1.6" opacity=".7"/></svg>`
-  },
-  {
-    id: "kronos",
-    name: "Титан Кронос",
-    gloryReq: 1400,
-    svg: `<svg class="av-svg" viewBox="0 0 64 64"><defs><radialGradient id="avBgKro" cx="50%" cy="40%"><stop offset="0%" stop-color="#b91c1c"/><stop offset="55%" stop-color="#450a0a"/><stop offset="100%" stop-color="#09030b"/></radialGradient><linearGradient id="avKroCr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#991b1b"/></linearGradient></defs><rect width="64" height="64" fill="url(#avBgKro)"/><circle cx="32" cy="32" r="24" fill="none" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 3" opacity=".75"/><path d="M16 46L12 20l11 8 9-16 9 16 11-8-4 26-16 8-16-8z" fill="url(#avKroCr)" stroke="#fffbeb" stroke-width="1.5" stroke-linejoin="round"/><polygon points="24,33 30,36 24,38" fill="#fef08a"/><polygon points="40,33 34,36 40,38" fill="#fef08a"/><circle cx="32" cy="24" r="3" fill="#fffbeb"/></svg>`
-  }
+  ...(() => {
+    // Портрети Дороги Олімпу. Рухомі лише світло й тло, силует залишається чітким у бою.
+    let serial = 0;
+    const path = (fill, d, stroke = "none", width = 2) =>
+      `<path fill="${fill}" d="${d}" stroke="${stroke}" stroke-width="${width}"/>`;
+    const line = (color, d, width) => path("none", d, color, width);
+    const pair = side => side + `<g transform="translate(64 0) scale(-1 1)">${side}</g>`;
+    const motion = (kind, art) => `<g class="portrait-${kind}">${art}</g>`;
+    const star = (x, y, r) =>
+      `<path transform="translate(${x} ${y}) scale(${r})" fill="#fff" d="M0-1 .21-.21 1 0 .21.21 0 1-.21.21-1 0-.21-.21Z"/>`;
+    const stops = colors => colors.map((color, i) =>
+      `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join("");
+    function portrait(id, name, gloryReq, tier, bg, metal, art) {
+      const svg = `<svg class="av-svg mkt-portrait portrait-${tier}" viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+        <defs>
+          <radialGradient id="ID_bg" cy="46%" r="56%">${stops(bg)}</radialGradient>
+          <linearGradient id="ID_metal" gradientUnits="userSpaceOnUse" x1="12" y1="6" x2="35" y2="55">${stops(metal)}</linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="32" fill="url(#ID_bg)"/>${art}
+      </svg>`;
+      return { id, name, gloryReq, get svg() { return svg.replace(/ID_/g, `gloryAv${++serial}_`); } };
+    }
+
+    const metal = "url(#ID_metal)", violet = "#100c2c", bronze = "#310e1c";
+    const hades = portrait("hades_helm", "Шолом Аїда", 850, "mythic",
+      ["#50ecff", "#2451a1", "#31145f", "#090920"],
+      ["#f3dfff", "#ae7aff", "#5436ae", "#9763fc", "#322267"],
+      // Примарне полум’я і темний отвір шолома.
+      motion("flare", pair(
+        path("#257be2", "M24 59Q-2 52 3 27L10 35Q6 25 18 9L16 31L24 42Z") +
+        path("#58fff9", "M20 55Q7 49 6 38L12 43Q8 32 15 23Q13 38 23 43Z"))) +
+      path("#07091e", "M12 29Q12 9 32 9Q52 9 52 29L49 49L32 60L15 49Z", violet) +
+      // Вістря, надбрів'я й грановані нащічники.
+      pair(
+        path(metal, "M31 21L19 16L10 10L14 30L18 32L14 48L28 57L26 41L20 37L19 29L31 34Z", violet) +
+        path("#392176", "M12 14L20 24L29 28L30 32L17 27Z") +
+        path("#e9cbff", "M11.5 13L20 20L27 22L20 23Z") +
+        path("#291a5d", "M20 39L25 42L27 54L19 47Z") +
+        path("#bd92ff", "M15 47L18.7 37L19 47L25 54Z") +
+        line("#70f6ff", "M14 31L11 46L18 52", 1.4) +
+        path("#009cab", "M18 30L30 34L26 38L20 36Z") +
+        path("#4afffa", "M18.5 30L29 34L25 36L20 34Z")) +
+      motion("pulse", pair(path("#edffff", "M20 31L28 34L24 34.7Z"))) +
+      path(metal, "M32 3L44 20L37 28L35 43L32 51L29 43L27 28L20 20Z", violet) +
+      path("#39217f", "M32 5L43 20L36 26L32 34Z") +
+      path("#d8adff", "M32 5L32 24L26 21Z") +
+      path("#241749", "M32 11L37 20L32 30L27 20Z") +
+      path("#43f6ff", "M32 14L35 20L32 25L29 20Z") +
+      path("#f6ffff", "M32 14V22L29 20Z") +
+      path("#dbcaff", "M30 29L32 32V48L30 42Z") +
+      motion("rise", star(9, 32, 2.6) + star(49, 15, 3) + star(50, 48, 2)) +
+      motion("pulse", star(24, 15, 3.2)));
+
+    const kronos = portrait("kronos", "Титан Кронос", 1400, "legendary",
+      ["#ffcb47", "#ec5020", "#8d1520", "#260a24"],
+      ["#fffaca", "#ffad24", "#ffed79", "#f67715", "#90331a"],
+      // Коло годинника за короною.
+      motion("spin",
+        '<circle cx="32" cy="32" r="27" fill="none" stroke="#ffc456" stroke-width="1.5" stroke-dasharray="12 2.137"/>' +
+        '<circle cx="32" cy="32" r="24" fill="none" stroke="#ffec89" stroke-width="4" stroke-dasharray="1.5 11.066"/>') +
+      motion("flare", pair(
+        path("#ff6918", "M22 53Q3 49 5 28L12 36L10 17L23 23Z") +
+        path("#ffe457", "M20 48L9 37L14 39L12 24L20 31Z"))) +
+      // Бронзове обличчя, палаючі очі й борода.
+      path("#6b2020", "M13 22L32 18L51 22L48 42L41 53L32 61L23 53L16 42Z", bronze) +
+      path("#32101a", "M14 24L32 21L50 24L46 34L35 36L32 32L29 36L18 34Z") +
+      pair(
+        path("#d8511c", "M15 28L21 35L27 36L20 41L16 36Z") +
+        path("#ffac2f", "M16 31L21 35L27 36L20 37Z") +
+        path("#ff630e", "M17 27L30 30L27 35L20 33Z") +
+        path("#ffffaa", "M18 27L30 31L26 33L21 32Z") +
+        path("#ff801d", "M14 38L22 43L29 39L32 44L25 57L22 50L18 51Z", bronze, 1.6) +
+        path("#ffd64e", "M16 41L23 46L28 41L24 51L22 48L19 49Z")) +
+      motion("pulse", pair(line("#fff", "M21 29L26 31", 1.8))) +
+      path("#39121b", "M26 42L32 39L38 42L32 49Z") +
+      path("#ff8122", "M32 28L37 37L32 40L27 37Z", bronze, 1.5) +
+      path("#ffdd62", "M32 30V38L28 37Z") +
+      path(metal, "M22 45L27 48L32 45L37 48L42 45L38 55L32 62L26 55Z", bronze, 1.7) +
+      path("#b82f15", "M28 49L32 52L36 49L32 59Z") +
+      // Гостра корона з рубіном у центральному зубці.
+      path(metal, "M14 29L8 12L22 19L32 3L42 19L56 12L50 29L38 25L32 30L26 25Z", bronze, 2.2) +
+      pair(
+        path("#c24812", "M11 15L21 22L16 26Z") +
+        path("#fff7b1", "M13 16L22 20L28 13L23 23Z") +
+        path("#f08513", "M32 6L40 19L37 23L32 19Z")) +
+      path("#97172a", "M32 10L38 19L32 27L26 19Z", bronze, 1.5) +
+      path("#ff4227", "M32 11L37 19L32 23L27 19Z") +
+      path("#fff39f", "M32 12L32 19L27 19Z") +
+      motion("pulse", star(31, 17, 3.5)) +
+      motion("rise", star(10, 40, 2.6) + star(18, 16, 3) + star(55, 29, 2.5) + star(45, 51, 2)));
+    return [hades, kronos];
+  })()
 ];
 
-const AV_SVG = AVATARS.map(a => a.svg);
+// Як і в Ринку, кожна копія портрета отримує власні ідентифікатори градієнтів.
+const AV_SVG = [];
+AVATARS.forEach((av, i) => {
+  Object.defineProperty(AV_SVG, i, { enumerable: true, configurable: true, get: () => av.svg });
+});
+
+// Спільний каркас для бою, гардероба й нагород, зокрема без модуля Ринку.
+// Корпус 92 × 98. Накладки виступають за його межі до 14 одиниць.
+window.DCARD_SHIELDS = (function () {
+  "use strict";
+
+  const SHIELD_GEOMETRY = {
+    heater: {
+      bgD: "M1 12L12 2H80L91 12V56Q91 78 46 97Q1 78 1 56Z",
+      inD: "M5 14L14 6H78L87 14V56Q87 75 46 92Q5 75 5 56Z"
+    },
+    chamfer: {
+      bgD: "M-2 14L10 1H28L34 6H58L64 1H82L94 14V32L89 37V65L75 82L46 97L17 82L3 65V37L-2 32Z",
+      inD: "M2 16L12 5H26L32 10H60L66 5H80L90 16V30L85 35V63L72 79L46 92L20 79L7 63V35L2 30Z"
+    },
+    kite: {
+      bgD: "M0 9L28 5L46 -2L64 5L92 9L85 55L71 73L46 103L21 73L7 55Z",
+      inD: "M5 12L29 9L46 2L63 9L87 12L81 53L68 70L46 97L24 70L11 53Z"
+    },
+    faceted: {
+      bgD: "M-2 4L19 8L29 1H63L73 8L94 4L88 30L94 44L82 55L85 68L61 82L46 99L31 82L7 68L10 55L-2 44L4 30Z",
+      inD: "M3 9L20 12L30 5H62L72 12L89 9L84 30L89 43L78 54L81 66L59 79L46 93L33 79L11 66L14 54L3 43L8 30Z"
+    },
+    imperial: {
+      bgD: "M-1 8H13Q27 8 33 -2L46 -8L59 -2Q65 8 79 8H93L90 32L86 36V61Q86 81 46 98Q6 81 6 61V36L2 32Z",
+      inD: "M4 12H13Q29 12 36 1L46 -4L56 1Q63 12 79 12H88L86 30L82 34V61Q82 78 46 93Q10 78 10 61V34L6 30Z"
+    },
+    baroque: {
+      bgD: "M46 -1Q25 13 10 2C-6 -4 -6 19 7 18Q-3 30 9 40Q15 52 0 61Q4 75 23 78Q37 81 46 99Q55 81 69 78Q88 75 92 61Q77 52 83 40Q95 30 85 18C98 19 98 -4 82 2Q67 13 46 -1Z",
+      inD: "M46 4Q25 17 8 6C1 3 1 15 14 14Q1 29 12 37Q20 52 5 63Q10 72 24 74Q37 76 46 91Q55 76 68 74Q82 72 87 63Q72 52 80 37Q91 29 78 14C91 15 91 3 84 6Q67 17 46 4Z"
+    }
+  };
+
+  function render(meta, uid, drawRelief) {
+    const shape = Object.hasOwn(SHIELD_GEOMETRY, meta.shape) ? meta.shape : "heater";
+    const geo = SHIELD_GEOMETRY[shape];
+    const c = meta.colors;
+    const bgId = uid("shBg");
+    const sheenId = uid("shHi");
+    const tier = meta.rarIdx;
+    const relief = drawRelief ? drawRelief(meta, sheenId) : "";
+    return `<svg class="shield-frame-svg sh-shape-${shape} sh-tier-${tier}" viewBox="0 0 92 98" preserveAspectRatio="none" overflow="visible" aria-hidden="true">
+      <defs>
+        <linearGradient id="${bgId}" x1="0" y1="0" x2=".62" y2="1">
+          <stop stop-color="${c.disc1}"/>
+          <stop offset=".52" stop-color="${c.fill}"/>
+          <stop offset="1" stop-color="${c.disc2}"/>
+        </linearGradient>
+        <linearGradient id="${sheenId}" x1=".18" y1="0" x2=".78" y2="1">
+          <stop stop-color="${c.stroke}"/>
+          <stop offset=".2" stop-color="#fffef0"/>
+          <stop offset=".43" stop-color="${c.fill}"/>
+          <stop offset=".72" stop-color="${c.stroke}"/>
+          <stop offset="1" stop-color="${tier === 4 ? "#b66a24" : c.disc2}"/>
+        </linearGradient>
+      </defs>
+      <g stroke-linejoin="round">
+        <path class="shield-bg-path" d="${geo.bgD}" fill="url(#${bgId})" stroke="${c.stroke}" stroke-width="${tier === 0 ? 1.3 : 1.9}"/>
+        <path d="${geo.bgD} ${geo.inD}" fill-rule="evenodd" fill="url(#${sheenId})" opacity="${tier === 0 ? .38 : .88}"/>
+        <path class="shield-inner-path" d="${geo.inD}" fill="none" stroke="${c.inner}"/>
+        ${tier >= 2 ? `<path d="${geo.inD}" transform="translate(3.22 3.43) scale(.93)" fill="none" stroke="${c.inner}" opacity=".74"/>` : ""}
+      </g>
+      ${relief}
+    </svg>`;
+  }
+  return { render };
+})();
 
 const PL_BANNERS = [
-  { id: "obsidian", name: "Темний Обсидіан", theme: "carbon",   shape: "heater",   fxClass: "",                preview: "linear-gradient(180deg, #1a202c 0%, #0e121b 66%, #07090f 100%)" },
-  { id: "marble",   name: "Античний Мармур", theme: "imperial", shape: "heater",   fxClass: "",                preview: "linear-gradient(155deg, #475569 0%, #1e293b 55%, #0f172a 100%)" },
-  { id: "crimson",  name: "Багряний Оксамит", theme: "crimson", shape: "kite",     fxClass: "sh-fx-crimson",   preview: "linear-gradient(165deg, #7f1d1d 0%, #450a0a 56%, #1c0404 100%)" },
-  { id: "sapphire", name: "Сапфірова Безодня", theme: "frost",  shape: "faceted",  fxClass: "",                preview: "linear-gradient(165deg, #1e3a8a 0%, #0f172a 58%, #04091a 100%)" },
-  { id: "jade",     name: "Нефритовий Ліс",  theme: "emerald",  shape: "kite",     fxClass: "sh-fx-emerald",   preview: "linear-gradient(165deg, #065f46 0%, #022c22 58%, #01130f 100%)" },
-  { id: "bronze",   name: "Бронза Гефеста",  theme: "imperial", shape: "chamfer",  fxClass: "",                preview: "linear-gradient(165deg, #78350f 0%, #451a03 58%, #1c0a01 100%)" },
-  { id: "frost",    name: "Крижаний Моноліт", theme: "frost",   shape: "faceted",  fxClass: "sh-fx-frost",     gloryReq: 250,  preview: "linear-gradient(160deg, #38bdf8 0%, #0369a1 52%, #082f49 100%)" },
-  { id: "magma",    name: "Розпечена Магма", theme: "magma",    shape: "baroque",  fxClass: "sh-fx-flame",     gloryReq: 600,  preview: "linear-gradient(160deg, #f97316 0%, #991b1b 54%, #1c0505 100%)" },
-  { id: "astral",   name: "Зоряний Астрал",  theme: "astral",   shape: "baroque",  fxClass: "sh-fx-cosmic",    gloryReq: 1000, preview: "linear-gradient(155deg, #a855f7 0%, #312e81 52%, #09061a 100%)" },
-  { id: "imperial", name: "Царський Лавр",   theme: "imperial", shape: "imperial", fxClass: "sh-fx-imperial",  gloryReq: 1500, preview: "linear-gradient(155deg, #fde047 0%, #a16207 48%, #2e1503 100%)" },
+  { id: "obsidian", name: "Темний Обсидіан", theme: "carbon", shape: "heater", rarity: "common",
+    shieldColors: { fill: "#1d2435", stroke: "#9daabc", inner: "#aabbd477", glow: "transparent", disc1: "#485269", disc2: "#07090f" } },
+  { id: "marble", name: "Античний Мармур", theme: "imperial", shape: "heater", rarity: "common",
+    shieldColors: { fill: "#647184", stroke: "#e5dfce", inner: "#fffbeb88", glow: "transparent", disc1: "#d8e1e6", disc2: "#252f3f" } },
+  { id: "crimson", name: "Багряний Оксамит", theme: "crimson", shape: "kite", rarity: "rare", variantIdx: 1,
+    shieldColors: { fill: "#640e25", stroke: "#efa49a", inner: "#fecdd392", glow: "#fb40552b", disc1: "#bc3146", disc2: "#23040f" } },
+  { id: "sapphire", name: "Сапфірова Безодня", theme: "frost", shape: "faceted", rarity: "rare", variantIdx: 2,
+    shieldColors: { fill: "#173880", stroke: "#a7d3ff", inner: "#bae6fd99", glow: "#399aff35", disc1: "#367be9", disc2: "#04091a" } },
+  { id: "jade", name: "Нефритовий Ліс", theme: "emerald", shape: "baroque", rarity: "rare", variantIdx: 3,
+    shieldColors: { fill: "#065543", stroke: "#97e3c1", inner: "#a7f3d08f", glow: "#10b98136", disc1: "#19aa80", disc2: "#031f19" } },
+  { id: "bronze", name: "Бронза Гефеста", theme: "imperial", shape: "chamfer", rarity: "common",
+    shieldColors: { fill: "#713916", stroke: "#d99a64", inner: "#ffcf9085", glow: "transparent", disc1: "#bf7b47", disc2: "#231105" } },
+  { id: "frost", name: "Крижаний Моноліт", theme: "frost", shape: "faceted", fxClass: "sh-fx-frost", gloryReq: 250, rarity: "epic",
+    shieldColors: { fill: "#075989", stroke: "#c4f5ff", inner: "#b5edffbd", glow: "#38bdf890", disc1: "#47cbff", disc2: "#061a3d" } },
+  { id: "magma", name: "Розпечена Магма", theme: "magma", shape: "baroque", fxClass: "sh-fx-flame", gloryReq: 600, rarity: "epic",
+    shieldColors: { fill: "#82192a", stroke: "#ffbb69", inner: "#ffb577bc", glow: "#ff5f1999", disc1: "#ff741a", disc2: "#230514" } },
+  { id: "astral", name: "Зоряний Астрал", theme: "astral", shape: "baroque", fxClass: "sh-fx-cosmic", gloryReq: 1000, rarity: "mythic",
+    shieldColors: { fill: "#35216a", stroke: "#f0bcff", inner: "#f1bbffca", glow: "#ac52ffa8", disc1: "#9952fc", disc2: "#0e0629" } },
+  { id: "imperial", name: "Царський Лавр", theme: "imperial", shape: "imperial", fxClass: "sh-fx-imperial", gloryReq: 1500, rarity: "legendary",
+    shieldColors: { fill: "#84400c", stroke: "#ffe49a", inner: "#ffefabe6", glow: "#ffbc29ba", disc1: "#ffcd49", disc2: "#341307" } },
   {
     id: "glacial_bastion",
     name: "Крижаний Бастіон",
@@ -2051,7 +2212,7 @@ const PL_BANNERS = [
     campaignChestId: "ch2_21",
     snowBlockFx: true,
     desc: "Напівпрозорий гранований льодовий щит із ефектом снігової пилюки при блокуванні удару",
-    preview: "linear-gradient(155deg, rgba(224,242,254,0.92) 0%, rgba(56,189,248,0.72) 48%, rgba(12,74,110,0.94) 100%)"
+    shieldColors: { fill: "#0c6086", stroke: "#e0f2fe", inner: "#d2f6ffbe", glow: "#38bdf899", disc1: "#93eaff", disc2: "#09244d" }
   },
   {
     id: "aegis_permafrost",
@@ -2064,9 +2225,12 @@ const PL_BANNERS = [
     campaignChestId: "ch2_33",
     snowBlockFx: true,
     desc: "Преміальний крижано-золотий щит із анімацією морозного сяйва та сніговою пилюкою",
-    preview: "linear-gradient(150deg, #fef08a 0%, #38bdf8 46%, #0c4a6e 82%, #78350f 100%)"
+    shieldColors: { fill: "#095680", stroke: "#ffe59e", inner: "#bcfaffdf", glow: "#5acfffcc", disc1: "#4fcfff", disc2: "#0c1b37" }
   }
-];
+].map(banner => {
+  const { disc1, fill, disc2 } = banner.shieldColors;
+  return { fxClass: "", ...banner, preview: `linear-gradient(155deg, ${disc1}, ${fill} 52%, ${disc2})` };
+});
 
 // ===== СОРОЧКИ КАРТ, ТИТУЛИ, 5 ЛІГ ТА «ДОРОГА СЛАВИ» (15 ВІХ) =====
 const CARD_BACKS = [
