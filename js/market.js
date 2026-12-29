@@ -497,106 +497,162 @@
   }
 
   // ===== 3A. ПЛАШКИ ПРОФІЛЮ (47 шт: 1 базова + 1 бос Глави 1 + 45 Ринку = по 9 на кожну рідкість) =====
-  const PROFILE_BANNERS = [
-    {
-      id: "default",
-      name: "Обсидіан Агори",
-      rarity: "common",
-      free: true,
-      desc: "Класична обсидіанова плашка дуелянта",
-      bg: "linear-gradient(135deg, #1b2334 0%, #0e1320 100%)",
-      border: "rgba(250, 204, 21, 0.45)",
-      fxClass: "pb-default"
-    },
-    {
-      id: "pb_polis_laurel",
-      name: "Лавр Поліса",
-      rarity: "epic",
-      campaignLvl: 10,
-      desc: "Ексклюзивна плашка переможця Центуріона в Главі I «Шляху Арен»",
-      bg: "linear-gradient(135deg, #7c2d12 0%, #92400e 42%, #1e1b4b 100%)",
-      border: "#fde047",
-      fxClass: "pb-olympus"
-    },
-    {
-      id: "pb_marble_hall",
-      name: "Мармур Парфенону",
-      rarity: "common",
-      desc: "Світлі античні прожилки мармуру та оливкова позолота",
-      bg: "linear-gradient(135deg, #334155 0%, #1e293b 52%, #0f172a 100%)",
-      border: "#6ee7b7",
-      fxClass: "pb-marble"
-    },
-    {
-      id: "pb_aegean_bronze",
-      name: "Бронза Егейського Моря",
-      rarity: "rare",
-      desc: "Кована бронза з бірюзовими відблисками хвиль Посейдона",
-      bg: "linear-gradient(135deg, #0c4a6e 0%, #1e3a5f 48%, #451a03 100%)",
-      border: "#38bdf8",
-      fxClass: "pb-aegean"
-    },
-    {
-      id: "pb_zeus_storm",
-      name: "Блискавки Зевса",
-      rarity: "epic",
-      desc: "Грозове небо Олімпу з живими електричними дугами",
-      bg: "linear-gradient(135deg, #3b0764 0%, #1e1b4b 52%, #090d24 100%)",
-      border: "#c084fc",
-      fxClass: "pb-zeus"
-    },
-    {
-      id: "pb_tartarus_fire",
-      name: "Вогонь Тартару",
-      rarity: "mythic",
-      desc: "Анімоване полум'я підземної кузні та розпечені вуглини",
-      bg: "linear-gradient(135deg, #7f1d1d 0%, #450a0a 52%, #180404 100%)",
-      border: "#f87171",
-      fxClass: "pb-tartarus"
-    },
-    {
-      id: "pb_olympus_radiance",
-      name: "Золоте Сяйво Олімпу",
-      rarity: "legendary",
-      desc: "Анімоване сонячне сяйво верховного пантеону богів",
-      bg: "linear-gradient(135deg, #a16207 0%, #5c2d06 46%, #1f0e02 100%)",
-      border: "#fde047",
-      fxClass: "pb-olympus"
-    }
+  // Ключі тем у збереженнях лишаються незалежними від оформлення.
+  const bannerStories = [
+    [
+      ["basalt","Базальт Фери","Шестигранні злами застиглого каменю","292f39","9caeb9"],
+      ["steel","Криця Спарти","Поліровані смуги збройової сталі","344353","b7cfdf"],
+      ["clay","Теракота Кносса","Випалена глина з розписом гончарів","713726","f6b58b"],
+      ["pebble","Галька Егіни","Окатані морем камінці мілководдя","354947","accebe"],
+      ["paper","Пергамент Архімеда","Лінії циркуля на старому сувої","725231","efce90"],
+      ["crypt","Катакомби Коринфа","Кам’яні арки під старим містом","413839","c8ac91"],
+      ["ash","Попіл Помпеїв","Сірі шари попелу над містом","484550","c3bac0"],
+      ["slate","Сланець Пеліону","Тонкі відколи синього сланцю","263c51","9cc2db"]
+    ], [
+      ["meander","Меандр Еллади","Різьблений лабіринт на синій кераміці","24498c","fbd382"],
+      ["rime","Іній Олімпу","Крижані розетки гірського перевалу","266780","c7faff"],
+      ["spears","Списи фаланги","Бронзові вістря македонського строю","792833","ffcc83"],
+      ["scales","Луска Нерея","Смарагдова кольчуга морського бога","116052","81f1ca"],
+      ["surf","Хвилі Ітаки","Білі гребені в гавані Одіссея","135494","8fe8ff"],
+      ["amber","Бурштин Фаетона","Мозаїка зі скам’янілих сліз Геліад","89431c","ffd168"],
+      ["onyx","Онікс Нікти","Чорні ромби зі срібною інкрустацією","352e52","ceb7ff"],
+      ["silk","Багряний шовк","Малинові складки царської мантії","851039","ff9abb"]
+    ], [
+      ["hydra","Лернейська гідра","Три голови над водами Лерни","166256","7ffed2"],
+      ["eye","Око циклопа","Золотий погляд Поліфема в темряві печери","782a40","ffd481"],
+      ["peaks","Снігові вершини","Засніжені хребти Пінду під місяцем","365691","d8fcff"],
+      ["cliff","Храм на скелі","Святилище Афіни над урвищем","744059","ffdfa2"],
+      ["meteors","Метеоритний дощ","Зорепад над нічним Егейським морем","4d2885","ebbbff"],
+      ["wings","Крила Ніки","Мармурове пір’я богині перемоги","245286","ffeca9"],
+      ["grid","Кібер-сітка Дедала","Вузли блакитного лабіринту в перспективі","133b77","5afcff"],
+      ["olive","Оливковий гай","Старі оливи на пагорбах Аттики","3b5829","d8ed8a"]
+    ], [
+      ["aurora","Полярне сяйво","Бірюзові завіси над фіолетовими горами","343075","57ffdb"],
+      ["leviathan","Хвилі Левіафана","Спина велетня розтинає приплив","08476d","54e5fa"],
+      ["volcano","Пробудження Етни","Розпечене жерло дихає над Сицилією","731a24","ff963e"],
+      ["vortex","Вихор Астралу","Спіраль зоряного пилу довкола ядра","532284","efa3ff"],
+      ["flames","Танець вогню","Полум’я Гестії над бронзовою чашею","922421","ffca54"],
+      ["fog","Туман Елізію","Срібні пасма між кипарисами","345362","b9ffe4"],
+      ["blizzard","Крижаний шторм","Хуртовина на синьому льодовику","123975","95dcff"],
+      ["flux","Потік ефіру","Світлові нитки течуть між орбітами","59266f","ff86e4"]
+    ], [
+      ["jungle","Тропічні джунглі","Сяйво світлячків під рухливим шатром ліан","075139","93ffad"],
+      ["stars","Зоряне небо Олімпу","Падаюча зоря перетинає сузір’я Оріона","272361","bfc7ff"],
+      ["caldera","Кальдера титана","Ріки лави під золотим дощем іскор","801c18","ff913b"],
+      ["styx","Водоспад Стіксу","Потоки ефіру зникають у тумані підземного світу","12316c","6ffaff"],
+      ["gardens","Сади Гесперид","Пелюстки золотих яблунь у вечірньому саду","546022","ffdc65"],
+      ["throne","Трон блискавок","Електричні дуги над престолом громовержця","403093","c0cfff"],
+      ["winter","Вічна мерзлота Борея","Сніжинки кружляють навколо кришталевих піків","125884","ceffff"],
+      ["helios","Колісниця Геліоса","Золоте колесо мчить крізь сонячний ореол","a54713","fff39a"]
+    ]
   ];
 
-  // Генеруємо ще по 8 унікальних тематичних плашок на кожну з 5 рідкостей (40 нових -> разом 9 на рідкість у Ринку)
-  const BANNER_FX_MAP = {
-    cyber: "pb-fx-cyber",
-    crimson: "pb-fx-crimson",
-    astral: "pb-fx-astral",
-    frost: "pb-fx-frost",
-    emerald: "pb-fx-emerald",
-    imperial: "pb-fx-imperial",
-    magma: "pb-fx-magma",
-    carbon: "pb-fx-carbon",
-    aurora: "pb-fx-aurora"
-  };
+  function profileDesign(id, rarity, theme, [scene,name,desc,tone,ink]) {
+    const level = RARITY_KEYS.indexOf(rarity);
+    const border = level === 4 ? "#ffdc85" : "#" + ink + (level ? "dd" : "83");
+    const base = `linear-gradient(112deg,#0a111f,#${tone}99 55%,#${tone}),#0b101c`;
+    const light = `radial-gradient(ellipse at 84% 49%,#${ink}59,transparent 44%)`;
+    const bg = level >= 2 ? light + "," + base : base;
+    return {id,name,rarity,theme,desc,border,bg,scene,ink:"#"+ink,
+      fxClass:`insignia insignia-${rarity} scene-${scene}`};
+  }
 
-  RARITY_KEYS.forEach((rk, rIdx) => {
-    for (let i = 0; i < 8; i++) {
-      const thKey = THEME_KEYS[(i + rIdx) % THEME_KEYS.length];
-      const th = THEMES[thKey];
-      const suf = RARITY_SUFFIXES[rk][i];
-      const angle = 115 + ((i * 19 + rIdx * 13) % 50);
-      const midStop = 42 + ((i * 7) % 18);
-      PROFILE_BANNERS.push({
-        id: `pb_${rk}_${thKey}_${i}`,
-        name: `${th.label}: ${suf}`,
-        rarity: rk,
-        theme: thKey,
-        desc: `Стильна плашка у тематиці «${th.label}» з переливчастим візерунком`,
-        bg: `radial-gradient(circle at ${22 + (i * 9) % 55}% 25%, ${th.c3}44 0%, transparent 56%), linear-gradient(${angle}deg, ${th.c2} 0%, ${th.c1} ${midStop}%, #060912 100%)`,
-        border: rIdx >= 3 ? th.stroke : th.hi,
-        fxClass: BANNER_FX_MAP[thKey] || "pb-default"
-      });
-    }
+  const PROFILE_BANNERS = [
+    {...profileDesign("default","common","carbon",["agora","Обсидіан Агори","Матова кладка античної площі","242631","b2a18b"]),free:true},
+    {...profileDesign("pb_polis_laurel","epic","imperial",["laurel","Лавр Поліса","Золотий вінець і Парфенон за перемогу над Центуріоном","79401e","ffdd77"]),campaignLvl:10},
+    profileDesign("pb_marble_hall","common","frost",["marble","Мармур Парфенону","Світлі прожилки на колонах Акрополя","455975","b6d2d9"]),
+    profileDesign("pb_aegean_bronze","rare","cyber",["aegean","Бронза Егейського моря","Тризуб Посейдона в морській піні","14576b","ffc979"]),
+    profileDesign("pb_zeus_storm","epic","astral",["storm","Гроза Зевса","Блискавка розколює хмари над Додоною","423474","ddceff"]),
+    profileDesign("pb_tartarus_fire","mythic","crimson",["tartarus","Вогонь Тартару","Жарини над розломами підземелля","701125","ff763b"]),
+    profileDesign("pb_olympus_radiance","legendary","imperial",["radiance","Золоте сяйво Олімпу","Промені світанку крізь лаврові гілки","885111","ffe68e"])
+  ];
+
+  bannerStories.forEach((stories, level) => {
+    const rarity = RARITY_KEYS[level];
+    stories.forEach((story, i) => {
+      const theme = THEME_KEYS[(i + level) % THEME_KEYS.length];
+      PROFILE_BANNERS.push(profileDesign(`pb_${rarity}_${theme}_${i}`, rarity, theme, story));
+    });
   });
+
+  // Векторні шари не мають id і можуть повторюватися в одному документі.
+  const bannerLayerCache = new WeakMap();
+  function renderBannerLayersHtml(banner) {
+    if (bannerLayerCache.has(banner)) return bannerLayerCache.get(banner);
+    const html = buildBannerLayers(banner);
+    bannerLayerCache.set(banner, html);
+    return html;
+  }
+
+  function buildBannerLayers(banner) {
+    const {scene,ink,rarity} = banner;
+    const repeat = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join("");
+    const path = (d,fill="none",width=2) => `<path d="${d}" fill="${fill}" stroke-width="${width}"/>`;
+    const night = "#0a1021", gold = "#ffdb78";
+    const group = (motion,content) => `<g class="art-${motion}">${content}</g>`;
+    const mirror = shape => shape + `<g transform="translate(200 0) scale(-1 1)">${shape}</g>`;
+    const disc = (x,y,r,fill=ink) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="none"/>`;
+    const hills = path("M0 120 40 86 61 94 115 42 157 88 182 65 210 80V130Z",night,0);
+    const snow = path("M69 86 115 42 153 84 119 63 123 78 106 63Z",ink,0);
+    const temple = path("M64 51 110 30 156 51ZM68 56H152M65 88H155M60 93H160",night,3)
+      +repeat(6,i=>path(`M${75+i*14} 60v24`, "none",6));
+    const waves = repeat(4,i=>path(`M-20 ${79+i*13}q15 -13 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0`, "none",2));
+    const cloud = path("M3 41Q8 20 43 24Q69 -8 102 20Q149 -4 160 26Q196 19 209 48L175 40 144 51 90 38 62 48Z",night,1);
+    const lightning = path("M132 26 88 68 111 65 75 115 151 52 125 56 156 26Z","#fff8d6",1);
+    const rays = repeat(20,i=>`<path transform="rotate(${i*18} 110 60)" d="M107 37 110 -27 113 37Z" fill="${ink}" opacity=".47" stroke="none"/>`);
+    const branch = path("M105 113Q20 94 59 22")
+      +repeat(7,i=>`<path transform="rotate(${-i*14} 100 58)" d="M45 47Q32 45 24 28Q41 30 45 47Q44 32 57 24Q56 39 45 47" fill="${ink}" stroke="none"/>`);
+    const tree = path("M116 123Q90 88 113 56L84 29 115 46 160 12 132 49 185 40 125 62 111 90 135 122Z",night,1)
+      +repeat(15,i=>`<ellipse cx="${66+i*47%126}" cy="${6+i*17%48}" rx="13" ry="6" fill="${ink}" opacity=".${3+i%6}" transform="rotate(-18 128 30)"/>`);
+    const sparks = repeat(19,i=>disc(23+i*73%176,5+i*47%112,.7+i%4*.45,rarity==="legendary"?gold:ink));
+    const spires = path("M21 120 50 39 72 72 100 5 130 80 162 32 191 120Z",night)
+      +path("M50 40 56 111 70 73ZM100 6 92 98 120 75ZM162 33 145 96 171 75Z",ink,0);
+    const lava = path("M0 99 67 66 91 74 145 17 135 48 162 41 197 5M91 74 80 96 115 82 102 116M67 66 50 59 19 65M136 48 177 65 159 74 209 102","none",4);
+    const stars = repeat(35,i=>disc(6+i*73%188,3+i*41%111,.5+i%3*.45,"#fffbea"));
+    const orbit = repeat(4,i=>`<ellipse cx="112" cy="60" rx="78" ry="23" transform="rotate(${i*45} 112 60)" stroke-width="1.5"/>`);
+    const cliff = path("M0 130 32 106 44 91 177 91 202 112V130Z",night,1);
+    const wing = path("M99 84Q80 24 12 11Q22 35 68 47L19 35Q29 54 72 60L34 55Q42 72 81 73L54 71Q65 92 99 95Z",ink,1);
+    const crest = path("M18 87Q45 84 58 69T106 69Q154 93 199 55V130H15Z",night,1);
+    const mist = repeat(5,i=>path(`M0 ${55+i*11}q44 -16 96 0t120 0`,"none",6));
+    const eruption = path("M0 128 52 86 90 42 130 42 168 89 210 119Z",night)
+      +group("heat",path("M88 42 130 42 155 84 119 58 122 113 99 54 65 89Z",ink,0));
+    let art = "";
+    switch (scene) {
+      case "meander": art = repeat(6,i=>path(`M${i*34} 75v-30h27v22h-18V54h9M${i*34} 75h34`,"none",4)); break;
+      case "marble": art = temple; break;
+      case "aegean": art = waves + path("M115 88V10M104 23 115 10 126 23M81 23V43Q81 69 115 69T149 43V23M71 36 81 23 91 36M139 36 149 23 159 36","none",5); break;
+      case "laurel": art = '<g transform="translate(20 20) scale(.73)">'+temple+'</g>'+mirror(branch); break;
+      case "storm": art = hills+group("flash",lightning)+cloud; break;
+      case "tartarus": art = group("heat",lava)+group("rise",sparks); break;
+      case "radiance": art = group("spin",rays)+disc(110,60,21)+mirror(branch)+group("rise",sparks); break;
+      case "hydra": art = repeat(3,i=>`<g transform="rotate(${(i-1)*35} 110 100)">${path("M92 114Q142 54 96 46L67 38 83 22 121 15 111 28Q158 57 118 114",night,3)}${disc(91,30,3)}</g>`)+crest; break;
+      case "eye": art = path("M12 60Q106 -20 192 60Q106 140 12 60Z",night,4)+disc(106,60,32)+path("M106 33Q131 60 106 87Q81 60 106 33",night)+disc(117,47,5,"white"); break;
+      case "peaks": art = disc(155,31,20)+hills+snow+crest; break;
+      case "cliff": art = disc(155,35,27)+temple+cliff; break;
+      case "meteors": art = stars+repeat(6,i=>path(`M${52+i*27} ${35+i*27%65}l64 -55 -60 56Z`,ink))+hills; break;
+      case "wings": art = mirror(wing)+disc(100,39,13,gold); break;
+      case "grid": art = repeat(10,i=>path(`M106 40L${i*44-100} 120M0 ${40+i*i}H200`,"none",1))+path("M106 5 139 40 106 74 73 40Z",night,3); break;
+      case "olive": art = hills+tree; break;
+      case "aurora": art = stars+group("veil",repeat(24,i=>path(`M${i*8} 0q-24 35 7 ${46+30*Math.sin(i*.32)}`,"none",6)))+hills; break;
+      case "leviathan": art = path("M35 91Q62 8 146 62L165 39 163 71 199 60 165 92Z",night,3)+group("tide",waves); break;
+      case "volcano": art = eruption+group("rise",sparks); break;
+      case "vortex": art = group("spin",orbit+stars)+disc(112,60,14); break;
+      case "flames": art = group("flicker",path("M104 95Q55 76 77 34L92 55Q119 33 103 5Q140 26 132 61L147 40Q162 81 117 95Z",ink))+path("M58 90H164L143 107H79Z",night,3); break;
+      case "fog": art = hills+repeat(6,i=>path(`M${60+i*25} 115l10 -${45+i*19%63} 10 90Z`,night,0))+group("drift",mist); break;
+      case "blizzard": art = hills+snow+group("sleet",repeat(28,i=>path(`M${i*47%230} ${i*71%120}l-23 10`))); break;
+      case "flux": art = group("flow",repeat(9,i=>path(`M0 ${i*11}C68 130 115 -40 215 ${i*14}`)))+disc(120,49,9,"white"); break;
+      case "jungle": art = group("sway",mirror(path("M46 -5Q96 84 38 111M5 0Q9 53 70 60Q52 14 5 0ZM47 89Q72 42 96 46Q90 86 47 89Z",night,2)))+group("flies",sparks); break;
+      case "stars": art = group("twinkle",stars)+path("M57 15 82 51 133 25 120 69 165 86 103 102 82 51","none",1)+group("shoot",path("M20 63 98 12 27 64Z","#fff",0)); break;
+      case "caldera": art = hills+group("heat",lava)+group("rise",sparks)+path("M30 94Q108 68 190 94Q108 110 30 94Z",gold); break;
+      case "styx": art = path("M0 120 35 53 78 43 78 12H163V38L210 64V125Z",night)+group("falls",repeat(13,i=>path(`M${84+i*6} ${i*13%32-32}v123`,"none",3)))+group("drift",mist)+group("flies",sparks); break;
+      case "gardens": art = tree+repeat(5,i=>disc(72+i*25,25+i*17%30,6,gold))+group("petals",sparks); break;
+      case "throne": art = group("flash",mirror(path("M12 0 65 45 28 38 72 92 54 55 82 61Z","#fefbff")))+path("M71 96H151V113H71ZM81 80 72 18 110 40 150 18 141 80ZM58 62 89 87H134L165 62 155 96H65Z",night,4)+group("twinkle",sparks); break;
+      case "winter": art = spires+group("snow",repeat(13,i=>path(`M${i*71%206} ${i*39%120}h12m-6 -6v12m-4 -10 8 8m-8 0 8 -8`,"none",1.5))); break;
+      case "helios": art = group("spin",rays)+disc(110,60,37,gold)+disc(110,60,33,night)+group("spin",repeat(8,i=>`<path d="M110 27V60" transform="rotate(${i*45} 110 60)" stroke-width="4"/>`))+path("M9 19H69L89 46H47ZM26 52H68L73 67H47Z",gold)+group("rise",sparks); break;
+    }
+    const vector = art ? `<svg viewBox="0 0 200 120" preserveAspectRatio="xMaxYMid meet" fill="none" stroke="${ink}" stroke-linejoin="round">${art}</svg>` : "";
+    return `<span class="banner-art" aria-hidden="true" style="--ink:${ink}">${vector}</span>`;
+  }
 
   // Діаметр портрета — 64 з 80 одиниць. Центральна ділянка залишається прозорою.
   const AVATAR_FRAMES = (() => {
@@ -2190,8 +2246,7 @@
     }
     if (item.type === "profileBanner") {
       return `<div class="mkt-prev mkt-prev-banner sz-${size} ${item.meta.fxClass || ""}" style="background:${item.meta.bg};border-color:${item.meta.border}">
-        <span class="mkt-pb-dot"></span>
-        <span class="mkt-pb-lines"><i></i><b></b></span>
+        ${renderBannerLayersHtml(item.meta)}
       </div>`;
     }
     if (item.type === "banner") {
@@ -3696,6 +3751,7 @@
     isMarketLocked,
     canAffordAnyCase,
     getProfileBannerById,
+    renderBannerLayersHtml,
     getAvatarFrameById,
     getBattleShieldById,
     getCardBackStyle,

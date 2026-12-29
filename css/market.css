@@ -255,67 +255,6 @@
   z-index: 1;
 }
 
-/* Унікальні ефекти плашок профілю */
-.pb-marble::before,
-.mkt-prev-banner.pb-marble::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(125deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 18px);
-}
-.pb-aegean::before,
-.mkt-prev-banner.pb-aegean::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.45), transparent 55%),
-              radial-gradient(circle at 18% 85%, rgba(245, 158, 11, 0.35), transparent 55%);
-}
-.pb-zeus::before,
-.mkt-prev-banner.pb-zeus::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 20%, rgba(192, 132, 252, 0.32) 48%, rgba(254, 240, 138, 0.4) 50%, transparent 56%);
-  background-size: 220% 100%;
-  animation: pbZeusArc 3.2s linear infinite;
-}
-@keyframes pbZeusArc {
-  0% { background-position: 140% 0; }
-  100% { background-position: -100% 0; }
-}
-.pb-tartarus::before,
-.mkt-prev-banner.pb-tartarus::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 25% 100%, rgba(251, 146, 60, 0.6), transparent 60%),
-    radial-gradient(ellipse at 78% 100%, rgba(239, 68, 68, 0.65), transparent 58%);
-  animation: pbFireGlow 2.4s ease-in-out infinite alternate;
-}
-@keyframes pbFireGlow {
-  0% { opacity: 0.4; transform: translateY(2px); }
-  100% { opacity: 0.85; transform: translateY(-2px); }
-}
-.pb-olympus::before,
-.mkt-prev-banner.pb-olympus::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(120deg, transparent 10%, rgba(254, 240, 138, 0.42) 45%, rgba(255, 255, 255, 0.52) 50%, rgba(250, 204, 21, 0.32) 56%, transparent 85%);
-  background-size: 240% 100%;
-  animation: pbOlympusSweep 3.8s ease-in-out infinite;
-}
-@keyframes pbOlympusSweep {
-  0% { background-position: 150% 0; }
-  100% { background-position: -120% 0; }
-}
 
 /* SVG-рамка навколо аватара у верхній плашці, профілі та бойовому медальйоні */
 .hpp-av-wrap {
@@ -1490,26 +1429,6 @@ body.gfx-perf .mkt-buy-btn.ready::after {
 .mkt-prev-banner.sz-sm { width: 96px; height: 42px; padding: 0 7px; }
 .mkt-prev-banner.sz-lg { width: 170px; height: 64px; padding: 0 12px; }
 .mkt-prev-banner.sz-xl { width: 210px; height: 76px; padding: 0 14px; }
-.mkt-pb-dot {
-  position: relative;
-  z-index: 2;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  border: 1.5px solid rgba(255, 255, 255, 0.65);
-  flex: none;
-}
-.mkt-pb-lines {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1;
-}
-.mkt-pb-lines i { display: block; height: 7px; width: 78%; border-radius: 4px; background: rgba(255, 255, 255, 0.82); }
-.mkt-pb-lines b { display: block; height: 5px; width: 52%; border-radius: 4px; background: rgba(253, 224, 71, 0.72); }
 
 .mkt-prev-cback {
   width: 58px;
@@ -1685,8 +1604,10 @@ body.gfx-perf .mkt-buy-btn.ready::after {
   overflow: hidden;
 }
 .mkt-cbi-art .mkt-prev-banner.sz-sm {
-  transform: scale(0.86);
-  transform-origin: center;
+  width:min(100%,176px);
+  height:auto;
+  aspect-ratio:2.1;
+  border-radius:6px;
 }
 .mkt-cbi-art .mkt-prev-title.sz-sm {
   transform: scale(0.84);
@@ -2072,78 +1993,121 @@ body.gfx-perf .mkt-buy-btn.ready::after {
   border-color: rgba(45, 212, 191, 0.65) !important;
   color: #99f6e4 !important;
 }
-.prof-pill-preview-wrap {
-  margin-top: 8px;
-}
-.prof-pill-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 12px 6px 7px;
-  border-radius: 14px;
-  border: 1.5px solid var(--pb-border, rgba(250, 204, 21, 0.45));
-  background: var(--pb-bg, linear-gradient(135deg, #1b2334, #0e1320));
-  position: relative;
-  overflow: hidden;
-  max-width: 100%;
-}
-.prof-pill-preview > * { position: relative; z-index: 1; }
 
 
 /* ==========================================================================
    6. РОЗШИРЕНІ СТИЛІ КОСМЕТИКИ, ІНВЕНТАР КЕЙСІВ ТА 3-ЕТАПНА 60 FPS АНІМАЦІЯ КЕЙСІВ
    ========================================================================== */
 
-/* Тематичні ефекти для нових плашок профілю */
-.pb-fx-cyber::after,
-.pb-fx-crimson::after,
-.pb-fx-astral::after,
-.pb-fx-frost::after,
-.pb-fx-emerald::after,
-.pb-fx-imperial::after,
-.pb-fx-magma::after,
-.pb-fx-carbon::after,
-.pb-fx-aurora::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.45;
-  z-index: 0;
+/* Оправи плашок. Векторний мотив входить до фону самої плашки. */
+.insignia {isolation:isolate;overflow:hidden;position:relative}
+.insignia.insignia-common {border-width:1px;box-shadow:none}
+.insignia-rare::after,.insignia-epic::after,.insignia-mythic::after,.insignia-legendary::after {
+  content:"";position:absolute;inset:3px;pointer-events:none;
+  border:1px solid #ffffff38;border-radius:inherit
 }
-.pb-fx-cyber::after {
-  background-image:
-    linear-gradient(90deg, rgba(34, 211, 238, 0.22) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(34, 211, 238, 0.16) 1px, transparent 1px);
-  background-size: 16px 16px;
+.insignia-rare::after {
+  clip-path:polygon(0 0,100% 0,100% 28%,96% 28%,96% 72%,100% 72%,100% 100%,0 100%,0 72%,4% 72%,4% 28%,0 28%)
 }
-.pb-fx-crimson::after {
-  background: repeating-linear-gradient(-45deg, rgba(244, 63, 94, 0.22) 0 4px, transparent 4px 14px);
+.insignia-epic::after {
+  inset:0;border-top-color:#fff9;box-shadow:inset -8px 0 20px #e2c6ff26
 }
-.pb-fx-astral::after {
-  background:
-    radial-gradient(circle at 20% 35%, rgba(240, 171, 252, 0.55) 0 1.5px, transparent 2px),
-    radial-gradient(circle at 75% 28%, rgba(255, 255, 255, 0.65) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 52% 72%, rgba(192, 132, 252, 0.6) 0 1.8px, transparent 2.5px);
+.insignia-mythic::after {
+  border:2px ridge #ffe4b988;box-shadow:0 0 0 2px #08071977
 }
-.pb-fx-frost::after {
-  background: linear-gradient(125deg, rgba(224, 242, 254, 0.35) 0%, transparent 45%, rgba(56, 189, 248, 0.28) 100%);
+.insignia-legendary::after {
+  border:1px solid #ffdb88;box-shadow:0 0 0 2px #371c09aa,inset 0 0 10px #ffc55a33;
+  background:linear-gradient(135deg,#ffe4a4 7px,transparent 8px),linear-gradient(315deg,#ffe4a4 7px,transparent 8px)
 }
-.pb-fx-emerald::after {
-  background: radial-gradient(ellipse at 80% 50%, rgba(52, 211, 153, 0.36), transparent 65%);
+/* Фактури й векторні сцени плашок */
+.insignia > .banner-art {
+  position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none;
+  color:var(--ink);border-radius:inherit;z-index:0
 }
-.pb-fx-imperial::after {
-  background: linear-gradient(110deg, transparent 25%, rgba(254, 240, 138, 0.38) 50%, transparent 75%);
+.insignia .banner-art > svg {
+  display:block;position:absolute;right:0;top:0;width:100%;height:100%;max-width:none;
+  mask-image:linear-gradient(90deg,transparent,#000 29%)
 }
-.pb-fx-magma::after {
-  background: radial-gradient(circle at 30% 80%, rgba(251, 146, 60, 0.45), transparent 55%),
-              radial-gradient(circle at 78% 25%, rgba(239, 68, 68, 0.35), transparent 52%);
+.prof-id-card .banner-art > svg {width:35%;right:1%}
+.lb-row.insignia .banner-art > svg {width:25%;right:17%;opacity:.78}
+.insignia-common .banner-art {opacity:.54}
+.insignia-common .banner-art svg {opacity:.48}
+.scene-agora .banner-art {background:repeating-linear-gradient(112deg,#fff1 0 1px,transparent 1px 44px),linear-gradient(24deg,#131724 48%,#ffffff12 49%,transparent 68%)}
+.scene-marble .banner-art {background:repeating-linear-gradient(148deg,transparent 0 23px,#fff2 24px,#fff4 25px,transparent 27px 48px),repeating-linear-gradient(22deg,transparent 0 34px,#dbeeff26 35px,transparent 39px)}
+.scene-basalt .banner-art {background:linear-gradient(30deg,#0004 12%,transparent 12.5% 87%,#0004 87.5%),linear-gradient(150deg,#0004 12%,transparent 12.5% 87%,#0004 87.5%),linear-gradient(30deg,#fff1 12%,transparent 12.5% 87%,#fff1 87.5%) 15px 26px;background-size:30px 52px}
+.scene-steel .banner-art {background:repeating-linear-gradient(172deg,#fff1 0 1px,transparent 1px 4px,#0002 4px 5px),linear-gradient(115deg,transparent 50%,#eef5ff55,transparent 80%)}
+.scene-clay .banner-art {background:radial-gradient(ellipse at 50% 0,transparent 51%,#ffb48188 52% 60%,transparent 61%) 0 50%/30px 18px repeat-x,linear-gradient(transparent 31%,#240d0d88 32% 68%,transparent 69%)}
+.scene-pebble .banner-art {background:radial-gradient(ellipse at 25% 30%,#fff2 19%,#0003 21% 23%,transparent 24%),radial-gradient(ellipse at 72% 70%,#080f2499 22%,transparent 24%);background-size:33px 25px}
+.scene-paper .banner-art {background:repeating-radial-gradient(circle at 78% 75%,transparent 0 17px,#321d0bb3 18px 19px,transparent 20px 29px),repeating-linear-gradient(#dfbf8c22 0 1px,transparent 1px 3px)}
+.scene-crypt .banner-art {background:radial-gradient(ellipse at 50% 81%,#0008 0 46%,#c6a88b44 47% 53%,transparent 54%) 0 50%/41px 100%}
+.scene-ash .banner-art {background:radial-gradient(#fff3 1px,transparent 1.4px) 0 0/13px 11px,repeating-linear-gradient(8deg,#1d1b25aa,transparent 8px,#fff1 13px,transparent 22px)}
+.scene-slate .banner-art {background:repeating-linear-gradient(153deg,#243c55 0 8px,#ffffff30 9px,#101b29 10px,transparent 18px 23px)}
+.insignia-rare .banner-art {background-size:30px 30px}
+.scene-meander .banner-art {background:conic-gradient(from 90deg at 70% 70%,transparent 75%,#ffd58a55 0) 0 50%/24px 22px repeat-x,linear-gradient(transparent 27%,#f0bc8055 28% 30%,transparent 31% 69%,#f0bc8055 70% 72%,transparent 73%)}
+.scene-rime .banner-art {background-image:repeating-conic-gradient(from 15deg,#cefaff44 0 4deg,transparent 5deg 45deg)}
+.scene-spears .banner-art {background:repeating-linear-gradient(60deg,transparent 0 18px,#febd7577 19px 21px),repeating-linear-gradient(-60deg,transparent 0 18px,#febd7540 19px 21px)}
+.scene-scales .banner-art {background:radial-gradient(circle at 50% 0,transparent 12px,#8bffdc66 13px 14px,transparent 15px) 0 0/28px 17px,radial-gradient(circle at 50% 0,transparent 12px,#8bffdc44 13px 14px,transparent 15px) 14px 9px/28px 17px}
+.scene-surf .banner-art {background:repeating-radial-gradient(ellipse at 68% 210%,transparent 0 12px,#bfefff66 13px 14px,transparent 15px 20px)}
+.scene-amber .banner-art {background-image:conic-gradient(from 45deg,#ffa32144,#ffdb7a55,#46170466,#ffa32144)}
+.scene-onyx .banner-art {background-image:repeating-linear-gradient(45deg,#c7c2ff55 0 1px,transparent 1px 21.2px),repeating-linear-gradient(-45deg,#c7c2ff55 0 1px,transparent 1px 21.2px)}
+.scene-silk .banner-art {background:repeating-linear-gradient(127deg,#22000f66,transparent 14px,#ff95ab55 24px,#30031366 35px)}
+.insignia-rare .banner-art::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--ink) 6px,transparent 7px),
+    linear-gradient(315deg,var(--ink) 6px,transparent 7px)
 }
-.pb-fx-carbon::after {
-  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 3px, transparent 3px 8px);
+.insignia .banner-art {mask-image:linear-gradient(90deg,#0007,#000 65%)}
+.prof-id-card .banner-art {mask-image:linear-gradient(90deg,#0005,#0003 51%,#000 76%)}
+.prof-id-card .banner-art:has(svg),.lb-row .banner-art:has(svg) {mask-image:none}
+@media(max-width:580px) {
+  .prof-id-card .banner-art > svg {width:30%;right:0;mask-image:linear-gradient(90deg,transparent,#000 44%)}
 }
-.pb-fx-aurora::after {
-  background: linear-gradient(100deg, rgba(45, 212, 191, 0.32), rgba(192, 132, 252, 0.32), rgba(56, 189, 248, 0.26));
+.banner-art :where(g[class^="art-"]) {transform-box:fill-box;transform-origin:center}
+.banner-art .art-veil,.banner-art .art-drift {opacity:.36}
+.banner-art .art-sway {transform-origin:center top}
+.banner-art .art-spin {transform-box:view-box;transform-origin:55% 50%}
+.banner-art .art-falls {stroke-dasharray:21 3 41 6;opacity:.8}
+.scene-laurel .banner-art svg {color:#ffe49e}
+.insignia:is(.insignia-legendary,.insignia-mythic,.scene-laurel)::before {
+  content:"";position:absolute;inset:0 auto 0 0;width:26%;pointer-events:none;z-index:1;opacity:0;
+  background:linear-gradient(112deg,transparent 16%,#ffe6ab22 37%,#fff9d26b 50%,transparent 70%)
+}
+@keyframes insigniaLight {
+  0%,18% {transform:translateX(-130%);opacity:0}
+  37% {opacity:.8}
+  65%,100% {transform:translateX(420%);opacity:0}
+}
+@keyframes pbSpin {to {transform:rotate(360deg)}}
+@keyframes pbFlash {0%,65%,72%,100% {opacity:.25} 68%,77% {opacity:1}}
+@keyframes pbRise {0% {transform:translateY(43%);opacity:0} 45% {opacity:1} 100% {transform:translateY(-46%);opacity:0}}
+@keyframes pbFall {0% {transform:translate(5%,-36%);opacity:0} 54% {opacity:1} 100% {transform:translate(-14%,41%);opacity:0}}
+@keyframes pbDrift {from {transform:translateX(-12%);opacity:.18} to {transform:translateX(9%);opacity:.58}}
+@keyframes pbSway {from {transform:rotate(-4deg) translateX(-2%)} to {transform:rotate(4deg) translateX(2%)}}
+@keyframes pbGlow {from {opacity:.4} to {opacity:1}}
+@keyframes pbFlame {from {transform:scale(.95,.82) skewX(-7deg);opacity:.74} to {transform:scale(1.05,1.09) skewX(6deg)}}
+@keyframes pbShooting {0%,70% {opacity:0;transform:translate(140%,-90%)} 78% {opacity:1} 93%,100% {opacity:0;transform:translate(-45%,110%)}}
+@keyframes pbFloat {0%,100% {transform:translateY(6%);opacity:.48} 38% {transform:translate(4%,-8%);opacity:1} 70% {transform:translate(-5%,-6%);opacity:.75}}
+@keyframes pbWater {from {transform:translateY(-7%)} to {transform:translateY(9%)}}
+@media (prefers-reduced-motion:no-preference) {
+  .insignia:is(.insignia-legendary,.insignia-mythic,.scene-laurel)::before {animation:insigniaLight 6s ease-in-out infinite}
+  .banner-art .art-spin {animation:pbSpin 30s linear infinite}
+  .scene-vortex .art-spin {animation-duration:18s}
+  .art-flash {animation:pbFlash 5s infinite}
+  .art-rise {animation:pbRise 4s linear infinite}
+  .art-snow,.art-sleet,.art-petals {animation:pbFall 6s linear infinite}
+  .art-sleet {animation-duration:2s}
+  .art-veil,.art-drift,.art-flow,.art-tide {animation:pbDrift 4s ease-in-out infinite alternate}
+  .art-tide {animation-duration:2s}
+  .art-sway {animation:pbSway 5s ease-in-out infinite alternate}
+  .art-twinkle,.art-heat {animation:pbGlow 1.8s ease-in-out infinite alternate}
+  .banner-art .art-flicker {animation:pbFlame 1.4s ease-in-out infinite alternate;transform-origin:center bottom}
+  .art-shoot {animation:pbShooting 7s linear infinite}
+  .art-flies {animation:pbFloat 7s ease-in-out infinite}
+  .art-falls {animation:pbWater 1.6s ease-in-out infinite alternate}
+}
+.art-shoot {opacity:0}
+body:is(.perf-no-arena-anim,.gfx-no-glow,.perf-no-blur,.perf-vfx-reduced,.gfx-no-particles,.gfx-no-map-anim) .insignia::before,
+body:is(.perf-no-arena-anim,.gfx-no-glow,.perf-no-blur,.perf-vfx-reduced,.gfx-no-particles,.gfx-no-map-anim) .banner-art g {
+  animation:none!important
 }
 
 

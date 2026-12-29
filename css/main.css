@@ -142,6 +142,213 @@ body::after {
  transition: transform .85s cubic-bezier(.45, 0, .2, 1);
 }
 #seats { position: absolute; inset: 0; }
+#altar-plane { display: contents; }
+
+/* Класична арена. Щити й SVG променів мають спільну нерухому систему координат. */
+body.arena-classic #stage {
+ --view: perspective(3600px) rotateX(35deg) scale(.98);
+ --camera-time: 540ms cubic-bezier(.22,.72,.24,1);
+ --duel-scale: 1;
+}
+body.arena-classic #stage #world {
+ transform: none !important;
+ transition: none;
+}
+body.arena-classic #altar-plane {
+ display: block;
+ position: absolute;
+ inset: 0;
+ margin: auto;
+ width: var(--classic-altarWidth);
+ height: var(--classic-altarHeight);
+ pointer-events: none;
+ transform: var(--view);
+ transition: transform var(--camera-time);
+}
+body.arena-classic #stage #world + #table {
+ inset: 5%;
+ scale: none;
+ transform: scale(var(--duel-scale));
+ transition: transform var(--camera-time);
+}
+body.arena-classic #tbl, body.arena-classic .tbl-ripple {
+ inset: 0;
+ margin: auto;
+}
+body.arena-classic #tbl { width: 100%; height: 100%; }
+body.arena-classic #ring { opacity: .35; }
+body.arena-classic #stage[data-compact] { --view: perspective(1900px) rotateX(34deg); }
+@media (prefers-reduced-motion: no-preference) {
+ body.arena-classic:not(.gfx-no-particles,.gfx-no-cine,.perf-no-arena-anim) #stage[data-camera="choice"] {
+  --view: perspective(3100px) rotateX(41deg) scale(1.032);
+ }
+ body.arena-classic:not(.gfx-no-particles,.gfx-no-cine,.perf-no-arena-anim) #stage[data-camera="duel"] {
+  --view: perspective(3400px) rotateX(37deg) scale(1.012);
+  --duel-scale: 1.035;
+ }
+ @media (max-width: 520px), (max-height: 540px) {
+  body.arena-classic:not(.gfx-no-particles,.gfx-no-cine,.perf-no-arena-anim) #stage[data-camera="choice"] {
+  --view: perspective(3600px) rotateX(38deg) scale(1.01);
+  }
+ }
+}
+body.arena-classic #table .tc .card {
+ width: var(--classic-cardWidth);
+ height: calc(var(--classic-cardWidth) * 1.4);
+ animation: none;
+ filter: none;
+}
+body.arena-classic #table .tc .who {
+ top: calc(100% + 6px);
+ left: -4px;
+ right: -4px;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+body.arena-classic #table .tc::after {
+ inset: 4% -7% -13%;
+ width: auto;
+ height: auto;
+ margin: 0;
+ z-index: -1;
+ background: radial-gradient(ellipse,#000d 26%,#0006 54%,transparent 73%);
+ animation: none;
+ opacity: 0;
+ transition: opacity 120ms ease-out;
+}
+body.arena-classic #table .tc.landed::after { opacity: 1; }
+@keyframes classic-card-trail {
+ 0%,100% { opacity: 0; transform: translate(0,0); }
+ 45% { opacity: .16; transform: translate(var(--trail-x),var(--trail-y)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+ body.arena-classic:not(.perf-no-blur,.gfx-no-particles) .tc.flight-trail:not(.landed)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  background: linear-gradient(130deg,#ffe3a9,#70aaad);
+  opacity: 0;
+  animation: classic-card-trail .28s ease-out;
+ }
+}
+body.arena-classic #hand {
+ transition: transform .4s cubic-bezier(.2,.75,.25,1), opacity .3s;
+}
+body.arena-classic #hand .card { transition-property: transform, opacity !important; }
+body.arena-classic #hand:not(.off,.dragging) .card:focus-visible {
+ outline: 2px solid #ffe4a1;
+ outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+ body.arena-classic #stage[data-camera="choice"] ~ #hand:not(.off) { transform: translateY(-8px); }
+ body.arena-classic #hand:not(.off,.dragging) .card:is(:focus-visible,.picked-card) {
+  transform: translateY(-15px) perspective(540px) rotateX(4deg) scale(1.04) !important;
+  z-index: 160 !important;
+ }
+ @media (hover: hover) and (min-width: 768px) {
+  body.arena-classic #hand:not(.off,.dragging) .card:hover {
+   transform: translateY(-13px) perspective(540px) rotateX(5deg) rotateY(-3deg) scale(1.045) !important;
+   z-index: 160 !important;
+  }
+ }
+}
+body.arena-classic #hand:is(.off,.dragging) .card {
+ transform: translateY(var(--wy,0px)) rotate(var(--wr,0deg)) !important;
+}
+body.arena-classic #stage #seats .pl[data-side="center"] #tmr {
+ left: -60px !important;
+ top: 0 !important;
+ bottom: auto !important;
+}
+body.arena-classic #stage #seats[data-players="2"] #p0 #tmr {
+ left: calc(100% + 62px) !important;
+ top: -20px !important;
+}
+body.arena-classic #stage[data-compact] #seats .pl { transform: translate(-50%,-50%) scale(.66); }
+body.arena-classic #stage[data-compact] #seats .pl[data-side="left"] #tmr,
+body.arena-classic #stage[data-compact] #seats .pl[data-side="right"] #tmr {
+ left: calc(100% + 66px) !important;
+ top: 15% !important;
+ bottom: auto !important;
+}
+body.arena-classic #stage[data-compact] #seats .pl[data-side="right"] #tmr { left: -66px !important; }
+body.arena-classic #stage[data-compact] #seats .pl:not([data-side="center"]) .pl-side-sts {
+ top: 8%;
+ left: calc(100% + 24px) !important;
+ right: auto !important;
+ transform: none;
+ width: 68px;
+ flex-flow: column;
+ align-items: flex-start;
+}
+body.arena-classic #stage[data-compact] #seats .pl[data-side="left"] .pl-side-sts {
+ left: auto !important;
+ right: calc(100% + 24px) !important;
+ align-items: flex-end;
+}
+body.arena-classic #stage[data-compact] #seats .sn-legend { display: none; }
+body.arena-classic #stage[data-compact] #seats :is(.ol-life,.pl-nick,.pl-hp-pill) { visibility: visible; }
+@media (max-width: 520px) {
+ body.arena-classic #stage #seats .pl { transform: translate(-50%,-50%) scale(.85); }
+ body.arena-classic #stage #seats[data-players="4"] :is(#p1,#p3) { transform: translate(-50%,-50%) scale(.78); }
+ body.arena-classic #stage #seats .pl[data-side] .pl-side-sts {
+  top: calc(100% + 24px);
+  left: 50% !important;
+  right: auto !important;
+  width: 110px;
+  transform: translateX(-50%);
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 2px;
+ }
+ body.arena-classic #stage #seats .pl[data-side="center"] .pl-side-sts {
+  top: 32%;
+  left: calc(100% + 27px) !important;
+  transform: none;
+  width: 84px;
+ }
+ body.arena-classic #stage #seats.crowd-5 .pl[data-far]:not([data-side="center"]) .pl-side-sts {
+  top: auto;
+  bottom: calc(100% + 16px);
+ }
+ body.arena-classic #stage #seats.crowd-5 .pl[data-far]:not([data-side="center"]) #tmr {
+  top: calc(100% + 25px) !important;
+  bottom: auto !important;
+ }
+ body.arena-classic #stage #seats.crowd-5 #p0 .pl-side-sts { top: 68%; }
+ body.arena-classic #stage #seats.crowd-5 #p0 #tmr {
+  left: 50% !important;
+  top: calc(100% + 27px) !important;
+  padding: 2px 8px;
+ }
+ body.arena-classic #stage #seats[data-players="2"] #p0 #tmr { left: -60px !important; top: 0 !important; }
+ body.arena-classic #emote-fab { bottom: calc(166px + env(safe-area-inset-bottom,0px)); }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+ body.arena-classic #stage { min-height: 0; }
+ body.arena-classic #hand {
+  min-height: 0;
+  padding: 14px 8px calc(8px + env(safe-area-inset-bottom,0px)) 56px !important;
+  margin-top: -24px !important;
+ }
+ body.arena-classic #hand::before { display: none; }
+ body.arena-classic #hand .card:first-child { scroll-margin-left: 56px; }
+ body.arena-classic #hand .card {
+  width: clamp(46px,15dvh,72px) !important;
+  flex: 0 0 clamp(46px,15dvh,72px) !important;
+  min-width: 0;
+  --wy: 0px !important;
+  margin-left: 0 !important;
+ }
+ body.arena-classic.in-active-match #emote-fab { bottom: 6px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+ body.arena-classic :is(#hand,#hand .card,#altar-plane,#table,#table .tc::after) { transition: none !important; }
+ body.arena-classic #hand .card:is(:hover,.picked-card) {
+  transform: translateY(var(--wy,0px)) rotate(var(--wr,0deg)) !important;
+ }
+}
 
 /* ЦЕНТРАЛЬНИЙ КАМ'ЯНИЙ ВІВТАР ІЗ ТЕМНО-СМАРАГДОВИМ СЛАНЦЕМ ТА АНТИЧНИМ ГРАВІЮВАННЯМ */
 @keyframes tableClassicGlow {
@@ -11256,13 +11463,6 @@ body:is(.gfx-no-glow, .perf-no-blur, .gfx-perf) .rr-shield-drop {
   border: 1.5px solid var(--pb-border, rgba(212, 162, 74, 0.36));
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
-}
-.prof-id-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(6, 10, 18, 0.56) 0%, rgba(6, 10, 18, 0.76) 55%, rgba(6, 10, 18, 0.68) 100%);
-  pointer-events: none;
-  z-index: 1;
 }
 .prof-id-left,
 .prof-id-right {

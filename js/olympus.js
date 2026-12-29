@@ -216,6 +216,7 @@
         <header>${medal(type)}<h3>${title}</h3></header>
         <span class="trial-kind">${type==="online"?"Онлайн":"Проти ботів"} · ${count}</span>
         <p>${description}</p>
+        ${type==="play"?'<label class="classic-option"><input id="classic-quick" type="checkbox"> Класична арена</label>':""}
         <div class="trial-action">${picker}<button id="${id}">${cta}</button></div>
       </section>`;
     return `<aside id="ol-modes" hidden role="dialog" aria-modal="true" aria-label="Зал випробувань">

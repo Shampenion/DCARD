@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DCARD · Класична арена · Просторовий прототип</title>
+  <link rel="stylesheet" href="../css/cards.css?v=14">
+  <link rel="stylesheet" href="classic-arena.css?v=4">
+</head>
+<body class="gfx-no-glow perf-no-blur">
+<main id="stage" aria-label="Класична арена, четвертий раунд">
+  <div id="world">
+    <canvas id="temple" aria-label="Кам’яний стіл у колонній залі"></canvas>
+    <div id="seats"></div>
+    <div id="table" aria-hidden="true"></div>
+  </div>
+  <section id="hand" aria-label="Ваша рука"></section>
+  <div id="vfx-layer" aria-live="polite"></div>
+  <header id="topbar">
+    <strong>DCARD</strong>
+    <div class="arena">Класична арена <span>· Стандартні правила</span></div>
+    <div class="round">Раунд 4</div>
+    <nav aria-label="Меню бою"></nav>
+  </header>
+  <button id="pause" aria-label="Пауза" title="Пауза (Esc)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5M14 5h5M5 19h5M14 19h5M7.5 6v12m9-12v12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  </button>
+  <p id="error" hidden></p>
+</main>
+<footer aria-label="Керування прототипом">
+  <button id="play" title="Відтворити або зупинити розіграш" aria-label="Відтворити"></button>
+  <button id="replay" title="Весь розіграш від початку" aria-label="Весь розіграш від початку"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
+  <input id="time" type="range" min="0" max="6350" step="1" value="2720" aria-label="Час розіграшу">
+  <div id="angles" role="group" aria-label="Ракурс">
+    <button data-time="400">Огляд</button><button data-time="2720">Вибір</button><button data-time="3810">Розкриття</button>
+  </div>
+  <select id="count" aria-label="Кількість гравців">
+    <option value="2">2 гравці</option><option value="3">3 гравці</option><option value="4">4 гравці</option>
+    <option value="5">5 гравців</option><option value="6">6 гравців</option>
+  </select>
+  <button id="hud" title="Показати або сховати верхню панель" aria-pressed="false">Панель</button>
+</footer>
+<dialog id="menu" aria-labelledby="menu-title">
+  <div class="eyebrow">DCARD · Класична арена · Раунд 4</div>
+  <h1 id="menu-title">Пауза</h1>
+  <nav aria-label="Розділи паузи"></nav>
+  <section id="info"></section>
+  <section id="settings" hidden>
+    <label><input type="checkbox" id="still"> Нерухома камера й короткі переходи</label>
+    <label><input type="checkbox" id="watch"> Режим спостерігача</label>
+    <label>Частота кадрів <select id="fps"><option>60</option><option>45</option><option>30</option></select></label>
+  </section>
+  <button id="resume">Продовжити</button>
+</dialog>
+<script src="../js/data.js?v=130"></script>
+<script src="../js/perf.js?v=112"></script>
+<script src="../js/relics.js?v=9"></script>
+<script src="../js/artifacts.js?v=12"></script>
+<script src="../js/cards.js?v=10"></script>
+<script src="classic-scene.js?v=2"></script>
+<script src="../js/sanctuary.js?v=8"></script>
+<script src="classic-arena.js?v=5"></script>
+</body>
+</html>

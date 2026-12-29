@@ -1750,9 +1750,6 @@ select,
 .lb-inspect-ov .prof-hero-row {
   background: rgba(255, 255, 255, 0.03) !important;
 }
-#profile-ov .prof-id-scrim {
-  background: linear-gradient(90deg, rgba(10, 12, 16, 0.56) 0%, rgba(10, 12, 16, 0.78) 54%, rgba(10, 12, 16, 0.68) 100%) !important;
-}
 #profile-ov .prof-id-disc .pl-av-wrap {
   transition: transform 0.16s var(--co-ease-out) !important;
 }

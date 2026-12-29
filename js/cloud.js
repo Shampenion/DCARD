@@ -573,19 +573,11 @@
     const bannerIdx = resolveBannerIdx(p);
     const pb = mkt ? mkt.getProfileBannerById(p.profileBanner || "default") : null;
     const fr = mkt ? mkt.getAvatarFrameById(p.avatarFrame || "none") : null;
-    const lg = typeof getLeagueForTrophies === "function" ? getLeagueForTrophies(p.trophies || 0) : null;
-    const eloVal = normalizeElo(p.elo);
-    const eloLg = resolveEloLeague(eloVal);
-    const titleName = p.title || "Шукач Слави";
-    const titleCol = p.titleColor || (mkt ? mkt.getTitleColor(titleName) : "") || "#fde047";
     const wins = Math.max(0, Number(p.wins) || 0);
     const games = Math.max(wins, Number(p.games) || 0);
     const winRate = games > 0 ? Math.round((wins / games) * 100) : 0;
     const streak = Math.max(0, Number(p.streak) || 0);
     const bestHit = Math.max(0, Number(p.bestHit) || 0);
-    const inspectSub = source === "elo"
-      ? "Перегляд картки гравця з Рейтингу (ELO)"
-      : "Перегляд картки гравця із Зали Слави";
 
     const rawFav = (p.favCard && p.favCard.t) ? p.favCard : { t: "d", r: 3 };
     const fav = (typeof NAMES !== "undefined" && NAMES[rawFav.t]) ? rawFav : { t: "d", r: 3 };
@@ -593,18 +585,6 @@
     const favIcon = typeof iconFor === "function" ? iconFor(fav) : "";
     const favCol = (typeof R !== "undefined" && R[fav.r] && R[fav.r].c) ? R[fav.r].c : "#fbbf24";
 
-    const shieldHtml = typeof buildPlayerPlaqueHtml === "function"
-      ? buildPlayerPlaqueHtml({
-          id: "lb-insp-plaque",
-          nick: p.name || "Дуелянт",
-          crestIdx,
-          bannerIdx,
-          frameId: p.avatarFrame || "none",
-          hpText: `100 ${UI_IC.heart} · 10 ${UI_IC.card}`,
-          isMenuPreview: true,
-          readOnly: true
-        })
-      : "";
 
     const histHtml = renderHistoryListHtml(p.history, "Історія останніх боїв цього дуелянта поки порожня.");
 
@@ -616,58 +596,18 @@
           <div class="set-title-wrap">
             <span class="set-ico-box">${UI_IC.shield}</span>
             <div>
-              <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА${rankNum ? ` · #${rankNum}` : ""}</div>
-              <div class="set-sub">${inspectSub}</div>
+              <div class="set-title">ПРОФІЛЬ ДУЕЛЯНТА${rankNum ? ` · #${Number(rankNum)}` : ""}</div>
             </div>
           </div>
           <button type="button" class="set-close-x" id="lb-insp-close" title="Закрити">${UI_IC.close}</button>
         </div>
 
         <div class="set-body prof-modal-body">
-          <div class="prof-hero-row">
-            <div class="dock-live-plaque-wrap">
-              ${shieldHtml}
-            </div>
-            <div class="prof-hero-meta">
-              <div class="prof-badges-line">
-                <div class="prof-rank-pill" style="color:${titleCol};border-color:${titleCol}">${UI_IC.diamond} ${escHtml(titleName)}</div>
-                <div class="prof-league-mini prof-elo-mini is-readonly" style="--lg-col:${eloLg.color}"><span class="elo-lg-ic">${eloLg.svg}</span><span>${eloVal} ELO · ${escHtml(eloLg.name)}</span></div>
-                ${lg ? `<div class="prof-league-mini is-readonly" style="--lg-col:${lg.color}">${lg.icon()}<span>${p.trophies || 0} ${UI_IC.trophy} · ${lg.name}</span></div>` : ""}
-              </div>
-
-              <div class="prof-pill-preview-wrap">
-                <div class="prof-pill-preview ${pb ? pb.fxClass || "" : ""}" style="--pb-bg:${pb ? pb.bg : ""};--pb-border:${pb ? pb.border : ""}">
-                  <span class="hpp-av-wrap">
-                    <span class="hpp-av">${(typeof AV_SVG !== "undefined" && AV_SVG[crestIdx]) ? AV_SVG[crestIdx] : ""}</span>
-                    <span>${fr ? fr.renderSvg() : ""}</span>
-                  </span>
-                  <span class="hpp-info">
-                    <b class="hpp-nick">${escHtml(p.name || "Дуелянт")}</b>
-                    <small class="hpp-sub" style="color:${titleCol}">${UI_IC.swords} ${wins} перемог · ${escHtml(titleName)}</small>
-                  </span>
-                </div>
-              </div>
-
-              <div class="prof-stats-grid-4">
-                <div class="dock-stat">
-                  <span class="ds-lbl">Перемоги</span>
-                  <b class="ds-val">${wins} <small>(${winRate}%)</small></b>
-                </div>
-                <div class="dock-stat">
-                  <span class="ds-lbl">Серія</span>
-                  <b class="ds-val">${UI_IC.fire} ${streak}</b>
-                </div>
-                <div class="dock-stat">
-                  <span class="ds-lbl">Макс. удар</span>
-                  <b class="ds-val">${bestHit > 0 ? "−" + bestHit : "—"}</b>
-                </div>
-                <div class="dock-stat fav-stat" style="--fav-c:${favCol}">
-                  <span class="ds-lbl">Улюблена</span>
-                  <b class="ds-val ds-fav">${favIcon}<span>${escHtml(favName)}</span></b>
-                </div>
-              </div>
-            </div>
-          </div>
+          ${renderDuelistHeader({
+            name: p.name, crest: crestIdx, banner: bannerIdx, frame: fr, backdrop: pb,
+            title: p.title || "Шукач Слави", trophies: p.trophies, elo: normalizeElo(p.elo)
+          })}
+          ${renderDuelistStats({wins, winRate, streak, bestHit, favIcon, favName, favRarityCol: favCol})}
 
           ${histHtml}
         </div>
@@ -791,6 +731,7 @@
               <button type="button" class="lb-row is-clickable ${rankCls} ${isMe ? "is-me" : ""} ${rowFx}"
                       data-lb-idx="${idx}"
                       style="${rowBg ? `--lb-bg:${rowBg};` : ""}${rowBorder ? `--lb-border:${rowBorder};` : ""}">
+                ${rowFx ? mkt.renderBannerLayersHtml(pb) : ""}
                 <span class="lb-bg-scrim" aria-hidden="true"></span>
                 <div class="lb-rank">${rank <= 3 ? UI_IC.crown : ""}<span>#${rank}</span></div>
                 <div class="lb-av-wrap">
@@ -895,6 +836,7 @@
             <button type="button" class="lb-row elo-lb-row is-clickable ${rankCls} ${isMe ? "is-me" : ""} ${rowFx}"
                     data-elo-idx="${idx}"
                     style="${rowBg ? `--lb-bg:${rowBg};` : ""}${rowBorder ? `--lb-border:${rowBorder};` : ""}">
+              ${rowFx ? mkt.renderBannerLayersHtml(pb) : ""}
               <span class="lb-bg-scrim" aria-hidden="true"></span>
               <div class="lb-rank">${rank <= 3 ? UI_IC.crown : ""}<span>#${rank}</span></div>
               <div class="lb-av-wrap">

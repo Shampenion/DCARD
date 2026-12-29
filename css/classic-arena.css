@@ -1,0 +1,71 @@
+#ol-modes .classic-option {display:flex;align-items:center;gap:6px;grid-column:2;min-height:34px;color:#ffe5ad;cursor:pointer;font:600 14px system-ui}
+.classic-option input {accent-color:#b3884f;width:18px;height:18px}
+#classic-tools {display:none}
+body.classic-space #classic-tools {display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;color:#efdaae;margin-bottom:8px}
+#classic-tools strong,#classic-tools label {grid-column:1/-1}
+#classic-tools button {font:600 14px system-ui;background:#19171a;border:1px solid #89613a;color:#ffdda0;min-height:40px;cursor:pointer}
+#classic-tools input {vertical-align:middle;accent-color:#bf9c57}
+body.classic-space .pause-card {max-height:95dvh;overflow-y:auto}
+body.classic-space.in-active-match #topbar {position:fixed!important;inset:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) auto auto!important;width:auto!important;min-height:0!important;height:auto!important;background:none!important;border:none!important;box-shadow:none!important;padding:0!important;z-index:90}
+body.classic-space #topbar>div:first-child,body.classic-space #topbar::before,body.classic-space #topbar::after,
+body.classic-space #topbar .top-btns>:not(#btn-pause,#btn-tour-skip) {display:none!important}
+body.classic-space #stage {position:fixed!important;inset:0;isolation:isolate;perspective:none;overflow:hidden;min-height:0}
+body.classic-space #sn-scene,body.classic-space #arena-bg,body.classic-space:not(.classic-lost) #altar-plane {display:none!important}
+#classic-hall,#classic-lights {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-3}
+#classic-lights {z-index:-2}
+body.classic-space #stage::before {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 66% 65% at 50% 40%,transparent 45%,#02050a96 95%),linear-gradient(transparent 66%,#04070dda)}
+body.classic-space #stage #world+#table {inset:0;transform:none;scale:none;transition:none}
+body.classic-space #stage #seats .pl[data-side] {transform:translate(-50%,-50%) scale(var(--seat-size));transition-property:opacity,box-shadow,border-color}
+body.classic-space #stage #seats[data-players="2"] #p0 #tmr,body.classic-space #stage #seats .pl[data-side="center"] #tmr {left:50%!important;top:-40px!important;bottom:auto!important}
+body.classic-space #stage #seats[data-players="2"] #p1 #tmr {top:10px!important;left:-65px!important}
+body.classic-space #stage #seats.crowd-5 #p0 #tmr {top:-37px!important;left:50%!important}
+body.classic-space #stage #table .tc,.classic-shadow,.classic-wave {
+ position:absolute;left:0!important;top:0!important;transform-origin:0 0;width:140px;height:196px;animation:none!important;transition:none!important;pointer-events:none}
+body.classic-space #stage #table .tc {z-index:2;border-radius:11px;background:#161520;box-shadow:0 3px #bfab83,0 5px 2px #090910}
+body.classic-space #stage #table .tc .card {width:140px!important;height:196px!important;margin:0;animation:none}
+body.classic-space #table .tc::after,body.classic-space #table .who {display:none}
+.classic-shadow {background:#000b;border-radius:12px;box-shadow:0 0 13px 4px #000a;z-index:1}
+.classic-wave {width:200px;height:200px}
+.classic-wave .tbl-ripple {width:100%!important;height:100%!important}
+body.classic-space #hand {position:fixed!important;bottom:0;left:0;right:0;margin:0;opacity:1!important;mask:none!important;overflow:visible}
+body.classic-space #hand.off {transform:translateY(6px)}
+body.classic-space #hand.off .card {opacity:1!important}
+body.classic-space #hand.off .card::after {pointer-events:none}
+body.classic-space #hand.off .card {box-shadow:inset 0 0 40px #0006,0 6px 12px #0008}
+@media (prefers-reduced-motion:no-preference) {
+ body.classic-space:not(.perf-no-arena-anim,.gfx-no-particles) #stage[data-camera="choice"]~#hand:not(.off) .card:is(:focus-visible,.picked-card) {
+  transform:translateY(-25px) perspective(550px) rotateX(4deg) scale(1.085)!important;z-index:160!important}
+}
+@media (hover:hover) and (min-width:768px) and (prefers-reduced-motion:no-preference) {
+ body.classic-space:not(.perf-no-arena-anim,.gfx-no-particles) #stage[data-camera="choice"]~#hand:not(.off,.dragging) .card:hover {
+  transform:translateY(-29px) perspective(550px) rotateX(var(--tip-x,4deg)) rotateY(var(--tip-y,-2deg)) scale(1.095)!important;z-index:160!important}
+ body.classic-space #stage[data-camera="choice"]~#hand:not(.off,.dragging) .card {transition-property:transform,opacity,translate!important;translate:var(--spread,0px) 0}
+ body.classic-space #stage[data-camera="choice"]~#hand:not(.off,.dragging) .card:has(+.card:hover) {translate:-6px 0}
+ body.classic-space #stage[data-camera="choice"]~#hand:not(.off,.dragging) .card:hover+.card {translate:6px 0}
+}
+body.classic-space #hand .card {transition-duration:140ms!important}
+body.classic-space #log.open {top:64px}
+@media(max-width:767px){
+ body.classic-space #hand {overflow-x:auto;overflow-y:hidden;padding-top:38px;box-sizing:content-box}
+ body.classic-space #stage #seats[data-players="2"] #p1 #tmr {left:calc(100% + 65px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.classic-space #hand,body.classic-space #hand .card {transition:none!important}
+}
+
+#classic-tools ol {grid-column:1/-1;max-height:20dvh;overflow:auto;padding:8px 12px 8px 30px;text-align:left;background:#0e1016;font:13px/1.6 system-ui}
+#classic-notice {position:absolute;left:6%;top:3%;opacity:0;color:#ffe3ae;font:700 clamp(16px,2vw,24px) Georgia;text-shadow:0 2px 4px #000;pointer-events:none}
+.classic-trail {background:linear-gradient(#cec09b55,#7c9e91);filter:blur(5px)}
+body.classic-space #stage #world+#table .classic-wave .tbl-ripple {inset:0;margin:0;position:absolute;border-radius:50%;pointer-events:none}
+body.classic-space #seats .pl[data-side] .pl-banner-shield {will-change:auto}
+body.classic-space #hand .card:not(.back) {background-color:#0c0c12}
+body.classic-space #stage #table .tc .card:has(.da-face) {background:#0c0c12}
+body.classic-space #stage #table .tc .card.back {background:#10111a}
+body.classic-space #stage #table .tc .card.back>svg {width:100%;height:100%}
+body.classic-lost #classic-hall {visibility:hidden}
+@media(max-height:590px) and (orientation:landscape) {
+ body.classic-space #hand {height:95px!important;padding-top:12px}
+ body.classic-space #hand .card {width:60px!important;flex-basis:60px!important}
+}
+

@@ -302,7 +302,6 @@ body[data-hall] .ol-header button:focus-visible {outline-offset:-4px}
 .agora .agora-player svg {width:46px;height:46px;flex:none}
 .agora-player strong {font:700 20px var(--ol-type);text-shadow:0 2px 3px #000;color:#fff3d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agora .mkt-prev-banner.sz-lg {width:min(220px,100%);height:70px}
-.agora .mkt-prev-banner.sz-lg>* {display:none}
 @media(max-width:1019px),(max-height:649px) {
   #deckbuilder-ov .db-filter-row {display:grid;grid-template-columns:40% 1fr;gap:6px}
   #deckbuilder-ov #db-rar-pills {display:none}

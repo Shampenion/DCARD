@@ -787,6 +787,7 @@ function applySettings() {
 
   if (b.contains("in-active-match")) {
     initArenaBg(CUR_ARENA?.id);
+    window.DCARD_CLASSIC?.active?.refresh();
     auraEnsureRunning();
   }
   syncArenaRingAnimation();
@@ -4186,6 +4187,81 @@ function initCampaignCameraAndEvents() {
   _pxCam = cam;
 }
 
+function renderDuelistHeader({name, crest, banner, frame, backdrop, title, trophies, elo, editable = false}) {
+  const id = key => editable ? `id="prof-${key}"` : "";
+  const unique = svg => window.uniquifySvgIds ? window.uniquifySvgIds(svg) : svg;
+  const shield = PL_BANNERS[banner] || PL_BANNERS[0];
+  const meta = resolveShieldMeta(shield);
+  const style = resolveShieldStyleAttr(shield, meta);
+  const shape = meta?.shape ? " sh-shape-" + meta.shape : "";
+  const avatar = unique(AV_SVG[crest] || AV_SVG[0]);
+  const rim = frame && frame.id !== "none" ? unique(frame.renderSvg()) : "";
+  const score = Math.max(0, Math.round(Number(trophies) || 0));
+  const league = getLeagueForTrophies(score);
+  const rating = Math.max(100, Math.round(Number(elo) || 1000));
+  const rank = window.DCARD_RANKED?.getEloLeague(rating);
+  const titleColor = window.DCARD_MARKET?.getTitleColor(title) || "#ffdf96";
+  const nick = cxEscHtml(name || "Дуелянт");
+  const trophyTag = editable ? "button" : "span";
+  return `<div class="prof-id-card ${backdrop.fxClass}" ${id("id-card")}
+      style="--pb-bg:${backdrop.bg};--pb-border:${backdrop.border}">
+    ${DCARD_MARKET.renderBannerLayersHtml(backdrop)}
+    <div class="prof-id-left">
+      <div class="pl prof-id-shield banner-${shield.id}${style ? " has-custom-shield" : ""}${shape} ${meta?.fxClass || ""}"
+           ${id("id-shield")} data-banner-id="${shield.id}" style="${style}">
+        <div class="pl-banner-shield" ${id("id-shield-svg")} aria-hidden="true">
+          ${resolveShieldSvgHtml(shield, "prof_" + ++_plaqueMaskSeq)}
+        </div>
+        <div class="prof-id-disc">
+          <div class="pl-av-wrap" ${id("medallion")} ${editable ? 'title="Змінити аватар"' : ""}>${avatar}</div>
+          <span class="prof-id-frame" ${id("id-frame")}>${rim}</span>
+        </div>
+      </div>
+    </div>
+    <div class="prof-id-right">
+      ${editable ? `<label class="prof-nick-box" title="Змінити нікнейм">
+        <strong class="prof-display-name" aria-hidden="true">${nick}</strong>
+        <input type="text" class="prof-nick-inp" id="prof-name-inp" maxlength="14" value="${nick}" aria-label="Нікнейм гравця">
+        <span class="prof-nick-pen">${UI_IC.pen}</span>
+      </label>` : `<strong class="prof-display-name">${nick}</strong>`}
+      <span class="prof-caption" ${id("rank-pill")} style="--title-ink:${titleColor}">${cxEscHtml(title)}</span>
+      <div class="prof-id-badges">
+        <${trophyTag} class="prof-score" ${editable ? 'type="button" id="prof-open-glory"' : ""} title="${cxEscHtml(league.name)}" aria-label="Кубки · ${score}">
+          ${UI_IC.trophy}${score.toLocaleString("uk-UA")}
+        </${trophyTag}>
+        <span class="prof-score" title="${cxEscHtml(rank?.name || "Рейтинг")}">${unique(rank?.svg || UI_IC.shield)}${rating} ELO</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDuelistStats({wins, winRate, streak, bestHit, favIcon, favName, favRarityCol}) {
+  const hitSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="currentColor"/></svg>`;
+  return `
+  <div class="prof-stats-grid-4">
+    <div class="prof-stat-tile">
+      <span class="pst-ico is-win">${UI_IC.trophy}</span>
+      <b class="pst-num">${wins}<small>${winRate}%</small></b>
+      <span class="pst-lbl">Перемоги</span>
+    </div>
+    <div class="prof-stat-tile">
+      <span class="pst-ico is-streak">${UI_IC.fire}</span>
+      <b class="pst-num">${streak}</b>
+      <span class="pst-lbl">Серія</span>
+    </div>
+    <div class="prof-stat-tile">
+      <span class="pst-ico is-hit">${hitSvg}</span>
+      <b class="pst-num">${bestHit > 0 ? "−" + bestHit : "—"}</b>
+      <span class="pst-lbl">Макс. удар</span>
+    </div>
+    <div class="prof-stat-tile is-fav" style="--fav-c:${favRarityCol}">
+      <span class="pst-fav-ico">${favIcon}</span>
+      <b class="pst-fav-name">${cxEscHtml(favName)}</b>
+      <span class="pst-lbl">Улюблена карта</span>
+    </div>
+  </div>`;
+}
+
 function openProfileModal() {
   const ov = $("profile-ov");
   if (!ov) return;
@@ -4220,7 +4296,6 @@ function renderProfileModal() {
   const winRate = PROFILE.games > 0 ? Math.round((PROFILE.wins / PROFILE.games) * 100) : 0;
   const autoRank = PROFILE.wins >= 15 ? "Чемпіон Олімпу" : PROFILE.wins >= 7 ? "Ветеран Арени" : PROFILE.wins >= 2 ? "Загартований Дуелянт" : "Шукач Слави";
   const rankTitle = PROFILE.activeTitle || autoRank;
-  const curLeague = getLeagueForTrophies(PROFILE.trophies || 0);
 
   const lockTipFor = (lock, name) => {
     if (!lock.locked) return name;
@@ -4239,7 +4314,6 @@ function renderProfileModal() {
   const mkt = window.DCARD_MARKET || null;
   const activePb = mkt ? mkt.getProfileBannerById(PROFILE.profileBanner || "default") : null;
   const activeFr = mkt ? mkt.getAvatarFrameById(PROFILE.avatarFrame || "none") : null;
-  const activeTitleColor = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
   const curTab = window._profWardrobeTab || "pb";
   const curFilter = window._profWardrobeFilter || "all";
   const isCustomizing = !!window._profCustomizeOpen;
@@ -4269,15 +4343,14 @@ function renderProfileModal() {
     const lock = pb.free ? { locked: false } : getGloryLockInfo("profileBanner", pb.id);
     if (!passFilter(lock.locked, pb.rarity || "common")) return "";
     const isAct = (PROFILE.profileBanner || "default") === pb.id;
-    const tip = lockTipFor(lock, pb.name);
+    const tip = cxEscHtml([pb.desc, lockTipFor(lock, pb.name)].join(" · "));
     const clsSrc = lock.locked && lock.source === "campaign" ? " is-camp-lock" : " cos-mkt-lock";
     const badgeTxt = lock.source === "campaign" ? lock.badge : "Ринок";
     return `
       <button type="button" class="pb-pick-btn ${isAct ? "act" : ""} ${lock.locked ? "is-locked" : ""}"
-              data-pbanner="${pb.id}" data-locked="${lockDataAttr(lock)}" title="${tip}">
+              data-pbanner="${pb.id}" data-locked="${lockDataAttr(lock)}" title="${tip}" aria-pressed="${isAct}">
         <div class="mkt-prev mkt-prev-banner sz-sm ${pb.fxClass || ""}" style="background:${pb.bg};border-color:${pb.border}">
-          <span class="mkt-pb-dot"></span>
-          <span class="mkt-pb-lines"><i></i><b></b></span>
+          ${mkt.renderBannerLayersHtml(pb)}
         </div>
         <span class="pb-pick-lbl">${pb.name}</span>
         ${lock.locked ? `<span class="cos-lock-tag${clsSrc}">${UI_IC.lock} ${badgeTxt}</span>` : ""}
@@ -4362,24 +4435,6 @@ function renderProfileModal() {
       </button>`;
   }).join("") : "";
 
-  const curBnObj = PL_BANNERS[PROFILE.banner || 0] || PL_BANNERS[0];
-  const curBnId = (curBnObj && curBnObj.id) || "obsidian";
-  const curShMeta = resolveShieldMeta(curBnObj);
-  const curShStyle = resolveShieldStyleAttr(curBnObj, curShMeta);
-  const curShShapeCls = curShMeta && curShMeta.shape ? ` sh-shape-${curShMeta.shape}` : "";
-  const curShFxCls = curShMeta && curShMeta.fxClass ? ` ${curShMeta.fxClass}` : "";
-  const curProfSeq = ++_plaqueMaskSeq;
-  const curShSvg = resolveShieldSvgHtml(curBnObj, `prof_${curProfSeq}`);
-  const profHpT = resolveFrameHpTheme(PROFILE.avatarFrame || "none", `prof_${curProfSeq}`);
-  const profHpCls = `pl-hp-pill prof-id-hp-pill hp-bar--frame-${profHpT.frameId || "none"}${profHpT.shapeClass ? " " + profHpT.shapeClass : ""}${profHpT.animClass ? " " + profHpT.animClass : ""}`;
-  const profHpStyle = profHpT.styleAttr ? ` style="${profHpT.styleAttr}"` : "";
-  const profHpDecor = profHpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${profHpT.decorSvg}</span>` : "";
-  const rawActiveFrSvg = (activeFr && activeFr.id !== "none") ? activeFr.renderSvg() : "";
-  const safeActiveFrSvg = (rawActiveFrSvg && window.uniquifySvgIds) ? window.uniquifySvgIds(rawActiveFrSvg) : rawActiveFrSvg;
-  const rawAvSvg = AV_SVG[PROFILE.crest || 0] || AV_SVG[0];
-  const safeAvSvg = window.uniquifySvgIds ? window.uniquifySvgIds(rawAvSvg) : rawAvSvg;
-  const nickVal = (PROFILE.name && PROFILE.name.trim()) ? PROFILE.name.trim() : "ТИ";
-  const hitSvg = `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="currentColor"/></svg>`;
 
   const profActionBarHtml = mkt ? `
     <div class="prof-bar-row">
@@ -4463,63 +4518,16 @@ function renderProfileModal() {
       </div>
 
       <div class="set-body prof-modal-body">
-        <div class="prof-id-card ${activePb ? activePb.fxClass : ""}" id="prof-id-card"
-             style="--pb-bg:${activePb ? activePb.bg : ""};--pb-border:${activePb ? activePb.border : ""}">
-          <div class="prof-id-scrim" aria-hidden="true"></div>
-          <div class="prof-id-left">
-            <div class="pl prof-id-shield banner-${curBnId}${curShStyle ? " has-custom-shield" : ""}${curShShapeCls}${curShFxCls}" id="prof-id-shield" data-banner-id="${curBnId}" style="${curShStyle}">
-              <div class="pl-banner-shield" id="prof-id-shield-svg" aria-hidden="true">
-                ${curShSvg}
-              </div>
-              <div class="prof-id-disc" id="prof-id-disc">
-                <div class="pl-av-wrap" id="prof-medallion" title="Натисни, щоб змінити аватар">${safeAvSvg}</div>
-                <span class="prof-id-frame" id="prof-id-frame">${safeActiveFrSvg}</span>
-              </div>
-              <div class="${profHpCls}" id="prof-id-hp-pill"${profHpStyle}>
-                ${profHpDecor}
-                <small>100 ${UI_IC.heart} · 10 ${UI_IC.card}</small>
-              </div>
-            </div>
-          </div>
-
-          <div class="prof-id-right">
-            <label class="prof-nick-box" title="Натисни, щоб змінити нікнейм">
-              <input type="text" class="prof-nick-inp" id="prof-name-inp" maxlength="14" value="${nickVal.replace(/"/g, "&quot;")}" aria-label="Нікнейм гравця">
-              <span class="prof-nick-pen">${UI_IC.pen}</span>
-            </label>
-            <div class="prof-id-badges">
-              <span class="prof-rank-pill" id="prof-rank-pill" ${activeTitleColor ? `style="color:${activeTitleColor};border-color:${activeTitleColor}"` : ""}>${UI_IC.diamond} ${rankTitle}</span>
-              <button type="button" class="prof-league-mini" id="prof-open-glory" style="--lg-col:${curLeague.color}" title="Дорога Олімпу">
-                ${curLeague.icon()}<b>${PROFILE.trophies || 0}</b><span>${curLeague.name}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
+        ${renderDuelistHeader({
+          name: PROFILE.name.trim() || "ТИ", crest: PROFILE.crest, banner: PROFILE.banner,
+          frame: activeFr, backdrop: activePb, title: rankTitle, trophies: PROFILE.trophies,
+          elo: PROFILE.elo, editable: true
+        })}
+        ${renderDuelistStats({
+          wins: PROFILE.wins, winRate, streak: PROFILE.streak, bestHit: PROFILE.bestHit,
+          favIcon, favName, favRarityCol
+        })}
         ${profActionBarHtml}
-
-        <div class="prof-stats-grid-4">
-          <div class="prof-stat-tile">
-            <span class="pst-ico is-win">${UI_IC.trophy}</span>
-            <b class="pst-num">${PROFILE.wins}<small>${winRate}%</small></b>
-            <span class="pst-lbl">Перемоги</span>
-          </div>
-          <div class="prof-stat-tile">
-            <span class="pst-ico is-streak">${UI_IC.fire}</span>
-            <b class="pst-num">${PROFILE.streak}</b>
-            <span class="pst-lbl">Серія</span>
-          </div>
-          <div class="prof-stat-tile">
-            <span class="pst-ico is-hit">${hitSvg}</span>
-            <b class="pst-num">${PROFILE.bestHit > 0 ? "−" + PROFILE.bestHit : "—"}</b>
-            <span class="pst-lbl">Макс. удар</span>
-          </div>
-          <div class="prof-stat-tile is-fav" style="--fav-c:${favRarityCol}">
-            <span class="pst-fav-ico">${favIcon}</span>
-            <b class="pst-fav-name">${favName}</b>
-            <span class="pst-lbl">Улюблена карта</span>
-          </div>
-        </div>
 
         <div class="prof-lock-hint" id="prof-lock-hint" style="display:none"></div>
         ${wardrobeSectionHtml}
@@ -4633,6 +4641,7 @@ function renderProfileModal() {
     nameInp.onblur = () => {
       if (!PROFILE.name.trim()) PROFILE.name = "ТИ";
       nameInp.value = PROFILE.name;
+      nameInp.parentElement.querySelector(".prof-display-name").textContent = PROFILE.name;
       if ($("prof-pill-nick")) $("prof-pill-nick").textContent = PROFILE.name;
       saveProfile();
     };
@@ -4675,17 +4684,13 @@ function renderProfileModal() {
         const rawFr = (fr && fr.id !== "none") ? fr.renderSvg() : "";
         frWrap.innerHTML = (rawFr && window.uniquifySvgIds) ? window.uniquifySvgIds(rawFr) : rawFr;
       }
-      const hpPillEl = $("prof-id-hp-pill");
-      if (hpPillEl) {
-        const hpT = resolveFrameHpTheme(PROFILE.avatarFrame || "none", `prof_${liveSeq}`);
-        hpPillEl.className = `pl-hp-pill prof-id-hp-pill hp-bar--frame-${hpT.frameId || "none"}${hpT.shapeClass ? " " + hpT.shapeClass : ""}${hpT.animClass ? " " + hpT.animClass : ""}`;
-        hpPillEl.style.cssText = hpT.styleAttr || "";
-        hpPillEl.innerHTML = `${hpT.decorSvg ? `<span class="pl-hp-decor" aria-hidden="true">${hpT.decorSvg}</span>` : ""}<small>100 ${UI_IC.heart} · 10 ${UI_IC.card}</small>`;
-      }
     }
     const idCard = $("prof-id-card");
     if (idCard && mkt) {
       const pb = mkt.getProfileBannerById(PROFILE.profileBanner || "default");
+      if (!idCard.classList.contains("scene-" + pb.scene)) {
+        idCard.querySelector(".banner-art").outerHTML = mkt.renderBannerLayersHtml(pb);
+      }
       idCard.className = `prof-id-card ${pb.fxClass || ""}`;
       idCard.style.setProperty("--pb-bg", pb.bg);
       idCard.style.setProperty("--pb-border", pb.border);
@@ -4694,9 +4699,8 @@ function renderProfileModal() {
     const tCol = mkt ? mkt.getTitleColor(PROFILE.activeTitle) : "";
     const rankEl = $("prof-rank-pill");
     if (rankEl) {
-      rankEl.innerHTML = `${UI_IC.diamond} ${curTitle}`;
-      rankEl.style.color = tCol || "";
-      rankEl.style.borderColor = tCol || "";
+      rankEl.textContent = curTitle;
+      rankEl.style.setProperty("--title-ink", tCol || "#ffdf96");
     }
   };
 
@@ -4708,7 +4712,10 @@ function renderProfileModal() {
       PROFILE.profileBanner = btn.getAttribute("data-pbanner") || "default";
       saveProfile();
       refreshLivePreview();
-      ov.querySelectorAll("[data-pbanner]").forEach(b => b.classList.toggle("act", b === btn));
+      ov.querySelectorAll("[data-pbanner]").forEach(b => {
+        b.classList.toggle("act", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
       snd("throw");
     };
   });
@@ -5374,7 +5381,7 @@ function bindMenuButtons() {
     "btn-quick-fight": () => {
       isPaused = false;
       TOUR = CAMPAIGN = null;
-      start(BENTO_PLAYERS);
+      start(BENTO_PLAYERS, null, null, null, $("classic-quick")?.checked);
     },
     "btn-resume": () => {
       isPaused = false;
@@ -6124,6 +6131,8 @@ function openCodex(query = "") {
     clearTimeout(searchTimer);
     $("cx-grid").replaceChildren();
     $("cx-folio").replaceChildren();
+    if (ov?.dataset.pauseGame === String(gameId)) ExitGuard.openPause();
+    if (ov) delete ov.dataset.pauseGame;
     snd("throw");
   };
   const tabs = $("cx-tabs");
@@ -6286,6 +6295,31 @@ document.addEventListener("keydown", ev => {
  }
 });
 if ($("top-codex")) $("top-codex").onclick = () => openCodex();
+$("classic-codex").onclick = () => {
+  $("codex-ov").dataset.pauseGame = String(gameId);
+  ExitGuard.closePause(false);
+  openCodex();
+};
+$("classic-log").onclick = () => {
+  const tools = $("classic-tools");
+  const log = tools.querySelector("ol");
+  if (log) { log.remove(); return; }
+  const list = document.createElement("ol");
+  for (const line of LOGH.length ? LOGH : ["Поки що немає подій."]) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.appendChild(item);
+  }
+  tools.appendChild(list);
+  list.scrollTop = list.scrollHeight;
+};
+$("classic-music").oninput = ev => {
+  SETTINGS.vm = Number(ev.target.value);
+  VOL.m = SETTINGS.vm/100;
+  setVol();
+  saveSettings();
+  syncSettingsUI();
+};
 if ($("top-settings")) $("top-settings").onclick = () => openSettings();
 $("btn-mute").onclick = () => { const v = $("vp"); v.style.display = v.style.display === "none" ? "flex" : "none"; };
 $("vm").oninput = () => { SETTINGS.vm = parseInt($("vm").value, 10) || 0; saveSettings(); applySettings(); };
@@ -6294,7 +6328,7 @@ $("vmute").onclick = () => { SETTINGS.mute = !SETTINGS.mute; saveSettings(); app
 applySettings();
 renderBentoHub();
 
-function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
+function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null, classicQuick = false) {
  gameId++;
  const myGame = gameId;
  HS = 0;
@@ -6316,6 +6350,14 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
    MatchCleanup.trackDom(window.visualViewport, "resize", queueResize);
    MatchCleanup.trackDom(window, "pageshow", queueResize);
    MatchCleanup.trackDom(document, "visibilitychange", queueResize);
+   if (window.ResizeObserver) {
+     const observer = new ResizeObserver(() => {
+       const stage = $("stage");
+       if (classicLayout && (stage.clientWidth !== classicLayout.width || stage.clientHeight !== classicLayout.height)) queueResize();
+     });
+     observer.observe($("stage"));
+     MatchCleanup.onDestroy(() => observer.disconnect());
+   }
    MatchCleanup.trackDom(matchMedia("(prefers-reduced-motion: reduce)"), "change", syncArenaRingAnimation);
    MatchCleanup.onDestroy(() => {
      _activeEmoteBubbles.clear();
@@ -6440,7 +6482,7 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
    const rkArenaPool = ARENAS.filter(a => a.id !== "mirror" && a.id !== "pantheon");
    chosenArena = rkArenaPool.length ? rkArenaPool[rnd(rkArenaPool.length)] : ARENAS[0];
  } else {
-   chosenArena = ARENAS[rnd(ARENAS.length)];
+   chosenArena = classicQuick ? ARENAS.find(a => a.id === "classic") : ARENAS[rnd(ARENAS.length)];
  }
 
  const mirrorMasterStart = (!onlineCfg && !draftCfg && !rankedCfg && chosenArena.id === "mirror") ? dealPool(0, chosenArena) : null;
@@ -6670,9 +6712,40 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
    DCARD_NET.subscribeEmotes(onlineCfg.matchId, handleIncomingNetEmote);
  }
  cam = 0;
+ if (chosenArena.id === "classic") {
+   const hand = $("hand");
+   hand.className = "off";
+   window.DCARD_CLASSIC?.init($("stage"), P);
+   MatchCleanup.trackDom(hand, "keydown", ev => {
+     if (!res || isPaused || ev.repeat || (ev.key !== "Enter" && ev.key !== " ")) return;
+     const card = ev.target.closest(".card");
+     if (!card) return;
+     ev.preventDefault();
+     card.click();
+   });
+   MatchCleanup.onDestroy(() => {
+     const stage = $("stage");
+     delete stage.dataset.camera;
+     delete stage.dataset.compact;
+     for (const key of classicDimensions) stage.style.removeProperty("--classic-" + key);
+     hand.inert = false;
+     for (const surface of [$("tbl"), $("ring")]) {
+       surface.style.opacity = "";
+       surface.style.transform = "";
+     }
+     $("sn-seal").firstElementChild?.removeAttribute("preserveAspectRatio");
+     document.body.classList.remove("arena-classic");
+     classicLayout = null;
+   });
+ }
+ // Висота поля залежить від панелі бою, дока карт і режиму спостерігача.
+ if (chosenArena.id === "classic") {
+   window.syncBattleChrome?.();
+   renderHand();
+ }
  place();
  focus(0);
- renderHand();
+ if (chosenArena.id !== "classic") renderHand();
  upd();
  if ((onlineCfg && onlineCfg.isSpectator) || (TOUR && !onlineCfg && !P.some(pl => (pl.tourIdx ?? 0) === 0))) {
   setTourSpectating(true);
@@ -6728,9 +6801,43 @@ function start(k, onlineCfg = null, draftCfg = null, rankedCfg = null) {
  })();
 }
 
-// ВАРІАНТ 1: «Пробудження Вівтаря» (Магічно-ритуальний старт матчу ~1.5 с — запускається ПІСЛЯ назви Арени)
+// Координати щитів та променів належать фронтальній площині, нахил має лише камінь.
+const classicDimensions = ["altarWidth", "altarHeight", "slot", "cardWidth"];
+let classicLayout = null;
+function classicArenaLayout(width, height) {
+ const narrow = width <= 520;
+ const short = height < 390 && !narrow;
+ const edge = narrow ? 57 : width < 920 ? 82 : 112;
+ const altarWidth = Math.min(width * (narrow ? .925 : .815), height * 3.7);
+ const altarHeight = Math.min(height * .96, width * 1.22);
+ const rx = Math.min(width / 2 - edge, altarWidth * .485);
+ const ry = Math.min(height / 2 - (short ? 50 : 78), altarHeight * .39);
+ const cardWidth = short ? Math.max(46, Math.min(68, height * .31))
+   : narrow ? Math.max(54, Math.min(78, (width - 222) / 2 - 6))
+   : Math.max(62, Math.min(width >= 1280 ? 116 : 100, (height - 294) / 1.7));
+ const slot = short ? Math.min(width * .14, 103) : cardWidth / 2 + (narrow ? 5 : 14);
+ return { width, height, altarWidth, altarHeight, rx, ry, slot, cardWidth, short };
+}
 
 function getPlayerPos(i, S) {
+ if (window.DCARD_CLASSIC?.active?.positions[i]) return window.DCARD_CLASSIC?.active.positions[i];
+ if (classicLayout) {
+   const { width, height, rx, ry, short } = classicLayout;
+   // Парні бокові місця розводимо, щоб звільнити центр для обох карт.
+   const pair = Math.min(i, n - i);
+   const angle = n === 5 ? [0, 60, 132][pair] : pair * 360 / n;
+   const radians = angle * Math.PI / 180;
+   const side = i > n / 2 ? 1 : -1;
+   let x = Math.sin(radians);
+   let y = ry * Math.cos(radians);
+   if (width <= 520 && n === 3 && i !== 0) {
+     x = .97;
+     y = -ry * .59;
+   }
+   if (width <= 520 && n >= 5) x = Math.min(1, x * 1.32);
+   if (short && n >= 5 && x > .1) y = Math.sign(y) * height * .24;
+   return [width / 2 + side * rx * x, height / 2 + y];
+ }
  const a = i * 2 * Math.PI / n;
  const baseRad = innerWidth < 520 ? 0.34 : 0.36;
  const rad = (n >= 5 ? baseRad - 0.03 : baseRad) * S;
@@ -6745,7 +6852,17 @@ function getPlayerPos(i, S) {
 }
 
 function place() {
- const S = Math.min($("stage").clientWidth, $("stage").clientHeight) || 300;
+ const stage = $("stage");
+ const width = stage.clientWidth || 300, height = stage.clientHeight || 300;
+ const S = Math.min(width, height);
+ classicLayout = CUR_ARENA?.id === "classic" ? classicArenaLayout(width, height) : null;
+ if (classicLayout) {
+   for (const key of classicDimensions) {
+     stage.style.setProperty("--classic-" + key, classicLayout[key] + "px");
+   }
+   stage.toggleAttribute("data-compact", classicLayout.short);
+   $("sn-seal").firstElementChild?.setAttribute("preserveAspectRatio", "none");
+ }
  const w = $("world"), ring = $("ring");
  // Центр локальних координат ротора завжди (0, 0). Масштаб і перспектива належать предкам.
  if (!ring.firstElementChild) {
@@ -6753,28 +6870,45 @@ function place() {
      '<path d="M-6 -8L5 0L-6 8" fill="none" stroke="#e2b86bcc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'.repeat(16) + '</g></g>';
    ring.removeAttribute("viewBox");
  }
- const box = "0 0 " + S + " " + S;
- if (ring.getAttribute("viewBox") !== box) {
-   w.style.width = w.style.height = S + "px";
+ const W = classicLayout ? width : S, H = classicLayout ? height : S;
+ const box = "0 0 " + W + " " + H;
+ w.style.width = W + "px";
+ w.style.height = H + "px";
+ const fit = classicLayout ? "none" : "xMidYMid meet";
+ if (ring.getAttribute("viewBox") !== box || ring.getAttribute("preserveAspectRatio") !== fit) {
+   ring.setAttribute("preserveAspectRatio", fit);
    ring.setAttribute("viewBox", box);
-   ring.firstElementChild.setAttribute("transform", "translate(" + S/2 + " " + S/2 + ")");
+   ring.firstElementChild.setAttribute("transform", `translate(${W/2} ${H/2}) scale(${W/S} ${H/S})`);
    ring.querySelectorAll("path").forEach((path, k) => {
-     path.setAttribute("transform", "rotate(" + k*22.5 + ") translate(" + S*.3 + " 0) rotate(90)");
+     path.setAttribute("transform", "rotate(" + k*22.5 + ") translate(" + S*(classicLayout ? .34 : .3) + " 0) rotate(90)");
    });
  }
  syncArenaRingAnimation();
+ window.DCARD_CLASSIC?.active?.refresh();
  const seatsEl = $("seats");
  if (seatsEl) seatsEl.classList.toggle("crowd-5", n >= 5);
  P.forEach((p, i) => {
  const [px, py] = getPlayerPos(i, S);
  const e = $("p" + i);
  if (!e) return;
- e.style.left = px + "px";
- e.style.top = py + "px";
+ if (classicLayout) {
+   e.dataset.side = (i === 0 || 2*i === n) ? "center" : px < W / 2 ? "left" : "right";
+   e.toggleAttribute("data-far", py < H / 2 - 1);
+ }
+ e.style.left = window.DCARD_CLASSIC?.active ? "0px" : px + "px";
+ e.style.top = window.DCARD_CLASSIC?.active ? "0px" : py + "px";
  });
 }
 
-function focus(i) {
+function focus(i, phase = "overview") {
+ if (classicLayout) {
+   const stage = $("stage");
+   $("world").style.transform = "";
+   $("hand").inert = phase !== "choice";
+   if (stage.dataset.camera !== phase) stage.dataset.camera = phase;
+   window.DCARD_CLASSIC?.active?.focus(phase);
+   return;
+ }
  const w = $("world"), S = w.offsetWidth, a = i * 2 * Math.PI / n;
  const dx = .02 * S * Math.sin(a), dy = -.012 * S * Math.cos(a);
  w.style.transform = `translate(${dx}px, ${dy}px) rotateX(16deg) scale(.97)`;
@@ -6938,11 +7072,15 @@ ${customDeco}${frame}<circle cx="50" cy="70" r="38" fill="url(#${id}d)"/>${emble
 let arrowKey = "";
 let duelFlowSequence = 0;
 function drawArrow() {
+ if (window.DCARD_CLASSIC?.active) return;
  const svg = $("arrows"), wEl = $("world");
  if (!svg || !wEl) return;
  const S = wEl.offsetWidth;
- const key = CU.a + ">" + CU.d + (CU.tar ? ":T" : "") + "@" + S; if (key === arrowKey) return; arrowKey = key;
- svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
+ const H = wEl.offsetHeight;
+ const key = [CU.a, CU.d, CU.tar, S, H, n, CUR_ARENA?.id].join(":");
+ if (key === arrowKey) return;
+ arrowKey = key;
+ svg.setAttribute("viewBox", `0 0 ${S} ${H}`);
  if (CU.a < 0 || CU.d < 0) { svg.removeAttribute("aria-label"); svg.innerHTML = ""; return; }
  // Смола Аїда міняє напрямок на всю дуель.
  const fromIdx = CU.tar ? CU.d : CU.a;
@@ -7521,6 +7659,7 @@ function layoutWheel(h) {
  el.style.removeProperty("--wx");
  el.style.setProperty("--wy", y.toFixed(1) + "px");
  el.style.setProperty("--wr", rot.toFixed(2) + "deg");
+ if (window.DCARD_CLASSIC?.active) el.style.setProperty("--spread",diff.toFixed(1)+"px");
  el.style.setProperty("--ws", "1");
  if (overlap > 0 && i > 0) {
   const baseGap = el.classList.contains("gap") ? 14 : 6;
@@ -7823,6 +7962,10 @@ function renderHand() {
   }
   const e = cardEl(c, 0);
   e._cardSig = sigParts[i];
+  if (CUR_ARENA?.id === "classic") {
+   e.tabIndex = 0;
+   e.setAttribute("role", "button");
+  }
   e._tipCard = c;
   const hexed0 = isColosseumHex(c, hp0);
   e._valHtml = String(cardLabel(c, hp0, P[0]?.maxHp));
@@ -7865,7 +8008,7 @@ function renderHand() {
    }
    if (res && (P[0].frost || P[0].specFreeze > 0) && isSp(c.t) && P[0].hand.some(x => !isSp(x.t) && !(x.pz > 0) && !(x.twLock > 0))) { shake(e); pop(0, "ЗАМОРОЖЕНО", "#7dd3fc"); snd("shatter"); return; }
 
-   if (isMobile() && res) {
+   if (isMobile() && res && !(classicLayout && ev.detail === 0)) {
     if (_pickedCardIdx !== i) {
      Array.from(h.children).forEach(el => el.classList.remove("picked-card"));
      _pickedCardIdx = i;
@@ -7880,6 +8023,7 @@ function renderHand() {
    if (res) {
     const r = res;
     res = null;
+    window.DCARD_CLASSIC?.active?.select(e);
     h.className = "off";
     r(i);
    }
@@ -8159,6 +8303,7 @@ function setRoundCounter(num) {
  rp.innerHTML = `${UI_IC.hourglass}<span>Раунд <b>${num}</b></span>`;
  rp.classList.add("show");
  if (changed) {
+  window.DCARD_CLASSIC?.active?.round(num);
   rp.classList.remove("bump");
   void rp.offsetWidth;
   rp.classList.add("bump");
@@ -8264,6 +8409,7 @@ function pick(p, seen) {
  ? `Суперник поклав: ${seen === "q" ? "невідому карту (Таємний ліс)" : seen === "d" ? "карту шкоди" : seen === "h" ? "карту здоров’я" : "спецкарту"}. Твоя відповідь!`
  : "Твоя атака (1-й хід у дуелі) — обери карту!");
  $("hand").className = "";
+ if (classicLayout && !tourSpectating) focus(p, "choice");
  if (P[0].frost) pushLog("Ти заморожений: спецкарти заблоковані, а шкода діє на 50%!");
  else if (P[0].specFreeze > 0) pushLog("Крижаний Щит: твої спецкарти заморожені на цей хід!");
  return new Promise(r => {
@@ -10934,6 +11080,7 @@ function isPlayerDefinitivelyEliminatedFromTour() {
 
 function setTourSpectating(active) {
   tourSpectating = !!active;
+  if (tourSpectating) window.DCARD_CLASSIC?.active?.focus("overview");
   const skipBtn = $("btn-tour-skip");
   if (skipBtn) {
     const isOnline = !!(window.NET && NET.active);
@@ -11813,6 +11960,7 @@ async function run(myGame, onlineCfg = null) {
  const tarActive = P[a].slow > 0;
  CU = { a, d, tar: tarActive };
  upd();
+ window.DCARD_CLASSIC?.active?.clear();
  $("table").querySelectorAll(".tc").forEach(x => x.remove());
  T = {};
  const aIsMe = (P[a].tourIdx ?? a) === 0, dIsMe = (P[d].tourIdx ?? d) === 0;
@@ -11907,14 +12055,23 @@ async function run(myGame, onlineCfg = null) {
  c._colHexDmg = colosseumHexDmg(c, P[p].hp);
  }
  pl[p] = c;
+ const localClassic = localChoice && CUR_ARENA?.id === "classic";
+ const scene = window.DCARD_CLASSIC?.active;
+ const hand = localClassic ? $("hand") : null;
+ const takeoff = hand && scene ? scene.takeoff(hand.children[i]) : hand?.children[i]?.getBoundingClientRect();
+ const closeHand = hand && scene ? scene.captureHand(hand) : null;
+ if (localClassic) focus(p, k === 1 ? "duel" : "overview");
+ else if (window.DCARD_CLASSIC?.active && k === 1) focus(p, "duel");
  if ((P[p].tourIdx ?? p) === 0) renderHand();
- throwCard(p, c, k, (P[p].tourIdx ?? p) !== 0);
+ closeHand?.();
+ throwCard(p, c, k, (P[p].tourIdx ?? p) !== 0, takeoff);
  seen = (CUR_ARENA && CUR_ARENA.blindCards) ? "q" : ((c._colHex || "dpkboavqyjlDACSPWGLEIJMOQRUVXYZ790αβγδεζηθικλμνξωБДГПЦЖШЮФЙИЧЩЯЇЛЄҐНАΧТяюєїґ".includes(c.t)) ? "d" : HEAL_CARDS.includes(c.t) ? "h" : "x");
  upd();
- await sl(750);
+ await sl(window.DCARD_CLASSIC?.active ? 480 : 750);
  if (myGame !== gameId) return;
  }
 
+ if (CUR_ARENA?.id === "classic") focus(0, "duel");
  for (const p of duelOrder) {
  if ((P[p].tourIdx ?? p) !== 0) {
    await reveal(p, pl[p]);
@@ -11947,6 +12104,16 @@ async function run(myGame, onlineCfg = null) {
  if (alive().length <= 1) return end();
  if (await checkTourPlayerEliminated(myGame) || myGame !== gameId) return;
  if (myGame !== gameId) return;
+ if (window.DCARD_CLASSIC?.active) {
+   focus(0);
+   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+     for (const el of $("table").querySelectorAll(".tc,.classic-shadow")) el.animate([{opacity:1},{opacity:0}],{duration:205,fill:"forwards"});
+     await sl(210);
+     if (myGame !== gameId) return;
+   }
+   window.DCARD_CLASSIC?.active.clear();
+   $("table").querySelectorAll(".tc").forEach(el=>el.remove());
+ }
  ptr = (a + 1) % n;
  turn++;
  await sl(450);

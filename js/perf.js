@@ -660,6 +660,12 @@
         : null;
       const isOnlineNow = ctx ? !!ctx.isOnline : !!(window.NET && window.NET.active);
 
+      if (document.body.classList.contains("classic-space")) {
+        const num = document.getElementById("round-pill").dataset.rn || "1";
+        document.getElementById("classic-round").textContent = "Раунд " + num;
+        document.getElementById("classic-music").value = window.SETTINGS.vm;
+        document.querySelector("#classic-tools ol")?.remove();
+      }
       const arenaSub = document.getElementById("pause-arena-sub");
       if (arenaSub) {
         if (ctx && ctx.arenaName) {

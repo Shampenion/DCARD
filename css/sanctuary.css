@@ -46,6 +46,65 @@ body.in-active-match #hud-ambient-bg .co-vignette {
 }
 #sn-seal {position:absolute;inset:0;color:var(--sn-tint);opacity:.78;pointer-events:none}
 #sn-seal > svg.ui-svg {width:100%;height:100%;filter:none}
+
+/* Святилище класичної арени. Світло падає зліва згори. */
+body.arena-classic #sn-scene {
+  opacity:.56;
+  background:
+    radial-gradient(ellipse 42% 14% at 23% 49%,#689b9436,transparent),
+    radial-gradient(ellipse 52% 18% at 79% 57%,#4d9c9b2b,transparent);
+}
+body.arena-classic #stage::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse 72% 77% at 50% 45%,transparent 36%,#03070db0 100%);
+}
+body.arena-classic #tbl {
+  background:
+    radial-gradient(ellipse at 33% 14%,#f2d69a19,transparent 44%),
+    radial-gradient(ellipse at 54% 56%,#183a3b,#0c2229 57%,#071018 79%);
+  border:2px solid #dbac60;
+  box-shadow:
+    inset 0 3px 0 #fff2c25e,inset 0 -6px 2px #030812,
+    inset 0 0 0 8px #171b22,inset 0 0 0 10px #b8874c,
+    inset 0 0 0 14px #0c1119,inset 0 0 0 15px #fad18166,
+    inset 0 0 46px 16px #030811de,
+    0 3px 0 #8d592d,0 5px 0 #32211b,0 7px 0 #be9354,
+    0 11px 0 #202934,0 17px 0 #111923,0 19px 0 #69462e,
+    0 21px 0 #b7874e,0 25px 0 #1c1617,0 29px 0 #090e15,
+    0 34px 16px #000c,0 53px 48px #000b;
+  transition:none;
+}
+body.arena-classic #sn-seal {inset:3%;opacity:.74;color:#edbd70}
+body.arena-classic #tbl::before {
+  inset:11%;
+  animation:none;
+  opacity:.55;
+  background:
+    radial-gradient(ellipse,transparent 50%,#6ac6ad38 50.3%,transparent 51%),
+    radial-gradient(ellipse,transparent 68%,#b8884c8c 68.3%,transparent 68.9%);
+}
+body.arena-classic #tbl::after {
+  background:
+    radial-gradient(ellipse at 50% 49%,transparent 46%,#06091040 66%,#020811aa 76%),
+    linear-gradient(155deg,#fff0bb0e,transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23aad3c6' stroke-opacity='.13'%3E%3Cpath d='M0 228l59-26 24-4 38-28 32-5 48-28 43-3 36-26 18-4 50-46 59-20L448 0M286 110l-5-20 21-14 3-24M102 183l34-5 32 9 34-19M900 119l-89 22-29 34-52 13-28 32-25 5-27 27-64 23-42 55-52 33-27 37M544 330l71-23 30-28 22-6 20-30M782 175l-38 1-16-9-35 7'/%3E%3C/g%3E%3C/svg%3E") center/100% 100%;
+}
+body.arena-classic:not(.gfx-no-glow,.perf-no-blur) #sn-seal::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse,#52d5bd25,transparent 45%,#e9b7640c 62%,transparent 70%);
+}
+body.arena-classic #stage[data-compact] #tbl {
+  box-shadow:inset 0 0 18px #020609,0 3px #9a7039,0 9px #101821,0 11px #8a623a,0 15px #090d13,0 22px 16px #0009;
+}
+body.arena-classic:is(.perf-no-arena-anim,.gfx-no-particles) .ar-cmote {display:none}
+@media(prefers-reduced-motion:reduce) {
+  body.arena-classic .ar-cmote {display:none}
+}
 @keyframes sn-flame {to{transform:scale(.88,1.12) skewX(3deg);opacity:.78}}
 @media(prefers-reduced-motion:no-preference){
   body:not(.perf-no-arena-anim) .sn-flame {transform-origin:50% 100%;transform-box:fill-box;animation:sn-flame 1.2s ease-in-out infinite alternate}

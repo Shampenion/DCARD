@@ -36,7 +36,7 @@ body :is(#settings-ov,#profile-ov,#net-ov,#leaderboard-ov,#elo-ladder-ov) .set-m
   scrollbar-width:thin;
 }
 body :is(#profile-ov,#net-ov,#pause-ov,#postmatch-ov,#market-ov,#campaign-ov,#glory-ov)
-  :is(.prof-id-card,.net-room-card,.pause-toggle-row,.pm-stat-card,.pm-rating-hero,.mkt-daily-card,.cf-duel-card,.gn-card) {
+  :is(.net-room-card,.pause-toggle-row,.pm-stat-card,.pm-rating-hero,.mkt-daily-card,.cf-duel-card,.gn-card) {
   background:var(--tablet) !important;
   border-color:#987648 !important;
   box-shadow:var(--bronze-edge);

@@ -263,6 +263,8 @@ function initArenaBg(id) {
 }
 
 function tablePulseFx(col = "#e2b86b", strong = false) {
+ if (window.DCARD_CLASSIC?.active) return window.DCARD_CLASSIC?.active.pulse(col,strong);
+ if (CUR_ARENA?.id === "classic" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
  if (document.body && document.body.classList.contains("perf-no-arena-anim")) return;
  if (window.vfxParticleScale && vfxParticleScale(false) <= 0) return;
  const tbl = $("tbl");
@@ -3475,14 +3477,15 @@ function hit(y, v, card, beat = 0, soundCard = card) {
 }
 
 const getTcOff = () => (innerWidth < 520 ? 42 : 68);
-function throwCard(p, c, slot, hid) {
+function throwCard(p, c, slot, hid, takeoff = null) {
  const tb = $("table");
  const seatEl = $("p" + p);
  if (!tb || !seatEl || !P[p]) return;
- const tcOff = getTcOff();
+ const classic = CUR_ARENA?.id === "classic";
+ const tcOff = classic ? classicLayout.slot : getTcOff();
  const w = document.createElement("div");
  w.className = "tc";
- w.style.left = `calc(50% + ${slot ? tcOff : -tcOff}px)`;
+ w.style.left = classic ? `calc(50% ${slot ? "+" : "-"} var(--classic-slot))` : `calc(50% + ${slot ? tcOff : -tcOff}px)`;
  w.style.top = "50%";
  const activeCb = typeof getPlayerCardBackId === "function" ? getPlayerCardBackId() : (P[p].cardBack || null);
  const e = hid ? hidEl(c, activeCb) : cardEl(c, p);
@@ -3491,24 +3494,42 @@ function throwCard(p, c, slot, hid) {
  l.textContent = (slot ? "ЗАХ: " : "АТК: ") + P[p].name;
  w.append(e, l);
  tb.appendChild(w);
- const tilt = slot ? 6 : -6, col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
+ const tilt = (slot ? 1 : -1) * (classic ? 3 : 6), col = hid ? (slot ? "#8fd0ff" : "#ff8a80") : R[c.r].c;
  const myGame = gameId;
  w.style.transform="translate(-50%,-50%) rotate("+tilt+"deg)";
  const land = () => { if (myGame !== gameId || !w.isConnected) return; w.classList.add("landed"); if (!hid) DCARD_RELICS.play(e,true); impact(w, col, !"dphg".includes(c.t)); };
+ if (window.DCARD_CLASSIC?.active) {
+   T[p] = { e };
+   window.DCARD_CLASSIC?.active.fly(w,p,slot,takeoff,land);
+   return;
+ }
  if (w.animate && SETTINGS.vfxLevel !== "minimal" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
- const tr = tb.getBoundingClientRect(), sr = seatEl.getBoundingClientRect();
+ const tr = tb.getBoundingClientRect(), sr = takeoff || seatEl.getBoundingClientRect();
  const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2 + (slot ? tcOff : -tcOff)), dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
  const flip = slot ? 1 : -1;
  const count = hid ? 0 : (c.r||0);
+ if (classic && SETTINGS.blurGlow && SETTINGS.vfxLevel === "full" && !document.body.matches(".perf-no-blur,.gfx-no-particles")) {
+   w.classList.add("flight-trail");
+   w.style.setProperty("--trail-x", Math.sign(dx) * Math.min(14, Math.abs(dx) * .08) + "px");
+   w.style.setProperty("--trail-y", Math.sign(dy) * Math.min(14, Math.abs(dy) * .1) + "px");
+ }
  const arc=(x,y,z,rx,ry,rz)=>"translate(-50%,-50%) perspective(680px) translate3d("+x+"px,"+y+"px,"+z+"px) rotateX("+rx+"deg) rotateY("+ry+"deg) rotateZ("+rz+"deg)";
- const flight=w.animate([
+ const frames = classic ? [
+   {transform:arc(dx,dy,0,0,0,0) + " scale(" + Math.min(1.25, sr.width / e.offsetWidth) + ")",opacity:takeoff ? 1 : 0},
+   {transform:arc(dx*.74,dy*.74-16,12,8,flip*12,tilt*2),opacity:1,offset:.24},
+   {transform:arc(dx*.32,dy*.32-30,48,-8,flip*-6,tilt*1.5),opacity:1,offset:.54},
+   {transform:arc(0,0,0,0,0,tilt),opacity:1,offset:.9},
+   {transform:arc(0,-2,3,1,0,tilt),opacity:1,offset:.95},
+   {transform:arc(0,0,0,0,0,tilt),opacity:1}
+ ] : [
    {transform:arc(dx,dy,-185,32,flip*33,tilt*4),opacity:0},
    {transform:arc(dx*.72,dy*.72-22,14,17,flip*22,tilt*2.7),opacity:1,offset:.25},
    {transform:arc(dx*.24,dy*.24-34,85+count*7,-14,flip*-13,tilt*1.65),opacity:1,offset:.55},
    {transform:arc(0,0,0,0,0,tilt),opacity:1,offset:.91},
    {transform:arc(0,0,7,1,0,tilt),opacity:1,offset:.96},
    {transform:arc(0,0,0,0,0,tilt),opacity:1}
- ],{duration:slot?610:710,easing:"cubic-bezier(.24,.6,.38,1)"});
+ ];
+ const flight=w.animate(frames,{duration:slot?610:710,easing:"cubic-bezier(.24,.6,.38,1)"});
  const release=MatchCleanup.onDestroy(()=>flight.cancel());
  flight.finished.then(()=>{release();land()},release);
  } else land();
@@ -3518,32 +3539,38 @@ function throwCard(p, c, slot, hid) {
 function impact(w, col, sp) {
  snd("cardSlam");
  if (SETTINGS.vfxLevel === "minimal" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+ const classic = CUR_ARENA?.id === "classic";
+ if (classic && document.body.classList.contains("gfx-no-particles")) return;
  const r = w.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
  if (!w.animate) return;
  const ring = document.createElement("div");
  ring.className = "pt";
  ring.style.cssText = `left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;border-radius:50%;border:3px solid ${col};background:none;box-shadow:0 0 18px ${col}`;
  _vfxTrack(ring);
- ring.animate([{ transform: "scale(.4)", opacity: .9 }, { transform: "scale(4.5)", opacity: 0 }], { duration: 650, easing: "ease-out" }).finished.then(() => ring.remove(), () => ring.remove());
- for (let k = 0; k < (SETTINGS.vfxLevel==="full"?(innerWidth<=767?8:14):5); k++) {
+ ring.animate([{ transform: "scale(.4)", opacity: .9 }, { transform: "scale(4.5)", opacity: 0 }], { duration: 650, easing: "ease-out" }).finished.then(() => _vfxDrop(ring), () => _vfxDrop(ring));
+ const motes = classic ? (innerWidth <= 767 ? 4 : 7) : (innerWidth <= 767 ? 8 : 14);
+ const count = SETTINGS.vfxLevel === "full" ? motes : (classic ? 3 : 5);
+ for (let k = 0; k < count; k++) {
  const d = document.createElement("div");
  d.className = "pt";
  d.style.cssText = `left:${x}px;top:${y + 30}px;background:${col}`;
  _vfxTrack(d);
  const a = Math.random() * Math.PI - Math.PI, m = 40 + Math.random() * 60;
- d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * m}px,${Math.abs(Math.sin(a)) * -m * .5}px) scale(0)`, opacity: 0 }], { duration: 500 + Math.random() * 300 }).finished.then(() => d.remove(), () => d.remove());
+ d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * m}px,${Math.abs(Math.sin(a)) * -m * .5}px) scale(0)`, opacity: 0 }], { duration: 500 + Math.random() * 300 }).finished.then(() => _vfxDrop(d), () => _vfxDrop(d));
  }
- if (SETTINGS.shake && SETTINGS.vfxLevel==="full") $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
+ if (!classic && SETTINGS.shake && SETTINGS.vfxLevel==="full") $("stage").animate([{ transform: "translate(0,0) scale(1)" }, { transform: "translate(0,5px) scale(1.012)" }, { transform: "translate(0,-2px)" }, { transform: "translate(0,0) scale(1)" }], { duration: 320 });
  if (typeof tablePulseFx === "function") tablePulseFx(col, sp);
 }
 
 function strikeArrow(x, y, col) {
+ if (window.DCARD_CLASSIC?.active) return window.DCARD_CLASSIC.active.strike(x,y,col);
  const svg = $("arrows");
  const world = $("world");
  if (!svg || !world) return;
  const S = world.offsetWidth || 300;
- if (svg.getAttribute("viewBox") !== `0 0 ${S} ${S}`) {
-  svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
+ const H = world.offsetHeight || S;
+ if (svg.getAttribute("viewBox") !== `0 0 ${S} ${H}`) {
+  svg.setAttribute("viewBox", `0 0 ${S} ${H}`);
  }
  let x1, y1, x2, y2;
  if (typeof getPlayerPos === "function") {
@@ -3551,7 +3578,7 @@ function strikeArrow(x, y, col) {
   [x2, y2] = getPlayerPos(y, S);
  } else {
   const r = svg.getBoundingClientRect();
-  const sx = r.width ? S / r.width : 1, sy = r.height ? S / r.height : 1;
+  const sx = r.width ? S / r.width : 1, sy = r.height ? H / r.height : 1;
   const A = seatC(x), B = seatC(y);
   x1 = (A.x - r.left) * sx; y1 = (A.y - r.top) * sy;
   x2 = (B.x - r.left) * sx; y2 = (B.y - r.top) * sy;
@@ -3572,6 +3599,17 @@ async function reveal(p, c) {
  if (!old) return;
  const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches && SETTINGS.vfxLevel !== "minimal";
  snd("cardFlip");
+ if (window.DCARD_CLASSIC?.active) {
+   await window.DCARD_CLASSIC?.active.reveal(old.parentElement,()=>{
+     if (myGame !== gameId || T[p] !== slot || !old.isConnected) return;
+     const face=cardEl(c,p);
+     old.replaceWith(face);
+     slot.e=face;
+     if (animate) DCARD_RELICS.play(face,true);
+   });
+   if (myGame !== gameId) return;
+   return;
+ }
  if (animate) {
    old.animate?.([{transform:"perspective(500px) rotateY(0)"},{transform:"perspective(500px) translateY(-6px) rotateY(-90deg)"}],{duration:140,easing:"ease-in",fill:"forwards"});
    await sl(140);
