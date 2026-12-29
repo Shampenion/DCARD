@@ -263,56 +263,9 @@
     </svg>`;
   }
 
-  function chestSvg(rarityKey, opened = false, extraClass = "") {
-    const gBody = uid("chB");
-    const gLid = uid("chL");
-    const gTrim = uid("chT");
-    const gGlow = uid("chG");
-    const palettes = {
-      common:    { body1: "#166534", body2: "#0b291a", trim1: "#bbf7d0", trim2: "#22c55e", gem: "#4ade80", aura: "#22c55e" },
-      rare:      { body1: "#1d4ed8", body2: "#0d2244", trim1: "#dbeafe", trim2: "#3b82f6", gem: "#60a5fa", aura: "#3b82f6" },
-      epic:      { body1: "#6b21a8", body2: "#25113d", trim1: "#f3e8ff", trim2: "#a855f7", gem: "#c084fc", aura: "#a855f7" },
-      mythic:    { body1: "#991b1b", body2: "#381116", trim1: "#fee2e2", trim2: "#ef4444", gem: "#f87171", aura: "#ef4444" },
-      legendary: { body1: "#b45309", body2: "#3b270b", trim1: "#fef3c7", trim2: "#f59e0b", gem: "#fbbf24", aura: "#f59e0b" }
-    };
-    const p = palettes[rarityKey] || palettes.common;
-    const lidTransform = opened ? `transform="translate(0 -12) rotate(-14 60 44)"` : "";
-    return `<svg class="mkt-chest-svg ${extraClass}" viewBox="0 0 120 100" aria-hidden="true">
-      <defs>
-        <linearGradient id="${gBody}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${p.body1}"/><stop offset="100%" stop-color="${p.body2}"/>
-        </linearGradient>
-        <linearGradient id="${gLid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${p.body1}"/><stop offset="60%" stop-color="${p.body2}"/><stop offset="100%" stop-color="#05070c"/>
-        </linearGradient>
-        <linearGradient id="${gTrim}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${p.trim1}"/><stop offset="55%" stop-color="${p.trim2}"/><stop offset="100%" stop-color="${p.body2}"/>
-        </linearGradient>
-        <radialGradient id="${gGlow}" cx="50%" cy="55%" r="52%">
-          <stop offset="0%" stop-color="${p.gem}" stop-opacity="${opened ? "0.9" : "0.45"}"/><stop offset="100%" stop-color="${p.aura}" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <ellipse class="ch-aura-el" cx="60" cy="56" rx="52" ry="38" fill="url(#${gGlow})"/>
-      <ellipse cx="60" cy="88" rx="42" ry="7" fill="rgba(0,0,0,0.58)"/>
-      ${opened ? `<polygon points="24,46 96,46 112,8 8,8" fill="${p.gem}" opacity="0.28"/>` : ""}
-      <g class="ch-body-grp">
-        <path d="M18 46h84l-5 38a6 6 0 0 1-6 5H29a6 6 0 0 1-6-5l-5-38z" fill="url(#${gBody})" stroke="url(#${gTrim})" stroke-width="2.6" stroke-linejoin="round"/>
-        <rect x="28" y="47" width="8" height="41" fill="url(#${gTrim})" opacity="0.82"/>
-        <rect x="84" y="47" width="8" height="41" fill="url(#${gTrim})" opacity="0.82"/>
-        <path d="M19 52h82M22 79h76" stroke="${p.trim1}" stroke-opacity="0.55" stroke-width="1.5"/>
-      </g>
-      <g class="ch-lid-grp" ${lidTransform}>
-        <path d="M14 46c0-18 14-29 46-29s46 11 46 29H14z" fill="url(#${gLid})" stroke="url(#${gTrim})" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M26 24c4-4 8-6 12-7l-2 29h-9l-1-22zM94 24c-4-4-8-6-12-7l2 29h9l1-22z" fill="url(#${gTrim})" opacity="0.72"/>
-        <path d="M22 39h76" stroke="${p.trim1}" stroke-opacity="0.5" stroke-width="1.4" stroke-dasharray="5 3"/>
-        ${rarityKey === "legendary" ? `<polygon points="60,7 64,16 74,17 66,23 68,32 60,27 52,32 54,23 46,17 56,16" fill="#fef08a" stroke="#92400e" stroke-width="1.2"/>` : ""}
-      </g>
-      <g class="ch-lock-grp">
-        <path d="M50 40h20v17l-10 8-10-8V40z" fill="url(#${gTrim})" stroke="#0b0f19" stroke-width="1.4" stroke-linejoin="round"/>
-        <polygon class="ch-lock-gem" points="60,44 66,51 60,59 54,51" fill="${p.gem}" stroke="#ffffff" stroke-width="1.1"/>
-        <circle cx="58.5" cy="49.2" r="1.4" fill="#ffffff"/>
-      </g>
-    </svg>`;
+  function caseIcon(rarityKey, extraClass = "") {
+    const key = (RARITY_BY_KEY[rarityKey] || RARITIES[0]).key;
+    return `<img class="mkt-chest-svg case-icon ${extraClass}" src="assets/vaults/${key}-icon.webp" alt="">`;
   }
 
   function bigTrophySvg(isPositive = true, isNeutral = false) {
@@ -2506,7 +2459,7 @@
     const caseR = caseReward ? (RARITY_BY_KEY[caseReward.caseRarity] || RARITIES[0]) : null;
     const caseRewardHtml = caseReward && caseR ? `
       <div class="pm-case-compact" id="pm-case-reward-box" style="--rc:${caseR.color};--rb:${caseR.bright};--rg:${caseR.glow}">
-        <div class="pm-cc-ico">${chestSvg(caseR.key, false)}</div>
+        <div class="pm-cc-ico">${caseIcon(caseR.key)}</div>
         <b class="pm-cc-name">${esc(caseR.caseTitle)}</b>
         <div class="pm-cc-act" id="pm-case-actions">
           <button type="button" class="pm-case-open-btn" id="btn-pm-open-case">Відкрити</button>
@@ -3082,7 +3035,7 @@
         <div class="mkt-inv-chips">
           ${RARITIES.filter(r => (inv[r.key] || 0) > 0).map(r => `
             <button type="button" class="mkt-inv-open-chip" data-case-inv="${r.key}" style="--rc:${r.color};--rb:${r.bright};--rg:${r.glow}">
-              ${chestSvg(r.key, false, "mini-ch")}
+              ${caseIcon(r.key, "mini-ch")}
               <span>${r.caseTitle} <b>×${inv[r.key]}</b></span>
             </button>
           `).join("")}
@@ -3293,7 +3246,7 @@
           ${renderTopBalanceBarHtml()}
           <div class="mkt-tabs" role="group" aria-label="Розділи Агори">
             <button type="button" class="mkt-tab ${_activeTab === "cases" ? "act" : ""}" data-mtab="cases">
-              <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9zM3 9c0-3 3-5 9-5s9 2 9 5H3z" fill="rgba(212,162,74,0.2)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/></svg>
+              ${UI_IC.chest}
               <span>КЕЙСИ${invTotal > 0 ? ` (${invTotal})` : ""}</span>
             </button>
             <button type="button" class="mkt-tab ${_activeTab === "daily" ? "act" : ""}" data-mtab="daily">
@@ -3755,7 +3708,7 @@
     getTitleColor,
     equipItem,
     tokenSvg,
-    chestSvg,
+    caseIcon,
     marketEmblemSvg,
     bigTrophySvg,
     alchemyIconSvg,

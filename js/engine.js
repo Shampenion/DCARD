@@ -2364,7 +2364,7 @@ const HYPERBOREA_CURVE_PATHS = {
 
 function getRewardMiniVisual(node) {
   if (node.rewardType === "case" && window.DCARD_MARKET) {
-    return `<span class="cf-rw-case">${window.DCARD_MARKET.chestSvg(node.caseRarity || "common", false)}</span>`;
+    return `<span class="cf-rw-case">${window.DCARD_MARKET.caseIcon(node.caseRarity)}</span>`;
   }
   if (node.rewardType === "banner") {
     const bn = PL_BANNERS.find(b => b.id === node.rewardId);
@@ -2571,9 +2571,9 @@ function updateCampaignChestsUI() {
       ${chests.map(chItem => {
         const ready = totalStars >= chItem.req;
         const claimed = st.chestsClaimed.includes(chItem.id);
-        const ico = (ch === 2 || ch === 3)
-          ? (UI_IC[chItem.icon] || UI_IC.chest)
-          : (window.DCARD_MARKET ? window.DCARD_MARKET.chestSvg(chItem.rarity, claimed) : UI_IC.chest);
+        const hasCaseIcon = chItem.rewardKind === "case" || chItem.icon === "chest";
+        const ico = (hasCaseIcon && window.DCARD_MARKET?.caseIcon(chItem.rarity))
+          || UI_IC[chItem.icon] || UI_IC.chest;
         return `
           <div class="cf-ms-row ${ready ? "ready" : ""} ${claimed ? "claimed" : ""}">
             <span class="cf-ms-ico">${ico}</span>
@@ -3594,8 +3594,10 @@ function renderCampaignMap(isChapterSwitch = false) {
       ? `<div class="cf-nd-stars">${[1, 2, 3].map(idx => `<span class="${idx <= stCount ? "lit" : ""}">${UI_IC.star}</span>`).join("")}</div>`
       : "";
 
+    const chestIcon = rewardClaimed ? UI_IC.check
+      : (n.rewardType === "case" && window.DCARD_MARKET?.caseIcon(n.caseRarity)) || UI_IC.chest;
     const chestHtml = isMajor
-      ? `<span class="cf-map-chest ${rewardClaimed ? "claimed" : unlocked ? "ready" : "locked"}" title="${n.rewardLabel}">${rewardClaimed ? UI_IC.check : UI_IC.chest}</span>`
+      ? `<span class="cf-map-chest ${rewardClaimed ? "claimed" : unlocked ? "ready" : "locked"}" title="${n.rewardLabel}">${chestIcon}</span>`
       : "";
 
     const innerGlyph = ch === 1 && !unlocked
@@ -4847,7 +4849,7 @@ function showRewardRevealModal(reward, opts = {}) {
     showcaseHtml = `
       <div class="rr-stage rr-type-case">
         <div class="rr-burst-ring"></div>
-        <div class="rr-case-box">${window.DCARD_MARKET.chestSvg(r.key, false)}</div>
+        <div class="rr-case-box">${window.DCARD_MARKET.caseIcon(r.key)}</div>
       </div>`;
   } else if (type === "tokens" && window.DCARD_MARKET) {
     const r = window.DCARD_MARKET.RARITY_BY_KEY[reward.tokenRarity] || window.DCARD_MARKET.RARITIES[0];
@@ -5121,7 +5123,7 @@ function equipGloryReward(m) {
 function renderGloryRewardPreview(m) {
   if (m.type === "case" && window.DCARD_MARKET) {
     const r = window.DCARD_MARKET.RARITY_BY_KEY[m.caseRarity] || window.DCARD_MARKET.RARITIES[0];
-    return `<div class="gn-prev gn-prev-case" style="--rc:${r.color};--rb:${r.bright}">${window.DCARD_MARKET.chestSvg(r.key, false)}</div>`;
+    return `<div class="gn-prev gn-prev-case" style="--rc:${r.color};--rb:${r.bright}">${window.DCARD_MARKET.caseIcon(r.key)}</div>`;
   }
   if (m.type === "tokens" && window.DCARD_MARKET) {
     const r = window.DCARD_MARKET.RARITY_BY_KEY[m.tokenRarity] || window.DCARD_MARKET.RARITIES[0];

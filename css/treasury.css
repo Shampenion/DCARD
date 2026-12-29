@@ -346,6 +346,8 @@ html.vault-locked #market-ov .mkt-head * {transition:none!important}
   opacity:0;
 }
 .vault-model {display:block}
+.case-icon {object-fit:contain}
+.cf-map-chest .case-icon {width:22px;height:20px}
 #case-open-ov[data-phase="reveal"] .vault-scene {opacity:.16}
 #case-open-ov[data-phase="reveal"] .vault-shadow,
 #case-open-ov[data-phase="reveal"] .vault-reflection {display:none}
