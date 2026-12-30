@@ -6904,9 +6904,13 @@ function focus(i, phase = "overview") {
  if (classicLayout) {
    const stage = $("stage");
    $("world").style.transform = "";
+   const scene = window.DCARD_CLASSIC?.active;
+   if (scene) {
+     scene.focus(phase);
+     return;
+   }
    $("hand").inert = phase !== "choice";
    if (stage.dataset.camera !== phase) stage.dataset.camera = phase;
-   window.DCARD_CLASSIC?.active?.focus(phase);
    return;
  }
  const w = $("world"), S = w.offsetWidth, a = i * 2 * Math.PI / n;
@@ -7896,6 +7900,18 @@ function patchHandCardInPlace(e, c, hp, isFrozen, hasForge, hasDragon, foe = nul
  }
 }
 
+// The turn indicator and click handling must agree, including last-card exceptions.
+function handPlayBlock(player, card, choosing) {
+ if (card.pz > 0) return "stone";
+ const frozen = player.frost || player.specFreeze > 0;
+ const blockedSpecial = choosing && frozen && isSp(card.t);
+ if (!(card.twLock > 0) && !blockedSpecial) return "";
+ const other = player.hand.some(candidate => !(candidate.pz > 0) && !(candidate.twLock > 0)
+   && (!frozen || !isSp(candidate.t)));
+ if (!other) return "";
+ return card.twLock > 0 ? "time" : "frozen";
+}
+
 function renderHand() {
  clearGhosts();
  const h = $("hand");
@@ -8002,11 +8018,10 @@ function renderHand() {
     executeReforge(0, i);
     return;
    }
-   if (c.pz > 0) { shake(e); pop(0, "СКАМ'ЯНІННЯ", "#94a3b8"); snd("stun"); return; }
-   if (c.twLock > 0 && P[0].hand.some(x => !(x.pz > 0) && !(x.twLock > 0) && (!(P[0].frost || P[0].specFreeze > 0) || !isSp(x.t)))) {
-    shake(e); pop(0, "ПІСОК ЧАСУ", "#38bdf8"); snd("stun"); return;
-   }
-   if (res && (P[0].frost || P[0].specFreeze > 0) && isSp(c.t) && P[0].hand.some(x => !isSp(x.t) && !(x.pz > 0) && !(x.twLock > 0))) { shake(e); pop(0, "ЗАМОРОЖЕНО", "#7dd3fc"); snd("shatter"); return; }
+   const block = handPlayBlock(P[0], c, !!res);
+   if (block === "stone") { shake(e); pop(0, "СКАМ'ЯНІННЯ", "#94a3b8"); snd("stun"); return; }
+   if (block === "time") { shake(e); pop(0, "ПІСОК ЧАСУ", "#38bdf8"); snd("stun"); return; }
+   if (block === "frozen") { shake(e); pop(0, "ЗАМОРОЖЕНО", "#7dd3fc"); snd("shatter"); return; }
 
    if (isMobile() && res && !(classicLayout && ev.detail === 0)) {
     if (_pickedCardIdx !== i) {
@@ -8372,6 +8387,7 @@ function clearTurnTimer() {
    else clearInterval(TMR);
  }
  TMR = null;
+ window.DCARD_CLASSIC?.active?.endChoice();
  const el = document.getElementById("tmr");
  if (el) el.remove();
 }
@@ -8383,6 +8399,12 @@ function startTurnTimer(seen, seat = 0, observer = false) {
  el.innerHTML = `${UI_IC.timer} <span class="tmr-sec">${TMR_LEFT}</span>с`;
  const secNode = el.querySelector(".tmr-sec");
  $("p" + seat).appendChild(el);
+ const arena = window.DCARD_CLASSIC?.active;
+ if (arena) {
+   const local = !observer && !!res && !tourSpectating;
+   const legal = local ? P[seat].hand.map(card => !handPlayBlock(P[seat], card, true)) : [];
+   arena.beginChoice(seat, local, legal);
+ }
  const tickTurn = () => {
   if (isPaused) return;
   TMR_LEFT--;
@@ -8409,7 +8431,7 @@ function pick(p, seen) {
  ? `Суперник поклав: ${seen === "q" ? "невідому карту (Таємний ліс)" : seen === "d" ? "карту шкоди" : seen === "h" ? "карту здоров’я" : "спецкарту"}. Твоя відповідь!`
  : "Твоя атака (1-й хід у дуелі) — обери карту!");
  $("hand").className = "";
- if (classicLayout && !tourSpectating) focus(p, "choice");
+ if (classicLayout && !tourSpectating && !window.DCARD_CLASSIC?.active) focus(p, "choice");
  if (P[0].frost) pushLog("Ти заморожений: спецкарти заблоковані, а шкода діє на 50%!");
  else if (P[0].specFreeze > 0) pushLog("Крижаний Щит: твої спецкарти заморожені на цей хід!");
  return new Promise(r => {
@@ -12059,9 +12081,8 @@ async function run(myGame, onlineCfg = null) {
  const scene = window.DCARD_CLASSIC?.active;
  const hand = localClassic ? $("hand") : null;
  const takeoff = hand && scene ? scene.takeoff(hand.children[i]) : hand?.children[i]?.getBoundingClientRect();
- const closeHand = hand && scene ? scene.captureHand(hand) : null;
- if (localClassic) focus(p, k === 1 ? "duel" : "overview");
- else if (window.DCARD_CLASSIC?.active && k === 1) focus(p, "duel");
+ const closeHand = hand && scene ? scene.captureHand() : null;
+ if (localClassic && !scene) focus(p, k === 1 ? "duel" : "overview");
  if ((P[p].tourIdx ?? p) === 0) renderHand();
  closeHand?.();
  throwCard(p, c, k, (P[p].tourIdx ?? p) !== 0, takeoff);
@@ -12071,7 +12092,7 @@ async function run(myGame, onlineCfg = null) {
  if (myGame !== gameId) return;
  }
 
- if (CUR_ARENA?.id === "classic") focus(0, "duel");
+ if (CUR_ARENA?.id === "classic" && !window.DCARD_CLASSIC?.active) focus(0, "duel");
  for (const p of duelOrder) {
  if ((P[p].tourIdx ?? p) !== 0) {
    await reveal(p, pl[p]);
@@ -13116,6 +13137,7 @@ function showEmoteBubble(pIdx, content, isSvg = false, sfxName = "swap") {
   b.style.left = `${cx.toFixed(1)}px`;
   b.style.top = `${cy.toFixed(1)}px`;
   layer.appendChild(b);
+  window.DCARD_CLASSIC?.active?.trackBubble(b,pIdx,cx,cy);
 
   if (sfxName) snd(sfxName);
   const timer = MatchCleanup.setTimeout(() => {

@@ -5,21 +5,20 @@
 
   const rad = Math.PI / 180, tau = 2 * Math.PI;
   const rx = 4.62, rz = 3.82, floor = -1.92;
-  function view(w, h, choice, duel) {
+  function view(w, h, choice = 0) {
     const portrait = w < h * 0.99;
-    const yaw = rad * (portrait ? -2 + 3.6 * choice + 2.5 * duel : -5 + 8 * choice + 6 * duel);
-    const elevation = rad * (portrait ? 62 - 12 * choice + 5 * duel : 42 - 12 * choice + 4 * duel);
-    const distance = 14.9 - 1.67 * choice - 1.15 * duel;
-    const lens = Math.min(w * (portrait ? 1.37 : 1.23), h * 1.77);
-    const cx = w / 2, cy = h * (portrait ? 0.432 - 0.018 * choice : 0.393 - 0.037 * choice - 0.005 * duel);
-    const sy = Math.sin(yaw), cyaw = Math.cos(yaw), se = Math.sin(elevation), ce = Math.cos(elevation);
-    const target = [0, 0, 0.32 * choice];
-    const right = [cyaw, 0, -sy], down = [se * sy, -ce, se * cyaw], back = [ce * sy, se, ce * cyaw];
-    const eye = target.map((v, i) => v + distance * back[i]);
+    // Dolly along the same optical axis. The altar origin always projects to (cx, cy).
+    const elevation = rad * (portrait ? 59 : 50);
+    const distance = 14.9 * (1 - (portrait ? .01 : .02) * choice);
+    const lens = Math.min(w * (portrait ? 1.38 : 1.24), h * 1.82);
+    const cx = w / 2, cy = h * (portrait ? .424 : .389);
+    const se = Math.sin(elevation), ce = Math.cos(elevation);
+    const right = [1, 0, 0], down = [0, -ce, se], back = [0, se, ce];
+    const eye = [0, distance * se, distance * ce];
     function homogeneous(p) {
-      const x = p[0] - target[0], y = p[1], z = p[2] - target[2];
-      const q = sy * x + cyaw * z, depth = distance - ce * q - se * y;
-      return [cx * depth + lens * (cyaw * x - sy * z), cy * depth + lens * (se * q - ce * y), depth];
+      const [x, y, z] = p;
+      const depth = distance - ce * z - se * y;
+      return [cx * depth + lens * x, cy * depth + lens * (se * z - ce * y), depth];
     }
     function project(p) {
       const [x, y, d] = homogeneous(p);
@@ -78,9 +77,10 @@
       [3.8,-1.22,light],[3.65,-1.12,dark],[3.56,-1.12,0x393f46],[3.56,-0.9,0x242831],
       [3.86,-0.72,dark],[3.86,-0.64,stone],[4.26,-0.56,stone],[0,-0.56]],112,rz/rx);
     lathe(0,0,[[4.32,-0.63,0x292e35],[4.49,-0.54,stone],[4.51,-0.48,dark],[4.51,-0.43,0x805931],
-      [rx,-0.36,0x19212b],[rx,-0.116,0xba9359],[4.55,-0.054,0x302e31],
+      [rx,-0.36,0x14212b],[rx,-0.18,0x8c5021,2],[rx,-0.14,0xe5a854,2],
+      [rx,-0.116,0xeabc6a,2],[4.55,-0.054,0x352a26],
       [4.37,-0.054,0x262c33],[4.34,-0.067,metal,2],[4.29,-0.067,dark],
-      [4.25,-0.067,edge],[4.21,0,0x13232b],[4.04,0,0x1b2428],[4.024,0,0x102b30,3],[0,0]],160,rz/rx);
+      [4.25,-0.067,edge,2],[4.21,0,0x122731],[4.04,0,0x886238,2],[4.024,0,0x0b4346,3],[0,0]],160,rz/rx);
     // Shallow radial cuts, just on the outer stones. The middle stays clear.
     for(let i=0;i<32;i++) {
       const a=tau*i/32, pt=(r,t)=>[r*Math.cos(t),-0.052,r*rz/rx*Math.sin(t)];
@@ -172,7 +172,7 @@
       vec3 light=normalize(vec3(-.61,.98,-.37));
       vec3 fill=normalize(vec3(.9,.45,.2));
       vec3 v=normalize(eye-p);
-      vec3 radiance=vec3(.33,.39,.46)+max(0.,dot(n,light))*vec3(.82,.72,.58)
+      vec3 radiance=vec3(.36,.46,.54)+max(0.,dot(n,light))*vec3(.84,.72,.58)
                     +max(0.,dot(n,fill))*vec3(.21,.27,.37);
       float farLight=1.-smoothstep(5.,14.,length(p.xz))*.68;
       vec3 c=color*radiance*farLight;
@@ -180,6 +180,12 @@
       float grain=noise(uv*3.7);
       float cloudy=noise(uv*.84)+grain*.25;
       float vein=0.;
+      float mineral=0.;
+      if(quality>1.5){
+        // Domain-warped mineral grain drives albedo, surface roughness and normals.
+        vec2 warp=vec2(cloudy,noise(uv*.75+1.9));
+        mineral=noise(uv*6.8+warp*4.)*.7+noise(uv*64.)*.3-.5;
+      }
       if(quality>.5){
         float field=dot(uv,vec2(.42,-.33))+.73*cloudy+.05*noise(uv*15.);
         vein=band(fract(field),.5,.014)+.27*band(fract(field*2.1),.3,.02);
@@ -197,7 +203,9 @@
         c*=.48+.52*smoothstep(.45,1.17,length(vec2(a.x-2.55,p.z+7.25)));
         c*=1.-.4*band(length(p.xz*vec2(1.,1.064)),5.88,.1);
       } else if(tag>1.5 && tag<2.5) {
-        c*=.63+pow(spec,16.)*.88;
+        float polish=.55+.45*cos(atan(p.z,p.x)*5.+.55);
+        c*=vec3(1.05,.85,.59)*(.87+.28*polish+.19*mineral);
+        c+=vec3(.47,.25,.068)*pow(spec,16.);
       } else if(tag>2.5 && tag<3.5) {
         // Concentric channels and a Greek key, engraved in altar space.
         float theta=atan(p.z*1.20942,p.x);
@@ -206,8 +214,11 @@
         key=max(key,band(cell.x,.24,.038)*step(.22,cell.y)*step(cell.y,.55));
         key=max(key,band(cell.x,.76,.038)*step(.49,cell.y)*step(cell.y,.8));
         key=max(key,band(cell.y,.52,.054)*step(.24,cell.x)*step(cell.x,.76));
-        c=mix(c,vec3(.54,.38,.19),.65*max(key,max(band(r,3.49,.018),band(r,3.84,.02))));
-        c+=vec3(.007,.044,.046)*(1.-smoothstep(0.,3.6,r));
+        float inlay=max(key,max(band(r,3.49,.018),band(r,3.84,.02)));
+        c+=vec3(.006,.065,.057)*(1.-smoothstep(0.,3.6,r));
+        c+=vec3(.016,.099,.085)*(mineral+.32*vein);
+        c*=1.-.35*smoothstep(3.25,3.56,r);
+        c=mix(c,vec3(.96,.51,.14),.83*inlay);
         c*=.97-.27*smoothstep(2.4,4.05,r);
         c+=vec3(.115,.106,.084)*pow(spec,19.);
         c+=vec3(.018,.037,.05)*max(0.,1.-length(p.xz-vec2(2.5,-1.))/4.);
@@ -218,12 +229,16 @@
       }
       float side=sign(p.x);
       float torch=flame(vec2(5.89*side,-1.92))+flame(vec2(2.25*side,-6.41))+flame(vec2(6.1*side,-5.97));
-      c+=vec3(.52,.263,.082)*torch;
+      c+=vec3(.72,.31,.078)*torch;
+      if(tag<.5 && r>5.1){
+        float grazing=max(0.,dot(n,normalize(vec3(-side,.24,.28))));
+        c+=vec3(.16,.065,.019)*grazing*exp(-.45*abs(p.y-.86));
+      }
       // GGX distribution, Schlick Fresnel and Smith visibility.
       if(quality>.5) {
         float metal=tag>1.5&&tag<2.5?.88:0.;
-        float rough=(tag>2.5?.29:metal>.5?.36:.59)+.085*grain;
-        vec3 N=normalize(n+vec3(grain-.5,0.,cloudy-.6)*.062);
+        float rough=clamp((tag>2.5?.29:metal>.5?.32:.59)+.085*grain+.12*mineral-.04*vein,.21,.78);
+        vec3 N=normalize(n+vec3(grain-.5+mineral,0.,cloudy-.6-mineral)*.062);
         vec3 H=normalize(light+v);
         float nv=max(.001,dot(N,v)),nl=max(.001,dot(N,light)),nh=max(0.,dot(N,H));
         float a2=pow(rough,4.), k=pow(rough+1.,2.)*.125;
@@ -250,11 +265,16 @@
           }
           fog=clamp(.58*fog+sum*depth*.035,0.,1.);
         }
-        c=mix(c,vec3(.081,.136,.169)+shafts*.08,fog*.57);
+        c=mix(c,vec3(.079,.172,.201)+shafts*vec3(.08,.107,.12),fog*.64);
       }
-      c*=vec3(.83,.77,.77);
-      if(tag>2.5&&tag<3.5)c*=vec3(.78,.72,.8);
-      if(tag<1.5&&r>4.7)c*=.6;
+      // Grade the stone and torch-lit geometry before filmic tone mapping.
+      c*=vec3(.92,.84,.81);
+      if(tag>2.5&&tag<3.5)c*=vec3(.81,.87,.91);
+      if(tag<1.5&&r>4.7)c*=.73;
+      c=max(vec3(0.),c);
+      float luma=dot(c,vec3(.2126,.7152,.0722));
+      c=mix(vec3(luma),c,1.09);
+      c=max(c,vec3(0.));
       if(tag>3.5)c=vec3(2.,1.25,.35);
       c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
       gl_FragColor=vec4(c,1.);
@@ -298,7 +318,9 @@
     let width=0,height=0;
     function allocate(texture,w,h){
       gl.bindTexture(gl.TEXTURE_2D,texture);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      // The opaque default framebuffer can only be copied to a matching RGB texture.
+      const format=texture===src?gl.RGB:gl.RGBA;
+      gl.texImage2D(gl.TEXTURE_2D,0,format,w,h,0,format,gl.UNSIGNED_BYTE,null);
       for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
       for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
     }
@@ -355,7 +377,8 @@
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    const mesh=architecture(low);
+    let coarse=low;
+    let mesh=architecture(coarse);
     const buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
@@ -375,6 +398,12 @@
     gl.clearColor(.041,.05,.066,1);
     const quality=gl.getUniformLocation(program,'quality');
     function draw(camera,level) {
+      if(coarse!==(level===0)){
+        coarse=level===0;
+        mesh=architecture(coarse);
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+      }
       gl.uniform1f(quality,level);
       const {w,h,eye,right,down,back,lens,cx,cy}=camera;
       const scale=Math.min(devicePixelRatio,2,Math.sqrt([850000,1450000,2400000][level]/(w*h)));

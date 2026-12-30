@@ -14,7 +14,8 @@
       vec2 p=vec2(seed.w,.89-t*.93);
       float radius=2.+seed.y*2.;
       mode=0.;
-      tint=vec4(.85,.76,.5,.33*sin(t*3.14159));
+      vec3 mote=mix(vec3(.26,.88,.81),vec3(1.,.76,.32),step(.38,seed.y));
+      tint=vec4(mote,.42*sin(t*3.14159));
       p.x+=.026*sin(clock*.44+id);
       if(id<36.){
         int index=int(mod(id,4.));
@@ -22,7 +23,7 @@
         p=fire.xy;
         float f=.91+.07*sin(clock*9.+float(index))+.04*sin(clock*17.+float(index));
         radius=fire.z*f;
-        tint=vec4(1.,.45,.09,.32*glow);
+        tint=vec4(1.,.45,.09,.40*glow);
         mode=1.;
         if(id>=4.&&id<8.){
           mode=2.;
@@ -39,8 +40,14 @@
         float a=seed.z*6.283185;
         p=impact+vec2(cos(a),sin(a))*(.06+.1*seed.w)*age*viewport.y/viewport;
         p.y+=age*age*.085;
-        radius=3.+seed.y*3.;
-        tint=vec4(1.,.78,.4,max(0.,1.-age)*density);
+        radius=3.+seed.y*4.;
+        tint=vec4(mote,max(0.,1.-age)*density);
+        if(id==36.){
+          p=impact;
+          mode=1.;
+          radius=viewport.y*(.14+.18*min(age,1.));
+          tint=vec4(.36,1.,.84,.43*glow*max(0.,1.-age*1.8));
+        }
       }else if(id>60.+density*80.) tint.a=0.;
       gl_PointSize=radius;
       gl_Position=vec4(p*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
@@ -108,7 +115,9 @@
     }
     function project(view){
       camera=view;
-      canvas.hidden=SETTINGS.preset==="low"||document.body.matches(".perf-no-arena-anim,.gfx-no-particles")||matchMedia("(prefers-reduced-motion: reduce)").matches;
+      canvas.hidden=SETTINGS.preset==="low"||SETTINGS.vfxLevel==="minimal"||
+        document.body.matches(".perf-no-arena-anim,.gfx-no-particles")||
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
       if(canvas.hidden){loop?.stop();loop=null;return;}
       const w=Math.ceil(view.w*.75), h=Math.ceil(view.h*.75);
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
