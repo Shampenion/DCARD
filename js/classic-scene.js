@@ -5,13 +5,13 @@
 
   const rad = Math.PI / 180, tau = 2 * Math.PI;
   const rx = 4.62, rz = 3.82, floor = -1.92;
-  function view(w, h, choice = 0) {
+  function view(w, h, choice = 0, layout = null) {
     const portrait = w < h * 0.99;
     // Dolly along the same optical axis. The altar origin always projects to (cx, cy).
-    const elevation = rad * (portrait ? 59 : 50);
+    const elevation = rad * (layout ? 63 : portrait ? 59 : 50);
     const distance = 14.9 * (1 - (portrait ? .01 : .02) * choice);
-    const lens = Math.min(w * (portrait ? 1.38 : 1.24), h * 1.82);
-    const cx = w / 2, cy = h * (portrait ? .424 : .389);
+    const lens = layout?.lens ?? Math.min(w * (portrait ? 1.38 : 1.24), h * 1.82);
+    const cx = w / 2, cy = layout?.cy ?? h * (portrait ? .424 : .389);
     const se = Math.sin(elevation), ce = Math.cos(elevation);
     const right = [1, 0, 0], down = [0, -ce, se], back = [0, se, ce];
     const eye = [0, distance * se, distance * ce];

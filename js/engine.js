@@ -7472,7 +7472,8 @@ function stsHtml(i, p) {
  if (!p.alive) return "";
  const fx = p.fx || [], out = [];
  const tlCls = p.timeWarp > 0 ? " time-locked" : "";
- const chip = (k, ic, txt, extra, cls = "") => ({ k, html: `<span class="st ${k}${cls}" data-p="${i}" data-k="${k}"><em>${ic}</em>${txt}${extra || ""}</span>` });
+ const focusAttr = window.DCARD_CLASSIC?.active ? ' tabindex="0"' : "";
+ const chip = (k, ic, txt, extra, cls = "") => ({ k, html: `<span class="st ${k}${cls}"${focusAttr} data-p="${i}" data-k="${k}"><em>${ic}</em>${txt}${extra || ""}</span>` });
  if (p.shellDef > 0) out.push(chip("sh", UI_IC.shield, "25%"));
  if (p.iceArmor > 0) out.push(chip("ia", UI_IC.snow, "60%⇄"));
  if (p.hermesShadow > 0) out.push(chip("hs", UI_IC.wing, "65%"));
@@ -7510,11 +7511,12 @@ function stsHtml(i, p) {
  if (rg.length) out.push(chip("rg", UI_IC.plus, Math.max(...rg.map(f => f.left)), rg.length > 1 ? `<span class="x">×${rg.length}</span>` : "", tlCls));
  if (p.timeWarp > 0 || (p.hand || []).some(c => (c.twLock || 0) > 0)) out.push(chip("tl", UI_IC.chrono, "1"));
  if (p.fortuneBonus > 0) out.push(chip("fb", UI_IC.wheel, `+${p.fortuneBonus}`));
- if (out.length <= (classic ? 3 : 4)) return out.map(x => x.html).join("");
- const visible = classic ? 2 : 3;
+ const side = classic && i!==0 && 2*i!==n && $("stage").hasAttribute("data-portrait");
+ const visible = side ? 1 : classic ? 2 : 3;
+ if (out.length <= visible+1) return out.map(x => x.html).join("");
  const vis = out.slice(0, visible).map(x => x.html);
  const hiddenKeys = out.slice(visible).map(x => x.k).join(",");
- vis.push(`<span class="st st-more" data-p="${i}" data-k="__more" data-more="${hiddenKeys}">+${out.length - visible}</span>`);
+ vis.push(`<span class="st st-more"${focusAttr} data-p="${i}" data-k="__more" data-more="${hiddenKeys}">+${out.length - visible}</span>`);
  return vis.join("");
 }
 function statusInfo(i, k) {

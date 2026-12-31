@@ -114,6 +114,12 @@
       if(anchor)bubbles.set(index,{node,x,y,dx:x-anchor[0],dy:y-anchor[1]});
     }
     const hand=$("hand");
+    MatchCleanup.trackDom($("seats"),"focusin",event=>{
+      if (event.target.matches(".st:focus-visible")) window.showStTip(event.target);
+    });
+    MatchCleanup.trackDom($("seats"),"focusout",event=>{
+      if (event.target.matches(".st")) window.hideStTip();
+    });
     function select(node){
       selected={node,rect:node.getBoundingClientRect()};
     }
@@ -124,7 +130,7 @@
     }
     // Keep the existing DOM cards and interpolate the gap left by the played card.
     function captureHand(){
-      if(quiet())return null;
+      if(reduced.matches)return null;
       const before=new Map(Array.from(hand.children,el=>[el,el.offsetLeft-hand.scrollLeft]));
       return ()=>{
         const shifts=Array.from(hand.children,el=>[el,before.get(el)-el.offsetLeft+hand.scrollLeft]);
@@ -211,19 +217,49 @@
       notice.getAnimations().forEach(a=>a.cancel());
       notice.animate([{opacity:0},{opacity:1,offset:.14},{opacity:1,offset:.72},{opacity:0}],{duration:1450});
     }
+    let portrait = null;
+    function portraitLayout() {
+      const top = parseFloat(getComputedStyle(label).top) + 40;
+      const room = handTop - top;
+      const factor = clamp((room-125)/510,.56,.79);
+      const local = handTop - 113*factor - 12;
+      const far = top + 68*factor + 6;
+      const cy = (far + local)/2 - 4*factor;
+      const lens = Math.max(180,Math.min(width*1.44, (local-cy-76*factor)*3.28));
+      const pixels = Math.min(width*.207, lens*.187, 116);
+      return {factor,local,far,cy,lens,size:pixels*14.9/lens};
+    }
+    function portraitSeat(i) {
+      const {local,far,cy,factor}=portrait;
+      const count=seats.length;
+      if (!i) return [width/2,local];
+      if (i*2===count) return [width/2,far];
+      const edge=Math.max(48,73*factor);
+      const x=i<count/2 ? edge : width-edge;
+      if (count===3) return [i===1 ? width*.24 : width*.76,far];
+      if (count===4) return [x,cy-23*factor];
+      const lower=i===1 || i===count-1;
+      return [x,lower ? cy+(local-cy)*.55 : far+(cy-far)*.22];
+    }
     function layout(){
-      camera = scene.view(width, height, approach);
-      orbit.project(camera, cardSize()/1.56, width <= 520 && seats.length === 4);
+      camera = scene.view(width, height, approach, portrait);
+      orbit.project(camera, portrait ? cardSize()/1.85 : cardSize()/1.56, !!portrait);
       if(!lost)renderer(camera,quality());
       atmosphere?.project(camera);
       const count=seats.length;
       const compact=width<=520;
       const small=height<570;
-      const factor=small ? .62:compact?(count>=5 ? .76:.84):clamp(height/890,.73,1);
+      const shortWide = width>=560 && height<450;
+      const factor=portrait ? portrait.factor : shortWide ? .55 : small ? .62:compact?(count>=5 ? .76:.84):clamp(height/890,.73,1);
       stage.style.setProperty("--seat-size",factor);
       const margin=compact?Math.min(55,width*.14):80;
       const nearLimit=height-handHeight-(compact?80:89)*factor;
       seats.forEach((seat,i)=>{
+        if (portrait) {
+          const [x,y]=positions[i]=portraitSeat(i);
+          seat.style.translate=x+"px "+y+"px";
+          return;
+        }
         const a=-i*2*Math.PI/count;
         const side=Math.abs(Math.sin(a))>.1;
         const depth=mobile?1.24:1.02;
@@ -243,6 +279,16 @@
         const statusBottom = (shieldHeights[i]/2 + 29 + 32)*factor;
         const statusLimit = handTop - statusBottom - 16;
         y=clamp(y,topLimit,Math.max(topLimit,Math.min(nearLimit,statusLimit)));
+        if (shortWide) {
+          // Keep both central seats clear of the duel when the hand takes up a third of the screen.
+          if (side) {
+            x=x<width/2 ? 82 : width-82;
+            y=Math.cos(a)>.1 ? handTop-72 : Math.cos(a)<-.1 ? 57 : handTop/2;
+          } else {
+            x=width/2+(i===0 ? -1 : 1)*Math.min(width*.205,150);
+            y=i===0 ? handTop-72 : 57;
+          }
+        }
         positions[i]=[x,y];
         seat.style.translate=x+"px "+y+"px";
       });
@@ -260,17 +306,24 @@
       width=stage.clientWidth;
       height=stage.clientHeight;
       mobile=width<height*.99;
+      const phone = mobile && width<=767;
+      const changed=phone!==stage.hasAttribute("data-portrait");
+      stage.toggleAttribute("data-portrait",phone);
+      if (changed) seats.forEach((seat,i)=>{
+        if (seat._refs?.sts) seat._refs.sts.innerHTML=seat._sig=stsHtml(i,players[i]);
+      });
+      handHeight=hand.offsetHeight;
+      handTop=handHeight ? hand.offsetTop : height;
+      portrait=phone ? portraitLayout() : null;
       // Paint the vector artwork above its projected size before perspective sampling.
       // devicePixelRatio is already applied by the browser to the DOM surface.
-      const viewLens = scene.view(width,height).lens;
+      const viewLens = scene.view(width,height,0,portrait).lens;
       paintWidth = clamp(Math.ceil(cardSize()*viewLens/14*2/16)*16, 144, 512);
       stage.style.setProperty("--card-paint-width", paintWidth+"px");
-      handHeight=hand.offsetHeight;
-      handTop=handHeight ? hand.getBoundingClientRect().top : height;
       shieldHeights=seats.map(seat=>seat.offsetHeight);
       selected=null;
       $("arrows").setAttribute("viewBox","0 0 "+width+" "+height);
-      if (quiet() || document.body.classList.contains("gfx-no-cine")) {
+      if (portrait || quiet() || document.body.classList.contains("gfx-no-cine")) {
         approach = velocity = goal = 0;
       }
       orbit.syncMotion();
@@ -278,6 +331,7 @@
       if (cards.size) wake();
     }
     function cardSize() {
+      if (portrait) return portrait.size;
       if (mobile) return width <= 520 && seats.length >= 4 ? 1.45 : 1.64;
       return height < 600 ? 1.26 : 1.56;
     }
@@ -299,32 +353,50 @@
       item.view = camera;
       item.hovering = hover;
       const u=clamp((elapsed-item.start)/item.duration);
-      const progress=quiet()?1:u;
-      const yaw=slot ? .096:-.086;
+      const progress=reduced.matches?1:u;
+      const yaw=portrait ? (slot ? .045 : -.045) : slot ? .096:-.086;
       const size = cardSize();
       const sign=slot?1:-1;
-      const dest=[sign*size*.65,.032,sign*.24];
+      const dest=[sign*size*(portrait ? .57 : .65),.032,sign*(portrait ? .09 : .24)];
       const right=[Math.cos(yaw),0,Math.sin(yaw)], down=[-Math.sin(yaw),0,Math.cos(yaw)];
       const fly=smooth(progress);
       const pitch=smooth(clamp((progress-.07)/.92));
       const tangent=unit(mix(source.down,down,pitch));
       const normal=unit(cross(tangent,mix(source.right,right,pitch)));
       const across=cross(normal,tangent);
-      const flip=item.flipStart==null?0:quiet()?1:clamp((elapsed-item.flipStart)/210);
+      const flip=item.flipStart==null?0:clamp((elapsed-item.flipStart)/item.flipDuration);
+      if (reduced.matches) element.style.opacity=flip ? Math.abs(2*flip-1) : u;
+      else element.style.removeProperty("opacity");
       if (flip >= .5 && item.swap) {
         item.swap();
         item.swap = null;
       }
-      const roll=quiet()?0:Math.sin(Math.PI*progress)*.22+Math.PI*(smooth(flip)-(flip>=.5?1:0));
+      const roll=reduced.matches?0:Math.sin(Math.PI*progress)*.15+Math.PI*(smooth(flip)-(flip>=.5?1:0));
       const axis=add(scale(across,Math.cos(roll)),scale(normal,Math.sin(roll)));
-      const cardWidth=source.width+(size-source.width)*smooth(fly);
+      let cardWidth=source.width+(size-source.width)*smooth(fly);
+      if (portrait && item.local && item.route) {
+        const passage=smooth(clamp((progress-.12)/.26))*(1-smooth(clamp((progress-.70)/.30)));
+        cardWidth*=1-.38*passage;
+      }
       const ax=scale(axis,cardWidth), ay=scale(tangent,cardWidth*1.4);
-      const center=mix(source.point,dest,fly);
+      let center=mix(source.point,dest,fly);
       const arc=4*fly*(1-fly);
       center[0]+=sign*.14*arc;
       center[1]+=.68*arc;
       center[2]+=sign*.18*arc;
       center[1]=Math.max(center[1],.032+(Math.abs(ax[1])+Math.abs(ay[1]))/2);
+      if (portrait && item.local && progress<1 && item.route) {
+        // Move past the crest before converging on the duel slot.
+        const [x,y,d]=camera.project(source.point);
+        const [tx,ty,td]=camera.project(dest);
+        const side=x<width/2 ? -1 : 1;
+        const lane=width/2+side*width*(.19+.035*(1-smooth(clamp((progress-.4)/.2))));
+        const exit=smooth(clamp((progress-.59)/.41));
+        const enter=smooth(clamp(progress/.32));
+        const px=x+(lane-x)*enter+(tx-lane)*exit;
+        const py=y+(ty-y)*smooth(clamp((progress-.22)/.78));
+        center=camera.unproject(px,py,d+(td-d)*fly);
+      }
       if (hover) {
         const age = elapsed-item.liftStart;
         center[1] += smooth(clamp(age/320))*(.105+.028*Math.sin(age*2*Math.PI/2600));
@@ -332,7 +404,7 @@
       element.style.transform=camera.plane(center,ax,ay,paintWidth,paintWidth*1.4);
       const ground=([x,y,z])=>[x+.18*y,0,z+.11*y];
       shadow.style.transform=camera.plane(ground(center),ground(ax),ground(ay),140,196);
-      shadow.style.opacity=clamp((1-center[1]*.7)*clamp((progress-.24)*3));
+      shadow.style.opacity=clamp((1-center[1]*.7)*clamp((progress-.24)*3))*(reduced.matches?u:1);
       if (item.trail) {
         if (progress===1) {
           item.trail.remove();
@@ -344,7 +416,7 @@
           item.trail.style.opacity=arc*.19;
         }
       }
-      if(!item.landed&&progress===1){
+      if(!item.landed&&u===1){
         item.landed=true;
         item.land();
         settleSpecial(item);
@@ -359,7 +431,7 @@
       elapsed += seconds*1000;
       lastFrame = now;
       // Hold the view through takeoff. Drawing the hall and its bloom can wait until contact.
-      const inFlight = [...cards.values()].some(item => !item.landed);
+      const inFlight = [...cards.values()].some(item => !item.landed || item.done);
       if (!inFlight && (goal !== approach || velocity !== 0)) {
         // Exact critically damped spring. A reversal changes only the destination.
         const omega = goal ? 13 : 10.5;
@@ -402,7 +474,7 @@
       const ready = phase === "choice" && !tourSpectating && chooser && hand.querySelector("[data-ready]");
       hand.inert = !ready;
       stage.dataset.camera = ready ? "choice" : "overview";
-      const next = ready && !quiet() && !document.body.classList.contains("gfx-no-cine") ? 1 : 0;
+      const next = ready && !portrait && !quiet() && !document.body.classList.contains("gfx-no-cine") ? 1 : 0;
       if (goal !== next) {
         goal = next;
         wake();
@@ -424,19 +496,20 @@
         trail.className="classic-exposure";
         element.before(trail);
       }
-      const item={slot,element,source,shadow,trail,land,start:elapsed,awaitTakeoff:!quiet(),duration:rect?335:355};
+      const item={slot,element,source,shadow,trail,land,local:!!rect,start:elapsed,awaitTakeoff:true,duration:reduced.matches?110:quiet()?300:335};
+      item.route = seats.length>=5 || Math.abs(x-width/2)<width*.29 || (x>width/2)!==!!slot;
       cards.set(element,item);
       pose(item);
       wake();
     }
     function reveal(element,swap){
       const item=cards.get(element);
-      if(!item||quiet()){
+      if(!item){
         swap();
-        if (item) settleSpecial(item);
         return Promise.resolve();
       }
       return new Promise(resolve=>{
+        item.flipDuration=reduced.matches?130:quiet()?175:195;
         item.flipStart=Math.max(elapsed,item.start+item.duration);
         item.swap=swap;
         item.done=resolve;
@@ -503,6 +576,7 @@
       });
       notice.remove();
       stage.style.removeProperty("--seat-size");
+      stage.removeAttribute("data-portrait");
       stage.style.removeProperty("--card-paint-width");
       document.body.classList.remove("classic-space","classic-lost");
       current=null;
