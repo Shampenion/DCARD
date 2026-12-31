@@ -2401,7 +2401,7 @@ function previewCard(c) {
  function positionAndReveal(t, el) {
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return;
-  t.classList.remove("is-open", "is-below");
+  t.classList.remove("is-open", "is-below", "is-aside");
   t.style.visibility = "hidden";
   t.style.display = "block";
   const tw = t.offsetWidth || 244;
@@ -2413,13 +2413,34 @@ function previewCard(c) {
   const badgeCx = r.left + r.width / 2;
   let left = badgeCx - tw / 2;
   left = Math.max(pad, Math.min(vw - tw - pad, left));
-  const arrowX = Math.max(18, Math.min(tw - 18, badgeCx - left));
   let top = r.top - th - gap;
   let isBelow = false;
   if (top < 10 || (top < 48 && r.bottom + gap + th <= vh - pad)) {
    isBelow = true;
    top = r.bottom + gap;
   }
+  if (document.body.classList.contains("classic-space") && el.matches(".pl-side-sts .st")) {
+   const hand = $("hand");
+   const handTop = hand.offsetHeight ? hand.getBoundingClientRect().top : vh;
+   const below = r.bottom + gap;
+   if (below + th <= handTop - pad) {
+    top = below;
+    isBelow = true;
+   } else if (vw >= 768) {
+    const row = el.closest(".pl-side-sts").getBoundingClientRect();
+    const shield = el.closest(".pl").querySelector(".pl-banner-shield").getBoundingClientRect();
+    const right = Math.max(row.right, shield.right) + gap;
+    const toLeft = Math.min(row.left, shield.left) - tw - gap;
+    if (right + tw <= vw - pad || toLeft >= pad) {
+     left = right + tw <= vw - pad ? right : toLeft;
+     top = r.top + r.height / 2 - th / 2;
+     top = Math.max(pad, Math.min(handTop - th - pad, top));
+     isBelow = false;
+     t.classList.add("is-aside");
+    }
+   }
+  }
+  const arrowX = Math.max(18, Math.min(tw - 18, badgeCx - left));
   if (top + th > vh - pad) {
    top = Math.max(pad, vh - th - pad);
   }

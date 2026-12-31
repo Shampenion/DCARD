@@ -7489,7 +7489,8 @@ function stsHtml(i, p) {
  if (bnFx.length) out.push(chip("bn", UI_IC.fire, Math.max(...bnFx.map(f => f.left)), bnFx.length > 1 ? `<span class="x">×${bnFx.length}</span>` : "", tlCls));
  if (p.thorn > 0) out.push(chip("th", UI_IC.rose, "35%"));
  if (p.weak) out.push(chip("wk", UI_IC.heart, "30%"));
- if (p.atkDebuff) out.push(chip("ib", UI_IC.snow + UI_IC.swords, String(p.atkDebuff)));
+ const classic = !!window.DCARD_CLASSIC?.active;
+ if (p.atkDebuff) out.push(chip("ib", classic ? UI_IC.swords : UI_IC.snow + UI_IC.swords, String(p.atkDebuff)));
  if (p.noHeal > 0) out.push(chip("hb", UI_IC.chain, String(p.noHeal)));
  if (p.slow > 0) out.push(chip("sl", UI_IC.hourglass, String(p.slow)));
  if (p.revHeal > 0) out.push(chip("rh", UI_IC.brokenHeart, String(p.revHeal)));
@@ -7509,10 +7510,11 @@ function stsHtml(i, p) {
  if (rg.length) out.push(chip("rg", UI_IC.plus, Math.max(...rg.map(f => f.left)), rg.length > 1 ? `<span class="x">×${rg.length}</span>` : "", tlCls));
  if (p.timeWarp > 0 || (p.hand || []).some(c => (c.twLock || 0) > 0)) out.push(chip("tl", UI_IC.chrono, "1"));
  if (p.fortuneBonus > 0) out.push(chip("fb", UI_IC.wheel, `+${p.fortuneBonus}`));
- if (out.length <= 4) return out.map(x => x.html).join("");
- const vis = out.slice(0, 3).map(x => x.html);
- const hiddenKeys = out.slice(3).map(x => x.k).join(",");
- vis.push(`<span class="st st-more" data-p="${i}" data-k="__more" data-more="${hiddenKeys}">+${out.length - 3}</span>`);
+ if (out.length <= (classic ? 3 : 4)) return out.map(x => x.html).join("");
+ const visible = classic ? 2 : 3;
+ const vis = out.slice(0, visible).map(x => x.html);
+ const hiddenKeys = out.slice(visible).map(x => x.k).join(",");
+ vis.push(`<span class="st st-more" data-p="${i}" data-k="__more" data-more="${hiddenKeys}">+${out.length - visible}</span>`);
  return vis.join("");
 }
 function statusInfo(i, k) {
@@ -8403,7 +8405,7 @@ function startTurnTimer(seen, seat = 0, observer = false) {
  if (arena) {
    const local = !observer && !!res && !tourSpectating;
    const legal = local ? P[seat].hand.map(card => !handPlayBlock(P[seat], card, true)) : [];
-   arena.beginChoice(seat, local, legal);
+   arena.beginChoice(seat, local, legal, el);
  }
  const tickTurn = () => {
   if (isPaused) return;

@@ -162,14 +162,18 @@
       const anim=path.animate([{transform:"translateX(0)",opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.85},{transform:"translateX(72px)",opacity:0}],{duration:275,easing:"ease-out"});
       anim.onfinish=()=>{node.remove();strikes.delete(beam);};
     }
-    let camera, width, height, mobile, handHeight, frame, lost = false;
+    let camera, width, height, mobile, handHeight, handTop, shieldHeights, frame, lost = false;
+    let paintWidth, impactMotion;
     let elapsed = 0;
     let approach = 0, velocity = 0, goal = 0;
     let chooser = null;
     const orbit = makeOrbit(stage);
     const label = document.createElement("div");
     label.id = "classic-turn";
-    label.setAttribute("role", "status");
+    label.hidden = true;
+    const turnText = document.createElement("span");
+    turnText.setAttribute("role", "status");
+    label.append(turnText);
     stage.append(label);
     seats.forEach(prepareShield);
 
@@ -177,18 +181,21 @@
       if (!chooser) return;
       chooser.removeAttribute("data-choosing");
       chooser = null;
-      label.textContent = "";
+      turnText.textContent = "";
+      label.hidden = true;
       for (const card of hand.children) card.removeAttribute("data-ready");
       focus("overview");
     }
 
-    function beginChoice(index, local, legal) {
+    function beginChoice(index, local, legal, timer) {
       const seat = seats[index];
       if (!seat || !players[index].alive) return;
       chooser = seat;
       seat.setAttribute("data-choosing", "");
       const auto = !local && !tourSpectating && (players[index].tourIdx ?? index) === 0;
-      label.textContent = local ? "Твій хід" : auto ? "Автохід" : "Хід суперника";
+      turnText.textContent = local ? "Твій хід" : auto ? "Автохід" : "Хід суперника";
+      label.hidden = false;
+      label.append(timer);
       if (local) {
         Array.from(hand.children).forEach((node, i) => node.toggleAttribute("data-ready", legal[i]));
       }
@@ -231,7 +238,11 @@
         x=clamp(x,margin,width-margin);
         // Side seats need a full timer and pointer above the equipped shield.
         const topLimit = side ? Math.max(centerTop+10, 133*factor) : centerTop;
-        y=clamp(y,topLimit,nearLimit);
+        // The interactive hand includes transparent padding and rises when unlocked.
+        // Keep the entire status row, including its hit area, above that boundary.
+        const statusBottom = (shieldHeights[i]/2 + 29 + 32)*factor;
+        const statusLimit = handTop - statusBottom - 16;
+        y=clamp(y,topLimit,Math.max(topLimit,Math.min(nearLimit,statusLimit)));
         positions[i]=[x,y];
         seat.style.translate=x+"px "+y+"px";
       });
@@ -249,7 +260,14 @@
       width=stage.clientWidth;
       height=stage.clientHeight;
       mobile=width<height*.99;
+      // Paint the vector artwork above its projected size before perspective sampling.
+      // devicePixelRatio is already applied by the browser to the DOM surface.
+      const viewLens = scene.view(width,height).lens;
+      paintWidth = clamp(Math.ceil(cardSize()*viewLens/14*2/16)*16, 144, 512);
+      stage.style.setProperty("--card-paint-width", paintWidth+"px");
       handHeight=hand.offsetHeight;
+      handTop=handHeight ? hand.getBoundingClientRect().top : height;
+      shieldHeights=seats.map(seat=>seat.offsetHeight);
       selected=null;
       $("arrows").setAttribute("viewBox","0 0 "+width+" "+height);
       if (quiet() || document.body.classList.contains("gfx-no-cine")) {
@@ -257,52 +275,29 @@
       }
       orbit.syncMotion();
       layout();
+      if (cards.size) wake();
     }
     function cardSize() {
       if (mobile) return width <= 520 && seats.length >= 4 ? 1.45 : 1.64;
       return height < 600 ? 1.26 : 1.56;
     }
-    function clearBlur(item) {
-      item.samples?.forEach(node => node.remove());
-      item.samples = null;
-      item.previous = null;
-    }
-
-    // Two short exposures in world space follow translation and rotation. Capture
-    // only the currently visible side and discard it at the reveal midpoint.
-    function motionBlur(item, center, ax, ay, moving) {
-      if (!moving || quiet() || quality() !== 2 || !SETTINGS.blurGlow ||
-          document.body.matches(".perf-no-blur,.gfx-no-glow")) {
-        if (item.previous) clearBlur(item);
-        return;
-      }
-      const previous = item.previous;
-      item.previous = {center, ax, ay, time:elapsed};
-      if (!previous) return;
-      const dt = Math.max(1, elapsed - previous.time);
-      if (!item.samples) {
-        const face = item.element.firstElementChild.outerHTML;
-        item.samples = [0, 1].map(() => {
-          const layer = document.createElement("div");
-          layer.className = "classic-exposure";
-          layer.setAttribute("aria-hidden", "true");
-          layer.inert = true;
-          layer.innerHTML = window.uniquifySvgIds(face);
-          item.element.before(layer);
-          return layer;
-        });
-      }
-      const travel = (Math.hypot(...center.map((v,i) => v-previous.center[i])) +
-        .5*Math.hypot(...ax.map((v,i) => v-previous.ax[i]))) / dt;
-      item.samples.forEach((node,i) => {
-        const offset = Math.min(1, (i+1)*5/dt);
-        node.style.transform = camera.plane(mix(center,previous.center,offset),
-          mix(ax,previous.ax,offset),mix(ay,previous.ay,offset),140,196);
-        node.style.opacity = clamp(travel*70)*(i ? .12 : .25);
-      });
+    function settleSpecial(item) {
+      if (item.liftStart != null || !item.element.firstElementChild?.classList.contains("spec")) return;
+      item.liftStart = elapsed;
+      if (quiet() || !SETTINGS.shake) return;
+      impactMotion?.cancel();
+      impactMotion = stage.animate([
+        {translate:"0 0"}, {translate:"0 2px", offset:.27},
+        {translate:"0 -.6px", offset:.67}, {translate:"0 0"}
+      ], {id:"classic-special-impact", duration:155, easing:"ease-in-out"});
     }
     function pose(item) {
       const {slot,element,shadow,source}=item;
+      const resting = item.landed && !item.done;
+      const hover = item.liftStart != null && !quiet() && !document.body.classList.contains("gfx-no-card-idle");
+      if (resting && item.view === camera && !hover && !item.hovering) return false;
+      item.view = camera;
+      item.hovering = hover;
       const u=clamp((elapsed-item.start)/item.duration);
       const progress=quiet()?1:u;
       const yaw=slot ? .096:-.086;
@@ -310,14 +305,13 @@
       const sign=slot?1:-1;
       const dest=[sign*size*.65,.032,sign*.24];
       const right=[Math.cos(yaw),0,Math.sin(yaw)], down=[-Math.sin(yaw),0,Math.cos(yaw)];
-      const fly=1-Math.pow(1-progress,2.05);
+      const fly=smooth(progress);
       const pitch=smooth(clamp((progress-.07)/.92));
       const tangent=unit(mix(source.down,down,pitch));
       const normal=unit(cross(tangent,mix(source.right,right,pitch)));
       const across=cross(normal,tangent);
-      const flip=item.flipStart==null?0:clamp((elapsed-item.flipStart)/220);
+      const flip=item.flipStart==null?0:quiet()?1:clamp((elapsed-item.flipStart)/210);
       if (flip >= .5 && item.swap) {
-        clearBlur(item);
         item.swap();
         item.swap = null;
       }
@@ -326,31 +320,47 @@
       const cardWidth=source.width+(size-source.width)*smooth(fly);
       const ax=scale(axis,cardWidth), ay=scale(tangent,cardWidth*1.4);
       const center=mix(source.point,dest,fly);
-      const arc=Math.sin(Math.PI*progress);
-      const slide=1-smooth(clamp((progress-.84)/.16));
-      center[0]+=sign*(.18*arc-.06*slide*fly);
-      center[1]+=Math.sin(Math.PI*Math.min(1,progress/.79))*.72;
+      const arc=4*fly*(1-fly);
+      center[0]+=sign*.14*arc;
+      center[1]+=.68*arc;
       center[2]+=sign*.18*arc;
       center[1]=Math.max(center[1],.032+(Math.abs(ax[1])+Math.abs(ay[1]))/2);
-      element.style.transform=camera.plane(center,ax,ay,140,196);
+      if (hover) {
+        const age = elapsed-item.liftStart;
+        center[1] += smooth(clamp(age/320))*(.105+.028*Math.sin(age*2*Math.PI/2600));
+      }
+      element.style.transform=camera.plane(center,ax,ay,paintWidth,paintWidth*1.4);
       const ground=([x,y,z])=>[x+.18*y,0,z+.11*y];
       shadow.style.transform=camera.plane(ground(center),ground(ax),ground(ay),140,196);
       shadow.style.opacity=clamp((1-center[1]*.7)*clamp((progress-.24)*3));
-      motionBlur(item, center, ax, ay, progress < 1 || (flip > 0 && flip < 1));
+      if (item.trail) {
+        if (progress===1) {
+          item.trail.remove();
+          item.trail=null;
+        } else {
+          const lag=fly-smooth(clamp(progress-9/item.duration));
+          const behind=center.map((v,i)=>v-lag*(dest[i]-source.point[i]));
+          item.trail.style.transform=camera.plane(behind,ax,ay,140,196);
+          item.trail.style.opacity=arc*.19;
+        }
+      }
       if(!item.landed&&progress===1){
         item.landed=true;
         item.land();
+        settleSpecial(item);
         atmosphere?.spark(dest);
       }
-      if(flip===1&&item.done){item.done();item.done=null;}
-      return !item.landed||!!item.done;
+      if(flip===1&&item.done){settleSpecial(item);item.done();item.done=null;}
+      return !item.landed || !!item.done || hover || (!resting && item.liftStart != null);
     }
     function tick(now,dt) {
       if(isPaused||document.hidden){lastFrame=null;return;}
       const seconds = lastFrame === null ? dt : Math.max(0, now-lastFrame)/1000;
       elapsed += seconds*1000;
       lastFrame = now;
-      if (goal !== approach || velocity !== 0) {
+      // Hold the view through takeoff. Drawing the hall and its bloom can wait until contact.
+      const inFlight = [...cards.values()].some(item => !item.landed);
+      if (!inFlight && (goal !== approach || velocity !== 0)) {
         // Exact critically damped spring. A reversal changes only the destination.
         const omega = goal ? 13 : 10.5;
         const error = approach - goal;
@@ -368,10 +378,15 @@
       for(const [node,item] of cards){
         if (!node.isConnected) {
           item.shadow.remove();
-          clearBlur(item);
+          item.trail?.remove();
           item.done?.();
           cards.delete(node);
           continue;
+        }
+        // Begin at the source on the first painted frame, even after a costly hand update.
+        if (item.awaitTakeoff) {
+          item.start=elapsed;
+          item.awaitTakeoff=false;
         }
         if(pose(item))moving=true;
       }
@@ -403,14 +418,24 @@
       const shadow=document.createElement("div");
       shadow.className="classic-shadow";
       element.before(shadow);
-      const item={slot,element,source,shadow,land,start:elapsed,duration:rect?385:410};
+      let trail=null;
+      if (!quiet() && quality()===2 && SETTINGS.blurGlow && !document.body.matches(".perf-no-blur,.gfx-no-glow")) {
+        trail=document.createElement("div");
+        trail.className="classic-exposure";
+        element.before(trail);
+      }
+      const item={slot,element,source,shadow,trail,land,start:elapsed,awaitTakeoff:!quiet(),duration:rect?335:355};
       cards.set(element,item);
       pose(item);
       wake();
     }
     function reveal(element,swap){
       const item=cards.get(element);
-      if(!item||quiet()){swap();return Promise.resolve();}
+      if(!item||quiet()){
+        swap();
+        if (item) settleSpecial(item);
+        return Promise.resolve();
+      }
       return new Promise(resolve=>{
         item.flipStart=Math.max(elapsed,item.start+item.duration);
         item.swap=swap;
@@ -419,9 +444,11 @@
       });
     }
     function clear(){
+      impactMotion?.cancel();
+      impactMotion=null;
       for (const item of cards.values()) {
         item.shadow.remove();
-        clearBlur(item);
+        item.trail?.remove();
         item.done?.();
       }
       cards.clear();
@@ -476,6 +503,7 @@
       });
       notice.remove();
       stage.style.removeProperty("--seat-size");
+      stage.style.removeProperty("--card-paint-width");
       document.body.classList.remove("classic-space","classic-lost");
       current=null;
     }
